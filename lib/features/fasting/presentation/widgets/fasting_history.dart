@@ -89,10 +89,14 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
               );
             }
 
-            final visibleCount = widget.showAll || _showAllHistory || history.length <= 10
+            final visibleCount =
+                widget.showAll || _showAllHistory || history.length <= 10
                 ? history.length
                 : 10;
-            final hasMore = !widget.showAll && !_showAllHistory && history.length > visibleCount;
+            final hasMore =
+                !widget.showAll &&
+                !_showAllHistory &&
+                history.length > visibleCount;
 
             return GestureDetector(
               behavior: HitTestBehavior.translucent,
@@ -130,7 +134,7 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, s) => Center(child: Text('Error: $e')),
+          error: (e, s) => Center(child: HxLoadError(e)),
         ),
       ],
     );

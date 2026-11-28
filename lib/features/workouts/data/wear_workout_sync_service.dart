@@ -37,6 +37,10 @@ class WearWorkoutSyncService {
   int _lastCurrentSetIndex = 0;
   int? _lastSyncedSessionId;
   String? _lastSyncedEntityId;
+
+  /// Every session pushed to the watch by this instance. One of these missing
+  /// from the database was discarded, not merely unknown.
+  final Set<String> _pushedEntityIds = {};
   bool _isApplyingRemoteSession = false;
   bool _disposed = false;
   DateTime? _suppressOutboundUntil;
@@ -507,7 +511,10 @@ class WearWorkoutSyncService {
             _remoteDedupe.commit(envelope);
             await _wearSyncService.markWatchWorkoutApplied();
             if (previous != null) {
-              await _wearSyncService.endWorkoutOnWatch(envelope.entityId);
+              await _wearSyncService.endWorkoutOnWatch(
+                envelope.entityId,
+                outcome: await _endOutcome(envelope.entityId),
+              );
             }
             return;
           }
@@ -590,7 +597,10 @@ class WearWorkoutSyncService {
           if (previous != null) {
             _remoteDedupe.commit(envelope);
             await _wearSyncService.markWatchWorkoutApplied();
-            await _wearSyncService.endWorkoutOnWatch(envelope.entityId);
+            await _wearSyncService.endWorkoutOnWatch(
+              envelope.entityId,
+              outcome: await _endOutcome(envelope.entityId),
+            );
             return;
           }
           // The phone doesn't have a session yet — this update can arrive
@@ -725,13 +735,21 @@ class WearWorkoutSyncService {
             await _workoutsRepository.deleteSession(activeSession.id);
           } else {
             await _workoutsRepository.endSession(activeSession.id);
-            if (_ref.read(calendarSyncEnabledProvider)) {
-              await _ref
-                  .read(calendarServiceProvider)
-                  .syncTwoWay(
-                    calendarId: _ref.read(selectedCalendarIdProvider),
-                  );
-            }
+            // Not awaited: this runs inside the remote-apply queue, and a
+            // network calendar sync there stalled every watch event and phone
+            // push behind it for seconds.
+            unawaited(_mirrorToCalendar());
+          }
+          // Echo the end back. A phone push already on its way when the watch
+          // finished would otherwise leave the workout running over there.
+          // Only for a session this call actually ended: the watch answers an
+          // end with its own, and echoing that one too would never stop.
+          final endedUuid = entityId ?? activeSession.sessionUuid;
+          if (endedUuid != null && endedUuid.isNotEmpty) {
+            await _wearSyncService.endWorkoutOnWatch(
+              endedUuid,
+              outcome: isDiscard ? 'discarded' : 'saved',
+            );
           }
         }
         _lastSyncedSessionId = null;
@@ -744,6 +762,17 @@ class WearWorkoutSyncService {
       });
     } catch (e, st) {
       debugPrint('Failed to handle watch workout ended: $e\n$st');
+    }
+  }
+
+  Future<void> _mirrorToCalendar() async {
+    try {
+      if (!_ref.read(calendarSyncEnabledProvider)) return;
+      await _ref
+          .read(calendarServiceProvider)
+          .syncTwoWay(calendarId: _ref.read(selectedCalendarIdProvider));
+    } catch (e, st) {
+      debugPrint('Calendar sync after watch workout failed: $e\n$st');
     }
   }
 
@@ -862,7 +891,41 @@ class WearWorkoutSyncService {
       );
       _persistSetSyncStates();
     }
-    await _wearSyncService.endWorkoutOnWatch(targetEntityId);
+    // Behind any push already in flight, so the end is what the watch hears
+    // last. Pushes still waiting see the session has ended and drop out.
+    final send = _remoteApplyQueue
+        .catchError((_) {})
+        .then(
+          (_) async => _wearSyncService.endWorkoutOnWatch(
+            targetEntityId,
+            outcome: await _endOutcome(targetEntityId),
+          ),
+        );
+    _remoteApplyQueue = send.catchError((_) {});
+    await send;
+  }
+
+  /// How the session [entityId] ended: `saved`, `discarded`, or null when the
+  /// database cannot say (still active, or never known here).
+  Future<String?> _endOutcome(String entityId) async {
+    final row = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.sessionUuid.equals(entityId))).getSingleOrNull();
+    if (row == null) {
+      return _pushedEntityIds.contains(entityId) ? 'discarded' : null;
+    }
+    if (row.deletedAt != null) return 'discarded';
+    return row.endedAt != null ? 'saved' : null;
+  }
+
+  /// False once [sessionId] has been finished or discarded. A push holds a
+  /// snapshot of the session row from when it was scheduled, which can be older
+  /// than that.
+  Future<bool> _isSessionStillActive(int sessionId) async {
+    final row = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
+    return row != null && row.endedAt == null && row.deletedAt == null;
   }
 
   /// Indexes the catalog for inbound watch matching.
@@ -1601,7 +1664,7 @@ class WearWorkoutSyncService {
   }
 
   Future<void> _pushActiveSessionNow(WorkoutSessionData session) async {
-    if (_disposed) {
+    if (_disposed || !await _isSessionStillActive(session.id)) {
       return;
     }
     final isStart = _lastSyncedSessionId != session.id;
@@ -1610,6 +1673,7 @@ class WearWorkoutSyncService {
     // session created after schema 22 has a sessionUuid.
     final entityId = session.sessionUuid ?? 'phone_session_${session.id}';
     _lastSyncedEntityId = entityId;
+    _pushedEntityIds.add(entityId);
 
     try {
       final exercises = await _workoutsRepository
@@ -1739,6 +1803,11 @@ class WearWorkoutSyncService {
                 ? defaultHintReps
                 : defaultPriorReps,
             if (performanceHint != null) 'performanceHint': performanceHint,
+            // Which grey line the phone shows above the sets, so the watch
+            // labels its per-set hint "Next" or "Last" the same way.
+            'hintMode': _prefs.getString('performance_hint_mode') == 'last'
+                ? 'last'
+                : 'next',
             'trainingMethod': ex.plannedTrainingMethod,
             if (ex.plannedWaveIndex != null && ex.plannedWaveCount != null)
               'waveLabel':
@@ -1783,6 +1852,11 @@ class WearWorkoutSyncService {
         payload: sessionPayload,
       ).encode();
 
+      // Checked again: building the payload takes long enough for the workout
+      // to be finished meanwhile, and sending it then restarts it on the watch.
+      if (_disposed || !await _isSessionStillActive(session.id)) {
+        return;
+      }
       await _wearSyncService.syncActiveSession(sessionJson, isStart: isStart);
     } catch (e, st) {
       debugPrint('Failed to push active session to watch: $e\n$st');

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
@@ -18,10 +19,10 @@ Future<void> scanAndLogFood(BuildContext context, WidgetRef ref) async {
   if (scanned == null || !context.mounted) return;
   final normalized = normalizeBarcode(scanned);
   if (normalized == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Barcode not recognized. Please try again.'),
-      ),
+    AppNotice.show(
+      context,
+      'Barcode not recognized. Please try again.',
+      kind: AppNoticeKind.error,
     );
     return;
   }
@@ -51,10 +52,10 @@ Future<void> scanAndLogFood(BuildContext context, WidgetRef ref) async {
 
   if (!context.mounted) return;
   if (lookupError != null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not check the food database. Continue below.'),
-      ),
+    AppNotice.show(
+      context,
+      'Could not check the food database. Continue below.',
+      kind: AppNoticeKind.info,
     );
   }
 

@@ -5,6 +5,8 @@ import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -22,7 +24,12 @@ class MobileWearSyncManager(
     private val stateStore = MobileWearStateStore(appContext)
     private val queueStore = WearMessageQueueStore(appContext, "mobile_wear_queue")
 
-    suspend fun syncActiveWorkoutSession(sessionJson: String?, endedEntityId: String? = null) {
+    suspend fun syncActiveWorkoutSession(
+        sessionJson: String?,
+        endedEntityId: String? = null,
+        endedRevision: Long = 0L,
+        endedOutcome: String = "",
+    ) {
         stateStore.saveString(MobileWearStateStore.KEY_ACTIVE_WORKOUT_SESSION, sessionJson)
         putState(
             path = WearSyncPaths.STATE_ACTIVE_WORKOUT,
@@ -30,6 +37,8 @@ class MobileWearSyncManager(
                 "session_json" to (sessionJson ?: ""),
                 "has_active_session" to (sessionJson != null),
                 "ended_entity_id" to (endedEntityId ?: ""),
+                "ended_revision" to endedRevision,
+                "ended_outcome" to endedOutcome,
             ),
         )
     }
@@ -41,12 +50,13 @@ class MobileWearSyncManager(
      * DataClient's system-level batching.
      */
     suspend fun syncActiveSession(sessionJson: String, isStart: Boolean) {
-        savePendingWorkout(sessionJson)
-        syncActiveWorkoutSession(sessionJson)
-        sendMessageToAllNodes(
-            path = if (isStart) WearSyncPaths.MESSAGE_ACTIVE_SESSION_START else WearSyncPaths.MESSAGE_ACTIVE_SESSION_UPDATE,
-            payload = sessionJson,
-        )
+        activeSessionSendLock.withLock {
+            syncActiveWorkoutSession(sessionJson)
+            sendMessageToAllNodes(
+                path = if (isStart) WearSyncPaths.MESSAGE_ACTIVE_SESSION_START else WearSyncPaths.MESSAGE_ACTIVE_SESSION_UPDATE,
+                payload = sessionJson,
+            )
+        }
     }
 
     fun getStoredMediaState(): String? = stateStore.readString("media_state_json")
@@ -100,13 +110,23 @@ class MobileWearSyncManager(
         )
     }
 
-    suspend fun endActiveSession(entityId: String) {
-        clearPendingWorkout()
-        syncActiveWorkoutSession(null, endedEntityId = entityId)
-        sendMessageToAllNodes(
-            path = WearSyncPaths.MESSAGE_ACTIVE_SESSION_END,
-            payload = buildEndEnvelope(entityId),
-        )
+    /** [outcome] is "saved", "discarded", or empty when Dart did not know. */
+    suspend fun endActiveSession(entityId: String, outcome: String = "") {
+        activeSessionSendLock.withLock {
+            // One revision for both deliveries: the watch rejects any phone
+            // update of this session that is not newer than its end.
+            val revision = System.currentTimeMillis()
+            syncActiveWorkoutSession(
+                null,
+                endedEntityId = entityId,
+                endedRevision = revision,
+                endedOutcome = outcome,
+            )
+            sendMessageToAllNodes(
+                path = WearSyncPaths.MESSAGE_ACTIVE_SESSION_END,
+                payload = buildEndEnvelope(entityId, revision, outcome),
+            )
+        }
     }
 
     /**
@@ -116,8 +136,7 @@ class MobileWearSyncManager(
      * here because this `app` module has no `WearSyncContract`/`SyncEnvelope`
      * type of its own — that lives in the `wear` module only.
      */
-    private fun buildEndEnvelope(entityId: String): String {
-        val now = System.currentTimeMillis()
+    private fun buildEndEnvelope(entityId: String, revision: Long, outcome: String): String {
         return JSONObject()
             .put("schemaVersion", 2)
             .put("entity", "active_workout")
@@ -125,25 +144,11 @@ class MobileWearSyncManager(
             // Session-end is idempotent by nature (ending an already-ended
             // session is a no-op on the watch), so a plain timestamp is fine
             // here without a full persisted WearRevisionAllocator instance.
-            .put("revision", now)
+            .put("revision", revision)
             .put("origin", "phone")
-            .put("updatedAtEpochMs", now)
-            .put("payload", JSONObject())
+            .put("updatedAtEpochMs", revision)
+            .put("payload", JSONObject().put("outcome", outcome))
             .toString()
-    }
-
-    private fun savePendingWorkout(sessionJson: String) {
-        appContext.getSharedPreferences("wear_workout_pending", Context.MODE_PRIVATE)
-            .edit()
-            .putString("session_json", sessionJson)
-            .apply()
-    }
-
-    private fun clearPendingWorkout() {
-        appContext.getSharedPreferences("wear_workout_pending", Context.MODE_PRIVATE)
-            .edit()
-            .remove("session_json")
-            .apply()
     }
 
     private suspend fun sendMessageToAllNodes(path: String, payload: String) {
@@ -289,6 +294,11 @@ class MobileWearSyncManager(
 
     private companion object {
         private const val TAG = "WearSync"
+
+        // Shared by all instances. The method channel returns before a send has
+        // finished, so without this a session end could overtake the update
+        // sent just before it. Mutex is fair: callers run in arrival order.
+        private val activeSessionSendLock = Mutex()
         private const val MAX_DELIVERY_ATTEMPTS = 20
         private const val MAX_MESSAGE_AGE_MS = 24L * 60L * 60L * 1000L
     }

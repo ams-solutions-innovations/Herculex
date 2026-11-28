@@ -50,7 +50,7 @@ class _ProgramPreviewViewState extends ConsumerState<ProgramPreviewView> {
         docAsync.when(
           data: (doc) => _buildBody(theme, doc, volumeAsync.value),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error: $err')),
+          error: (err, _) => Center(child: HxLoadError(err)),
         ),
       ],
     );

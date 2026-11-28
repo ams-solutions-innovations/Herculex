@@ -432,7 +432,7 @@ class _DayPage extends ConsumerWidget {
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                error: (e, _) => Text('Error: $e'),
+                error: (e, _) => HxLoadError(e),
               ),
             ],
           );
@@ -442,7 +442,9 @@ class _DayPage extends ConsumerWidget {
         if (width < HxBreakpoints.desktop) {
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: HxBreakpoints.wideMax),
+              constraints: const BoxConstraints(
+                maxWidth: HxBreakpoints.wideMax,
+              ),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
                 child: Row(
@@ -465,10 +467,7 @@ class _DayPage extends ConsumerWidget {
                             targets: targets,
                           ),
                           const SizedBox(height: 16),
-                          _DesktopTdeeStatusCard(
-                            date: date,
-                            targets: targets,
-                          ),
+                          _DesktopTdeeStatusCard(date: date, targets: targets),
                           const SizedBox(height: 16),
                           _DesktopCarbCyclingCard(date: date),
                           if (showMicronutrients && totals.hasMicros) ...[
@@ -549,10 +548,7 @@ class _DayPage extends ConsumerWidget {
                           targets: targets,
                         ),
                         const SizedBox(height: 16),
-                        _DesktopTdeeStatusCard(
-                          date: date,
-                          targets: targets,
-                        ),
+                        _DesktopTdeeStatusCard(date: date, targets: targets),
                         const SizedBox(height: 16),
                         _DesktopCarbCyclingCard(date: date),
                         const SizedBox(height: 16),
@@ -858,56 +854,56 @@ class _DesktopQuickLogCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => BarcodeScannerView.show(context),
-                    icon: const Icon(Icons.qr_code_scanner, size: 16),
-                    label: const Text('Barcode'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => BarcodeScannerView.show(context),
+                  icon: const Icon(Icons.qr_code_scanner, size: 16),
+                  label: const Text('Barcode'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => QuickAddSheet.show(
-                      context,
-                      date: date,
-                      mealKey: defaultMealKey,
-                    ),
-                    icon: const Icon(Icons.bolt_rounded, size: 16),
-                    label: const Text('Quick Add'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => QuickAddSheet.show(
+                    context,
+                    date: date,
+                    mealKey: defaultMealKey,
+                  ),
+                  icon: const Icon(Icons.bolt_rounded, size: 16),
+                  label: const Text('Quick Add'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => QuickAddSheet.show(
-                      context,
-                      date: date,
-                      mealKey: slots.isNotEmpty ? slots.last.key : 'snack',
-                      isFullDay: true,
-                    ),
-                    icon: const Icon(Icons.today_rounded, size: 16),
-                    label: const Text('Full Day'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => QuickAddSheet.show(
+                    context,
+                    date: date,
+                    mealKey: slots.isNotEmpty ? slots.last.key : 'snack',
+                    isFullDay: true,
+                  ),
+                  icon: const Icon(Icons.today_rounded, size: 16),
+                  label: const Text('Full Day'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
-      );
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -915,10 +911,7 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
   final DateTime date;
   final MacroTargets? targets;
 
-  const _DesktopWeeklyOverviewCard({
-    required this.date,
-    required this.targets,
-  });
+  const _DesktopWeeklyOverviewCard({required this.date, required this.targets});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -934,11 +927,7 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.insights_rounded,
-                size: 18,
-                color: AppColors.primary,
-              ),
+              Icon(Icons.insights_rounded, size: 18, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -992,7 +981,9 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
                       : '+$diff kcal over';
                   final color = diff.abs() <= 50
                       ? Colors.greenAccent
-                      : (isUnder ? Colors.lightBlueAccent : Colors.orangeAccent);
+                      : (isUnder
+                            ? Colors.lightBlueAccent
+                            : Colors.orangeAccent);
                   return Row(
                     children: [
                       Icon(
@@ -1109,9 +1100,7 @@ class _DayBarItem extends StatelessWidget {
 
     final color = kcal == 0
         ? AppColors.surfaceVariant
-        : (kcal > targetKcal * 1.1
-            ? Colors.orangeAccent
-            : AppColors.macroKcal);
+        : (kcal > targetKcal * 1.1 ? Colors.orangeAccent : AppColors.macroKcal);
 
     return InkWell(
       onTap: onTap,
@@ -1166,10 +1155,7 @@ class _DesktopTdeeStatusCard extends ConsumerWidget {
   final DateTime date;
   final MacroTargets? targets;
 
-  const _DesktopTdeeStatusCard({
-    required this.date,
-    required this.targets,
-  });
+  const _DesktopTdeeStatusCard({required this.date, required this.targets});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1412,9 +1398,7 @@ class _CarbDayChip extends StatelessWidget {
             ? color.withValues(alpha: 0.25)
             : AppColors.surfaceVariant.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(6),
-        border: isToday
-            ? Border.all(color: color, width: 1.5)
-            : null,
+        border: isToday ? Border.all(color: color, width: 1.5) : null,
       ),
       child: Column(
         children: [
@@ -1519,11 +1503,7 @@ class _NavLinkTile extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 14,
-              color: AppColors.secondary,
-            ),
+            Icon(Icons.chevron_right, size: 14, color: AppColors.secondary),
           ],
         ),
       ),
@@ -1621,10 +1601,8 @@ class _DesktopMainPanel extends StatelessWidget {
         padding: EdgeInsets.all(48),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (e, _) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('Error: $e'),
-      ),
+      error: (e, _) =>
+          Padding(padding: const EdgeInsets.all(16), child: HxLoadError(e)),
     );
   }
 }

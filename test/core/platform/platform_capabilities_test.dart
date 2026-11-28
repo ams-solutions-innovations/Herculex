@@ -22,6 +22,8 @@ void main() {
       expect(caps.hasHomeWidgets, isTrue);
       expect(caps.hasBundledFoodCatalogue, isTrue);
       expect(caps.hasLiveWorkout, isTrue);
+      expect(caps.hasDeviceCalendar, isTrue);
+      expect(caps.hasGoogleCalendar, isTrue);
       expect(caps.requiresAccount, isFalse);
       expect(caps.requiresInitialSync, isFalse);
     });
@@ -34,6 +36,7 @@ void main() {
       expect(caps.hasWatchBridge, isFalse);
       expect(caps.hasHomeWidgets, isFalse);
       expect(caps.hasDeviceCalendar, isFalse);
+      expect(caps.hasGoogleCalendar, isFalse);
       expect(caps.hasOnDeviceMlKit, isFalse);
       expect(caps.hasFileSystem, isFalse);
       expect(caps.hasBundledFoodCatalogue, isFalse);

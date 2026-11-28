@@ -152,7 +152,9 @@ class _PlannedWorkoutPreviewViewState
       ],
       children: [
         if (_isApplyingEdit)
-          data == null ? loading : _PlanBody(data: data, scheduleId: _scheduleId)
+          data == null
+              ? loading
+              : _PlanBody(data: data, scheduleId: _scheduleId)
         else
           dataAsync.when(
             data: (data) => data == null

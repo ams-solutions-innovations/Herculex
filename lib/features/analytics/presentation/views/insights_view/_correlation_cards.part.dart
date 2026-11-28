@@ -202,7 +202,7 @@ class _SleepVsRpeCard extends ConsumerWidget {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error: $e'),
+            error: (e, _) => HxLoadError(e),
           ),
         ],
       ),
@@ -415,7 +415,7 @@ class _HrVsTonnageCard extends ConsumerWidget {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error: $e'),
+            error: (e, _) => HxLoadError(e),
           ),
         ],
       ),

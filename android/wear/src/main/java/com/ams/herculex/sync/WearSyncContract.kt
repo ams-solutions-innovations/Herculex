@@ -21,6 +21,10 @@ object WearSyncContract {
     const val ORIGIN_PHONE = "phone"
     const val ORIGIN_WATCH = "watch"
 
+    /// How the phone ended a session. Absent when it did not say.
+    const val END_OUTCOME_SAVED = "saved"
+    const val END_OUTCOME_DISCARDED = "discarded"
+
     fun decodeEnvelope(
         json: String,
         fallbackEntity: String,
@@ -130,6 +134,7 @@ class AppliedRevisionStore(context: Context) {
         if (envelope.schemaVersion == 0 && envelope.revision == 0L && envelope.updatedAtEpochMs == 0L) {
             return false
         }
+        if (isFromBeforeEnd(envelope)) return false
         val key = "${envelope.entity}:${envelope.entityId}:${envelope.origin}"
         val previousRevision = prefs.getLong("${key}:revision", Long.MIN_VALUE)
         val previousUpdatedAt = prefs.getLong("${key}:updatedAt", Long.MIN_VALUE)
@@ -138,6 +143,23 @@ class AppliedRevisionStore(context: Context) {
             return false
         }
         return true
+    }
+
+    /// Records that the phone ended [entityId] at [revision]. An update sent
+    /// before that can still arrive after it — MessageClient and DataClient do
+    /// not share an order — and would restart the finished workout.
+    fun markEnded(entity: String, entityId: String, revision: Long) {
+        val key = "$entity:$entityId:ended"
+        if (revision <= prefs.getLong(key, 0L)) return
+        prefs.edit().putLong(key, revision).apply()
+    }
+
+    /// Compares revisions rather than blocking the id for good: reopening a
+    /// finished workout on the phone sends newer ones, which must get through.
+    private fun isFromBeforeEnd(envelope: SyncEnvelope): Boolean {
+        if (envelope.origin != WearSyncContract.ORIGIN_PHONE) return false
+        val endedAt = prefs.getLong("${envelope.entity}:${envelope.entityId}:ended", 0L)
+        return endedAt > 0L && envelope.revision <= endedAt
     }
 
     /// Mutation only — call after the corresponding durable write succeeds.

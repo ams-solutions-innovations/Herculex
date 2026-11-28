@@ -550,7 +550,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                 ],
               );
             },
-            error: (e, _) => Text('Error: $e'),
+            error: (e, _) => HxLoadError(e),
             loading: () => const Padding(
               padding: EdgeInsets.all(8),
               child: SizedBox(

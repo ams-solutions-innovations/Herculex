@@ -177,7 +177,11 @@ class SyncService : WearableListenerService() {
                             updateOngoingService(sessionJson)
                         }
                     } else {
-                        handleSessionEnd(dataMap.getString("ended_entity_id")?.takeIf { it.isNotBlank() })
+                        handleSessionEnd(
+                            dataMap.getString("ended_entity_id")?.takeIf { it.isNotBlank() },
+                            dataMap.getLong("ended_revision", 0L),
+                            dataMap.getString("ended_outcome")?.takeIf { it.isNotBlank() },
+                        )
                     }
                 }
 
@@ -273,15 +277,19 @@ class SyncService : WearableListenerService() {
                 }
             }
             WearSyncPaths.MESSAGE_ACTIVE_SESSION_END -> {
-                val entityId = runCatching {
+                val envelope = runCatching {
                     WearSyncContract.decodeEnvelope(
                         String(messageEvent.data),
                         fallbackEntity = WearSyncContract.ENTITY_ACTIVE_WORKOUT,
                         fallbackEntityId = "",
                         fallbackOrigin = WearSyncContract.ORIGIN_PHONE,
-                    ).entityId
-                }.getOrNull()?.takeIf { it.isNotBlank() }
-                handleSessionEnd(entityId)
+                    )
+                }.getOrNull()
+                handleSessionEnd(
+                    envelope?.entityId?.takeIf { it.isNotBlank() },
+                    envelope?.revision ?: 0L,
+                    envelope?.payload?.optString("outcome")?.takeIf { it.isNotBlank() },
+                )
             }
             WearSyncPaths.MESSAGE_FASTING_SNAPSHOT -> {
                 handleFastingSnapshot(String(messageEvent.data), messageEvent.path, "message")
@@ -451,7 +459,17 @@ class SyncService : WearableListenerService() {
         requestTileUpdate()
     }
 
-    private fun handleSessionEnd(entityId: String?) {
+    private fun handleSessionEnd(entityId: String?, endedRevision: Long, outcome: String?) {
+        // Before the mismatch check: this session is over even if the watch has
+        // moved on to another one.
+        if (entityId != null) {
+            appliedRevisions.markEnded(WearSyncContract.ENTITY_ACTIVE_WORKOUT, entityId, endedRevision)
+        }
+        // A workout finished on the watch is already off this screen; what is
+        // left is the recap, waiting to hear that the phone has it.
+        if (entityId != null && outcome == WearSyncContract.END_OUTCOME_SAVED) {
+            activeViewModel?.confirmSavedByPhone(entityId)
+        }
         // Same fail-open-on-null, hard-reject-on-mismatch policy as the Dart
         // side's _handleWatchWorkoutEnded — a null id is a defensive default
         // (shouldn't happen once both sides are on schemaVersion 2), a
@@ -464,7 +482,7 @@ class SyncService : WearableListenerService() {
             return
         }
         WorkoutStore.clearActiveSession(this)
-        activeViewModel?.endSessionFromPhone()
+        activeViewModel?.endSessionFromPhone(outcome)
         // Direct stop, not gated on a live ViewModel (ENG-14) — see the
         // comment on stopOngoingServiceDirect() for why this is needed.
         stopOngoingServiceDirect()

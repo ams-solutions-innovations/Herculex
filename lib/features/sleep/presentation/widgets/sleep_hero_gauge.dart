@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 
@@ -195,7 +196,11 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 color: const Color(0xFF6366F1),
                 theme: theme,
               ),
-              Container(width: 1, height: 32, color: Colors.white10),
+              Container(
+                width: 1,
+                height: 32,
+                color: context.hx.outlineVariant.withValues(alpha: 0.4),
+              ),
               _buildMiniMetric(
                 label: 'EFFICIENCY',
                 value: widget.record?.sleepEfficiency != null
@@ -206,7 +211,11 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 color: const Color(0xFF06B6D4),
                 theme: theme,
               ),
-              Container(width: 1, height: 32, color: Colors.white10),
+              Container(
+                width: 1,
+                height: 32,
+                color: context.hx.outlineVariant.withValues(alpha: 0.4),
+              ),
               _buildMiniMetric(
                 label: 'RESTING HR',
                 value: widget.record?.restingHr != null

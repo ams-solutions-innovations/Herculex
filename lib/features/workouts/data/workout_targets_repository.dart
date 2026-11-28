@@ -3,10 +3,12 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/data/calisthenics_progression_repository.dart';
+import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
+import 'package:herculex/features/workouts/domain/next_session_preview.dart';
 import 'package:herculex/features/workouts/domain/progression_engine.dart';
 import 'package:herculex/features/workouts/domain/workout_target_resolver.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -112,6 +114,73 @@ class WorkoutTargetsRepository {
           nextMode: nextMode,
         );
       });
+
+  /// The targets a workout started now would show for [exercise], repeating
+  /// the shape of its last working sets. Null when there are none to build on.
+  Future<NextSessionPreview?> previewNextSession(
+    ExerciseCatalogData exercise, {
+    required String equipmentVariant,
+    ProgressionGoal goal = ProgressionGoal.muscleGain,
+  }) async {
+    final assisted = isMachineAssistedPullup(exercise.slug);
+    final variant = assisted ? 'machine_selectorized' : equipmentVariant;
+    final prior = await WorkoutsRepository(
+      _db,
+      _clock,
+    ).lastPerformanceSnapshotFor(exercise.id, equipmentVariant: variant);
+    final working = [
+      for (final s in prior?.sets ?? const <SetEntryData>[])
+        if (!s.isWarmup && s.setType == 'standard') s,
+    ];
+    if (working.isEmpty) return null;
+    final override = await (_db.select(
+      _db.exerciseProgressions,
+    )..where((t) => t.exerciseId.equals(exercise.id))).getSingleOrNull();
+    final custom = (override?.enabled ?? false) ? override : null;
+    final count = custom?.targetSets ?? working.length;
+    if (count < 1) return null;
+    final plan = PlannedExerciseSnapshot(
+      exerciseId: exercise.id,
+      orderIndex: 0,
+      restSeconds: exercise.defaultRestSeconds,
+      slotRole: 'main',
+      trainingMethod: 'straight_sets',
+      why: '',
+      equipmentVariant: variant,
+      allowsAdvancedTechniques: false,
+      sets: [
+        for (var i = 0; i < count; i++)
+          PlannedSetSnapshot(
+            index: i,
+            repsMin: null,
+            repsMax: null,
+            isWarmup: false,
+            setType: 'standard',
+            intent: 'rir2',
+          ),
+      ],
+    );
+    final targets = await resolve(
+      exercise: exercise,
+      workoutExercise: plan.targetExercise,
+      sets: plan.targetRows,
+      goal: goal,
+    );
+    final first = targets[plan.targetRows.first.id];
+    if (first == null || first.reps == null) return null;
+    return NextSessionPreview(
+      sets: count,
+      basis: switch (custom?.progressionModel) {
+        null => goal.label,
+        'double' => 'Double progression',
+        'linear' => 'Linear progression',
+        _ => 'Your progression',
+      },
+      weightKg: first.weightKg,
+      reps: first.reps,
+      isAssistance: first.isAssistance,
+    );
+  }
 
   Future<Map<int, WorkoutTarget>> resolve({
     required ExerciseCatalogData exercise,

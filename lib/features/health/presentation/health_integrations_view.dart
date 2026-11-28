@@ -10,13 +10,13 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/presentation/health_platform_detail_view.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
-import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
 class HealthIntegrationsView extends ConsumerStatefulWidget {
   const HealthIntegrationsView({super.key});
@@ -109,7 +109,7 @@ class _HealthIntegrationsViewState
           alignment: Alignment.center,
           children: [
             Text(
-              'INTEGRACIJE',
+              'INTEGRATIONS',
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: AppColors.secondary,
@@ -155,7 +155,7 @@ class _HealthIntegrationsViewState
           isConnected: permissions['apple'] ?? false,
           permKey: 'apple',
           lastSync: lastSyncTime,
-          route: '/health/apple',
+          route: AppRoutes.healthApple,
         ),
         const SizedBox(height: 12),
         _buildPlatformCard(
@@ -168,10 +168,11 @@ class _HealthIntegrationsViewState
           isConnected: permissions['google'] ?? false,
           permKey: 'google',
           lastSync: lastSyncTime,
-          route: '/health/google',
+          route: AppRoutes.healthGoogle,
         ),
         const SizedBox(height: 12),
-        _buildCalendarSyncCard(theme),
+        if (ref.watch(platformCapabilitiesProvider).hasDeviceCalendar)
+          _buildCalendarLinkCard(theme),
         const SizedBox(height: 32),
 
         // ── Cycle sync (females only) ──────────────────────────────────
@@ -248,7 +249,7 @@ class _HealthIntegrationsViewState
             return _buildBiometricsGrid(theme, samples, lastDailyRead);
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(child: Text('Error: $err')),
+          error: (err, stack) => Center(child: HxLoadError(err)),
         ),
       ],
     );
@@ -364,525 +365,81 @@ class _HealthIntegrationsViewState
     );
   }
 
-  // ─── Calendar Sync Card ───────────────────────────────────────────────────
+  // ─── Calendar sync (set up in Settings → Calendar sync) ─────────────────
 
-  Widget _buildCalendarSyncCard(ThemeData theme) {
-    final isSyncEnabled = ref.watch(calendarSyncEnabledProvider);
-    final lastSync = ref.watch(lastCalendarSyncTimestampProvider);
-    final syncState = ref.watch(calendarSyncControllerProvider);
-    final selectedCalId = ref.watch(selectedCalendarIdProvider);
-    final availableCals =
-        ref.watch(availableCalendarsProvider).valueOrNull ?? [];
-
-    final selectedCal = selectedCalId == null
-        ? null
-        : availableCals.firstWhereOrNull((c) => c.id == selectedCalId);
-
-    final selectedCalName = selectedCal != null
-        ? (selectedCal.name ?? 'Selected Calendar')
-        : (availableCals
-                  .firstWhereOrNull((c) => c.name == 'Herculex Training')
-                  ?.name ??
-              availableCals
-                  .firstWhereOrNull(
-                    (c) =>
-                        c.accountType?.toLowerCase().contains('google') ==
-                            true ||
-                        c.accountName?.contains('@') == true,
-                  )
-                  ?.name ??
-              'Auto (Google / Dedicated)');
-
-    const accentColor = Color(0xFF6750A4);
+  Widget _buildCalendarLinkCard(ThemeData theme) {
+    final connection = ref.watch(calendarConnectionProvider);
+    final hx = context.hx;
+    final status = switch (connection.target) {
+      CalendarTarget.google => connection.googleAccount ?? 'Google Calendar',
+      CalendarTarget.device => "This phone's calendar",
+      CalendarTarget.none => 'Not connected',
+    };
+    final accent = connection.isConnected ? hx.primary : hx.secondary;
 
     return GlassContainer(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Icon
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.calendar_month_rounded,
-                  color: accentColor,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 16),
-              // Name + status
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Google / Device Calendar',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isSyncEnabled
-                                ? Colors.green
-                                : AppColors.secondary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            isSyncEnabled
-                                ? (lastSync != null
-                                      ? 'Sync ${_formatTime(lastSync)}'
-                                      : '2-Way Sync Active')
-                                : 'Disabled',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.secondary,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            '· 2-Way Sync',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.tertiary,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Toggle
-              Switch(
-                value: isSyncEnabled,
-                activeTrackColor: accentColor,
-                activeThumbColor: Colors.white,
-                trackOutlineColor: const WidgetStatePropertyAll(
-                  Colors.transparent,
-                ),
-                onChanged: (val) async {
-                  if (val) {
-                    final granted = await ref
-                        .read(calendarServiceProvider)
-                        .requestPermissions();
-                    if (granted) {
-                      await ref
-                          .read(calendarSyncEnabledProvider.notifier)
-                          .toggle(true);
-                      ref.invalidate(availableCalendarsProvider);
-                      final res = await ref
-                          .read(calendarSyncControllerProvider.notifier)
-                          .syncNow();
-                      if (mounted) {
-                        AppNotice.show(
-                          context,
-                          res.success
-                              ? 'Calendar connected! Synced ${res.pushedCount} workout(s).'
-                              : 'Connected, but sync issue: ${res.error}',
-                          kind: res.success
-                              ? AppNoticeKind.success
-                              : AppNoticeKind.error,
-                        );
-                      }
-                    } else {
-                      if (mounted) {
-                        AppNotice.show(
-                          context,
-                          'Calendar permission denied. Please allow calendar access in device Settings.',
-                          kind: AppNoticeKind.error,
-                        );
-                      }
-                    }
-                  } else {
-                    await ref
-                        .read(calendarSyncEnabledProvider.notifier)
-                        .toggle(false);
-                  }
-                },
-              ),
-            ],
-          ),
-          if (isSyncEnabled) ...[
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: Colors.white12),
-            const SizedBox(height: 12),
-            // Target calendar selector
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Target Calendar',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.secondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      selectedCalName,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-                TextButton.icon(
-                  onPressed: () => _showCalendarPickerSheet(context),
-                  icon: const Icon(Icons.edit_calendar_rounded, size: 16),
-                  label: const Text('Change'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: accentColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _reviewCalendarDuplicates,
-              icon: const Icon(Icons.find_in_page_outlined),
-              label: const Text('Review duplicate workouts'),
-            ),
-            // Sync now button & info
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Moving workouts in Google Calendar updates Herculex and vice-versa.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.tertiary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  onPressed: syncState.isSyncing
-                      ? null
-                      : () async {
-                          final res = await ref
-                              .read(calendarSyncControllerProvider.notifier)
-                              .syncNow();
-                          if (mounted) {
-                            AppNotice.show(
-                              context,
-                              res.success
-                                  ? 'Calendar synced (${res.pushedCount} pushed, ${res.pulledCount} pulled)'
-                                  : 'Sync error: ${res.error}',
-                              kind: res.success
-                                  ? AppNoticeKind.success
-                                  : AppNoticeKind.error,
-                            );
-                          }
-                        },
-                  icon: syncState.isSyncing
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.sync_rounded, size: 16),
-                  label: Text(syncState.isSyncing ? 'Syncing...' : 'Sync Now'),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _reviewCalendarDuplicates() async {
-    final service = ref.read(calendarServiceProvider);
-    final calendarId = ref.read(selectedCalendarIdProvider);
-    try {
-      final groups = await service.findDuplicates(calendarId: calendarId);
-      if (!mounted) return;
-      if (groups.isEmpty) {
-        AppNotice.show(context, 'No matching duplicate events found.');
-        return;
-      }
-      final selected = <String>{};
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) => AlertDialog(
-              title: const Text('Review duplicate workouts'),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Select the duplicate events to remove. Keep at least one event in each group.',
-                      ),
-                      for (final group in groups) ...[
-                        const Divider(),
-                        for (final event in group.events)
-                          CheckboxListTile(
-                            title: Text(event.title ?? 'Workout'),
-                            subtitle: Text(
-                              event.start?.toLocal().toString() ?? group.marker,
-                            ),
-                            value: selected.contains(event.eventId),
-                            onChanged: (value) => setDialogState(() {
-                              if (value == true) {
-                                selected.add(event.eventId!);
-                              } else {
-                                selected.remove(event.eventId);
-                              }
-                            }),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: selected.isEmpty
-                      ? null
-                      : () => Navigator.pop(dialogContext, true),
-                  child: const Text('Remove selected'),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-      if (confirmed != true) return;
-      final count = await service.deleteSelectedDuplicates(
-        groups,
-        selected,
-        calendarId: calendarId,
-      );
-      if (mounted) AppNotice.show(context, '$count duplicate events removed.');
-    } catch (e) {
-      if (mounted) {
-        AppNotice.show(
-          context,
-          'Could not review duplicates: $e',
-          kind: AppNoticeKind.error,
-        );
-      }
-    }
-  }
-
-  void _showCalendarPickerSheet(BuildContext context) {
-    ref.invalidate(availableCalendarsProvider);
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Consumer(
-          builder: (ctx, ref, _) {
-            final theme = Theme.of(ctx);
-            final calsAsync = ref.watch(availableCalendarsProvider);
-            final currentSelected = ref.watch(selectedCalendarIdProvider);
-
-            return Container(
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.settingsCalendar),
+        borderRadius: BorderRadius.circular(16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
+                color: accent.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
               ),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
+              child: Icon(Icons.event_rounded, color: accent, size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                  Text(
+                    connection.target == CalendarTarget.device
+                        ? 'Calendar sync'
+                        : 'Google Calendar',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 2),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Select Calendar for Workouts',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: connection.isConnected
+                              ? hx.success
+                              : hx.secondary,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.refresh_rounded, size: 20),
-                        tooltip: 'Refresh calendars',
-                        onPressed: () =>
-                            ref.invalidate(availableCalendarsProvider),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hx.secondary,
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Choose which calendar on your device should hold Herculex workouts.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    tileColor: currentSelected == null
-                        ? theme.colorScheme.primary.withValues(alpha: 0.12)
-                        : null,
-                    leading: const Icon(
-                      Icons.auto_awesome,
-                      color: Color(0xFF6750A4),
-                    ),
-                    title: const Text('Auto / Dedicated Calendar'),
-                    subtitle: const Text(
-                      'Uses Herculex Training or default Google Calendar',
-                    ),
-                    trailing: currentSelected == null
-                        ? const Icon(
-                            Icons.check_circle,
-                            color: Color(0xFF6750A4),
-                          )
-                        : null,
-                    onTap: () {
-                      ref
-                          .read(selectedCalendarIdProvider.notifier)
-                          .setCalendarId(null);
-                      ref
-                          .read(calendarSyncControllerProvider.notifier)
-                          .syncNow();
-                      Navigator.pop(ctx);
-                    },
-                  ),
-                  const Divider(height: 16),
-                  calsAsync.when(
-                    data: (cals) {
-                      if (cals.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Center(
-                            child: Text(
-                              'No other writable calendars found',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.secondary,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: cals.map((cal) {
-                          final isSelected = currentSelected == cal.id;
-                          final isGoogle =
-                              (cal.accountType?.toLowerCase().contains(
-                                    'google',
-                                  ) ==
-                                  true) ||
-                              (cal.accountName?.contains('@') == true);
-                          return ListTile(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            tileColor: isSelected
-                                ? theme.colorScheme.primary.withValues(
-                                    alpha: 0.12,
-                                  )
-                                : null,
-                            leading: Icon(
-                              isGoogle
-                                  ? Icons.g_mobiledata_rounded
-                                  : Icons.calendar_today_rounded,
-                              color: isSelected
-                                  ? const Color(0xFF6750A4)
-                                  : (cal.color != null
-                                        ? Color(cal.color!)
-                                        : AppColors.secondary),
-                              size: isGoogle ? 28 : 22,
-                            ),
-                            title: Text(cal.name ?? 'Unnamed Calendar'),
-                            subtitle: Text(
-                              isGoogle
-                                  ? 'Google Calendar · ${cal.accountName}'
-                                  : (cal.accountName ?? 'Local Account'),
-                            ),
-                            trailing: isSelected
-                                ? const Icon(
-                                    Icons.check_circle,
-                                    color: Color(0xFF6750A4),
-                                  )
-                                : null,
-                            onTap: () {
-                              ref
-                                  .read(selectedCalendarIdProvider.notifier)
-                                  .setCalendarId(cal.id);
-                              ref
-                                  .read(calendarSyncControllerProvider.notifier)
-                                  .syncNow();
-                              Navigator.pop(ctx);
-                            },
-                          );
-                        }).toList(),
-                      );
-                    },
-                    loading: () => const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                    error: (e, _) => Text('Could not load calendars: $e'),
                   ),
                 ],
               ),
-            );
-          },
-        );
-      },
+            ),
+            Icon(Icons.chevron_right_rounded, size: 20, color: hx.secondary),
+          ],
+        ),
+      ),
     );
   }
 

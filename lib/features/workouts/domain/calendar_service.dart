@@ -1,16 +1,20 @@
 import 'dart:convert';
-import 'package:collection/collection.dart';
-import 'package:device_calendar/device_calendar.dart';
+
+import 'package:device_calendar/device_calendar.dart' show DeviceCalendarPlugin;
 import 'package:drift/drift.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
+import 'package:herculex/features/workouts/data/device_calendar_backend.dart';
+import 'package:herculex/features/workouts/domain/calendar_backend.dart';
+import 'package:herculex/features/workouts/domain/calendar_event_title.dart';
 import 'package:intl/intl.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
+export 'calendar_event_title.dart';
 
 class CalendarSyncResult {
   final bool success;
@@ -18,23 +22,40 @@ class CalendarSyncResult {
   final int pushedCount;
   final String? error;
 
+  /// The calendar account has to be connected again before syncing works.
+  final bool needsReconnect;
+
   const CalendarSyncResult({
     required this.success,
     this.pulledCount = 0,
     this.pushedCount = 0,
     this.error,
+    this.needsReconnect = false,
   });
 }
 
 class CalendarDuplicateGroup {
   const CalendarDuplicateGroup(this.marker, this.events);
   final String marker;
-  final List<Event> events;
+  final List<CalendarEventRecord> events;
 }
 
+/// Two-way sync between Herculex's schedule and a calendar — Google Calendar
+/// or one on the device, whichever [backend] talks to.
+///
+/// Events are matched to workouts by the `[herculex_workout_id:…]` and
+/// `[herculex_session_id:…]` markers in their description, never by title.
 class CalendarService {
+  CalendarService(
+    this._db, {
+    CalendarBackend? backend,
+    DeviceCalendarPlugin? deviceCalendarPlugin,
+  }) : backend = backend ?? DeviceCalendarBackend(deviceCalendarPlugin) {
+    _ensureTimezone();
+  }
+
   final AppDatabase _db;
-  final DeviceCalendarPlugin _deviceCalendarPlugin;
+  final CalendarBackend backend;
 
   // All entry points share one queue, including separate service instances.
   static Future<void> _pendingCalendarOperation = Future.value();
@@ -43,14 +64,400 @@ class CalendarService {
     final result = _pendingCalendarOperation.then((_) => operation());
     _pendingCalendarOperation = result.then<void>(
       (_) {},
-      onError: (Object _, StackTrace __) {},
+      onError: (Object _, StackTrace _) {},
     );
     return result;
   }
 
-  CalendarService(this._db, {DeviceCalendarPlugin? deviceCalendarPlugin})
-    : _deviceCalendarPlugin = deviceCalendarPlugin ?? DeviceCalendarPlugin() {
-    _ensureTimezone();
+  static final _workoutMarker = RegExp(r'\[herculex_workout_id:(\d+)\]');
+  static final _sessionMarker = RegExp(r'\[herculex_session_id:(\d+)\]');
+  static final _anyMarker = RegExp(r'\[herculex_(?:workout|session)_id:\d+\]');
+
+  /// A schedule without a start time sits at 09:00.
+  static const _defaultStartMinutes = 540;
+  static const _plannedLength = Duration(minutes: 90);
+
+  /// Loads the zone database only if `main` has not: loading it again
+  /// resets `tz.local` to UTC for the whole app, notifications included.
+  /// The device zone is read every time — it changes when the user travels.
+  Future<void> _ensureTimezone() async {
+    try {
+      if (!tz.timeZoneDatabase.isInitialized) tz.initializeTimeZones();
+      final deviceTz = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(deviceTz.identifier));
+    } catch (_) {}
+  }
+
+  /// Whether calendar access is granted, without asking.
+  Future<bool> hasPermissions() => backend.isAuthorized();
+
+  /// Asks for calendar access when it is missing.
+  Future<bool> requestPermissions() => backend.authorize();
+
+  Future<List<CalendarInfo>> getWritableCalendars() =>
+      backend.writableCalendars();
+
+  /// The dedicated "Herculex Training" calendar, created when missing.
+  Future<String> findOrCreateHerculexCalendar() =>
+      backend.resolveDefaultCalendar();
+
+  /// Find duplicates only when their Herculex identity marker matches exactly.
+  Future<List<CalendarDuplicateGroup>> findDuplicates({String? calendarId}) =>
+      _serialize(() async {
+        final id = await _calendarFor(calendarId);
+        final groups = <String, List<CalendarEventRecord>>{};
+        for (final event in await _yearAround(id)) {
+          final marker = _anyMarker.firstMatch(event.description ?? '');
+          if (marker != null) {
+            groups.putIfAbsent(marker.group(0)!, () => []).add(event);
+          }
+        }
+        return [
+          for (final entry in groups.entries)
+            if (entry.value.length > 1)
+              CalendarDuplicateGroup(entry.key, entry.value),
+        ];
+      });
+
+  /// Re-read before deletion and retain at least one event for every marker.
+  Future<int> deleteSelectedDuplicates(
+    List<CalendarDuplicateGroup> groups,
+    Set<String> selected, {
+    String? calendarId,
+  }) => _serialize(() async {
+    final id = await _calendarFor(calendarId);
+    final events = await _yearAround(id);
+    var deleted = 0;
+    for (final group in groups) {
+      final current = events
+          .where((e) => (e.description ?? '').contains(group.marker))
+          .toList();
+      final candidates = current.where((e) => selected.contains(e.id));
+      if (current.length < 2 || candidates.length >= current.length) continue;
+      for (final event in candidates) {
+        await backend.deleteEvent(id, event.id);
+        deleted++;
+      }
+    }
+    return deleted;
+  });
+
+  Future<String> _calendarFor(String? calendarId) async {
+    if (!await backend.authorize()) {
+      throw StateError('Calendar access not granted');
+    }
+    return calendarId ?? await backend.resolveDefaultCalendar();
+  }
+
+  /// A year either side of today: wide enough that an event someone moved
+  /// far away is still matched instead of written a second time.
+  Future<List<CalendarEventRecord>> _yearAround(
+    String calendarId, [
+    DateTime? around,
+  ]) {
+    final now = DateTime.now();
+    final earliest = around != null && around.isBefore(now) ? around : now;
+    final latest = around != null && around.isAfter(now) ? around : now;
+    return backend.events(
+      calendarId,
+      earliest.subtract(const Duration(days: 365)),
+      latest.add(const Duration(days: 365)),
+    );
+  }
+
+  /// Full two-way sync.
+  ///
+  /// 1. Inbound: dates and times changed in the calendar move the matching
+  ///    `scheduled_workouts` rows.
+  /// 2. Outbound: schedules, their completion ticks and free workouts are
+  ///    written to the calendar; skipped and removed ones are taken out.
+  ///
+  /// [interactive] may ask the user for access (a button press); background
+  /// callers only sync when access is already there.
+  Future<CalendarSyncResult> syncTwoWay({
+    String? calendarId,
+    bool interactive = false,
+  }) => _serialize(
+    () => _syncTwoWay(calendarId: calendarId, interactive: interactive),
+  );
+
+  Future<CalendarSyncResult> _syncTwoWay({
+    String? calendarId,
+    required bool interactive,
+  }) async {
+    try {
+      final allowed = interactive
+          ? await backend.authorize()
+          : await backend.isAuthorized();
+      if (!allowed) {
+        return CalendarSyncResult(
+          success: false,
+          error: '${backend.label} is not connected',
+          needsReconnect: true,
+        );
+      }
+      await _ensureTimezone();
+      final targetId = calendarId ?? await backend.resolveDefaultCalendar();
+
+      final now = DateTime.now();
+      final windowStart = now.subtract(const Duration(days: 30));
+      final windowEnd = now.add(const Duration(days: 90));
+      final fromIso = _iso(windowStart);
+      final toIso = _iso(windowEnd);
+
+      final calendarEvents = await _yearAround(targetId);
+      final byWorkout = _byMarker(calendarEvents, _workoutMarker);
+
+      var pulled = 0;
+      for (final item in await _scheduledInRange(fromIso, toIso)) {
+        final event = byWorkout[item.workout.id];
+        if (item.removed || event?.start == null) continue;
+        if (await _pullMove(item.workout, event!)) pulled++;
+      }
+
+      var pushed = 0;
+      final rows = await _scheduledInRange(fromIso, toIso);
+      final completion = await _completionBySession(
+        rows.map((item) => item.workout.completedSessionId).nonNulls,
+      );
+      for (final item in rows) {
+        final workout = item.workout;
+        final event = byWorkout[workout.id];
+        if (item.removed || workout.status == 'skipped') {
+          if (event != null) await backend.deleteEvent(targetId, event.id);
+          continue;
+        }
+        final draft = _scheduleDraft(
+          item,
+          completion[workout.completedSessionId],
+        );
+        if (await _write(targetId, event, draft)) pushed++;
+      }
+
+      pushed += await _pushFreeSessions(
+        targetId,
+        calendarEvents,
+        windowStart,
+        windowEnd,
+      );
+
+      return CalendarSyncResult(
+        success: true,
+        pulledCount: pulled,
+        pushedCount: pushed,
+      );
+    } catch (e) {
+      debugPrint('Calendar 2-way sync error: $e');
+      return CalendarSyncResult(
+        success: false,
+        error: _describe(e),
+        needsReconnect: e is CalendarAuthException,
+      );
+    }
+  }
+
+  /// Applies a date or time changed in the calendar. True if it moved.
+  Future<bool> _pullMove(
+    ScheduledWorkoutData workout,
+    CalendarEventRecord event,
+  ) async {
+    final start = event.start!.toLocal();
+    final dateIso = _iso(start);
+    final minutes = start.hour * 60 + start.minute;
+    final dateMoved = dateIso != workout.dateIso;
+    // An all-day event keeps its date but says nothing about the time.
+    final timeMoved =
+        !event.allDay &&
+        minutes != (workout.startTimeMinutes ?? _defaultStartMinutes);
+    if (!dateMoved && !timeMoved) return false;
+
+    await (_db.update(
+      _db.scheduledWorkouts,
+    )..where((t) => t.id.equals(workout.id))).write(
+      ScheduledWorkoutsCompanion(
+        dateIso: Value(dateIso),
+        startTimeMinutes: Value(timeMoved ? minutes : workout.startTimeMinutes),
+        status: Value(
+          dateMoved && workout.status == 'planned' ? 'moved' : workout.status,
+        ),
+      ),
+    );
+    return true;
+  }
+
+  /// Creates [draft], or updates [existing] when its time or title is off.
+  /// True when anything was written.
+  Future<bool> _write(
+    String calendarId,
+    CalendarEventRecord? existing,
+    CalendarEventDraft draft,
+  ) async {
+    if (existing == null) {
+      await backend.createEvent(calendarId, draft);
+      return true;
+    }
+    if (_sameMinute(existing.start, draft.start) &&
+        existing.title == draft.title) {
+      return false;
+    }
+    await backend.updateEvent(calendarId, existing.id, draft);
+    return true;
+  }
+
+  /// Completed sessions that no schedule stands for — free workouts — get
+  /// an event of their own. Returns how many were written.
+  Future<int> _pushFreeSessions(
+    String calendarId,
+    List<CalendarEventRecord> events,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final sessions =
+        await (_db.select(_db.workoutSessions)..where(
+              (t) =>
+                  t.endedAt.isNotNull() &
+                  t.deletedAt.isNull() &
+                  t.startedAt.isBiggerOrEqualValue(from) &
+                  t.startedAt.isSmallerOrEqualValue(to),
+            ))
+            .get();
+    if (sessions.isEmpty) return 0;
+
+    // A schedule can have moved outside this sync window while its completed
+    // session remains inside it. It is still linked and must not be emitted
+    // as a second, standalone calendar event.
+    final linked =
+        (await (_db.select(_db.scheduledWorkouts)..where(
+                  (s) =>
+                      s.deletedAt.isNull() &
+                      s.completedSessionId.isIn(sessions.map((s) => s.id)),
+                ))
+                .get())
+            .map((row) => row.completedSessionId)
+            .nonNulls
+            .toSet();
+
+    final bySession = _byMarker(events, _sessionMarker);
+    var pushed = 0;
+    for (final session in sessions) {
+      if (linked.contains(session.id)) continue;
+      final start = tz.TZDateTime.from(session.startedAt, tz.local);
+      final name = session.name?.trim() ?? '';
+      final draft = CalendarEventDraft(
+        title: calendarEventTitle(name.isEmpty ? 'Workout' : name, done: true),
+        description:
+            'Completed training session recorded in Herculex.\n'
+            '[herculex_session_id:${session.id}]',
+        start: start,
+        end: session.endedAt != null
+            ? tz.TZDateTime.from(session.endedAt!, tz.local)
+            : start.add(const Duration(minutes: 60)),
+      );
+      if (await _write(calendarId, bySession[session.id], draft)) pushed++;
+    }
+    return pushed;
+  }
+
+  /// Sync one workout right away (e.g. after a move, skip or completion).
+  Future<bool> syncWorkoutNow(int workoutId, {String? targetCalendarId}) =>
+      _serialize(
+        () => _syncWorkoutNow(workoutId, targetCalendarId: targetCalendarId),
+      );
+
+  Future<bool> _syncWorkoutNow(
+    int workoutId, {
+    String? targetCalendarId,
+  }) async {
+    try {
+      if (!await backend.isAuthorized()) return false;
+      await _ensureTimezone();
+      final calendarId =
+          targetCalendarId ?? await backend.resolveDefaultCalendar();
+
+      final item = (await _scheduledWhere(
+        _db.scheduledWorkouts.id.equals(workoutId),
+      )).firstOrNull;
+      if (item == null) return false;
+
+      final sessionId = item.workout.completedSessionId;
+      final completion = sessionId == null
+          ? null
+          : (await _completionBySession([sessionId]))[sessionId];
+      final draft = _scheduleDraft(item, completion);
+      // Around the new date as well, so the event at the old date is found
+      // after a move of several weeks.
+      final events = await _yearAround(calendarId, draft.start);
+      final event = _byMarker(events, _workoutMarker)[workoutId];
+
+      if (item.removed || item.workout.status == 'skipped') {
+        if (event != null) await backend.deleteEvent(calendarId, event.id);
+        return true;
+      }
+      if (event == null) {
+        await backend.createEvent(calendarId, draft);
+      } else {
+        await backend.updateEvent(calendarId, event.id, draft);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Calendar single-workout sync error: $e');
+      return false;
+    }
+  }
+
+  /// Deletes a workout's event when the workout is deleted in Herculex.
+  Future<bool> deleteWorkoutFromCalendar(
+    int workoutId, {
+    String? targetCalendarId,
+  }) => _serialize(() async {
+    try {
+      if (!await backend.isAuthorized()) return false;
+      final calendarId =
+          targetCalendarId ?? await backend.resolveDefaultCalendar();
+      for (final event in await _yearAround(calendarId)) {
+        final match = _workoutMarker.firstMatch(event.description ?? '');
+        if (match?.group(1) == '$workoutId') {
+          await backend.deleteEvent(calendarId, event.id);
+        }
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Calendar delete workout error: $e');
+      return false;
+    }
+  });
+
+  /// Backward-compatible export method.
+  Future<bool> exportScheduleToCalendar() async =>
+      (await syncTwoWay(interactive: true)).success;
+
+  CalendarEventDraft _scheduleDraft(
+    ScheduledWorkoutWithDay item,
+    double? completion,
+  ) {
+    final workout = item.workout;
+    final date = DateTime.tryParse(workout.dateIso) ?? DateTime.now();
+    final minutes = workout.startTimeMinutes ?? _defaultStartMinutes;
+    final start = tz.TZDateTime(
+      tz.local,
+      date.year,
+      date.month,
+      date.day,
+      minutes ~/ 60,
+      minutes % 60,
+    );
+    return CalendarEventDraft(
+      title: calendarEventTitle(
+        item.dayName,
+        done: workout.status == 'done',
+        completion: completion,
+      ),
+      description:
+          'Programmed training session scheduled via your Herculex app.\n'
+          '[herculex_workout_id:${workout.id}]',
+      start: start,
+      end: start.add(_plannedLength),
+    );
   }
 
   /// Session id → share of planned sets logged, for sessions with a report.
@@ -74,789 +481,77 @@ class CalendarService {
     };
   }
 
-  Future<void> _ensureTimezone() async {
-    try {
-      tz.initializeTimeZones();
-      final deviceTz = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(deviceTz.identifier));
-    } catch (_) {}
-  }
-
-  /// Checks if calendar permissions are granted.
-  Future<bool> hasPermissions() async {
-    try {
-      final permissionsGranted = await _deviceCalendarPlugin.hasPermissions();
-      if (permissionsGranted.isSuccess && permissionsGranted.data == true) {
-        return true;
-      }
-    } catch (_) {}
-
-    try {
-      final status = await Permission.calendarFullAccess.status;
-      if (status.isGranted) return true;
-      final writeOnly = await Permission.calendarWriteOnly.status;
-      if (writeOnly.isGranted) return true;
-    } catch (_) {}
-
-    return false;
-  }
-
-  /// Request permissions to read and write events to the device calendar.
-  Future<bool> requestPermissions() async {
-    if (await hasPermissions()) {
-      return true;
-    }
-
-    try {
-      final requestResult = await _deviceCalendarPlugin.requestPermissions();
-      if (requestResult.isSuccess && requestResult.data == true) {
-        return true;
-      }
-    } catch (_) {}
-
-    try {
-      final status = await Permission.calendarFullAccess.request();
-      if (status.isGranted) return true;
-      final writeOnly = await Permission.calendarWriteOnly.request();
-      if (writeOnly.isGranted) return true;
-    } catch (_) {}
-
-    return false;
-  }
-
-  /// Returns all writable calendars available on this device.
-  Future<List<Calendar>> getWritableCalendars() async {
-    final hasPerm = await requestPermissions();
-    if (!hasPerm) return [];
-
-    try {
-      final calendarsResult = await _deviceCalendarPlugin.retrieveCalendars();
-      if (calendarsResult.isSuccess && calendarsResult.data != null) {
-        return calendarsResult.data!
-            .where((c) => c.isReadOnly == false && c.id != null)
-            .toList();
-      }
-    } catch (e) {
-      debugPrint("CalendarService: retrieveCalendars failed: $e");
-    }
-    return [];
-  }
-
-  /// Locates "Herculex Training" calendar, creating it if missing. Fallbacks to Google / default calendar if unavailable.
-  Future<String> findOrCreateHerculexCalendar() async {
-    final calendarsResult = await _deviceCalendarPlugin.retrieveCalendars();
-    if (!calendarsResult.isSuccess || calendarsResult.data == null) {
-      throw StateError('Could not read calendars; sync stopped.');
-    }
-    final cals = calendarsResult.data!;
-
-    // 1. Check if "Herculex Training" calendar already exists and is writable
-    for (final cal in cals) {
-      if (cal.name == "Herculex Training" &&
-          cal.isReadOnly == false &&
-          cal.id != null) {
-        return cal.id!;
-      }
-    }
-
-    // 2. Look for an existing Google account or primary account
-    Calendar? googleCal;
-    for (final cal in cals) {
-      if (cal.isReadOnly == false) {
-        final isGoogle =
-            (cal.accountType?.toLowerCase().contains('google') == true) ||
-            (cal.accountName?.contains('@') == true);
-        if (isGoogle) {
-          googleCal = cal;
-          break;
-        }
-      }
-    }
-
-    // 3. Try creating custom calendar "Herculex Training"
-    try {
-      final creationResult = await _deviceCalendarPlugin.createCalendar(
-        "Herculex Training",
-        calendarColor: Colors.deepPurple,
-        localAccountName: googleCal?.accountName ?? "Herculex",
-      );
-
-      if (creationResult.isSuccess &&
-          creationResult.data != null &&
-          creationResult.data!.isNotEmpty) {
-        return creationResult.data!;
-      }
-    } catch (e) {
-      debugPrint("CalendarService: createCalendar failed: $e");
-    }
-
-    // 4. Fallback: If Google calendar exists and is writable, use it
-    if (googleCal != null && googleCal.id != null) {
-      return googleCal.id!;
-    }
-
-    // 5. Fallback: Default writable calendar
-    final defaultCal = cals.firstWhereOrNull(
-      (c) => c.isDefault == true && c.isReadOnly == false && c.id != null,
-    );
-    if (defaultCal != null) {
-      return defaultCal.id!;
-    }
-
-    // 6. Fallback: Any writable calendar
-    final anyWritable = cals.firstWhereOrNull(
-      (c) => c.isReadOnly == false && c.id != null,
-    );
-    if (anyWritable != null) {
-      return anyWritable.id!;
-    }
-
-    if (cals.isNotEmpty && cals.first.id != null) {
-      return cals.first.id!;
-    }
-
-    throw Exception("No writable calendars found on device.");
-  }
-
-  /// Find duplicates only when their Herculex identity marker matches exactly.
-  Future<List<CalendarDuplicateGroup>> findDuplicates({String? calendarId}) =>
-      _serialize(() async {
-        if (!await requestPermissions())
-          throw StateError('Calendar permission not granted');
-        final id = calendarId ?? await findOrCreateHerculexCalendar();
-        final now = DateTime.now();
-        final result = await _deviceCalendarPlugin.retrieveEvents(
-          id,
-          RetrieveEventsParams(
-            startDate: now.subtract(const Duration(days: 365)),
-            endDate: now.add(const Duration(days: 365)),
-          ),
-        );
-        if (!result.isSuccess || result.data == null)
-          throw StateError('Could not read calendar events');
-        final pattern = RegExp(r'\[herculex_(?:workout|session)_id:\d+\]');
-        final groups = <String, List<Event>>{};
-        for (final event in result.data!) {
-          final marker = pattern.firstMatch(event.description ?? '')?.group(0);
-          if (marker != null && event.eventId != null) {
-            groups.putIfAbsent(marker, () => []).add(event);
-          }
-        }
-        return [
-          for (final entry in groups.entries)
-            if (entry.value.length > 1)
-              CalendarDuplicateGroup(entry.key, entry.value),
-        ];
-      });
-
-  /// Re-read before deletion and retain at least one event for every marker.
-  Future<int> deleteSelectedDuplicates(
-    List<CalendarDuplicateGroup> groups,
-    Set<String> selected, {
-    String? calendarId,
-  }) => _serialize(() async {
-    if (!await requestPermissions())
-      throw StateError('Calendar permission not granted');
-    final id = calendarId ?? await findOrCreateHerculexCalendar();
-    final now = DateTime.now();
-    final result = await _deviceCalendarPlugin.retrieveEvents(
-      id,
-      RetrieveEventsParams(
-        startDate: now.subtract(const Duration(days: 365)),
-        endDate: now.add(const Duration(days: 365)),
-      ),
-    );
-    if (!result.isSuccess || result.data == null)
-      throw StateError('Could not read calendar events');
-    var deleted = 0;
-    for (final group in groups) {
-      final current = result.data!
-          .where(
-            (e) =>
-                (e.description ?? '').contains(group.marker) &&
-                e.eventId != null,
-          )
-          .toList();
-      final candidates = current
-          .where((e) => selected.contains(e.eventId))
-          .toList();
-      if (current.length < 2 || candidates.length >= current.length) continue;
-      for (final event in candidates) {
-        final response = await _deviceCalendarPlugin.deleteEvent(
-          id,
-          event.eventId!,
-        );
-        if (!response.isSuccess || response.data != true)
-          throw StateError('Could not delete calendar event');
-        deleted++;
-      }
-    }
-    return deleted;
-  });
-
-  /// Full 2-Way Sync between Herculex scheduled workouts and Google / Device Calendar.
-  ///
-  /// 1. Inbound: Pull changes made in Google Calendar (moved dates or changed times)
-  ///    and apply them to local `scheduled_workouts`.
-  /// 2. Outbound: Push local scheduled workouts, updates, and completion checkmarks
-  ///    to Google Calendar.
-  Future<CalendarSyncResult> syncTwoWay({String? calendarId}) =>
-      _serialize(() => _syncTwoWay(calendarId: calendarId));
-
-  Future<CalendarSyncResult> _syncTwoWay({String? calendarId}) async {
-    final hasPerm = await requestPermissions();
-    if (!hasPerm) {
-      return const CalendarSyncResult(
-        success: false,
-        error: 'Calendar permission not granted',
-      );
-    }
-
-    try {
-      await _ensureTimezone();
-      final String targetCalendarId =
-          calendarId ?? await findOrCreateHerculexCalendar();
-
-      final now = DateTime.now();
-      final windowStart = now.subtract(const Duration(days: 30));
-      final windowEnd = now.add(const Duration(days: 90));
-
-      // 1. Retrieve all calendar events in the window
-      final eventsResult = await _deviceCalendarPlugin.retrieveEvents(
-        targetCalendarId,
-        // Search beyond the workout sync window so a calendar event moved
-        // outside it is still matched instead of creating a second event.
-        RetrieveEventsParams(
-          startDate: now.subtract(const Duration(days: 365)),
-          endDate: now.add(const Duration(days: 365)),
-        ),
-      );
-
-      if (!eventsResult.isSuccess || eventsResult.data == null) {
-        throw StateError('Could not read calendar events; sync stopped.');
-      }
-      final calendarEvents = eventsResult.data!;
-
-      // Map existing calendar events by their Herculex workout ID extracted from description
-      final idRegex = RegExp(r'\[herculex_workout_id:(\d+)\]');
-      final Map<int, Event> eventsByWorkoutId = {};
-
-      for (final event in calendarEvents) {
-        if (event.description != null) {
-          final match = idRegex.firstMatch(event.description!);
-          if (match != null) {
-            final workoutId = int.tryParse(match.group(1)!);
-            if (workoutId != null) {
-              eventsByWorkoutId[workoutId] = event;
-            }
-          }
-        }
-      }
-
-      final windowStartIso = DateFormat('yyyy-MM-dd').format(windowStart);
-      final windowEndIso = DateFormat('yyyy-MM-dd').format(windowEnd);
-
-      // 2. Fetch scheduled workouts from Herculex Drift DB
-      final scheduledRows = await _getScheduledWorkoutsWithDaysInRange(
-        windowStartIso,
-        windowEndIso,
-      );
-
-      int pulledCount = 0;
-      int pushedCount = 0;
-
-      // 3. PHASE 1: INBOUND SYNC (Google Calendar -> Herculex)
-      for (final item in scheduledRows) {
-        final workout = item.workout;
-        final existingEvent = eventsByWorkoutId[workout.id];
-
-        if (existingEvent != null && existingEvent.start != null) {
-          final eventStartLocal = existingEvent.start!.toLocal();
-          final eventDateIso = DateFormat('yyyy-MM-dd').format(eventStartLocal);
-          final eventStartMinutes =
-              eventStartLocal.hour * 60 + eventStartLocal.minute;
-
-          bool needsDbUpdate = false;
-          String newDateIso = workout.dateIso;
-          int? newStartMinutes = workout.startTimeMinutes;
-          String newStatus = workout.status;
-
-          // Check if date was changed in Google Calendar
-          if (eventDateIso != workout.dateIso) {
-            newDateIso = eventDateIso;
-            if (workout.status == 'planned') {
-              newStatus = 'moved';
-            }
-            needsDbUpdate = true;
-          }
-
-          // Check if start time was changed in Google Calendar (default 9:00 AM = 540 if null)
-          final currentMinutes = workout.startTimeMinutes ?? 540;
-          if ((eventStartMinutes - currentMinutes).abs() >= 1) {
-            newStartMinutes = eventStartMinutes;
-            needsDbUpdate = true;
-          }
-
-          if (needsDbUpdate) {
-            await (_db.update(
-              _db.scheduledWorkouts,
-            )..where((tbl) => tbl.id.equals(workout.id))).write(
-              ScheduledWorkoutsCompanion(
-                dateIso: Value(newDateIso),
-                startTimeMinutes: Value(newStartMinutes),
-                status: Value(newStatus),
-              ),
-            );
-            pulledCount++;
-          }
-        }
-      }
-
-      // Re-fetch after inbound changes
-      final updatedScheduledRows = await _getScheduledWorkoutsWithDaysInRange(
-        windowStartIso,
-        windowEndIso,
-      );
-
-      // 4. PHASE 2: OUTBOUND SYNC (Herculex scheduled workouts -> Google Calendar)
-      final completion = await _completionBySession(
-        updatedScheduledRows
-            .map((item) => item.workout.completedSessionId)
-            .nonNulls,
-      );
-      for (final item in updatedScheduledRows) {
-        final workout = item.workout;
-        final existingEvent = eventsByWorkoutId[workout.id];
-
-        // If workout is skipped, delete event from calendar if it exists
-        if (workout.status == 'skipped') {
-          if (existingEvent != null && existingEvent.eventId != null) {
-            final result = await _deviceCalendarPlugin.deleteEvent(
-              targetCalendarId,
-              existingEvent.eventId!,
-            );
-            if (!result.isSuccess || result.data != true) {
-              throw StateError('Could not delete calendar event.');
-            }
-          }
-          continue;
-        }
-
-        final date = DateTime.tryParse(workout.dateIso) ?? now;
-        final int startMin = workout.startTimeMinutes ?? 540; // Default 9:00 AM
-        final int startHour = startMin ~/ 60;
-        final int startMinute = startMin % 60;
-
-        final startDateTime = tz.TZDateTime(
-          tz.local,
-          date.year,
-          date.month,
-          date.day,
-          startHour,
-          startMinute,
-        );
-        final endDateTime = startDateTime.add(const Duration(minutes: 90));
-
-        final String dayName = item.dayName;
-        final String title = calendarEventTitle(
-          dayName,
-          done: workout.status == 'done',
-          completion: completion[workout.completedSessionId],
-        );
-
-        final String description =
-            "Programmed training session scheduled via your Herculex app.\n[herculex_workout_id:${workout.id}]";
-
-        if (existingEvent != null) {
-          final eventStartLocal = existingEvent.start?.toLocal();
-          final sameStart =
-              eventStartLocal != null &&
-              eventStartLocal.year == startDateTime.year &&
-              eventStartLocal.month == startDateTime.month &&
-              eventStartLocal.day == startDateTime.day &&
-              eventStartLocal.hour == startDateTime.hour &&
-              eventStartLocal.minute == startDateTime.minute;
-          final sameTitle = existingEvent.title == title;
-
-          if (!sameStart || !sameTitle) {
-            existingEvent.title = title;
-            existingEvent.start = startDateTime;
-            existingEvent.end = endDateTime;
-            existingEvent.description = description;
-            final res = await _deviceCalendarPlugin.createOrUpdateEvent(
-              existingEvent,
-            );
-            if (res?.isSuccess != true) {
-              throw StateError('Could not update calendar event.');
-            }
-            pushedCount++;
-          }
-        } else {
-          final newEvent = Event(
-            targetCalendarId,
-            title: title,
-            start: startDateTime,
-            end: endDateTime,
-            description: description,
-            allDay: false,
-          );
-          final res = await _deviceCalendarPlugin.createOrUpdateEvent(newEvent);
-          if (res?.isSuccess != true) {
-            throw StateError('Could not create calendar event.');
-          }
-          pushedCount++;
-        }
-      }
-
-      // 5. PHASE 3: OUTBOUND SYNC FOR COMPLETED SESSIONS (even if unscheduled)
-      final completedSessions =
-          await (_db.select(_db.workoutSessions)..where(
-                (t) =>
-                    t.endedAt.isNotNull() &
-                    t.deletedAt.isNull() &
-                    t.startedAt.isBiggerOrEqualValue(windowStart) &
-                    t.startedAt.isSmallerOrEqualValue(windowEnd),
-              ))
-              .get();
-
-      final sessionRegex = RegExp(r'\[herculex_session_id:(\d+)\]');
-      final Map<int, Event> eventsBySessionId = {};
-      for (final event in calendarEvents) {
-        if (event.description != null) {
-          final match = sessionRegex.firstMatch(event.description!);
-          if (match != null) {
-            final sId = int.tryParse(match.group(1)!);
-            if (sId != null) {
-              eventsBySessionId[sId] = event;
-            }
-          }
-        }
-      }
-
-      // A schedule can have moved outside this sync window while its completed
-      // session remains inside it. It is still linked and must not be emitted
-      // as a second, standalone calendar event.
-      final linkedSchedules =
-          await (_db.select(_db.scheduledWorkouts)..where(
-                (s) =>
-                    s.deletedAt.isNull() &
-                    s.completedSessionId.isIn(
-                      completedSessions.map((s) => s.id),
-                    ),
-              ))
-              .get();
-      final scheduledSessionIds = linkedSchedules
-          .map((row) => row.completedSessionId)
-          .whereType<int>()
-          .toSet();
-
-      for (final session in completedSessions) {
-        if (scheduledSessionIds.contains(session.id)) {
-          continue; // Already synced via scheduled workouts
-        }
-
-        final existingEvent = eventsBySessionId[session.id];
-        final sessionStart = tz.TZDateTime.from(session.startedAt, tz.local);
-        final sessionEnd = session.endedAt != null
-            ? tz.TZDateTime.from(session.endedAt!, tz.local)
-            : sessionStart.add(const Duration(minutes: 60));
-
-        final sessionName = (session.name?.trim().isNotEmpty == true)
-            ? session.name!.trim()
-            : 'Workout';
-        final title = calendarEventTitle(sessionName, done: true);
-        final description =
-            "Completed training session recorded in Herculex.\n[herculex_session_id:${session.id}]";
-
-        if (existingEvent != null) {
-          final eventStartLocal = existingEvent.start?.toLocal();
-          final sameStart =
-              eventStartLocal != null &&
-              (eventStartLocal.difference(session.startedAt).inMinutes.abs() <
-                  1);
-          final sameTitle = existingEvent.title == title;
-
-          if (!sameStart || !sameTitle) {
-            existingEvent.title = title;
-            existingEvent.start = sessionStart;
-            existingEvent.end = sessionEnd;
-            existingEvent.description = description;
-            final res = await _deviceCalendarPlugin.createOrUpdateEvent(
-              existingEvent,
-            );
-            if (res?.isSuccess != true) {
-              throw StateError('Could not update calendar event.');
-            }
-            pushedCount++;
-          }
-        } else {
-          final newEvent = Event(
-            targetCalendarId,
-            title: title,
-            start: sessionStart,
-            end: sessionEnd,
-            description: description,
-            allDay: false,
-          );
-          final res = await _deviceCalendarPlugin.createOrUpdateEvent(newEvent);
-          if (res?.isSuccess != true) {
-            throw StateError('Could not create calendar event.');
-          }
-          pushedCount++;
-        }
-      }
-
-      return CalendarSyncResult(
-        success: true,
-        pulledCount: pulledCount,
-        pushedCount: pushedCount,
-      );
-    } catch (e) {
-      debugPrint("Calendar 2-way sync error: $e");
-      return CalendarSyncResult(success: false, error: e.toString());
-    }
-  }
-
-  /// Sync single workout immediately to device calendar (e.g. after move or complete).
-  Future<bool> syncWorkoutNow(int workoutId, {String? targetCalendarId}) =>
-      _serialize(
-        () => _syncWorkoutNow(workoutId, targetCalendarId: targetCalendarId),
-      );
-
-  Future<bool> _syncWorkoutNow(
-    int workoutId, {
-    String? targetCalendarId,
-  }) async {
-    final hasPerm = await hasPermissions();
-    if (!hasPerm) return false;
-
-    try {
-      await _ensureTimezone();
-      final String calendarId =
-          targetCalendarId ?? await findOrCreateHerculexCalendar();
-
-      final query = _db.select(_db.scheduledWorkouts).join([
-        leftOuterJoin(
-          _db.programDays,
-          _db.programDays.id.equalsExp(_db.scheduledWorkouts.programDayId),
-        ),
-      ])..where(_db.scheduledWorkouts.id.equals(workoutId));
-
-      final rows = await query.get();
-      if (rows.isEmpty) return false;
-
-      final row = rows.first;
-      final workout = row.readTable(_db.scheduledWorkouts);
-      final day = row.readTableOrNull(_db.programDays);
-
-      final date = DateTime.tryParse(workout.dateIso) ?? DateTime.now();
-      final int startMin = workout.startTimeMinutes ?? 540;
-      final int startHour = startMin ~/ 60;
-      final int startMinute = startMin % 60;
-
-      final startDateTime = tz.TZDateTime(
-        tz.local,
-        date.year,
-        date.month,
-        date.day,
-        startHour,
-        startMinute,
-      );
-      final endDateTime = startDateTime.add(const Duration(minutes: 90));
-
-      final String dayName = _oneOffName(workout) ?? day?.name ?? 'Workout';
-      final String title = calendarEventTitle(
-        dayName,
-        done: workout.status == 'done',
-      );
-      final String description =
-          "Programmed training session scheduled via your Herculex app.\n[herculex_workout_id:${workout.id}]";
-
-      final eventsResult = await _deviceCalendarPlugin.retrieveEvents(
-        calendarId,
-        RetrieveEventsParams(
-          // Include the old date after a move, as well as the normal sync window.
-          startDate: (date.isBefore(DateTime.now()) ? date : DateTime.now())
-              .subtract(const Duration(days: 365)),
-          endDate: (date.isAfter(DateTime.now()) ? date : DateTime.now()).add(
-            const Duration(days: 365),
-          ),
-        ),
-      );
-
-      if (!eventsResult.isSuccess || eventsResult.data == null) {
-        throw StateError('Could not read calendar events; sync stopped.');
-      }
-      Event? targetEvent;
-      if (eventsResult.isSuccess && eventsResult.data != null) {
-        final idRegex = RegExp(r'\[herculex_workout_id:(\d+)\]');
-        for (final event in eventsResult.data!) {
-          if (event.description != null) {
-            final match = idRegex.firstMatch(event.description!);
-            if (match != null && match.group(1) == workoutId.toString()) {
-              targetEvent = event;
-              break;
-            }
-          }
-        }
-      }
-
-      if (workout.status == 'skipped') {
-        if (targetEvent != null && targetEvent.eventId != null) {
-          final result = await _deviceCalendarPlugin.deleteEvent(
-            calendarId,
-            targetEvent.eventId!,
-          );
-          if (!result.isSuccess || result.data != true) return false;
-        }
-        return true;
-      }
-
-      if (targetEvent != null) {
-        targetEvent.title = title;
-        targetEvent.start = startDateTime;
-        targetEvent.end = endDateTime;
-        targetEvent.description = description;
-        final res = await _deviceCalendarPlugin.createOrUpdateEvent(
-          targetEvent,
-        );
-        return res?.isSuccess == true;
-      } else {
-        final newEvent = Event(
-          calendarId,
-          title: title,
-          start: startDateTime,
-          end: endDateTime,
-          description: description,
-          allDay: false,
-        );
-        final res = await _deviceCalendarPlugin.createOrUpdateEvent(newEvent);
-        return res?.isSuccess == true;
-      }
-    } catch (e) {
-      debugPrint("Calendar single-workout sync error: $e");
-      return false;
-    }
-  }
-
-  /// Deletes corresponding workout event from device calendar when deleted in Herculex.
-  Future<bool> deleteWorkoutFromCalendar(
-    int workoutId, {
-    String? targetCalendarId,
-  }) => _serialize(
-    () => _deleteWorkoutFromCalendar(
-      workoutId,
-      targetCalendarId: targetCalendarId,
-    ),
-  );
-
-  Future<bool> _deleteWorkoutFromCalendar(
-    int workoutId, {
-    String? targetCalendarId,
-  }) async {
-    final hasPerm = await hasPermissions();
-    if (!hasPerm) return false;
-
-    try {
-      final String calendarId =
-          targetCalendarId ?? await findOrCreateHerculexCalendar();
-
-      final now = DateTime.now();
-      final eventsResult = await _deviceCalendarPlugin.retrieveEvents(
-        calendarId,
-        RetrieveEventsParams(
-          startDate: now.subtract(const Duration(days: 30)),
-          endDate: now.add(const Duration(days: 90)),
-        ),
-      );
-
-      if (!eventsResult.isSuccess || eventsResult.data == null) return false;
-      final idRegex = RegExp(r'\[herculex_workout_id:(\d+)\]');
-      for (final event in eventsResult.data!) {
-        final match = idRegex.firstMatch(event.description ?? '');
-        if (match?.group(1) == workoutId.toString() && event.eventId != null) {
-          final res = await _deviceCalendarPlugin.deleteEvent(
-            calendarId,
-            event.eventId!,
-          );
-          if (!res.isSuccess || res.data != true) return false;
-        }
-      }
-      return true;
-    } catch (e) {
-      debugPrint("Calendar delete workout error: $e");
-      return false;
-    }
-  }
-
-  /// Backward-compatible export method.
-  Future<bool> exportScheduleToCalendar() async {
-    final result = await syncTwoWay();
-    return result.success;
-  }
-
-  /// Query scheduled workouts joined with ProgramDays from the local Drift DB within date range.
-  Future<List<ScheduledWorkoutWithDay>> _getScheduledWorkoutsWithDaysInRange(
+  Future<List<ScheduledWorkoutWithDay>> _scheduledInRange(
     String startIso,
     String endIso,
-  ) async {
-    final query =
-        _db.select(_db.scheduledWorkouts).join([
-          leftOuterJoin(
-            _db.programDays,
-            _db.programDays.id.equalsExp(_db.scheduledWorkouts.programDayId),
-          ),
-        ])..where(
-          _db.scheduledWorkouts.dateIso.isBiggerOrEqualValue(startIso) &
-              _db.scheduledWorkouts.dateIso.isSmallerOrEqualValue(endIso),
-        );
+  ) => _scheduledWhere(
+    _db.scheduledWorkouts.dateIso.isBiggerOrEqualValue(startIso) &
+        _db.scheduledWorkouts.dateIso.isSmallerOrEqualValue(endIso),
+  );
 
-    final rows = await query.get();
-    return rows.map((row) {
-      final workout = row.readTable(_db.scheduledWorkouts);
-      final day = row.readTableOrNull(_db.programDays);
-      return ScheduledWorkoutWithDay(
-        workout: workout,
-        dayName: _oneOffName(workout) ?? day?.name ?? 'Workout',
-      );
-    }).toList();
+  Future<List<ScheduledWorkoutWithDay>> _scheduledWhere(
+    Expression<bool> where,
+  ) async {
+    final sw = _db.scheduledWorkouts;
+    final pd = _db.programDays;
+    final pr = _db.programs;
+    final rows = await (_db.select(sw).join([
+      leftOuterJoin(pd, pd.id.equalsExp(sw.programDayId)),
+      leftOuterJoin(pr, pr.id.equalsExp(sw.programId)),
+    ])..where(where)).get();
+    return [
+      for (final row in rows)
+        ScheduledWorkoutWithDay(
+          workout: row.readTable(sw),
+          dayName:
+              _oneOffName(row.readTable(sw)) ??
+              row.readTableOrNull(pd)?.name ??
+              'Workout',
+          removed: _isRemoved(
+            row.readTable(sw),
+            row.readTableOrNull(pd),
+            row.readTableOrNull(pr),
+          ),
+        ),
+    ];
   }
 
-  /// Resolves target emoji depending on the program day's description name.
+  /// No longer part of the plan: deleted, or — unless it was done — its
+  /// program day deleted or its program archived.
+  static bool _isRemoved(
+    ScheduledWorkoutData schedule,
+    ProgramDayData? day,
+    ProgramData? program,
+  ) {
+    if (schedule.deletedAt != null) return true;
+    if (schedule.status == 'done') return false;
+    return day?.deletedAt != null || program?.archived == true;
+  }
+
+  static Map<int, CalendarEventRecord> _byMarker(
+    List<CalendarEventRecord> events,
+    RegExp marker,
+  ) => {
+    for (final event in events)
+      if (marker.firstMatch(event.description ?? '') case final match?)
+        ?int.tryParse(match.group(1)!): event,
+  };
+
+  static bool _sameMinute(DateTime? a, DateTime b) =>
+      a != null &&
+      (a.millisecondsSinceEpoch - b.millisecondsSinceEpoch).abs() < 60000;
+
+  static String _iso(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
+
+  static String _describe(Object error) => switch (error) {
+    CalendarAuthException(:final message) => message,
+    StateError(:final message) => message,
+    _ => error.toString(),
+  };
+
   static String? _oneOffName(ScheduledWorkoutData workout) {
     if (workout.oneOffPlanJson == null) return null;
     return (jsonDecode(workout.oneOffPlanJson!) as Map)['name'] as String?;
-  }
-
-  static String emojiForDay(String dayName) {
-    final name = dayName.toLowerCase();
-    if (name.contains("leg") ||
-        name.contains("squat") ||
-        name.contains("lower") ||
-        name.contains("quad")) {
-      return "🦵";
-    }
-    if (name.contains("push") ||
-        name.contains("upper") ||
-        name.contains("arm") ||
-        name.contains("chest") ||
-        name.contains("bench") ||
-        name.contains("shoulder") ||
-        name.contains("press")) {
-      return "💪";
-    }
-    if (name.contains("pull") ||
-        name.contains("back") ||
-        name.contains("row") ||
-        name.contains("deadlift")) {
-      return "🏋️";
-    }
-    if (name.contains("core") ||
-        name.contains("abs") ||
-        name.contains("cardio")) {
-      return "🧘";
-    }
-    return "🗓️";
   }
 }
 
@@ -864,24 +559,13 @@ class ScheduledWorkoutWithDay {
   final ScheduledWorkoutData workout;
   final String dayName;
 
-  const ScheduledWorkoutWithDay({required this.workout, required this.dayName});
-}
+  /// Deleted, or belonging to a deleted day or archived program: its event
+  /// comes out of the calendar.
+  final bool removed;
 
-/// Calendar event title for a workout: the session's own name and its emoji,
-/// e.g. "Upper 💪" — short enough to read in a month view, with no app
-/// prefix. A finished session gets a trailing ✅.
-///
-/// Events are matched by the `[herculex_workout_id:…]` marker in their
-/// description, never by title, so the wording can change freely.
-String calendarEventTitle(
-  String name, {
-  required bool done,
-  double? completion,
-}) {
-  final trimmed = name.trim().isEmpty ? 'Workout' : name.trim();
-  final base = '$trimmed ${CalendarService.emojiForDay(trimmed)}';
-  if (!done) return base;
-  return SessionCompletion.isPartial(completion)
-      ? '$base ✅ ${SessionCompletion.label(completion!)}'
-      : '$base ✅';
+  const ScheduledWorkoutWithDay({
+    required this.workout,
+    required this.dayName,
+    this.removed = false,
+  });
 }

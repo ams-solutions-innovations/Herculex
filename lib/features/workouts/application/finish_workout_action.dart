@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
@@ -104,9 +106,14 @@ class FinishWorkoutAction {
 
   DateTime resolveEnd(DateTime? explicitEndedAt) => explicitEndedAt ?? _now;
 
-  /// Runs the whole finish sequence. Never throws for the optional side
-  /// effects (Health, watch) — only a failed database write propagates, since
-  /// that one means the workout was not saved.
+  /// Runs the finish sequence and returns once the workout is saved. Never
+  /// throws for the optional side effects (watch, Health, calendar) — only a
+  /// failed database write propagates, since that one means the workout was
+  /// not saved.
+  ///
+  /// The optional side effects are deliberately not awaited: the Finish dialog
+  /// stays up until this returns, and Health Connect plus a two-way calendar
+  /// sync (network, one request per event) kept it frozen for seconds.
   Future<void> run({
     required WorkoutSessionData session,
     String? name,
@@ -135,7 +142,39 @@ class FinishWorkoutAction {
 
     // From here the calling widget is already disposed. Nothing below may
     // touch `ref` or a `BuildContext`.
-    if (endedAt == null && session.endedAt == null) {
+    if (endedAt != null) {
+      _clearEditedEndedAt(session.id);
+    }
+    // First, so the watch isn't left waiting behind Health or the calendar.
+    unawaited(_notifyWatch(session));
+    unawaited(
+      _mirrorFinishedWorkout(
+        session: session,
+        finalName: finalName,
+        end: end,
+        calories: calories,
+        isFirstFinish: endedAt == null && session.endedAt == null,
+      ),
+    );
+  }
+
+  Future<void> _notifyWatch(WorkoutSessionData session) async {
+    try {
+      await _wearSync.notifySessionEnded(session.sessionUuid);
+    } catch (_) {
+      // Watch may be absent or the channel unregistered on this platform.
+    }
+  }
+
+  /// Everything that follows a saved workout and may be slow.
+  Future<void> _mirrorFinishedWorkout({
+    required WorkoutSessionData session,
+    required String? finalName,
+    required DateTime end,
+    required int calories,
+    required bool isFirstFinish,
+  }) async {
+    if (isFirstFinish) {
       try {
         for (final recommendation in await _calisthenics.newlyReady(
           session.id,
@@ -166,22 +205,12 @@ class FinishWorkoutAction {
       // Best-effort mirror; a missing Health permission must not block finish.
     }
 
-    try {
-      _wearSync.notifySessionEnded(session.sessionUuid);
-    } catch (_) {
-      // Watch may be absent or the channel unregistered on this platform.
-    }
-
     if (_isCalendarSyncEnabled) {
       try {
         await _calendarService.syncTwoWay(calendarId: _calendarId);
       } catch (_) {
         // Best-effort calendar mirror.
       }
-    }
-
-    if (endedAt != null) {
-      _clearEditedEndedAt(session.id);
     }
   }
 }

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exercise details – Overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#091322}
+a{color:#4DA3FF}a:hover{color:#8EC5FF}
+</style>
+</helmet>
+<div style="width: 390px; height: 1500px; box-sizing: border-box; background: linear-gradient(180deg, #0D1B2A 0%, #091322 30%, #040913 100%); font-family: Manrope, system-ui, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 32px">
+
+<div style="display: flex; align-items: center; justify-content: space-between; height: 52px">
+<button type="button" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<div style="font-size: 16px; font-weight: 700; color: #CBD5E1">Exercise</div>
+<button type="button" aria-label="Transfer history" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #CBD5E1; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path><path d="M12 14h5M15 11.5l2.5 2.5-2.5 2.5"></path></svg></button>
+</div>
+
+<div style="display: flex; gap: 14px; align-items: center">
+<div style="width: 88px; height: 88px; flex-shrink: 0; border-radius: 24px; background: #161E2E; border: 1px dashed #3B4C69; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #94A3B8; text-align: center">Exercise<br>artwork</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.1">Barbell Bench Press</h1>
+<div style="font-size: 14px; font-weight: 600; color: #94A3B8">Chest · Triceps · Front delts</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 12px; font-weight: 700; color: #CBD5E1; background: #202A3C; border-radius: 10px; padding: 4px 9px">Barbell</span>
+<span style="font-size: 12px; font-weight: 700; color: #CBD5E1; background: #202A3C; border-radius: 10px; padding: 4px 9px">Weight × reps</span>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #161E2E; border: 1px solid #2B374E; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Est. 1RM</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums">118<span style="font-size: 14px; color: #94A3B8; margin-left: 3px">kg</span></div>
+<div style="font-size: 12px; font-weight: 800; color: #30D158">▲ 4 kg · 30d</div>
+</div>
+<div style="background: #161E2E; border: 1px solid #2B374E; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Best set</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums">100<span style="font-size: 14px; color: #94A3B8; margin-left: 3px">× 6</span></div>
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Nov 24</div>
+</div>
+<div style="background: #161E2E; border: 1px solid #2B374E; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Sessions</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums">24</div>
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Last: 4 days ago</div>
+</div>
+</div>
+
+<nav aria-label="Exercise sections" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #111824; border: 1px solid #2B374E; border-radius: 16px; padding: 4px">
+<a href="ExerciseOverview.dc.html" aria-current="page" style="height: 40px; border-radius: 12px; background: #0A84FF; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; text-decoration: none">Overview</a>
+<a href="ExerciseHistory.dc.html" style="height: 40px; border-radius: 12px; color: #CBD5E1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">History</a>
+<a href="#setup" style="height: 40px; border-radius: 12px; color: #CBD5E1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">Setup</a>
+</nav>
+
+<section style="background: #161E2E; border: 1px solid #2B374E; border-radius: 24px; padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+<div>
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">{{chartTitle}}</h2>
+<div style="font-size: 13px; font-weight: 700; color: #30D158; margin-top: 2px">{{chartDelta}}</div>
+</div>
+<div style="display: flex; background: #111824; border-radius: 12px; padding: 3px; gap: 2px">
+<button type="button" onClick="{{pickE1rm}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; background: {{e1rmBg}}; color: {{e1rmFg}}">e1RM</button>
+<button type="button" onClick="{{pickVol}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; background: {{volBg}}; color: {{volFg}}">Volume</button>
+</div>
+</div>
+<svg role="img" aria-label="{{chartLabel}}" width="356" height="170" viewBox="0 0 356 170" style="display: block">
+<line x1="34" y1="41.7" x2="350" y2="41.7" stroke="#2B374E" stroke-width="1"></line>
+<line x1="34" y1="85" x2="350" y2="85" stroke="#2B374E" stroke-width="1"></line>
+<line x1="34" y1="128.3" x2="350" y2="128.3" stroke="#2B374E" stroke-width="1"></line>
+<text x="0" y="45.7" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">{{y3}}</text>
+<text x="0" y="89" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">{{y2}}</text>
+<text x="0" y="132.3" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">{{y1}}</text>
+<polygon points="{{area}}" fill="#0A84FF" fill-opacity="0.12"></polygon>
+<polyline points="{{line}}" fill="none" stroke="#4DA3FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle cx="224.9" cy="74.2" r="4" fill="#FFD60A"></circle>
+<circle cx="334" cy="{{lastY}}" r="6" fill="#4DA3FF" stroke="#161E2E" stroke-width="3"></circle>
+<rect x="282" y="{{tagY}}" width="64" height="24" rx="8" fill="#0A84FF"></rect>
+<text x="314" y="{{tagTextY}}" fill="#FFFFFF" font-size="12" font-family="Manrope" font-weight="800" text-anchor="middle">{{lastLabel}}</text>
+<text x="34" y="164" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">Sep</text>
+<text x="170" y="164" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">Oct</text>
+<text x="306" y="164" fill="#94A3B8" font-size="11" font-family="Manrope" font-weight="700">Nov</text>
+</svg>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; gap: 4px">
+<button type="button" style="height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #CBD5E1; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">1M</button>
+<button type="button" aria-pressed="true" style="height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: #202A3C; color: #FFFFFF; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 800; cursor: pointer">3M</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #CBD5E1; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">1Y</button>
+<button type="button" style="height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #CBD5E1; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">All</button>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #94A3B8"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FFD60A"></span>PR</div>
+</div>
+</section>
+
+<section style="background: #161E2E; border: 1px solid #2B374E; border-radius: 24px; padding: 16px; display: flex; align-items: center; gap: 14px">
+<div style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: #1C4A7E; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4DA3FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.2" fill="#4DA3FF"></circle></svg></div>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: #94A3B8">Next session · Double progression</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin-top: 2px">100 kg × 7 <span style="font-size: 14px; color: #94A3B8; font-family: Manrope, sans-serif; font-weight: 700">× 3 sets</span></div>
+</div>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</section>
+
+<section style="background: #161E2E; border: 1px solid #2B374E; border-radius: 24px; padding: 18px 16px 8px">
+<h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 800">Personal records</h2>
+<sc-for list="{{records}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: {{r.border}}">
+<div style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: #2A2610; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD60A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"></path></svg></div>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 13px; font-weight: 700; color: #94A3B8">{{r.label}}</div>
+<div style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums">{{r.value}}</div>
+</div>
+<div style="font-size: 13px; font-weight: 700; color: #94A3B8">{{r.date}}</div>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #161E2E; border: 1px solid #2B374E; border-radius: 24px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; font-weight: 800">By equipment</h2>
+<span style="font-size: 12px; font-weight: 700; color: #94A3B8">best e1RM</span>
+</div>
+<sc-for list="{{equipment}}" as="e" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700"><span>{{e.label}}</span><span style="font-variant-numeric: tabular-nums; color: #CBD5E1">{{e.value}}</span></div>
+<div style="height: 8px; border-radius: 4px; background: #202A3C"><div style="height: 8px; border-radius: 4px; background: {{e.color}}; width: {{e.pct}}"></div></div>
+</div>
+</sc-for>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { mode: 'e1rm' };
+}
+renderVals() {
+const xs = [34, 61.3, 88.5, 115.8, 143.1, 170.4, 197.6, 224.9, 252.2, 279.5, 306.7, 334];
+const e1 = [117.5, 112.1, 106.7, 95.8, 101.2, 85, 79.6, 74.2, 63.3, 68.8, 52.5, 41.7];
+const vol = [120, 112, 116, 98, 104, 92, 88, 70, 84, 66, 58, 50];
+const isE = this.state.mode === 'e1rm';
+const ys = isE ? e1 : vol;
+const line = xs.map((x, i) => x + ',' + ys[i]).join(' ');
+const lastY = ys[ys.length - 1];
+const records = [
+{ label: 'Best estimated 1RM', value: '118 kg', date: 'Nov 24' },
+{ label: 'Heaviest weight', value: '105 kg × 2', date: 'Oct 14' },
+{ label: 'Most reps', value: '80 kg × 14', date: 'Sep 3' },
+{ label: 'Best session volume', value: '3 240 kg', date: 'Nov 24' }
+].map((r, i) => ({ ...r, border: i === 0 ? '0' : '1px solid #2B374E' }));
+const equipment = [
+{ label: 'Barbell', value: '118 kg', pct: '100%', color: '#0A84FF' },
+{ label: 'Smith machine', value: '112 kg', pct: '95%', color: '#4DA3FF' },
+{ label: 'Dumbbells', value: '96 kg', pct: '81%', color: '#4DA3FF' }
+];
+return {
+line: line,
+area: '34,150 ' + line + ' 334,150',
+lastY: lastY,
+tagY: lastY - 38,
+tagTextY: lastY - 21.5,
+lastLabel: isE ? '118 kg' : '3.2 t',
+chartTitle: isE ? 'Estimated 1RM' : 'Session volume',
+chartDelta: isE ? '▲ 6.3% in 3 months' : '▲ 22% in 3 months',
+chartLabel: isE ? 'Estimated one-rep max rising from 111 to 118 kg over the last 3 months' : 'Session volume rising over the last 3 months',
+y1: isE ? '110' : '2.2t', y2: isE ? '114' : '2.6t', y3: isE ? '118' : '3.0t',
+e1rmBg: isE ? '#0A84FF' : 'transparent', e1rmFg: isE ? '#FFFFFF' : '#CBD5E1',
+volBg: isE ? 'transparent' : '#0A84FF', volFg: isE ? '#CBD5E1' : '#FFFFFF',
+pickE1rm: () => this.setState({ mode: 'e1rm' }),
+pickVol: () => this.setState({ mode: 'vol' }),
+records: records,
+equipment: equipment
+};
+}
+}
+</script>
+</body>
+</html>

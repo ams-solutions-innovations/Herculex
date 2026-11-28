@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
-import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
+import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:intl/intl.dart';
+
+/// Colour of a session that was trained but not to the end.
+const _partialColor = Color(0xFFFFCC00);
+const _doneColor = Color(0xFF34C759);
 
 /// Interactive Workout Calendar widget on the dashboard (§18).
 /// Offers Day and Week view toggle modes for viewing scheduled workouts and completed sessions.
@@ -19,11 +24,12 @@ class WorkoutCalendarCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final viewMode = ref.watch(calendarViewModeProvider);
     final selectedDate = ref.watch(calendarSelectedDateProvider);
 
     return dashboardCard(
-      accent: context.hx.domainTraining,
+      accent: hx.domainTraining,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -35,13 +41,13 @@ class WorkoutCalendarCard extends ConsumerWidget {
                   children: [
                     Icon(
                       Icons.calendar_month_rounded,
-                      color: AppColors.primary,
+                      color: hx.primary,
                       size: 22,
                     ),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        "Workout Calendar",
+                        'Workout Calendar',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -56,24 +62,22 @@ class WorkoutCalendarCard extends ConsumerWidget {
               // Segmented view switcher (Day vs Week)
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: hx.surfaceContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 padding: const EdgeInsets.all(2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildModeButton(
-                      ref: ref,
-                      label: "Week",
+                    _ModeButton(
+                      label: 'Week',
                       mode: CalendarViewMode.week,
-                      activeMode: viewMode,
+                      active: viewMode == CalendarViewMode.week,
                     ),
-                    _buildModeButton(
-                      ref: ref,
-                      label: "Day",
+                    _ModeButton(
+                      label: 'Day',
                       mode: CalendarViewMode.day,
-                      activeMode: viewMode,
+                      active: viewMode == CalendarViewMode.day,
                     ),
                   ],
                 ),
@@ -81,22 +85,27 @@ class WorkoutCalendarCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          if (viewMode == CalendarViewMode.week)
-            _buildWeekView(context, ref, selectedDate)
-          else
-            _buildDayView(context, ref, selectedDate),
+          _CalendarBody(selectedDate: selectedDate, mode: viewMode),
         ],
       ),
     );
   }
+}
 
-  Widget _buildModeButton({
-    required WidgetRef ref,
-    required String label,
-    required CalendarViewMode mode,
-    required CalendarViewMode activeMode,
-  }) {
-    final isActive = mode == activeMode;
+class _ModeButton extends ConsumerWidget {
+  const _ModeButton({
+    required this.label,
+    required this.mode,
+    required this.active,
+  });
+
+  final String label;
+  final CalendarViewMode mode;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hx = context.hx;
     return GestureDetector(
       onTap: () {
         Haptics.light();
@@ -105,7 +114,7 @@ class WorkoutCalendarCard extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.primary : Colors.transparent,
+          color: active ? hx.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -113,86 +122,99 @@ class WorkoutCalendarCard extends ConsumerWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isActive ? Colors.white : AppColors.secondary,
+            color: active ? hx.onPrimary : hx.secondary,
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildWeekView(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime selectedDate,
-  ) {
-    final weekSummaryAsync = ref.watch(
-      weekCalendarSummaryProvider(selectedDate),
-    );
+class _CalendarBody extends ConsumerWidget {
+  const _CalendarBody({required this.selectedDate, required this.mode});
 
-    return weekSummaryAsync.when(
-      data: (summaries) {
-        final selectedSummary = summaries.firstWhere(
-          (s) =>
-              s.date.year == selectedDate.year &&
-              s.date.month == selectedDate.month &&
-              s.date.day == selectedDate.day,
-          orElse: () => summaries.firstWhere(
-            (s) => s.isToday,
-            orElse: () => summaries.first,
-          ),
-        );
+  final DateTime selectedDate;
+  final CalendarViewMode mode;
 
-        return Column(
-          children: [
-            // 7-day pill strip
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final day in summaries) ...[
-                  _buildDayPill(context, ref, day, selectedDate),
-                ],
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Details card for selected day
-            _buildDayDetailsCard(context, ref, selectedSummary),
-          ],
-        );
-      },
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final weekAsync = ref.watch(weekCalendarSummaryProvider(selectedDate));
+    return weekAsync.when(
       loading: () => const Center(
         child: Padding(
           padding: EdgeInsets.all(16),
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Text('Error loading calendar: $e'),
+      error: (e, _) => Text(
+        'The calendar could not be loaded.',
+        style: TextStyle(color: context.hx.secondary),
+      ),
+      data: (summaries) {
+        final selected = summaries.firstWhere(
+          (s) => DateUtils.isSameDay(s.date, selectedDate),
+          orElse: () => summaries.firstWhere(
+            (s) => s.isToday,
+            orElse: () => summaries.first,
+          ),
+        );
+        if (mode == CalendarViewMode.day) {
+          return Column(
+            children: [
+              _DayNavigator(summary: selected, selectedDate: selectedDate),
+              const SizedBox(height: 12),
+              _DayDetails(summary: selected),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Row(
+              children: [
+                for (final day in summaries)
+                  Expanded(
+                    child: _DayPill(
+                      summary: day,
+                      selected: DateUtils.isSameDay(day.date, selectedDate),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _DayDetails(summary: selected),
+          ],
+        );
+      },
     );
   }
+}
 
-  Widget _buildDayPill(
-    BuildContext context,
-    WidgetRef ref,
-    CalendarDaySummary summary,
-    DateTime selectedDate,
-  ) {
-    final isSelected =
-        summary.date.year == selectedDate.year &&
-        summary.date.month == selectedDate.month &&
-        summary.date.day == selectedDate.day;
+class _DayPill extends ConsumerWidget {
+  const _DayPill({required this.summary, required this.selected});
 
-    final dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    final dayLabel = dayLetters[summary.date.weekday - 1];
+  final CalendarDaySummary summary;
+  final bool selected;
 
-    Color pillBg = AppColors.surfaceContainer;
-    Color borderCol = Colors.transparent;
-    if (isSelected) {
-      pillBg = AppColors.primaryContainer.withValues(alpha: 0.4);
-      borderCol = AppColors.primary;
-    } else if (summary.isToday) {
-      borderCol = AppColors.primary.withValues(alpha: 0.5);
-    }
+  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-    return Expanded(
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hx = context.hx;
+    final background = selected
+        ? hx.primaryContainer.withValues(alpha: 0.4)
+        : hx.surfaceContainer;
+    final border = selected
+        ? hx.primary
+        : summary.isToday
+        ? hx.primary.withValues(alpha: 0.5)
+        : Colors.transparent;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '${DateFormat('EEEE d').format(summary.date)}, ${_markLabel(summary.mark)}',
+      excludeSemantics: true,
       child: GestureDetector(
         onTap: () {
           Haptics.light();
@@ -202,18 +224,18 @@ class WorkoutCalendarCard extends ConsumerWidget {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: pillBg,
+            color: background,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderCol, width: isSelected ? 1.5 : 1.0),
+            border: Border.all(color: border, width: selected ? 1.5 : 1.0),
           ),
           child: Column(
             children: [
               Text(
-                dayLabel,
+                _letters[summary.date.weekday - 1],
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? AppColors.primary : AppColors.secondary,
+                  color: selected ? hx.primary : hx.secondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -221,46 +243,14 @@ class WorkoutCalendarCard extends ConsumerWidget {
                 '${summary.date.day}',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: summary.isToday || isSelected
+                  fontWeight: summary.isToday || selected
                       ? FontWeight.bold
                       : FontWeight.w500,
-                  color: summary.isToday ? AppColors.primary : null,
+                  color: summary.isToday ? hx.primary : hx.onSurface,
                 ),
               ),
               const SizedBox(height: 6),
-              // Status Indicator Dot
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (summary.hasCompleted)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Colors.green,
-                        shape: BoxShape.circle,
-                      ),
-                    )
-                  else if (summary.hasScheduled)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    )
-                  else
-                    Container(
-                      width: 4,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                ],
-              ),
+              SizedBox(height: 8, child: Center(child: _MarkDot(summary.mark))),
             ],
           ),
         ),
@@ -268,233 +258,291 @@ class WorkoutCalendarCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildDayDetailsCard(
-    BuildContext context,
-    WidgetRef ref,
-    CalendarDaySummary summary,
-  ) {
+  static String _markLabel(CalendarDayMark mark) => switch (mark) {
+    CalendarDayMark.done => 'workout done',
+    CalendarDayMark.planned => 'workout planned',
+    CalendarDayMark.skipped => 'workout skipped',
+    CalendarDayMark.none => 'rest day',
+  };
+}
+
+/// Green = trained, primary = still to train, hollow ring = skipped, faint
+/// dot = rest day.
+class _MarkDot extends StatelessWidget {
+  const _MarkDot(this.mark);
+
+  final CalendarDayMark mark;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    return switch (mark) {
+      CalendarDayMark.done => _dot(6, _doneColor),
+      CalendarDayMark.planned => _dot(6, hx.primary),
+      CalendarDayMark.skipped => Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: hx.secondary, width: 1.4),
+        ),
+      ),
+      CalendarDayMark.none => _dot(4, hx.outlineVariant.withValues(alpha: 0.5)),
+    };
+  }
+
+  static Widget _dot(double size, Color color) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+}
+
+class _DayNavigator extends ConsumerWidget {
+  const _DayNavigator({required this.summary, required this.selectedDate});
+
+  final CalendarDaySummary summary;
+  final DateTime selectedDate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    void shift(int days) {
+      Haptics.light();
+      ref.read(calendarSelectedDateProvider.notifier).state = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day + days,
+      );
+    }
+
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous day',
+          icon: const Icon(Icons.chevron_left),
+          onPressed: () => shift(-1),
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              Text(
+                summary.isToday
+                    ? 'Today'
+                    : DateFormat('EEEE').format(selectedDate),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                DateFormat('MMM d, yyyy').format(selectedDate),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: context.hx.secondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next day',
+          icon: const Icon(Icons.chevron_right),
+          onPressed: () => shift(1),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayDetails extends ConsumerWidget {
+  const _DayDetails({required this.summary});
+
+  final CalendarDaySummary summary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
     final dateStr = DateFormat('EEEE, MMM d').format(summary.date);
+    // Sessions already listed through their schedule are not listed twice.
+    final linkedSessions = {
+      for (final e in summary.scheduled) e.schedule.completedSessionId,
+    };
+    final looseSessions = summary.completedSessions
+        .where((s) => !linkedSessions.contains(s.id))
+        .toList();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: hx.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                summary.isToday ? 'Today ($dateStr)' : dateStr,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (summary.hasCompleted) ...[
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'Workout Completed',
-                    style: TextStyle(
-                      color: Colors.green,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          Text(
+            summary.isToday ? 'Today · $dateStr' : dateStr,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
-          if (!summary.hasScheduled && !summary.hasCompleted)
+          if (summary.isRestDay)
             Text(
-              'Rest Day — No workouts scheduled.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.secondary,
+              'Rest day — nothing scheduled.',
+              style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
+            )
+          else if (summary.isSkipped)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                'Skipped — this is a rest day now.',
+                style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
               ),
             ),
-          if (summary.hasScheduled) ...[
-            for (final sched in summary.scheduledWorkouts) ...[
-              Builder(
-                builder: (context) {
-                  final done = sched.status == 'done';
-                  final completion = done
-                      ? (ref.watch(scheduleCompletionProvider).value?[sched.id])
-                      : null;
-                  final partial = SessionCompletion.isPartial(completion);
-                  return Row(
-                    children: [
-                      Icon(
-                        partial
-                            ? Icons.timelapse_rounded
-                            : done
-                            ? Icons.check_circle
-                            : Icons.schedule,
-                        color: partial
-                            ? const Color(0xFFFFCC00)
-                            : done
-                            ? Colors.green
-                            : AppColors.primary,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          partial
-                              ? 'Scheduled Workout (DONE · ${SessionCompletion.label(completion!)})'
-                              : 'Scheduled Workout (${sched.status.toUpperCase()})',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ],
-          if (summary.hasCompleted) ...[
-            const SizedBox(height: 6),
-            for (final sess in summary.completedSessions) ...[
-              InkWell(
-                onTap: () => context.push(AppPaths.workoutHistory(sess.id)),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.fitness_center,
-                        color: AppColors.primary,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          (sess.name != null && sess.name!.trim().isNotEmpty)
-                              ? sess.name!.trim()
-                              : (sess.notes != null && sess.notes!.isNotEmpty
-                                    ? sess.notes!
-                                    : 'Workout Session #${sess.id}'),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        DateFormat('HH:mm').format(sess.startedAt),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: AppColors.secondary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
+          for (final entry in summary.scheduled) _ScheduleRow(entry: entry),
+          for (final session in looseSessions)
+            _SessionRow(
+              title: (session.name?.trim().isNotEmpty ?? false)
+                  ? session.name!.trim()
+                  : (session.notes?.trim().isNotEmpty ?? false)
+                  ? session.notes!.trim()
+                  : 'Workout',
+              time: DateFormat('HH:mm').format(session.startedAt),
+              onTap: () => context.push(AppPaths.workoutHistory(session.id)),
+            ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildDayView(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime selectedDate,
-  ) {
+/// A scheduled session: status icon, name, status. Opens the plan — or, once
+/// trained, the logged workout.
+class _ScheduleRow extends ConsumerWidget {
+  const _ScheduleRow({required this.entry});
+
+  final CalendarScheduleEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final weekSummaryAsync = ref.watch(
-      weekCalendarSummaryProvider(selectedDate),
-    );
+    final hx = context.hx;
+    final completion = entry.isDone
+        ? (ref.watch(scheduleCompletionProvider).value?[entry.id])
+        : null;
+    final partial = SessionCompletion.isPartial(completion);
+    final (IconData icon, Color color) = switch (entry.status) {
+      ScheduleStatus.done when partial => (
+        Icons.timelapse_rounded,
+        _partialColor,
+      ),
+      ScheduleStatus.done => (Icons.check_circle_rounded, _doneColor),
+      ScheduleStatus.skipped => (
+        Icons.do_not_disturb_on_outlined,
+        hx.secondary,
+      ),
+      ScheduleStatus.inProgress => (
+        Icons.play_circle_fill_rounded,
+        const Color(0xFFFF9F0A),
+      ),
+      _ => (Icons.schedule_rounded, hx.primary),
+    };
+    final status = partial
+        ? 'Done · ${SessionCompletion.label(completion!)}'
+        : ScheduleStatus.label(entry.status);
+    final sessionId = entry.schedule.completedSessionId;
 
-    return weekSummaryAsync.when(
-      data: (summaries) {
-        final summary = summaries.firstWhere(
-          (s) =>
-              s.date.year == selectedDate.year &&
-              s.date.month == selectedDate.month &&
-              s.date.day == selectedDate.day,
-          orElse: () => summaries.firstWhere(
-            (s) => s.isToday,
-            orElse: () => summaries.first,
-          ),
-        );
-
-        return Column(
-          children: [
-            // Date Navigation Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () {
-                    Haptics.light();
-                    ref.read(calendarSelectedDateProvider.notifier).state =
-                        selectedDate.subtract(const Duration(days: 1));
-                  },
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        summary.isToday
-                            ? 'Today'
-                            : DateFormat('EEEE').format(selectedDate),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        DateFormat('MMM d, yyyy').format(selectedDate),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () {
-                    Haptics.light();
-                    ref.read(calendarSelectedDateProvider.notifier).state =
-                        selectedDate.add(const Duration(days: 1));
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _buildDayDetailsCard(context, ref, summary),
-          ],
-        );
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () {
+        Haptics.selection();
+        if (entry.isDone && sessionId != null) {
+          context.push(AppPaths.workoutHistory(sessionId));
+        } else {
+          context.push(AppPaths.plannedWorkoutPreview(entry.id));
+        }
       },
-      loading: () => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: CircularProgressIndicator(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                entry.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: entry.isSkipped ? hx.secondary : null,
+                  decoration: entry.isSkipped
+                      ? TextDecoration.lineThrough
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              status,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: hx.secondary),
+          ],
         ),
       ),
-      error: (e, _) => Text('Error: $e'),
+    );
+  }
+}
+
+/// A finished workout that was not part of the plan.
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({
+    required this.title,
+    required this.time,
+    required this.onTap,
+  });
+
+  final String title;
+  final String time;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            const Icon(Icons.check_circle_rounded, color: _doneColor, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              time,
+              style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: hx.secondary),
+          ],
+        ),
+      ),
     );
   }
 }

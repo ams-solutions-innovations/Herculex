@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 
 /// Comprehensive card explaining exact athletic impact on weightlifting and training.
@@ -115,7 +116,11 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   color: accentColor,
                   theme: theme,
                 ),
-                Container(width: 1, height: 36, color: Colors.white10),
+                Container(
+                  width: 1,
+                  height: 36,
+                  color: context.hx.outlineVariant.withValues(alpha: 0.4),
+                ),
                 _buildMetricCol(
                   label: 'CNS DRIVE',
                   value: '${impact.cnsReadinessPercent}%',
@@ -123,7 +128,11 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   color: const Color(0xFF8B5CF6),
                   theme: theme,
                 ),
-                Container(width: 1, height: 36, color: Colors.white10),
+                Container(
+                  width: 1,
+                  height: 36,
+                  color: context.hx.outlineVariant.withValues(alpha: 0.4),
+                ),
                 _buildMetricCol(
                   label: '1RM CAPACITY',
                   value: '${impact.strengthCapacityPercent}%',
@@ -131,7 +140,11 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   color: const Color(0xFF06B6D4),
                   theme: theme,
                 ),
-                Container(width: 1, height: 36, color: Colors.white10),
+                Container(
+                  width: 1,
+                  height: 36,
+                  color: context.hx.outlineVariant.withValues(alpha: 0.4),
+                ),
                 _buildMetricCol(
                   label: 'TARGET RPE',
                   value: '≤ ${impact.maxRecommendedRpe.toStringAsFixed(1)}',

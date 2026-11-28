@@ -44,7 +44,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -197,6 +200,35 @@ internal fun HxChip(text: String, color: Color) {
             .background(color.copy(alpha = 0.12f), CircleShape)
             .border(1.dp, color.copy(alpha = 0.33f), CircleShape)
             .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
+}
+
+/**
+ * "NEXT  82.5 kg × 8  @8 RPE" — the grey hint line the phone shows above the
+ * set rows, so the watch tells the same story.
+ */
+@Composable
+internal fun PerformanceHintLine(hint: PerformanceHint, modifier: Modifier = Modifier) {
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = HxMuted, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)) {
+            append(hint.label.uppercase())
+        }
+        hint.value?.let {
+            append("  ")
+            withStyle(SpanStyle(color = Color(0xFFC5CBD6), fontWeight = FontWeight.SemiBold)) { append(it) }
+        }
+        hint.rpe?.let {
+            append("  ")
+            withStyle(SpanStyle(color = Color(0xFFCE93D8), fontWeight = FontWeight.Bold)) { append(it) }
+        }
+    }
+    Text(
+        text = text,
+        fontSize = 10.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = modifier.padding(horizontal = 18.dp),
     )
 }
 

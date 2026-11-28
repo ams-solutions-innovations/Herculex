@@ -20,7 +20,18 @@ data class HxPlan(
     val button: String,
 )
 
-data class HxWeekDay(val label: String, val day: Int, val today: Boolean, val done: Boolean, val scheduled: Boolean)
+/**
+ * One day of the "This Week" widget. [scheduled] means a workout is still to
+ * be trained; a [skipped] day had one and the user skipped it.
+ */
+data class HxWeekDay(
+    val label: String,
+    val day: Int,
+    val today: Boolean,
+    val done: Boolean,
+    val scheduled: Boolean,
+    val skipped: Boolean = false,
+)
 
 data class HxTrend(
     /** Headline value, e.g. "82.4" or "2,310"; null when there's no data. */
@@ -126,7 +137,10 @@ fun HxWidgetRenderer.week(w: Float, h: Float, days: List<HxWeekDay>): HxRendered
 
             val lab = manrope(10f, 700, if (d.today) p.primary else p.secondary)
             val num = grotesk(14f, if (d.today) p.primary else p.onSurface)
-            val marked = d.today || d.done || d.scheduled
+            // The dot says what the day holds; "today" is already the tinted,
+            // outlined cell. Marking today too made a skipped or free day
+            // look like a workout day.
+            val marked = d.done || d.scheduled || d.skipped
             val dot = if (marked) 6f else 4f
             val blockH = lineHeight(lab) + 3 + 14 + 3 + dot
             var y = pad + (cellH - blockH) / 2
@@ -135,15 +149,24 @@ fun HxWidgetRenderer.week(w: Float, h: Float, days: List<HxWeekDay>): HxRendered
             y += lineHeight(lab) + 3
             text("${d.day}", cx, baseline(y, num, 14f), num, Paint.Align.CENTER)
             y += 14 + 3
-            circle(cx, y + dot / 2, dot / 2, when {
-                d.done -> p.success
-                marked -> p.primary
-                else -> alpha(p.outlineVariant, 0.7f)
-            })
+            when {
+                d.done -> circle(cx, y + dot / 2, dot / 2, p.success)
+                d.scheduled -> circle(cx, y + dot / 2, dot / 2, p.primary)
+                // Skipped: an empty ring — there was a workout, it is not one now.
+                d.skipped -> ringOutline(cx, y + dot / 2, dot / 2 + 0.5f, 1.4f, p.secondary)
+                else -> circle(cx, y + dot / 2, dot / 2, alpha(p.outlineVariant, 0.7f))
+            }
         }
     }
     val summary = days.joinToString(", ") { d ->
-        "${d.label} ${d.day}${if (d.done) " done" else if (d.scheduled) " planned" else ""}"
+        "${d.label} ${d.day}${
+            when {
+                d.done -> " done"
+                d.scheduled -> " planned"
+                d.skipped -> " skipped"
+                else -> ""
+            }
+        }"
     }
     return HxRendered(bitmap, "This week: $summary")
 }

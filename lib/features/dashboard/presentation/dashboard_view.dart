@@ -946,7 +946,7 @@ class FastingTimerWidget extends ConsumerWidget {
       ),
       error: (err, stack) => GlassContainer(
         padding: const EdgeInsets.all(32),
-        child: SizedBox(height: 160, child: Center(child: Text("Error: $err"))),
+        child: SizedBox(height: 160, child: Center(child: HxLoadError(err))),
       ),
     );
   }

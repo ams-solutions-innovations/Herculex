@@ -7,6 +7,7 @@ export 'hx_card.dart';
 export 'hx_content_width.dart';
 export 'hx_glass.dart';
 export 'hx_layout_scope.dart';
+export 'hx_load_error.dart';
 export 'hx_masonry.dart';
 export 'hx_nav_rail.dart';
 export 'hx_picker.dart';

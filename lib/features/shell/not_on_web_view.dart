@@ -24,6 +24,7 @@ class NotOnWebView extends StatelessWidget {
     AppRoutes.sleep: ('Sleep', Icons.bedtime_rounded),
     AppRoutes.notifications: ('Notifications', Icons.notifications_rounded),
     AppRoutes.settingsPermissions: ('Permissions', Icons.lock_rounded),
+    AppRoutes.settingsCalendar: ('Calendar sync', Icons.event_rounded),
     AppRoutes.gymBuddy: ('Gym Buddy', Icons.group_rounded),
     AppRoutes.buddyJoin: ('Gym Buddy', Icons.group_rounded),
   };

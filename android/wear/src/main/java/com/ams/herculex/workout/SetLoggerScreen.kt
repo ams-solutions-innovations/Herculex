@@ -528,26 +528,29 @@ fun SetLoggerScreen(
                                 val rpeHintText = currentTargetRpe?.let {
                                     if (it % 1.0 == 0.0) "@${it.toInt()} RPE" else "@${"%.1f".format(it)} RPE"
                                 }
-                                val cleanPerformanceHint = exercise.template.performanceHint?.let { hint ->
-                                    if (hint.startsWith("Next:", ignoreCase = true)) {
-                                        hint.substringAfter(":").trim()
-                                    } else if (hint.startsWith("Next", ignoreCase = true)) {
-                                        hint.substringAfter("Next").trim().removePrefix("·").removePrefix(":").trim()
-                                    } else {
-                                        hint
-                                    }
-                                }
-                                val hintText = rpeHintText ?: cleanPerformanceHint
+                                // Strip the phone's own "Next:"/"Last:" prefix; the label is
+                                // drawn separately so it reads the same in both modes.
+                                val cleanPerformanceHint = PerformanceHintFormat.stripLabel(exercise.template.performanceHint)
+                                val legacyValue = cleanPerformanceHint
                                     ?: when {
-                                        isTimeBased && isBodyweight -> "prev. ${exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) } ?: "30s"}"
-                                        showsDistanceInWeightSlot -> "prev. ${prevDistanceText}m x ${exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) } ?: "30s"}"
-                                        isTimeBased -> "prev. $prevWeight kg x ${exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) } ?: "30s"}"
-                                        isBodyweight -> if (exercise.template.prevReps > 0) "prev. BW x ${exercise.template.prevReps}" else null
-                                        showsDistanceInValueSlot && exercise.template.hasRealWeightSlot() -> "prev. $prevWeight kg x ${prevDistanceText}m"
-                                        showsDistanceInValueSlot -> "prev. ${prevDistanceText}m"
-                                        exercise.template.prevWeight > 0 || exercise.template.prevReps > 0 -> "prev. $prevWeight kg x ${exercise.template.prevReps}"
+                                        isTimeBased && isBodyweight -> exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) }
+                                        showsDistanceInWeightSlot -> "${prevDistanceText}m × ${exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) } ?: "30s"}"
+                                        isTimeBased -> "$prevWeight kg × ${exercise.template.plannedSets.firstOrNull()?.durationSeconds?.let { formatDuration(it) } ?: "30s"}"
+                                        isBodyweight -> if (exercise.template.prevReps > 0) "BW × ${exercise.template.prevReps}" else null
+                                        showsDistanceInValueSlot && exercise.template.hasRealWeightSlot() -> "$prevWeight kg × ${prevDistanceText}m"
+                                        showsDistanceInValueSlot -> "${prevDistanceText}m"
+                                        exercise.template.prevWeight > 0 || exercise.template.prevReps > 0 -> "$prevWeight kg × ${exercise.template.prevReps}"
                                         else -> null
                                     }
+                                // The phone's grey "Next"/"Last" line for exactly this set,
+                                // rebuilt from its per-set targets. The legacy value only
+                                // covers phones that predate per-set targets.
+                                val setHint = PerformanceHintFormat.forSet(exercise.template, currentPlannedSet)
+                                    ?: PerformanceHint(
+                                        label = PerformanceHintFormat.label(exercise.template),
+                                        value = legacyValue,
+                                        rpe = rpeHintText,
+                                    ).takeIf { legacyValue != null || rpeHintText != null }
                                 val goPrev = {
                                     if (currentSetIdx > 0) {
                                         val prevSet = currentSetIdx - 1
@@ -619,7 +622,7 @@ fun SetLoggerScreen(
                                         running = timerRunning,
                                         targetMeters = selectedDistance,
                                         rowedMeters = rowedMeters,
-                                        hint = hintText,
+                                        hint = setHint?.plain(),
                                         hasNext = canGoNext,
                                         onTargetStep = { d ->
                                             val idx = (durationState.selectedOption + d).coerceIn(0, durationOptions.size - 1)
@@ -740,6 +743,7 @@ fun SetLoggerScreen(
                                                     Picker(
                                                         state = distanceState,
                                                         contentDescription = "Distance",
+                                                        gradientRatio = 0f,
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .weight(1f),
@@ -762,6 +766,7 @@ fun SetLoggerScreen(
                                                     Picker(
                                                         state = weightState,
                                                         contentDescription = if (exercise.template.isAssistanceLoad()) "Assistance in kilograms" else "Weight",
+                                                        gradientRatio = 0f,
                                                         modifier = Modifier
                                                             .fillMaxWidth()
                                                             .weight(1f),
@@ -826,6 +831,7 @@ fun SetLoggerScreen(
                                                 Picker(
                                                     state = durationState,
                                                     contentDescription = "Duration",
+                                                    gradientRatio = 0f,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .weight(1f),
@@ -858,6 +864,7 @@ fun SetLoggerScreen(
                                                 Picker(
                                                     state = distanceState,
                                                     contentDescription = "Distance",
+                                                    gradientRatio = 0f,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .weight(1f),
@@ -890,6 +897,7 @@ fun SetLoggerScreen(
                                                 Picker(
                                                     state = repsState,
                                                     contentDescription = "Reps",
+                                                    gradientRatio = 0f,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .weight(1f),
@@ -930,14 +938,8 @@ fun SetLoggerScreen(
                                             HxChip(selectedAccessory!!.uppercase(), HxCyan)
                                         }
                                     }
-                                    if (hintText != null) {
-                                        Text(
-                                            text = hintText,
-                                            color = if (rpeHintText != null) Color(0xFFCE93D8) else HxMuted,
-                                            fontSize = if (rpeHintText != null) 11.sp else 9.sp,
-                                            fontWeight = if (rpeHintText != null) FontWeight.Bold else FontWeight.Normal,
-                                            maxLines = 1,
-                                        )
+                                    if (setHint != null) {
+                                        PerformanceHintLine(setHint)
                                     }
                                     if (thenName != null) {
                                         Text("› Then · $thenName", color = HxCyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 24.dp))

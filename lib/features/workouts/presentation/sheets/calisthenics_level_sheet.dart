@@ -65,15 +65,15 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
         ),
         title: Text(
           level.label,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           '${level.prescription}${isRecommended ? ' · Recommended' : ''}',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.secondary,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
         ),
         trailing: isRecommended
             ? Icon(Icons.recommend_outlined, color: AppColors.primary)

@@ -11,6 +11,7 @@ import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_top_tabs.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -273,7 +274,7 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
       backgroundColor: hx.background,
       body: summaryAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: HxLoadError(e)),
         data: (s) => Stack(
           children: [
             Positioned(

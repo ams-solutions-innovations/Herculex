@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_content_width.dart';
 import 'package:herculex/design_system/components/hx_top_tabs.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -43,7 +44,7 @@ class WorkoutsView extends ConsumerWidget {
             )
           : const _WorkoutsLanding(),
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: HxLoadError(e)),
     );
   }
 }
@@ -272,7 +273,7 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                   );
                 },
               ),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: HxLoadError(e)),
         loading: () => const Center(child: CircularProgressIndicator()),
       ),
     );

@@ -439,7 +439,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Text('Error: $e'),
+          error: (e, _) => HxLoadError(e),
         ),
         const SizedBox(height: 24),
         SafeArea(

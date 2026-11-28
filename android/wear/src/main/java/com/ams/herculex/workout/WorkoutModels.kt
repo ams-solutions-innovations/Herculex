@@ -45,6 +45,9 @@ data class ExerciseTemplate(
     val plannedSets: List<PlannedSet> = emptyList(),
     val supersetGroup: Int? = null,
     val performanceHint: String? = null,
+    /// "next" or "last": which hint the phone shows in grey above the sets
+    /// (Workout settings → performance hint). Null from phones that predate it.
+    val hintMode: String? = null,
     val trainingMethod: String? = null,
     val waveLabel: String? = null,
     val prescriptionReason: String? = null,

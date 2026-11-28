@@ -87,6 +87,7 @@ abstract final class AppRoutes {
   static const settingsPreferences = '/settings/preferences';
   static const settingsData = '/settings/data';
   static const settingsAccount = '/settings/account';
+  static const settingsCalendar = '/settings/calendar';
   static const dreamPhysique = '/dream-physique';
   static const dreamPhysiquePriorities = '/dream-physique/priorities';
   static const dreamPhysiqueHistory = '/dream-physique/history';
@@ -131,7 +132,10 @@ abstract final class AppPaths {
   static String plannedWorkoutPreview(int id) => '/planned-workout-preview/$id';
   static String exercise(int id) => '/exercise/$id';
   static String measurementDetail(String metric) => '/measurements/$metric';
-  static String muscleVolumeDetail(String muscle) => '/muscle-volume/$muscle';
+
+  /// Muscle names carry spaces ("Front Delts"); GoRouter decodes them back.
+  static String muscleVolumeDetail(String muscle) =>
+      '/muscle-volume/${Uri.encodeComponent(muscle)}';
   static String macroTrends(String macro) => '/macro-trends/$macro';
   static String weeklyReport(int isoYear, int isoWeek) =>
       '/weekly-report/$isoYear/$isoWeek';

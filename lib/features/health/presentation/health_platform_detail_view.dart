@@ -7,6 +7,7 @@ import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 
@@ -352,9 +353,12 @@ class _HealthPlatformDetailViewState
                   autoSync,
                   (v) => ref.read(_autoSyncProvider.notifier).state = v,
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: Colors.white10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Divider(
+                    height: 1,
+                    color: context.hx.outlineVariant.withValues(alpha: 0.3),
+                  ),
                 ),
                 _buildSettingRow(
                   theme,
@@ -580,7 +584,10 @@ class _HealthPlatformDetailViewState
           for (int i = 0; i < cats.length; i++) ...[
             _buildCategoryRow(theme, cats[i]),
             if (i < cats.length - 1)
-              const Divider(height: 1, color: Colors.white10),
+              Divider(
+                height: 1,
+                color: context.hx.outlineVariant.withValues(alpha: 0.3),
+              ),
           ],
         ],
       ),

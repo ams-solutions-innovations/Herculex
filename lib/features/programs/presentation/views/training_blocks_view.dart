@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
@@ -176,13 +178,18 @@ class _BlockHeader extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
+                      // Program names run long ("PPL Hypertrophy — 12 weeks");
+                      // two lines at a slightly smaller size instead of a
+                      // one-line ellipsis that hid most of the name.
                       Flexible(
                         child: Text(
                           program.name,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
+                            fontSize: program.name.length > 18 ? 20 : null,
+                            height: 1.15,
                           ),
                         ),
                       ),
@@ -213,7 +220,9 @@ class _BlockHeader extends ConsumerWidget {
         ),
         if (ref.watch(platformCapabilitiesProvider).hasDeviceCalendar)
           IconButton(
-            tooltip: 'Sync with Google / Device Calendar',
+            tooltip: ref.watch(calendarSyncEnabledProvider)
+                ? 'Sync calendar'
+                : 'Connect a calendar',
             icon: ref.watch(calendarSyncControllerProvider).isSyncing
                 ? const SizedBox(
                     width: 18,
@@ -221,37 +230,18 @@ class _BlockHeader extends ConsumerWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(
-                    Icons.sync_rounded,
+                    ref.watch(calendarSyncEnabledProvider)
+                        ? Icons.event_repeat_rounded
+                        : Icons.event_rounded,
                     color: ref.watch(calendarSyncEnabledProvider)
-                        ? const Color(0xFF6750A4)
+                        ? context.hx.primary
                         : AppColors.onSurfaceVariant,
                   ),
             onPressed: () async {
-              final isEnabled = ref.read(calendarSyncEnabledProvider);
-              if (!isEnabled) {
-                final enable = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Enable Calendar 2-Way Sync?'),
-                    content: const Text(
-                      'Sync scheduled workouts with your Google / Device Calendar. Moving workouts in Google Calendar will update Herculex and vice-versa.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Enable & Sync'),
-                      ),
-                    ],
-                  ),
-                );
-                if (enable != true) return;
-                await ref
-                    .read(calendarSyncEnabledProvider.notifier)
-                    .toggle(true);
+              // Not connected yet: Google Calendar is set up in Settings.
+              if (!ref.read(calendarSyncEnabledProvider)) {
+                context.push(AppRoutes.settingsCalendar);
+                return;
               }
               final res = await ref
                   .read(calendarSyncControllerProvider.notifier)
@@ -260,8 +250,8 @@ class _BlockHeader extends ConsumerWidget {
                 AppNotice.show(
                   context,
                   res.success
-                      ? 'Calendar synced (${res.pushedCount} pushed, ${res.pulledCount} pulled)'
-                      : 'Sync error: ${res.error}',
+                      ? 'Calendar synced (${res.pushedCount} sent, ${res.pulledCount} updated here)'
+                      : 'Sync failed: ${res.error}',
                   kind: res.success
                       ? AppNoticeKind.success
                       : AppNoticeKind.error,

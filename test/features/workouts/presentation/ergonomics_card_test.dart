@@ -7,7 +7,7 @@ import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/exercise_ergonomics_repository.dart';
 import 'package:herculex/features/workouts/domain/exercise_ergonomics.dart';
-import 'package:herculex/features/workouts/presentation/views/exercise_details_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/exercise_setup_tab.dart';
 
 void main() {
   group('ErgonomicsCard', () {

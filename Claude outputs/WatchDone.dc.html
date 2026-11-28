@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Watch – Heart rate and done</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#000}
+a{color:#42A5F5}a:hover{color:#90CAF9}
+</style>
+</helmet>
+<div style="width: 384px; height: 384px; border-radius: 50%; background: #000000; position: relative; overflow: hidden; font-family: Manrope, system-ui, sans-serif; color: #FFFFFF">
+<svg aria-hidden="true" width="384" height="384" viewBox="0 0 384 384" style="position: absolute; left: 0; top: 0">
+<path d="M 344.4 104 A 176 176 0 0 1 344.4 280" fill="none" stroke="#2A2F3A" stroke-width="6" stroke-linecap="round"></path>
+<path d="M 362 237.6 A 176 176 0 0 1 344.4 280" fill="none" stroke="#E6E9EF" stroke-width="6" stroke-linecap="round"></path>
+</svg>
+<div style="position: absolute; left: 0; top: 0; width: 384px; height: 384px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#FF453A" stroke="none"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 10.9 8.8 10.9s8.8-5.5 8.8-10.9z"></path></svg>
+<span style="font-size: 15px; font-weight: 800; letter-spacing: 1.6px; color: #FF6B5E">AVG HEART RATE</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-variant-numeric: tabular-nums">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -2px">128</span>
+<span style="font-size: 20px; font-weight: 800; color: #8B93A5">bpm</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 15px; font-weight: 700; color: #8B93A5">
+<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span>Saved to your history</span>
+</div>
+<button type="button" style="margin-top: 14px; width: 236px; height: 68px; border: 0; border-radius: 34px; background: #30D158; color: #000000; font-family: Manrope, system-ui, sans-serif; font-size: 24px; font-weight: 800; cursor: pointer">Done</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":384,"height":384}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

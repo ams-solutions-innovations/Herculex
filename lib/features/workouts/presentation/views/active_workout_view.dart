@@ -4,8 +4,10 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/design_system/components/keyboard_obstruction_scope.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -437,7 +439,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Center(child: Text('Error: $e')),
+                  error: (e, _) => Center(child: HxLoadError(e)),
                 ),
               ),
             ],
@@ -751,12 +753,75 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
     // screen this whole routine used to produce.
     DateTime? currentEndedAt = editingOriginalEndedAt;
 
+    // Dialog-local too. Saving takes a moment, so the dialog shows progress
+    // and ignores further taps instead of looking frozen.
+    var isFinishing = false;
+
+    Future<void> completeFinish(
+      BuildContext ctx,
+      StateSetter setStateDialog, {
+      required bool saveTemplate,
+    }) async {
+      if (isFinishing) return;
+      setStateDialog(() => isFinishing = true);
+
+      final name = nameCtrl.text.trim();
+      final finalName = name.isEmpty ? defaultWorkoutName : name;
+      final finalEndedAt = currentEndedAt;
+
+      try {
+        if (saveTemplate) {
+          await ref
+              .read(templatesRepositoryProvider)
+              .saveSessionAsTemplate(session.id, finalName);
+        }
+        if (!ctx.mounted) return;
+        await askReasonForSkippedProgramSets(ctx, ref, session.id);
+        await finish.run(
+          session: session,
+          name: finalName,
+          endedAt: finalEndedAt,
+        );
+      } catch (error, stack) {
+        debugPrint('Failed to finish workout: $error\n$stack');
+        if (ctx.mounted) {
+          setStateDialog(() => isFinishing = false);
+          AppNotice.show(
+            ctx,
+            'Could not finish the workout. Please try again.',
+            kind: AppNoticeKind.error,
+          );
+        }
+        return;
+      }
+
+      final proposal = await adaptation.proposeForIncompleteSession(session.id);
+
+      if (!ctx.mounted) return;
+      Navigator.pop(ctx);
+
+      if (!rootNavigator.mounted) return;
+      if (proposal != null) {
+        await showWeeklyAdaptationSheet(
+          rootNavigator.context,
+          repository: adaptation,
+          proposal: proposal,
+          skipOnDecline: false,
+        );
+      }
+      if (!rootNavigator.mounted) return;
+      await WorkoutFinishView.show(rootNavigator.context, session.id);
+    }
+
+    ModalRoute<void>? dialogRoute;
+
     try {
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setStateDialog) {
+            dialogRoute ??= ModalRoute.of(ctx);
             return AlertDialog(
               title: const Text('Finish Workout'),
               content: Column(
@@ -816,86 +881,33 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(ctx),
+                  onPressed: isFinishing ? null : () => Navigator.pop(ctx),
                   child: const Text('Resume'),
                 ),
                 TextButton(
-                  onPressed: () async {
-                    final name = nameCtrl.text.trim();
-                    final finalName = name.isEmpty ? defaultWorkoutName : name;
-                    final finalEndedAt = currentEndedAt;
-
-                    await ref
-                        .read(templatesRepositoryProvider)
-                        .saveSessionAsTemplate(session.id, finalName);
-
-                    if (!ctx.mounted) return;
-                    await askReasonForSkippedProgramSets(ctx, ref, session.id);
-                    await finish.run(
-                      session: session,
-                      name: finalName,
-                      endedAt: finalEndedAt,
-                    );
-
-                    final proposal = await adaptation
-                        .proposeForIncompleteSession(session.id);
-
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-
-                    if (!rootNavigator.mounted) return;
-                    if (proposal != null) {
-                      await showWeeklyAdaptationSheet(
-                        rootNavigator.context,
-                        repository: adaptation,
-                        proposal: proposal,
-                        skipOnDecline: false,
-                      );
-                    }
-                    if (!rootNavigator.mounted) return;
-                    await WorkoutFinishView.show(
-                      rootNavigator.context,
-                      session.id,
-                    );
-                  },
+                  onPressed: isFinishing
+                      ? null
+                      : () => completeFinish(
+                          ctx,
+                          setStateDialog,
+                          saveTemplate: true,
+                        ),
                   child: const Text('Save as template'),
                 ),
                 FilledButton(
-                  onPressed: () async {
-                    final name = nameCtrl.text.trim();
-                    final finalName = name.isEmpty ? defaultWorkoutName : name;
-                    final finalEndedAt = currentEndedAt;
-
-                    if (!ctx.mounted) return;
-                    await askReasonForSkippedProgramSets(ctx, ref, session.id);
-                    await finish.run(
-                      session: session,
-                      name: finalName,
-                      endedAt: finalEndedAt,
-                    );
-
-                    final proposal = await adaptation
-                        .proposeForIncompleteSession(session.id);
-
-                    if (!ctx.mounted) return;
-                    Navigator.pop(ctx);
-
-                    if (!rootNavigator.mounted) return;
-                    if (proposal != null) {
-                      await showWeeklyAdaptationSheet(
-                        rootNavigator.context,
-                        repository: adaptation,
-                        proposal: proposal,
-                        skipOnDecline: false,
-                      );
-                    }
-                    if (!rootNavigator.mounted) return;
-                    await WorkoutFinishView.show(
-                      rootNavigator.context,
-                      session.id,
-                    );
-                  },
-                  child: const Text('Finish'),
+                  onPressed: isFinishing
+                      ? null
+                      : () => completeFinish(
+                          ctx,
+                          setStateDialog,
+                          saveTemplate: false,
+                        ),
+                  child: isFinishing
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Finish'),
                 ),
               ],
             );
@@ -903,7 +915,14 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
         ),
       );
     } finally {
-      nameCtrl.dispose();
+      // `showDialog` completes when the dialog is popped, but its TextField is
+      // still being built while it animates out.
+      final closed = dialogRoute?.completed;
+      if (closed == null) {
+        nameCtrl.dispose();
+      } else {
+        unawaited(closed.whenComplete(nameCtrl.dispose));
+      }
     }
   }
 

@@ -4,12 +4,14 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/dashboard/data/dashboard_config_repository.dart';
+import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 import 'package:herculex/features/dashboard/domain/streaks.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
+import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 
@@ -253,7 +255,7 @@ final workoutStreakProvider = Provider.autoDispose<Streak>((ref) {
 
 /// Selected date in the dashboard workout calendar view (defaults to today).
 final calendarSelectedDateProvider = StateProvider<DateTime>((ref) {
-  final now = DateTime.now();
+  final now = ref.read(clockProvider).now();
   return DateTime(now.year, now.month, now.day);
 });
 
@@ -264,28 +266,20 @@ final calendarViewModeProvider = StateProvider<CalendarViewMode>(
   (_) => CalendarViewMode.week,
 );
 
-class CalendarDaySummary {
-  final DateTime date;
-  final String dateIso;
-  final bool isToday;
-  final List<ScheduledWorkoutData> scheduledWorkouts;
-  final List<WorkoutSessionData> completedSessions;
+String _isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
 
-  CalendarDaySummary({
-    required this.date,
-    required this.dateIso,
-    required this.isToday,
-    required this.scheduledWorkouts,
-    required this.completedSessions,
-  });
-
-  bool get hasScheduled => scheduledWorkouts.isNotEmpty;
-  bool get hasCompleted => completedSessions.isNotEmpty;
-}
-
-/// Stream of calendar day summaries for the 7 days of the week containing [anchorDate].
+/// Every scheduled session in the 7 days of the week containing [anchorDate],
+/// with its display name.
+///
+/// Only live rows: a deleted schedule (sync tombstone), a session of an
+/// archived program, or one whose program day is gone is not part of any
+/// plan — the same rule [ScheduledWorkoutService] applies to "today's plan".
+/// Skipped sessions stay in, so the day can say it was skipped.
 final _weekScheduledWorkoutsProvider =
-    StreamProvider.family<List<ScheduledWorkoutData>, DateTime>((
+    StreamProvider.family<List<CalendarScheduleEntry>, DateTime>((
       ref,
       anchorDate,
     ) {
@@ -295,21 +289,53 @@ final _weekScheduledWorkoutsProvider =
         anchorDate.month,
         anchorDate.day - (anchorDate.weekday - 1),
       );
-      final startOfWeek = DateTime(monday.year, monday.month, monday.day);
+      final dateIsos = [
+        for (var i = 0; i < 7; i++)
+          _isoDate(DateTime(monday.year, monday.month, monday.day + i)),
+      ];
 
-      final dateIsos = List.generate(7, (i) {
-        final d = DateTime(
-          startOfWeek.year,
-          startOfWeek.month,
-          startOfWeek.day + i,
-        );
-        return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      });
+      final sw = db.scheduledWorkouts;
+      final pd = db.programDays;
+      final pr = db.programs;
+      final query =
+          db.select(sw).join([
+              leftOuterJoin(pd, pd.id.equalsExp(sw.programDayId)),
+              leftOuterJoin(pr, pr.id.equalsExp(sw.programId)),
+            ])
+            ..where(
+              sw.dateIso.isIn(dateIsos) &
+                  sw.deletedAt.isNull() &
+                  (sw.programId.isNull() | pr.archived.equals(false)),
+            )
+            ..orderBy([
+              OrderingTerm.asc(sw.dateIso),
+              OrderingTerm.asc(sw.orderIndex),
+              OrderingTerm.asc(sw.id),
+            ]);
 
-      return (db.select(
-        db.scheduledWorkouts,
-      )..where((t) => t.dateIso.isIn(dateIsos))).watch();
+      return query.watch().map(
+        (rows) => [
+          for (final row in rows)
+            if (_isLiveSchedule(row.readTable(sw), row.readTableOrNull(pd)))
+              CalendarScheduleEntry(
+                schedule: row.readTable(sw),
+                title: ScheduledWorkoutRow(
+                  schedule: row.readTable(sw),
+                  day: row.readTableOrNull(pd),
+                  week: null,
+                  program: null,
+                ).title,
+              ),
+        ],
+      );
     });
+
+/// A schedule still points at something to train: a one-off plan, or a
+/// program day that has not been deleted.
+bool _isLiveSchedule(ScheduledWorkoutData schedule, ProgramDayData? day) {
+  if (day == null) return schedule.oneOffPlanJson != null;
+  return day.deletedAt == null;
+}
 
 final _weekCompletedSessionsProvider =
     StreamProvider.family<List<WorkoutSessionData>, DateTime>((
@@ -365,23 +391,18 @@ final weekCalendarSummaryProvider =
       final schedules = schedulesAsync.requireValue;
       final sessions = sessionsAsync.requireValue;
 
-      final monday = anchorDate.subtract(
-        Duration(days: anchorDate.weekday - 1),
+      // Calendar days, not `Duration(days: n)` steps — those land an hour off
+      // across a DST change and then match the wrong date.
+      final monday = DateTime(
+        anchorDate.year,
+        anchorDate.month,
+        anchorDate.day - (anchorDate.weekday - 1),
       );
-      final startOfWeek = DateTime(monday.year, monday.month, monday.day);
-      final now = DateTime.now();
-      final todayIso =
-          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-
-      final dateIsos = List.generate(7, (i) {
-        final d = startOfWeek.add(Duration(days: i));
-        return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      });
+      final todayIso = _isoDate(ref.watch(localDayProvider));
 
       final result = List.generate(7, (i) {
-        final date = startOfWeek.add(Duration(days: i));
-        final iso = dateIsos[i];
-        final daySchedules = schedules.where((s) => s.dateIso == iso).toList();
+        final date = DateTime(monday.year, monday.month, monday.day + i);
+        final iso = _isoDate(date);
         final daySessions = sessions
             .where(
               (s) =>
@@ -395,7 +416,7 @@ final weekCalendarSummaryProvider =
           date: date,
           dateIso: iso,
           isToday: iso == todayIso,
-          scheduledWorkouts: daySchedules,
+          scheduled: schedules.where((s) => s.schedule.dateIso == iso).toList(),
           completedSessions: daySessions,
         );
       });

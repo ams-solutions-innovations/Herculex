@@ -185,7 +185,7 @@ class _PresetTile extends StatelessWidget {
 IconData _iconFor(String key) => switch (key) {
   'creatine' => Icons.bolt_rounded,
   'omega3' => Icons.water_drop_outlined,
-  'multivitamin' => Icons.grid_view_rounded,
+  'multivitamin' => Icons.medication_rounded,
   'zma' => Icons.bedtime_outlined,
   'vitamin_d' => Icons.wb_sunny_outlined,
   'magnesium' => Icons.spa_outlined,

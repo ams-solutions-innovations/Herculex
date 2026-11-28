@@ -23,7 +23,6 @@ import 'package:herculex/features/programs/presentation/widgets/session_tile.dar
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
-import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:intl/intl.dart';
 

@@ -46,6 +46,10 @@ class PlatformCapabilities {
   bool get hasLiveWorkout => isNative;
   bool get hasAppShortcuts => isNative;
   bool get hasDeviceCalendar => isNative;
+
+  /// Google Calendar sync signs in through the native Google account
+  /// picker; the web flavour of `google_sign_in` works differently.
+  bool get hasGoogleCalendar => isNative;
   bool get hasMediaControls => isNative;
 
   /// ML Kit text recognition / face detection. On the web, label scanning

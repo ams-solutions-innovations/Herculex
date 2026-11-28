@@ -59,6 +59,11 @@ class HxScreenShell extends StatefulWidget {
 
   @override
   State<HxScreenShell> createState() => _HxScreenShellState();
+
+  /// The icon the header shows when [titleIcon] is not given: a dedicated
+  /// one picked from the title's words, or null for none.
+  @visibleForTesting
+  static IconData? iconForTitle(String title) => _TitleIcons.forTitle(title);
 }
 
 class _HxScreenShellState extends State<HxScreenShell>
@@ -128,7 +133,8 @@ class _HxScreenShellState extends State<HxScreenShell>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleIcon = widget.titleIcon ?? _iconForTitle(widget.title);
+    final titleIcon =
+        widget.titleIcon ?? HxScreenShell.iconForTitle(widget.title);
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     // Wide desktop browser windows: header and content keep to a readable
@@ -230,23 +236,24 @@ class _HxScreenShellState extends State<HxScreenShell>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    titleIcon,
-                                    size: 20,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                  const SizedBox(width: HxSpace.x2),
+                                  if (titleIcon != null) ...[
+                                    Icon(
+                                      titleIcon,
+                                      size: 20,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: HxSpace.x2),
+                                  ],
                                   Flexible(
-                                    child: Text(
-                                      widget.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 18,
-                                          ),
+                                    child: _ShellTitle(
+                                      text: widget.title,
+                                      style:
+                                          (theme.textTheme.titleMedium ??
+                                                  const TextStyle())
+                                              .copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 18,
+                                              ),
                                     ),
                                   ),
                                 ],
@@ -303,32 +310,112 @@ class _HxScreenShellState extends State<HxScreenShell>
       ),
     );
   }
+}
 
-  IconData _iconForTitle(String title) {
-    final value = title.toLowerCase();
-    if (value.contains('protein')) return Icons.fitness_center_rounded;
-    if (value.contains('volume')) return Icons.bar_chart_rounded;
-    if (value.contains('trend') || value.contains('insight')) {
-      return Icons.show_chart_rounded;
+/// Dedicated header icons for screens that pass no [HxScreenShell.titleIcon].
+abstract final class _TitleIcons {
+  /// A dedicated icon for [title], or null — no icon at all — when nothing
+  /// fits. There used to be a generic four-squares fallback, which read as a
+  /// placeholder on every screen it landed on.
+  static IconData? forTitle(String title) {
+    final value = title.trim().toLowerCase();
+    if (value.isEmpty) return null;
+    // A title that already leads with an emoji (template folders) needs no
+    // second symbol.
+    final first = value.runes.first;
+    final startsWithLetter =
+        (first >= 0x30 && first <= 0x39) || (first >= 0x61 && first <= 0x7a);
+    if (!startsWithLetter) return null;
+
+    // Matches at the start of a word, so "fast" finds "Fasting" but not
+    // "Breakfast", and "cycle" finds "Cycle" but not "Recycle".
+    bool has(String word) => RegExp('\\b$word').hasMatch(value);
+
+    if (has('personal record') || has('prs?\\b')) {
+      return Icons.emoji_events_outlined;
     }
-    if (value.contains('account') || value.contains('profile')) {
-      return Icons.person_outline_rounded;
+    if (has('fast')) return Icons.timer_outlined;
+    if (has('sleep')) return Icons.bedtime_outlined;
+    if (has('step')) return Icons.directions_walk_rounded;
+    if (has('cycle')) return Icons.water_drop_outlined;
+    if (has('carb')) return Icons.bakery_dining_outlined;
+    if (has('supplement')) return Icons.medication_outlined;
+    if (has('measurement')) return Icons.straighten_rounded;
+    if (has('bodyweight') || has('weight')) {
+      return Icons.monitor_weight_outlined;
     }
-    if (value.contains('setting') || value.contains('preference')) {
-      return Icons.settings_outlined;
+    if (has('cns')) return Icons.bolt_rounded;
+    if (has('volume')) return Icons.bar_chart_rounded;
+    if (has('insight') || has('trend') || has('calibration')) {
+      return Icons.insights_rounded;
     }
-    if (value.contains('workout') || value.contains('exercise')) {
-      return Icons.fitness_center_rounded;
-    }
-    if (value.contains('food') || value.contains('nutrition')) {
-      return Icons.restaurant_menu_rounded;
-    }
-    if (value.contains('calendar') || value.contains('schedule')) {
+    if (has('week') || has('report')) return Icons.summarize_outlined;
+    if (has('level')) return Icons.military_tech_outlined;
+    if (has('buddy') || has('friend')) return Icons.group_rounded;
+    if (has('gym')) return Icons.location_on_outlined;
+    if (has('error')) return Icons.bug_report_outlined;
+    if (has('recovery')) return Icons.battery_charging_full_rounded;
+    if (has('health') || has('sync')) return Icons.favorite_border_rounded;
+    if (has('physique') || has('roadmap')) return Icons.auto_awesome;
+    if (has('lab') || has('finding')) return Icons.science_outlined;
+    if (has('recipe')) return Icons.menu_book_rounded;
+    if (has('meal')) return Icons.restaurant_rounded;
+    if (has('nutrient')) return Icons.eco_outlined;
+    if (has('calorie') || has('macro')) return Icons.pie_chart_outline_rounded;
+    if (has('goal')) return Icons.flag_outlined;
+    if (has('target')) return Icons.track_changes_rounded;
+    if (has('calendar') || has('schedule')) {
       return Icons.calendar_month_rounded;
     }
-    if (value.contains('health') || value.contains('recovery')) {
-      return Icons.favorite_border_rounded;
+    if (has('food') || has('nutrition')) return Icons.restaurant_menu_rounded;
+    if (has('rotation')) return Icons.autorenew_rounded;
+    if (has('circuit')) return Icons.loop_rounded;
+    if (has('template')) return Icons.list_alt_rounded;
+    if (has('technique')) return Icons.menu_book_rounded;
+    if (has('program') || has('block') || has('plan')) {
+      return Icons.event_note_rounded;
     }
-    return Icons.grid_view_rounded;
+    if (has('exercise') || has('workout')) return Icons.fitness_center_rounded;
+    if (has('notification')) return Icons.notifications_rounded;
+    if (has('account') || has('profile')) return Icons.person_outline_rounded;
+    if (has('setting') || has('preference')) return Icons.settings_outlined;
+    return null;
+  }
+}
+
+/// The header title: one line at full size, or — when that would cut a long
+/// name such as a program's — two slightly smaller lines.
+class _ShellTitle extends StatelessWidget {
+  const _ShellTitle({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final fits = !painter.didExceedMaxLines;
+        painter.dispose();
+        return Text(
+          text,
+          maxLines: fits ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: fits
+              ? style
+              : style.copyWith(
+                  fontSize: (style.fontSize ?? 18) - 3,
+                  height: 1.15,
+                ),
+        );
+      },
+    );
   }
 }

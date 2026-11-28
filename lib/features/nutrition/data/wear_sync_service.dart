@@ -574,9 +574,14 @@ class WearSyncService {
     }
   }
 
-  Future<void> endWorkoutOnWatch(String entityId) async {
+  /// [outcome] is `saved` or `discarded`, and left out when unknown. The watch
+  /// claims a workout is in the history only after `saved`.
+  Future<void> endWorkoutOnWatch(String entityId, {String? outcome}) async {
     try {
-      await _channel.invokeMethod('endWorkoutOnWatch', {'entity_id': entityId});
+      await _channel.invokeMethod('endWorkoutOnWatch', {
+        'entity_id': entityId,
+        if (outcome != null) 'outcome': outcome,
+      });
       debugPrint('Ended workout on watch');
     } on PlatformException catch (e) {
       debugPrint('Failed to end workout on watch: ${e.message}');

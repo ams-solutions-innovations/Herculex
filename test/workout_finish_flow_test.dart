@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -194,6 +196,31 @@ void main() {
       isNotNull,
       reason: 'the workout is named on finish, not left blank',
     );
+
+    await unmount(tester);
+  });
+
+  testWidgets('the finish dialog closes without waiting for the watch', (
+    tester,
+  ) async {
+    // A watch call that never returns stands in for any slow side effect.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.example.herculex/wear'),
+          (call) => call.method == 'endWorkoutOnWatch'
+              ? Completer<Object?>().future
+              : Future<Object?>.value(),
+        );
+    await tester.runAsync(seedActiveSession);
+    await pumpWorkouts(tester);
+
+    await tester.tap(find.text('Finish'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Finish').last);
+    await settle(tester, frames: 36);
+
+    expect(find.text('Finish Workout'), findsNothing);
+    expect(find.text('Workout complete'), findsOneWidget);
 
     await unmount(tester);
   });

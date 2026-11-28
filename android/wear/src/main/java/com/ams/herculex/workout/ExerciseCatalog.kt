@@ -142,6 +142,7 @@ object ExerciseCatalog {
             plannedSets = plannedSets,
             supersetGroup = obj.optNullableInt("supersetGroup"),
             performanceHint = obj.optString("performanceHint").takeIf { it.isNotBlank() },
+            hintMode = obj.optString("hintMode").takeIf { it.isNotBlank() && it != "null" },
             trainingMethod = obj.optString("trainingMethod").takeIf { it.isNotBlank() && it != "null" },
             waveLabel = obj.optString("waveLabel").takeIf { it.isNotBlank() && it != "null" },
             prescriptionReason = obj.optString("prescriptionReason").takeIf { it.isNotBlank() && it != "null" },
@@ -160,6 +161,7 @@ object ExerciseCatalog {
         item.loggingMetric?.let { obj.put("loggingMetric", it) }
         item.supersetGroup?.let { obj.put("supersetGroup", it) }
         item.performanceHint?.let { obj.put("performanceHint", it) }
+        item.hintMode?.let { obj.put("hintMode", it) }
         item.trainingMethod?.let { obj.put("trainingMethod", it) }
         item.waveLabel?.let { obj.put("waveLabel", it) }
         item.prescriptionReason?.let { obj.put("prescriptionReason", it) }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
@@ -254,7 +255,7 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
       ),
       error: (e, _) => dashboardCard(
         accent: context.hx.domainTraining,
-        child: Text('Error: $e'),
+        child: HxLoadError(e),
       ),
     );
   }

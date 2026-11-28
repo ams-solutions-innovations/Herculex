@@ -59,6 +59,7 @@ import 'package:herculex/features/programs/presentation/views/rotation_pools_vie
 import 'package:herculex/features/recovery/presentation/recovery_view.dart';
 import 'package:herculex/features/settings/presentation/account_settings_view.dart';
 import 'package:herculex/features/settings/presentation/appearance_settings_view.dart';
+import 'package:herculex/features/settings/presentation/calendar_settings_view.dart';
 import 'package:herculex/features/settings/presentation/data_library_settings_view.dart';
 import 'package:herculex/features/settings/presentation/permissions_settings_view.dart';
 import 'package:herculex/features/settings/presentation/preferences_settings_view.dart';
@@ -214,6 +215,7 @@ const nativeOnlyRoutes = <String>{
   AppRoutes.sleep,
   AppRoutes.notifications,
   AppRoutes.settingsPermissions,
+  AppRoutes.settingsCalendar,
   AppRoutes.gymBuddy,
   AppRoutes.buddyJoin,
 };
@@ -478,6 +480,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settingsAccount,
         builder: (_, _) => const AccountSettingsView(),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsCalendar,
+        builder: (_, _) => const CalendarSettingsView(),
       ),
       GoRoute(
         path: AppRoutes.dreamPhysique,

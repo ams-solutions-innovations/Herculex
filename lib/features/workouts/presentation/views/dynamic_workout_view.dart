@@ -78,6 +78,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
 
   /// The rest ran out on screen and now waits for "Start next set".
   bool _restDone = false;
+  bool _finishing = false; // Guards against a double tap on Finish.
 
   @override
   void initState() {
@@ -101,23 +102,25 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
         _done != null || _restDone;
   }
 
-  /// Dynamic mode used to open [WorkoutFinishView] without ever calling
-  /// `endSession`, so the session stayed active: the summary reported a `0m`
-  /// duration and fell back to the `sets.length * 2` calorie estimate, while
-  /// the live banner and the ongoing-workout notification kept running behind
-  /// the celebration screen. It now runs the same [FinishWorkoutAction] as
-  /// classic mode.
+  /// Runs the same [FinishWorkoutAction] as classic mode: opening
+  /// [WorkoutFinishView] without it left the session active, with a `0m`
+  /// duration and the live banner still running.
   Future<void> _finishWorkout() async {
-    // Resolved before the first await — `endSession` disposes this widget the
-    // moment `activeSessionProvider` re-emits. See FinishWorkoutAction.
+    if (_finishing) return;
+    _finishing = true;
+    // Resolved before the first await: `endSession` disposes this widget.
     final finish = FinishWorkoutAction.resolve(ref);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     final session = widget.session;
     final adaptation = ref.read(weeklyAdaptationRepositoryProvider);
     final interstitial = ref.read(dynamicWorkoutInterstitialProvider.notifier);
 
-    await askReasonForSkippedProgramSets(context, ref, session.id);
-    await finish.run(session: session);
+    try {
+      await askReasonForSkippedProgramSets(context, ref, session.id);
+      await finish.run(session: session);
+    } finally {
+      _finishing = false;
+    }
     interstitial.state = false;
 
     if (!rootNavigator.mounted) return;

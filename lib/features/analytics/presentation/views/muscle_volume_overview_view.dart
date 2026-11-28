@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -434,9 +435,7 @@ class _MuscleGroupList extends ConsumerWidget {
       children: [
         for (final item in list) ...[
           HxCard(
-            onTap: () => context.push(
-              '/muscle-volume/${Uri.encodeComponent(item.muscle)}',
-            ),
+            onTap: () => context.push(AppPaths.muscleVolumeDetail(item.muscle)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

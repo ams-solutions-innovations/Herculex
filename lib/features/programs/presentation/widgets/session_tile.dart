@@ -99,7 +99,7 @@ class SessionTile extends ConsumerWidget {
                     children: [
                       Text(
                         row.title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,

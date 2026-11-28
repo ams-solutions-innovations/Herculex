@@ -86,12 +86,14 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
         : _name.text.trim();
     final servings = int.tryParse(_servings.text.trim()) ?? 1;
     final notes = _notes.text.trim().isEmpty ? null : _notes.text.trim();
-    await ref.read(nutritionRepositoryProvider).updateRecipe(
-      id: _recipeId!,
-      name: name,
-      servings: servings > 0 ? servings : 1,
-      notes: notes,
-    );
+    await ref
+        .read(nutritionRepositoryProvider)
+        .updateRecipe(
+          id: _recipeId!,
+          name: name,
+          servings: servings > 0 ? servings : 1,
+          notes: notes,
+        );
     ref.invalidate(_recipeMacrosProvider(_recipeId!));
   }
 
@@ -473,8 +475,10 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
             Expanded(
               child: ingredients.when(
                 data: (list) {
-                  final totalGrams =
-                      list.fold<double>(0, (sum, ing) => sum + ing.grams);
+                  final totalGrams = list.fold<double>(
+                    0,
+                    (sum, ing) => sum + ing.grams,
+                  );
                   final servings = int.tryParse(_servings.text.trim()) ?? 1;
                   final perServingGrams = (servings > 0 && totalGrams > 0)
                       ? (totalGrams / servings).round()
@@ -499,8 +503,9 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
                           color: AppColors.surfaceVariant,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color:
-                                AppColors.outlineVariant.withValues(alpha: 0.4),
+                            color: AppColors.outlineVariant.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
                         child: Text(
@@ -734,7 +739,7 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
             );
           },
           loading: () => const SizedBox.shrink(),
-          error: (e, _) => Text('Error: $e'),
+          error: (e, _) => HxLoadError(e),
         ),
         const SizedBox(height: 20),
 

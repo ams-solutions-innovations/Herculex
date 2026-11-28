@@ -976,6 +976,82 @@ void main() {
     },
   );
 
+  List<String> sessionCalls() => [
+    for (final call in dispatchedCalls)
+      if (call.method == 'syncActiveSession' ||
+          call.method == 'endWorkoutOnWatch')
+        call.method,
+  ];
+
+  test('a push holding a snapshot of a finished session sends nothing, so it '
+      'cannot restart the workout on the watch', () async {
+    final service = buildService();
+    final sessionId = await repo.startSession(sessionUuid: 'finished-uuid');
+    // The row as it was while still active: what a queued push carries.
+    final stale = await repo.watchSession(sessionId).first;
+    await repo.endSession(sessionId);
+
+    await service.pushActiveSessionToWatch(stale);
+    await pumpEventQueue();
+
+    expect(sessionCalls(), isEmpty);
+    expect(service.hasActiveSyncedSession, isFalse);
+  });
+
+  test('a session end is the last thing sent when it races a push', () async {
+    final service = buildService();
+    final sessionId = await repo.startSession(sessionUuid: 'racing-uuid');
+    final session = await repo.watchSession(sessionId).first;
+
+    final push = service.pushActiveSessionToWatch(session);
+    final finish = repo
+        .endSession(sessionId)
+        .then((_) => service.notifySessionEnded('racing-uuid'));
+    await Future.wait([push, finish]);
+    await pumpEventQueue();
+
+    // Whether the push made it out first depends on timing; that nothing
+    // follows the end does not.
+    expect(sessionCalls().last, 'endWorkoutOnWatch');
+  });
+
+  test('the end tells the watch whether the workout was saved or '
+      'discarded', () async {
+    final service = buildService();
+    List<Object?> outcomes() => [
+      for (final call in dispatchedCalls)
+        if (call.method == 'endWorkoutOnWatch')
+          (call.arguments as Map)['outcome'],
+    ];
+
+    final savedId = await repo.startSession(sessionUuid: 'saved-uuid');
+    await repo.endSession(savedId);
+    await service.notifySessionEnded('saved-uuid');
+
+    final discardedId = await repo.startSession(sessionUuid: 'discarded-uuid');
+    await service.pushActiveSessionToWatch(
+      await repo.watchSession(discardedId).first,
+    );
+    await repo.deleteSession(discardedId);
+    await service.notifySessionEnded('discarded-uuid');
+    await pumpEventQueue();
+
+    expect(outcomes(), ['saved', 'discarded']);
+  });
+
+  test('a finish from the watch is echoed back once, and the watch answering '
+      'it is not echoed again', () async {
+    buildService();
+    await repo.startSession(sessionUuid: 'watch-finished');
+
+    await emitWorkoutEnded('watch-finished');
+    await pumpEventQueue(times: 40);
+    await emitWorkoutEnded('watch-finished');
+    await pumpEventQueue(times: 40);
+
+    expect(sessionCalls(), ['endWorkoutOnWatch']);
+  });
+
   test(
     'notifySessionEnded with explicit entityId dispatches cleanly even without previous push',
     () async {

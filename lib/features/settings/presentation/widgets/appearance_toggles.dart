@@ -117,7 +117,42 @@ class ThemeModeToggle extends ConsumerWidget {
   }
 }
 
-/// Accent colour dropdown with a preview dot per option.
+/// The colour a palette is recognised by: its primary in the current
+/// brightness, so the dot matches what the app will actually look like.
+Color paletteSwatch(BuildContext context, AppColorTheme theme) =>
+    HxColors.of(Theme.of(context).brightness, theme).primary;
+
+/// A palette choice as the settings row shows it: the palette's colour dot
+/// followed by its name.
+class _PaletteValue extends StatelessWidget {
+  const _PaletteValue({required this.theme});
+
+  final AppColorTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            color: paletteSwatch(context, theme),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: context.hx.onSurface.withValues(alpha: 0.25),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(theme.label),
+      ],
+    );
+  }
+}
+
+/// Accent colour picker; every option leads with a dot in its own colour.
 class AppColorThemeToggle extends ConsumerWidget {
   const AppColorThemeToggle({super.key});
 
@@ -135,7 +170,7 @@ class AppColorThemeToggle extends ConsumerWidget {
               HxPickerOption(
                 value: theme,
                 label: theme.label,
-                icon: Icons.palette_outlined,
+                swatch: paletteSwatch(context, theme),
               ),
           ],
         );
@@ -143,20 +178,22 @@ class AppColorThemeToggle extends ConsumerWidget {
           ref.read(appColorThemeProvider.notifier).set(picked);
         }
       },
-      child: Text(current.label),
+      child: _PaletteValue(theme: current),
     );
   }
 }
 
 /// Dark / Light / App theme picker for the top-dropping notification pill.
+/// Each option is shown as the colour the pill will take.
 class NotificationStyleToggle extends ConsumerWidget {
   const NotificationStyleToggle({super.key});
 
-  static IconData _icon(NotificationStyle s) => switch (s) {
-    NotificationStyle.dark => Icons.dark_mode_rounded,
-    NotificationStyle.light => Icons.light_mode_rounded,
-    NotificationStyle.app => Icons.palette_rounded,
-  };
+  static Color _swatch(BuildContext context, NotificationStyle s) =>
+      switch (s) {
+        NotificationStyle.dark => const Color(0xFF1C1C1E),
+        NotificationStyle.light => Colors.white,
+        NotificationStyle.app => context.hx.primary,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,7 +209,7 @@ class NotificationStyleToggle extends ConsumerWidget {
               HxPickerOption(
                 value: style,
                 label: style.label,
-                icon: _icon(style),
+                swatch: _swatch(context, style),
               ),
           ],
         );
@@ -204,7 +241,7 @@ class WidgetColorThemeToggle extends ConsumerWidget {
               HxPickerOption(
                 value: theme,
                 label: theme.label,
-                icon: Icons.palette_outlined,
+                swatch: paletteSwatch(context, theme),
               ),
           ],
         );
@@ -214,7 +251,7 @@ class WidgetColorThemeToggle extends ConsumerWidget {
               .setColorTheme(picked);
         }
       },
-      child: Text(current.label),
+      child: _PaletteValue(theme: current),
     );
   }
 }

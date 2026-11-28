@@ -411,10 +411,8 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                                 filteredList,
                                 recentIds,
                                 rankOf: isMuscle && snapshot != null
-                                    ? (e) => snapshot.muscleFocusRank(
-                                        e,
-                                        _category,
-                                      )
+                                    ? (e) =>
+                                          snapshot.muscleFocusRank(e, _category)
                                     : null,
                               );
                             }
@@ -489,23 +487,22 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                                             picked.exercise.id,
                                           );
                                         } else {
-                                          _selectedMap[picked
-                                              .exercise
-                                              .id] = ExercisePickResult(
-                                            exercise: picked.exercise,
-                                            equipmentAlreadyChosen: true,
-                                            equipmentVariant:
-                                                picked.level.variant,
-                                            targetSets: 3,
-                                            targetReps: picked.level.seconds
-                                                ? null
-                                                : picked.value,
-                                            targetDurationSeconds:
-                                                picked.level.seconds
-                                                ? picked.value
-                                                : null,
-                                            targetWeightKg: picked.load,
-                                          );
+                                          _selectedMap[picked.exercise.id] =
+                                              ExercisePickResult(
+                                                exercise: picked.exercise,
+                                                equipmentAlreadyChosen: true,
+                                                equipmentVariant:
+                                                    picked.level.variant,
+                                                targetSets: 3,
+                                                targetReps: picked.level.seconds
+                                                    ? null
+                                                    : picked.value,
+                                                targetDurationSeconds:
+                                                    picked.level.seconds
+                                                    ? picked.value
+                                                    : null,
+                                                targetWeightKg: picked.load,
+                                              );
                                         }
                                       });
                                     },

@@ -85,7 +85,9 @@ object WatchPrEvaluator {
                 exerciseName = exerciseName,
                 prType = "REP PR",
                 headline = "🏆 REKORD PONOVITEV!",
-                valueText = "$reps ponovitev @ ${formatWeight(weight)} kg",
+                // Same shape as the other records: the recap lists them in
+                // one narrow row each.
+                valueText = "${formatWeight(weight)} kg × $reps",
                 diffText = "+$diffReps reps",
                 subDetail = "Prejšnji rekord: $prevMaxRepsAtWeight reps",
             )
@@ -134,15 +136,17 @@ object WatchPrEvaluator {
             }
         }
 
+        val records = SummaryModel.standingRecords(sessionPrs)
         return WorkoutSummaryData(
             workoutName = session.template.name.ifBlank { "Workout" },
             durationSeconds = max(elapsedSeconds, 1L),
             totalVolumeKg = totalVolume,
             completedSets = totalCompletedSets,
             totalExercises = totalCompletedExercises,
-            prCount = sessionPrs.size,
-            prList = sessionPrs,
+            prCount = records.size,
+            prList = records,
             avgHeartRate = heartRate,
+            sessionId = session.sessionId,
         )
     }
 }

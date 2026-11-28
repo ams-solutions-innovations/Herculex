@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/clock.dart' show localDayProvider;
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/domain/cycle_adjuster.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -132,10 +134,18 @@ final _planSync = Provider<void>((ref) {
 
   final Map<String, Object?> data;
   if (workout == null) {
+    // A skipped workout is not a workout: say so instead of offering it.
+    final todaySummary = ref
+        .watch(weekCalendarSummaryProvider(ref.watch(localDayProvider)))
+        .valueOrNull
+        ?.where((d) => d.isToday)
+        .firstOrNull;
     data = {
       'state': 'none',
       'title': 'Rest day',
-      'subtitle': 'No workout scheduled',
+      'subtitle': todaySummary?.isSkipped ?? false
+          ? 'Workout skipped'
+          : 'No workout scheduled',
       'badge': null,
       'button': 'Open workouts',
     };
@@ -177,8 +187,8 @@ final _planSync = Provider<void>((ref) {
 });
 
 final _weekSync = Provider<void>((ref) {
-  final now = ref.watch(clockProvider).now();
-  final today = DateTime(now.year, now.month, now.day);
+  // The local day, so the widget moves on at midnight on its own.
+  final today = ref.watch(localDayProvider);
   final days = ref.watch(weekCalendarSummaryProvider(today)).valueOrNull;
   if (days == null) {
     return;
@@ -191,8 +201,11 @@ final _weekSync = Provider<void>((ref) {
           'label': labels[d.date.weekday - 1],
           'day': d.date.day,
           'today': d.isToday,
-          'done': d.completedSessions.any((s) => s.endedAt != null),
-          'scheduled': d.hasScheduled,
+          'done': d.mark == CalendarDayMark.done,
+          // Only a session still to train counts as planned — a skipped one
+          // used to keep the day marked as a workout day.
+          'scheduled': d.mark == CalendarDayMark.planned,
+          'skipped': d.mark == CalendarDayMark.skipped,
         },
     ],
   });

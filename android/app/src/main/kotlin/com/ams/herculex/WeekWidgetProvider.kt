@@ -18,6 +18,7 @@ class WeekWidgetProvider : HxWidgetProvider() {
                 today = o.optBoolean("today"),
                 done = o.optBoolean("done"),
                 scheduled = o.optBoolean("scheduled"),
+                skipped = o.optBoolean("skipped"),
             )
         }
         return renderer.week(w, h, days)

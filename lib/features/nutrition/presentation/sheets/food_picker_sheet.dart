@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -583,7 +584,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
               ),
               const SizedBox(height: 8),
 
-              // ── Quick Action Cards: Rambler AI, Scan Barcode & Quick Add ───
+              // ── Quick actions: icon on top, one word below ─────────────────
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
@@ -591,30 +592,30 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                     Expanded(
                       child: _QuickActionCard(
                         icon: Icons.mic_rounded,
-                        title: 'Rambler',
-                        subtitle: 'Voice & Text AI',
+                        label: 'Rambler',
+                        tooltip: 'Describe a meal by voice or text',
                         color: const Color(0xFF64B5F6),
                         onTap: _openRambler,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _QuickActionCard(
                         icon: Icons.qr_code_scanner_rounded,
-                        title: 'Scan Code',
-                        subtitle: 'Barcode & camera',
-                        color: AppColors.primary,
+                        label: 'Scan',
+                        tooltip: 'Scan a barcode or nutrition label',
+                        color: context.hx.primary,
                         onTap: _scan,
                       ),
                     ),
                     if (!_isRecipeMode) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: _QuickActionCard(
                           icon: Icons.bolt_rounded,
-                          title: 'Quick Add',
-                          subtitle: 'kcal & protein',
-                          color: AppColors.macroProtein,
+                          label: 'Quick',
+                          tooltip: 'Quick add calories and protein',
+                          color: context.hx.macroProtein,
                           onTap: _openQuickAdd,
                         ),
                       ),
@@ -899,7 +900,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: HxLoadError(e)),
       );
     }
 
@@ -1265,7 +1266,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: HxLoadError(e)),
         ),
       ],
     );
@@ -1327,7 +1328,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: HxLoadError(e)),
         ),
       ],
     );
@@ -1741,17 +1742,20 @@ class _QuickAddButtonState extends State<_QuickAddButton>
   }
 }
 
+/// One of the food sheet's quick actions: the icon on top, a single word
+/// underneath. The longer explanation lives in the tooltip (long-press) and
+/// the semantics label, so the row stays scannable.
 class _QuickActionCard extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final String subtitle;
+  final String label;
+  final String tooltip;
   final Color color;
   final VoidCallback onTap;
 
   const _QuickActionCard({
     required this.icon,
-    required this.title,
-    required this.subtitle,
+    required this.label,
+    required this.tooltip,
     required this.color,
     required this.onTap,
   });
@@ -1759,58 +1763,60 @@ class _QuickActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {
-        Haptics.selection();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.35), width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
+    final hx = context.hx;
+    final radius = BorderRadius.circular(18);
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              Haptics.selection();
+              onTap();
+            },
+            borderRadius: radius,
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
+                color: hx.surfaceContainer,
+                borderRadius: radius,
+                border: Border.all(
+                  color: color.withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
               ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.onSurface,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    child: Icon(icon, color: color, size: 22),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 8),
                   Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondary,
-                      fontSize: 11,
-                    ),
+                    label,
+                    textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: hx.onSurface,
+                    ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

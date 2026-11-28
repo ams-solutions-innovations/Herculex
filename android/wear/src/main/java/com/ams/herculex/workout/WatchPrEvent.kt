@@ -26,4 +26,7 @@ data class WorkoutSummaryData(
     val prCount: Int = 0,
     val prList: List<WatchPrEvent> = emptyList(),
     val avgHeartRate: Int = -1,
+    val sessionId: String = "",
+    /** True once the phone has confirmed this workout is in its history. */
+    val savedOnPhone: Boolean = false,
 )

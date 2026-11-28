@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/data/local/database.dart';
@@ -449,9 +450,7 @@ class _DreamPhysiqueViewState extends ConsumerState<DreamPhysiqueView> {
     );
     if (saved == true && mounted) {
       Haptics.success();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nutrition targets updated')),
-      );
+      AppNotice.show(context, 'Nutrition targets updated');
     }
   }
 

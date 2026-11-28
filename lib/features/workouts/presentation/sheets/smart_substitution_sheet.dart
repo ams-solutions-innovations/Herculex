@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
 import 'package:herculex/design_system/components/premium_text_field.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -46,7 +47,8 @@ class SmartSubstitutionSheet extends ConsumerStatefulWidget {
   }) {
     return HxSheet.show<ExerciseCatalogData>(
       context,
-      builder: (_) => SmartSubstitutionSheet(originalExercise: originalExercise),
+      builder: (_) =>
+          SmartSubstitutionSheet(originalExercise: originalExercise),
     );
   }
 
@@ -195,11 +197,11 @@ class _SmartSubstitutionSheetState
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(child: Text("Error: $err")),
+                error: (err, _) => Center(child: HxLoadError(err)),
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text("Error: $err")),
+            error: (err, _) => Center(child: HxLoadError(err)),
           ),
           const SizedBox(height: 40),
         ],

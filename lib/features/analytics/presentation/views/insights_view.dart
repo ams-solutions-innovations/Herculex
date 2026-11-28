@@ -11,6 +11,7 @@ import 'package:herculex/features/analytics/application/analytics_providers.dart
 import 'package:herculex/features/analytics/data/analytics_repository.dart';
 import 'package:herculex/features/analytics/domain/insights_week_summary.dart';
 import 'package:herculex/features/analytics/presentation/widgets/cns_recovery_cards.dart';
+import 'package:herculex/features/analytics/presentation/widgets/muscle_load_card.dart';
 import 'package:herculex/features/labs/presentation/labs_view.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_reports_entry_card.dart';
 import 'package:intl/intl.dart';
@@ -48,9 +49,7 @@ class InsightsView extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: _ThisWeekHero(isDesktop: true),
-              ),
+              const Expanded(child: _ThisWeekHero(isDesktop: true)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -67,9 +66,9 @@ class InsightsView extends ConsumerWidget {
           const SizedBox(height: 24),
           Text(
             'Performance & Recovery',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           // ── Main Analytics Grid (2 balanced columns) ───────────────────
@@ -81,6 +80,8 @@ class InsightsView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: const [
+                    MuscleLoadCard(),
+                    SizedBox(height: 16),
                     RecoveryDetailCard(),
                     SizedBox(height: 16),
                     CnsTrendCard(),
@@ -110,6 +111,8 @@ class InsightsView extends ConsumerWidget {
           const SizedBox(height: 32),
         ] else ...[
           const _ThisWeekHero(),
+          const SizedBox(height: 16),
+          const MuscleLoadCard(),
           const SizedBox(height: 16),
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -360,13 +363,11 @@ class _HeroNumber extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             value,
-            style: (isDesktop
-                    ? theme.textTheme.headlineMedium
-                    : theme.textTheme.headlineSmall)
-                ?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: color,
-                ),
+            style:
+                (isDesktop
+                        ? theme.textTheme.headlineMedium
+                        : theme.textTheme.headlineSmall)
+                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
           ),
         ),
         const SizedBox(height: 2),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_screen_shell.dart';
 import 'package:herculex/design_system/components/hx_top_tabs.dart';
@@ -374,7 +375,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: HxLoadError(e)),
     );
   }
 
@@ -446,7 +447,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: HxLoadError(e)),
     );
   }
 
@@ -571,7 +572,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (e, _) => Center(child: Text('Error: $e')),
+      error: (e, _) => Center(child: HxLoadError(e)),
     );
   }
 

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/workouts/application/calendar_providers.dart';
 
 /// Settings hub: one row per category, each opening its own screen.
 class SettingsView extends ConsumerWidget {
@@ -37,6 +39,10 @@ class SettingsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final email = ref.watch(authSessionProvider).valueOrNull?.email;
+    final calendarOn = ref
+        .watch(platformCapabilitiesProvider)
+        .hasDeviceCalendar;
+    final calendar = ref.watch(calendarConnectionProvider);
 
     return HxScreenShell(
       title: 'Settings',
@@ -67,6 +73,21 @@ class SettingsView extends ConsumerWidget {
               chevron: true,
               onTap: () => context.push(AppRoutes.notifications),
             ),
+            if (calendarOn) ...[
+              const HxSettingsDivider(),
+              HxSettingsTile(
+                icon: Icons.event_rounded,
+                label: 'Calendar sync',
+                subtitle: switch (calendar.target) {
+                  CalendarTarget.google =>
+                    'Google Calendar${calendar.googleAccount == null ? '' : ' · ${calendar.googleAccount}'}',
+                  CalendarTarget.device => "This phone's calendar",
+                  CalendarTarget.none => 'Connect Google Calendar',
+                },
+                chevron: true,
+                onTap: () => context.push(AppRoutes.settingsCalendar),
+              ),
+            ],
             const HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.tune_rounded,

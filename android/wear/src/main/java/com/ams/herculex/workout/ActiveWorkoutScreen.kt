@@ -212,7 +212,7 @@ fun ActiveWorkoutScreen(navController: NavController, viewModel: WorkoutViewMode
                     weight > 0 && reps > 0 -> "${if (exercise.template.isAssistanceLoad()) "Assist " else ""}$weightStr kg × $reps"
                     weight > 0 -> "$weightStr kg"
                     reps > 0 -> "$reps reps"
-                    exercise.template.performanceHint != null -> exercise.template.performanceHint
+                    exercise.template.performanceHint != null -> PerformanceHintFormat.stripLabel(exercise.template.performanceHint)
                     else -> null
                 }
 
@@ -229,7 +229,12 @@ fun ActiveWorkoutScreen(navController: NavController, viewModel: WorkoutViewMode
                     targetPlannedSet?.targetPercentOf1Rm?.let { add("${"%.0f".format(it)}% 1RM") }
                 }.joinToString(" • ")
                 val targetSummary = listOfNotNull(infoStr, effortTarget.takeIf { it.isNotBlank() }).joinToString(" • ")
-                val statLabelText = if (targetSummary.isNotBlank()) "Target • $targetSummary" else "Sets"
+                // Same word the phone uses for its grey hint: "Next" or "Last".
+                val statLabelText = if (targetSummary.isNotBlank()) {
+                    "${PerformanceHintFormat.label(exercise.template)} • $targetSummary"
+                } else {
+                    "Sets"
+                }
 
                 Box(
                     modifier = Modifier

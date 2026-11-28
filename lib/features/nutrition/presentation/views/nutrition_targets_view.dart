@@ -888,7 +888,7 @@ class DailyTargetsView extends ConsumerWidget {
             padding: EdgeInsets.all(32),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: HxLoadError(e)),
         ),
       ],
     );
@@ -1228,7 +1228,7 @@ class ActiveScheduleView extends ConsumerWidget {
             );
           },
           loading: () => const SizedBox.shrink(),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: HxLoadError(e)),
         ),
       ],
     );
@@ -1315,7 +1315,7 @@ class CarbCycleView extends ConsumerWidget {
             padding: EdgeInsets.all(32),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => Center(child: Text('Error: $e')),
+          error: (e, _) => Center(child: HxLoadError(e)),
         ),
       ],
     );

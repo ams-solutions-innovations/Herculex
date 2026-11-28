@@ -92,7 +92,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "endWorkoutOnWatch" -> {
                     val entityId = call.argument<String>("entity_id").orEmpty()
-                    endWorkoutOnWear(entityId)
+                    endWorkoutOnWear(entityId, call.argument<String>("outcome").orEmpty())
                     result.success(null)
                 }
                 "checkPendingWatchWorkout" -> {
@@ -932,12 +932,12 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    private fun endWorkoutOnWear(entityId: String) {
+    private fun endWorkoutOnWear(entityId: String, outcome: String) {
         PhoneWearListenerService.clearPendingWatchWorkout(applicationContext)
         PhoneWearListenerService.clearNotifiedWatchSession(applicationContext)
         lifecycleScope.launch {
             try {
-                wearSyncManager.endActiveSession(entityId)
+                wearSyncManager.endActiveSession(entityId, outcome)
                 Log.d("WearSync", "Synced session end to wear")
             } catch (e: Exception) {
                 Log.e("WearSync", "Failed to sync session end to wear", e)

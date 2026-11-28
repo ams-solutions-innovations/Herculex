@@ -21,7 +21,6 @@ import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
 import 'package:herculex/features/workouts/data/workout_energy_service.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/active_workout_notification_target.dart';
-import 'package:herculex/features/workouts/domain/calendar_service.dart';
 import 'package:herculex/features/workouts/domain/effective_load.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
@@ -66,7 +65,8 @@ final workoutEnergyServiceProvider = Provider<WorkoutEnergyService>((ref) {
   );
 });
 
-/// Updates when sets change and while the short recovery tail is in progress.
+/// Updates when sets change and while recovery and between-set rest accrue
+/// (for at most five minutes after each set).
 /// The timer is disposed with the screen and never polls platform permissions.
 final workoutEnergyProvider = FutureProvider.autoDispose
     .family<WorkoutEnergyEstimate, int>((ref, sessionId) async {
@@ -348,11 +348,6 @@ final recentExerciseIdsProvider = FutureProvider<Set<int>>((ref) async {
 
 final exerciseUsageCountsProvider = FutureProvider<Map<int, int>>((ref) async {
   return ref.watch(workoutsRepositoryProvider).getExerciseUsageCounts();
-});
-
-final calendarServiceProvider = Provider<CalendarService>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return CalendarService(db);
 });
 
 final templatesRepositoryProvider = Provider<TemplatesRepository>((ref) {

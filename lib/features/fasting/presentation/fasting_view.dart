@@ -93,7 +93,7 @@ class _FastingViewState extends ConsumerState<FastingView> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: HxLoadError(err)),
             ),
             const SizedBox(height: HxSpace.x8),
             const Divider(),
@@ -152,8 +152,8 @@ class _FastingHistoryEntryCard extends ConsumerWidget {
 
     final subtitle = count != null
         ? (count == 0
-            ? 'No recorded sessions yet'
-            : '$count session${count == 1 ? '' : 's'} recorded')
+              ? 'No recorded sessions yet'
+              : '$count session${count == 1 ? '' : 's'} recorded')
         : 'View past sessions & records';
 
     return InkWell(
@@ -164,9 +164,7 @@ class _FastingHistoryEntryCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: hx.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: hx.outlineVariant.withValues(alpha: 0.3),
-          ),
+          border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
@@ -204,11 +202,7 @@ class _FastingHistoryEntryCard extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: hx.secondary,
-              size: 24,
-            ),
+            Icon(Icons.chevron_right_rounded, color: hx.secondary, size: 24),
           ],
         ),
       ),

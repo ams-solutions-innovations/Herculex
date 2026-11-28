@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -35,6 +36,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     val elapsedSeconds: StateFlow<Long> = _elapsedSeconds.asStateFlow()
 
     private val heartRateMonitor = HeartRateMonitor(application)
+    private val heartRateAverage = HeartRateAverageStore(application)
     private val _heartRate = MutableStateFlow(-1)
     val heartRate: StateFlow<Int> = _heartRate.asStateFlow()
 
@@ -61,7 +63,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         // reclaiming backgrounded activities) can restore it instead of
         // silently losing it.
         viewModelScope.launch {
-            heartRateMonitor.bpm.collect { _heartRate.value = it }
+            heartRateMonitor.bpm.collect {
+                _heartRate.value = it
+                recordHeartRate(it)
+            }
         }
         viewModelScope.launch {
             _session.collect { session ->
@@ -774,7 +779,27 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun finishWorkout(saveAsTemplate: Boolean = false) = endSession(isFinish = true, notifyPhone = true, saveAsTemplate = saveAsTemplate)
     fun discardWorkout() = endSession(isFinish = false, notifyPhone = true, saveAsTemplate = false)
-    fun endSessionFromPhone() = endSession(isFinish = true, notifyPhone = false, saveAsTemplate = false)
+
+    /// [outcome] is one of [WearSyncContract]'s END_OUTCOME values, or null
+    /// when the phone did not say. A workout the phone discarded gets no recap.
+    fun endSessionFromPhone(outcome: String? = null) = endSession(
+        isFinish = outcome != WearSyncContract.END_OUTCOME_DISCARDED,
+        notifyPhone = false,
+        saveAsTemplate = false,
+        savedOnPhone = outcome == WearSyncContract.END_OUTCOME_SAVED,
+    )
+
+    /// The phone has stored the workout the recap is showing.
+    fun confirmSavedByPhone(entityId: String) {
+        _finishedWorkoutSummary.update { summary ->
+            if (summary?.sessionId == entityId) summary.copy(savedOnPhone = true) else summary
+        }
+    }
+
+    private fun recordHeartRate(bpm: Int) {
+        val sessionId = _session.value?.sessionId ?: return
+        heartRateAverage.record(sessionId, bpm)
+    }
 
     // ── Internals & DataClient Sync ──────────────────────────────────────────
 
@@ -930,18 +955,25 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun endSession(isFinish: Boolean, notifyPhone: Boolean, saveAsTemplate: Boolean) {
+    private fun endSession(
+        isFinish: Boolean,
+        notifyPhone: Boolean,
+        saveAsTemplate: Boolean,
+        savedOnPhone: Boolean = false,
+    ) {
         // No rest to count down once the workout is over.
         RestTimerStore.clear(getApplication())
         val currentSession = _session.value
         val endingSessionId = currentSession?.sessionId
         if (isFinish && currentSession != null) {
+            // Closes the interval the last reading covered.
+            recordHeartRate(_heartRate.value)
             _finishedWorkoutSummary.value = WatchPrEvaluator.computeSummary(
                 session = currentSession,
                 elapsedSeconds = _elapsedSeconds.value,
-                heartRate = _heartRate.value,
+                heartRate = heartRateAverage.average(currentSession.sessionId) ?: -1,
                 sessionPrs = _sessionPrs.value,
-            )
+            ).copy(savedOnPhone = savedOnPhone)
         }
         timerJob?.cancel()
         _session.value        = null
@@ -984,6 +1016,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 _elapsedSeconds.value = (
                     (System.currentTimeMillis() - sessionStartEpochMs) / 1_000L
                 ).coerceAtLeast(0L)
+                recordHeartRate(_heartRate.value)
                 delay(1_000)
             }
         }

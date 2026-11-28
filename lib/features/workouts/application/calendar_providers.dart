@@ -1,61 +1,168 @@
-import 'package:device_calendar/device_calendar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
-import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/device_calendar_backend.dart';
+import 'package:herculex/features/workouts/data/google_calendar_auth.dart';
+import 'package:herculex/features/workouts/data/google_calendar_backend.dart';
+import 'package:herculex/features/workouts/domain/calendar_backend.dart';
 import 'package:herculex/features/workouts/domain/calendar_service.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 
-const _kCalendarSyncEnabledKey = 'herculex_calendar_sync_enabled';
-const _kCalendarIdKey = 'herculex_calendar_id';
+/// Before Google Calendar existed this switched the device-calendar sync.
+const _kLegacySyncEnabledKey = 'herculex_calendar_sync_enabled';
+const _kTargetKey = 'herculex_calendar_target';
+const _kDeviceCalendarIdKey = 'herculex_calendar_id';
+const _kGoogleCalendarIdKey = 'herculex_google_calendar_id';
+const _kGoogleAccountKey = 'herculex_google_calendar_account';
 const _kCalendarLastSyncKey = 'herculex_calendar_last_sync_timestamp';
 
-/// Whether Google / Device Calendar 2-Way Sync is enabled. Always off where
-/// there is no device calendar (the web), so nothing reaches the plugin.
-final calendarSyncEnabledProvider =
-    StateNotifierProvider<CalendarSyncEnabledNotifier, bool>((ref) {
-      final prefs = ref.watch(sharedPreferencesProvider);
-      final supported = ref
-          .watch(platformCapabilitiesProvider)
-          .hasDeviceCalendar;
-      return CalendarSyncEnabledNotifier(prefs, supported: supported);
-    });
+/// Which calendar the schedule syncs with.
+enum CalendarTarget { none, google, device }
 
-class CalendarSyncEnabledNotifier extends StateNotifier<bool> {
-  final SharedPreferences _prefs;
-  final bool _supported;
-  CalendarSyncEnabledNotifier(this._prefs, {bool supported = true})
-    : _supported = supported,
-      super(supported && (_prefs.getBool(_kCalendarSyncEnabledKey) ?? false));
+@immutable
+class CalendarConnection {
+  const CalendarConnection({
+    this.target = CalendarTarget.none,
+    this.googleAccount,
+    this.googleCalendarId,
+    this.deviceCalendarId,
+  });
 
-  Future<void> toggle(bool enabled) async {
-    if (!_supported) return;
-    state = enabled;
-    await _prefs.setBool(_kCalendarSyncEnabledKey, enabled);
-  }
+  final CalendarTarget target;
+
+  /// The Google account's email, for display.
+  final String? googleAccount;
+  final String? googleCalendarId;
+
+  /// The device calendar the user picked; null means "Herculex Training".
+  final String? deviceCalendarId;
+
+  bool get isConnected => target != CalendarTarget.none;
+
+  /// The calendar the sync writes to; null lets the backend pick its
+  /// "Herculex Training" calendar.
+  String? get calendarId => switch (target) {
+    CalendarTarget.google => googleCalendarId,
+    CalendarTarget.device => deviceCalendarId,
+    CalendarTarget.none => null,
+  };
 }
 
-/// The selected device calendar ID (null = automatic "Herculex Training").
-final selectedCalendarIdProvider =
-    StateNotifierProvider<SelectedCalendarIdNotifier, String?>((ref) {
-      final prefs = ref.watch(sharedPreferencesProvider);
-      return SelectedCalendarIdNotifier(prefs);
+/// The user's calendar choice. Always disconnected where there is no phone
+/// calendar or Google sign-in (the web), so nothing reaches those plugins.
+final calendarConnectionProvider =
+    StateNotifierProvider<CalendarConnectionNotifier, CalendarConnection>((
+      ref,
+    ) {
+      return CalendarConnectionNotifier(
+        ref.watch(sharedPreferencesProvider),
+        supported: ref.watch(platformCapabilitiesProvider).hasDeviceCalendar,
+      );
     });
 
-class SelectedCalendarIdNotifier extends StateNotifier<String?> {
-  final SharedPreferences _prefs;
-  SelectedCalendarIdNotifier(this._prefs)
-    : super(_prefs.getString(_kCalendarIdKey));
+class CalendarConnectionNotifier extends StateNotifier<CalendarConnection> {
+  CalendarConnectionNotifier(this._prefs, {bool supported = true})
+    : super(supported ? _read(_prefs) : const CalendarConnection());
 
-  Future<void> setCalendarId(String? id) async {
-    state = id;
+  final SharedPreferences _prefs;
+
+  static CalendarConnection _read(SharedPreferences prefs) {
+    final target = switch (prefs.getString(_kTargetKey)) {
+      'google' => CalendarTarget.google,
+      'device' => CalendarTarget.device,
+      'none' => CalendarTarget.none,
+      // Installs from before the choice existed: the old switch decides.
+      _ =>
+        (prefs.getBool(_kLegacySyncEnabledKey) ?? false)
+            ? CalendarTarget.device
+            : CalendarTarget.none,
+    };
+    return CalendarConnection(
+      target: target,
+      googleAccount: prefs.getString(_kGoogleAccountKey),
+      googleCalendarId: prefs.getString(_kGoogleCalendarIdKey),
+      deviceCalendarId: prefs.getString(_kDeviceCalendarIdKey),
+    );
+  }
+
+  Future<void> useGoogle({required String calendarId, String? account}) async {
+    await _prefs.setString(_kTargetKey, 'google');
+    await _prefs.setString(_kGoogleCalendarIdKey, calendarId);
+    if (account != null) await _prefs.setString(_kGoogleAccountKey, account);
+    state = _read(_prefs);
+  }
+
+  Future<void> useDevice() async {
+    await _prefs.setString(_kTargetKey, 'device');
+    state = _read(_prefs);
+  }
+
+  Future<void> setDeviceCalendarId(String? id) async {
     if (id == null) {
-      await _prefs.remove(_kCalendarIdKey);
+      await _prefs.remove(_kDeviceCalendarIdKey);
     } else {
-      await _prefs.setString(_kCalendarIdKey, id);
+      await _prefs.setString(_kDeviceCalendarIdKey, id);
     }
+    state = _read(_prefs);
+  }
+
+  Future<void> disconnect() async {
+    await _prefs.setString(_kTargetKey, 'none');
+    await _prefs.setBool(_kLegacySyncEnabledKey, false);
+    await _prefs.remove(_kGoogleAccountKey);
+    state = _read(_prefs);
   }
 }
+
+/// Whether any calendar sync is on.
+final calendarSyncEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(calendarConnectionProvider).isConnected,
+);
+
+/// The calendar the sync writes to (null = "Herculex Training").
+final selectedCalendarIdProvider = Provider<String?>(
+  (ref) => ref.watch(calendarConnectionProvider).calendarId,
+);
+
+final googleCalendarAuthProvider = Provider<GoogleSignInCalendarAuth>(
+  (ref) => GoogleSignInCalendarAuth(),
+);
+
+final googleCalendarBackendProvider = Provider<GoogleCalendarBackend>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return GoogleCalendarBackend(
+    ref.watch(googleCalendarAuthProvider),
+    client: client,
+    timeZone: _localTimeZone,
+  );
+});
+
+final deviceCalendarBackendProvider = Provider<DeviceCalendarBackend>(
+  (ref) => DeviceCalendarBackend(),
+);
+
+/// The device's IANA zone once `CalendarService` has set it up.
+String? _localTimeZone() {
+  try {
+    final name = tz.local.name;
+    return name == 'UTC' ? null : name;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The sync, talking to whichever calendar the user connected.
+final calendarServiceProvider = Provider<CalendarService>((ref) {
+  final target = ref.watch(calendarConnectionProvider.select((c) => c.target));
+  final CalendarBackend backend = target == CalendarTarget.google
+      ? ref.watch(googleCalendarBackendProvider)
+      : ref.watch(deviceCalendarBackendProvider);
+  return CalendarService(ref.watch(appDatabaseProvider), backend: backend);
+});
 
 /// Last timestamp when calendar sync completed.
 final lastCalendarSyncTimestampProvider =
@@ -82,10 +189,11 @@ class LastCalendarSyncNotifier extends StateNotifier<DateTime?> {
   }
 }
 
-/// Writable calendars available on device.
-final availableCalendarsProvider = FutureProvider<List<Calendar>>((ref) async {
-  final service = ref.watch(calendarServiceProvider);
-  return service.getWritableCalendars();
+/// Writable calendars on the device, for the device-calendar picker.
+final availableCalendarsProvider = FutureProvider<List<CalendarInfo>>((
+  ref,
+) async {
+  return ref.watch(deviceCalendarBackendProvider).writableCalendars();
 });
 
 /// State of 2-way sync action (idle, syncing, success, error)
@@ -120,9 +228,14 @@ class CalendarSyncController extends StateNotifier<CalendarSyncState> {
   CalendarSyncController(this._ref, this._service, this._calendarId)
     : super(const CalendarSyncState());
 
+  /// A sync the user asked for, so it may ask for calendar access.
   Future<CalendarSyncResult> syncNow() async {
     state = const CalendarSyncState(status: CalendarSyncStateStatus.syncing);
-    final result = await _service.syncTwoWay(calendarId: _calendarId);
+    final result = await _service.syncTwoWay(
+      calendarId: _calendarId,
+      interactive: true,
+    );
+    if (!mounted) return result;
 
     if (result.success) {
       await _ref.read(lastCalendarSyncTimestampProvider.notifier).recordSync();
@@ -133,9 +246,53 @@ class CalendarSyncController extends StateNotifier<CalendarSyncState> {
     } else {
       state = CalendarSyncState(
         status: CalendarSyncStateStatus.error,
+        result: result,
         error: result.error ?? 'Failed to sync calendar',
       );
     }
     return result;
+  }
+}
+
+/// Connecting and disconnecting calendars.
+final calendarSetupProvider = Provider<CalendarSetup>(CalendarSetup.new);
+
+class CalendarSetup {
+  CalendarSetup(this._ref);
+
+  final Ref _ref;
+
+  /// Google sign-in with the calendar scopes, then the "Herculex Training"
+  /// calendar is found or created, the sync switches to it and runs once.
+  /// Null when the user backed out of Google's screens.
+  Future<CalendarSyncResult?> connectGoogle() async {
+    final backend = _ref.read(googleCalendarBackendProvider);
+    if (!await backend.authorize()) return null;
+    final calendarId = await backend.resolveDefaultCalendar();
+    await _ref
+        .read(calendarConnectionProvider.notifier)
+        .useGoogle(
+          calendarId: calendarId,
+          account: _ref.read(googleCalendarAuthProvider).email,
+        );
+    return _ref.read(calendarSyncControllerProvider.notifier).syncNow();
+  }
+
+  /// The phone's own calendar instead. Null when access was refused.
+  Future<CalendarSyncResult?> connectDevice() async {
+    if (!await _ref.read(deviceCalendarBackendProvider).authorize()) {
+      return null;
+    }
+    await _ref.read(calendarConnectionProvider.notifier).useDevice();
+    return _ref.read(calendarSyncControllerProvider.notifier).syncNow();
+  }
+
+  /// Stops syncing. Events already in the calendar stay; for Google the
+  /// app's access is withdrawn too.
+  Future<void> disconnect() async {
+    final wasGoogle =
+        _ref.read(calendarConnectionProvider).target == CalendarTarget.google;
+    await _ref.read(calendarConnectionProvider.notifier).disconnect();
+    if (wasGoogle) await _ref.read(googleCalendarAuthProvider).disconnect();
   }
 }
