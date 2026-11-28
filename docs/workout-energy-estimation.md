@@ -17,12 +17,58 @@ counted the entire workout as continuous activity, and imposed a 10 kcal minimum
 The new shared model accounts for observed work and bounded recovery separately.
 Completing an empty workout yields zero. Saved zero is a valid result.
 
+### 2026-11-28 rework: rest was costed as standing still
+
+The 2026-10-28 model charged the work MET only to the ~3 s/rep of contraction and
+credited the rest that followed with a tail worth ¼ of one minute of work. A
+2-minute rest averaged ~1.3 MET gross, close to standing quietly. Measured
+sessions show ~3 MET during those rests: oxygen uptake *peaks* after a set,
+because the set itself runs mostly on phosphocreatine and glycolysis, and heart
+rate, ventilation and lactate clearance stay raised between sets. Against the
+three measured protocols of João et al. 2021 the old model reached 26–45 % of
+the measured within-session cost (70 / 80 / 105 kcal against 154–170 /
+207–229 / 359–401), and the error grew with total rest time.
+
+The rework keeps the work phase and adds two terms (steps 8–9 below): a recovery
+debt owed by each set, and a bounded active-rest allowance between sets. Both
+were fitted together to João et al.; the same three sessions now come to 169 /
+225 / 364 kcal before the discount (150 / 200 / 325 shown).
+
 ## Evidence reviewed
 
+* [João et al., 2021, Front Sports Act Living 3:797604](https://doi.org/10.3389/fspor.2021.797604):
+  the calibration anchor. Fifteen trained men (22.9 y, 83.6 kg), eight machine
+  exercises, ~3 s/rep, 120 s between sets and exercises, portable gas analysis
+  plus lactate. 2×15 @60 % (44 min), 3×10 @75 % (61 min), 6×5 @90 % (116 min).
+  Table 4 gives aerobic 42.8 / 59.3 / 107.1 L O₂ and lactate-derived 2.2 / 2.0 /
+  2.2 L, converted at 5.05 kcal/L; 30-min post-session EPOC was measured
+  separately (10–12 L) and is not used. Netting out rest (Mifflin–St Jeor
+  1.30 kcal/min, or their measured RMR 1.66) gives the bands in the calibration
+  test. Whether "AE" is gross or already net of rest is not stated; reading it as
+  gross is the conservative choice. PMC marks the article as corrected
+  (2026-03-13); the correction notice could not be retrieved, so the bands are
+  deliberately wide. Machine-only, men only, one rest length.
+* [Scott et al., 2011, J Strength Cond Res 25:903](https://digitalcommons.usm.maine.edu/sportscience/13/)
+  and [Scott, 2011, J Strength Cond Res 25:1159](https://digitalcommons.usm.maine.edu/sportscience/14):
+  after a set, oxygen uptake during recovery exceeds that during the lift, and
+  anaerobic and recovery expenditure are each larger than the set's aerobic
+  expenditure. Recovery cost was similar across loads and poorly related to the
+  work done — the reason the per-set debt below saturates with duration instead
+  of scaling with reps.
+* [Farinatti & Castinheiras Neto, 2013, systematic review](https://doi.org/10.1155/2013/825026):
+  shorter rests raise EPOC but not total expenditure; longer rests spend more
+  during the session and less afterwards. Hence the debt is deferred, never
+  dropped, when the next set starts early, and longer rests add total but lower
+  the per-minute rate.
+* [Nuckols, Stronger by Science, 2022](https://www.strongerbyscience.com/research-spotlight-expenditure-resistance/):
+  reads João et al. as ~6 kcal/min gross including rest, nearly everyone 4–8.
+  Used only as an out-of-sample sanity band for a free-weight session.
 * [Mitchell et al., 2024, systematic scoping review](https://doi.org/10.1007/s40279-024-02047-8):
-  resistance exercise combines aerobic and anaerobic expenditure. Timing, muscle
-  recruitment and recovery matter. The review found no accepted universal field
-  method, and commercial wearable energy estimates varied substantially. This
+  resistance exercise combines aerobic and anaerobic expenditure; the anaerobic
+  fraction "may be over 40 %", and indirect calorimetry alone underestimates it.
+  Multi-exercise studies reported 6–62 kJ/min. Timing, muscle recruitment and
+  recovery matter. The review found no accepted universal field method, and
+  commercial wearable estimates varied substantially (MAPE 15–57 %). This
   supports separating work and recovery and reporting an estimate, but does not
   validate this implementation's coefficients.
 * [2024 Adult Compendium, conditioning exercise](https://pacompendium.com/conditioning-exercise/):
@@ -98,16 +144,25 @@ Completing an empty workout yields zero. Saved zero is a valid result.
    rate and clamp at zero. Standard MET is not multiplied by individual RMR;
    [corrected MET](https://pacompendium.com/corrected-mets/) is an intensity ratio,
    not evidence for increasing absolute calories twice.
-8. During non-work time only, recovery above rest integrates
-   `0.25 × preceding net work rate × (1 − exp(−min(rest seconds, 180)/60))`
-   kcal. The time constant, amplitude and 180 s cutoff are conservative product
-   assumptions. It stops at the next set or session end. No indefinite idle burn,
-   walking-between-machines allowance, or post-session EPOC bonus is added.
-9. Console kcal apply only to a metric that actually supports them. Discount the
-   console number by 20%, subtract interval resting energy, and take the smaller
-   of that result and the time-bounded activity estimate. Never replace the whole
-   mixed workout with one cardio interval, or add console and modeled kcal twice.
-10. Apply one 10% session discount (20% for fallback mass), then round **down to
+8. **Recovery debt.** Each resistance set owes
+   `0.55 × work MET × kcal-per-MET-minute × (1 − exp(−work seconds / 10))` kcal
+   (cardio and mobility owe their onset deficit, half a minute of net work rate).
+   Owed debt is repaid with a 45 s time constant across all later time, rest or
+   work, so a short rest defers it rather than erasing it. Debt still owed at
+   session end is post-session EPOC and is not counted. The debt is finite, so
+   idle time cannot grow it.
+9. **Active rest.** Time between sets is charged at 2.0 MET gross (standing,
+   re-racking, walking to the next station, raised HR and ventilation) minus
+   resting rate, for at most 300 s per gap. Beyond that, a gap is a break and
+   earns nothing. Nothing is credited before the first completed set, so
+   unlogged warm-ups and the walk to the gym are not counted.
+   The 0.55, 2.0 MET and their split were fitted jointly to João et al.; the
+   10 s, 45 s and 300 s are physiological/product priors, not fitted.
+10. Console kcal apply only to a metric that actually supports them. Discount the
+    console number by 20%, subtract interval resting energy, and take the smaller
+    of that result and the time-bounded activity estimate. Never replace the whole
+    mixed workout with one cardio interval, or add console and modeled kcal twice.
+11. Apply one 10% session discount (20% for fallback mass), then round **down to
     the nearest 5 kcal**. There is no minimum calorie award.
 
 ## Heart rate
@@ -124,7 +179,8 @@ blends 20% HR-based net rate and 80% activity-based net rate, bounded to 85–11
 of the activity estimate. These quality gates and blend bounds are policy, not
 published calibration. HR never inflates resistance work or idle time.
 
-Live estimates use recorded sets and refresh every 15 s during recovery. Platform
+Live estimates use recorded sets and refresh every 15 s, so the number keeps
+rising for up to five minutes after each set. Platform
 HR is read at finish, so the final aerobic estimate can differ from the live one.
 
 ## Integration and limits
@@ -152,7 +208,12 @@ regression tests establish behavior, not physiological accuracy.
 
 `workout_energy_estimator_test.dart` covers idle saturation, rounding, invalid
 inputs, work/rest boundaries, reps/load/RPE, exercise categories, actual warmups,
-partial/pause/myo-reps, mixed cardio, console double counting, and HR eligibility.
+partial/pause/myo-reps, mixed cardio, console double counting, HR eligibility,
+the active-rest cap, and deferred (not erased) recovery after short rests.
+`workout_energy_calibration_test.dart` replays the three João et al. protocols
+against their measured bands and checks a free-weight hour against 4–8 kcal/min
+gross. The constants were fitted to João, so that test guards drift; it is not
+independent validation.
 `workout_energy_service_test.dart` covers dated measurements, stale/future/deleted
 inputs, default analytics behavior, and persistence through direct/watch finish.
 Existing finish-flow, watch sync, Health, summary and metric suites guard integration.

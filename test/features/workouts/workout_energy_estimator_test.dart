@@ -1,111 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
-import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
-final start = DateTime(2026, 10, 28, 10);
-const profile = Profile(
-  goal: FitnessGoal.maintenance,
-  activityLevel: ActivityLevel.active,
-  weightKg: 80,
-  heightCm: 180,
-  ageYears: 30,
-  sex: BiologicalSex.male,
-);
-
-ResolvedSet entry({
-  int id = 1,
-  int sessionId = 1,
-  String name = 'Back Squat',
-  String category = 'strength',
-  String mechanics = 'compound',
-  String muscle = 'Quads',
-  String pattern = 'squat',
-  String metric = 'weight_reps',
-  String force = 'push',
-  String type = 'standard',
-  String? meta,
-  int reps = 10,
-  double weight = 80,
-  int? duration,
-  double? distance,
-  int? calories,
-  int? rpe = 80,
-  bool completed = true,
-  bool warmup = false,
-  int? atSeconds = 60,
-}) => ResolvedSet(
-  session: WorkoutSessionData(id: sessionId, startedAt: start),
-  workoutExercise: WorkoutExerciseData(
-    id: id,
-    sessionId: sessionId,
-    exerciseId: id,
-    orderIndex: id,
-    plannedAllowsAdvancedTechniques: false,
-  ),
-  exercise: ExerciseCatalogData(
-    id: id,
-    name: name,
-    primaryMuscle: muscle,
-    equipment: 'barbell',
-    mechanics: mechanics,
-    force: force,
-    plane: 'axial',
-    defaultRestSeconds: 120,
-    isCustom: false,
-    category: category,
-    movementPattern: pattern,
-    modality: 'barbell',
-    cnsScore: 3,
-    recoveryImpact: 3,
-    loggingMetric: metric,
-    supportsWeightedBodyweight: false,
-    isReviewed: true,
-  ),
-  set: SetEntryData(
-    id: id,
-    workoutExerciseId: id,
-    setIndex: id,
-    weightKg: weight,
-    reps: reps,
-    rpeX10: rpe,
-    isWarmup: warmup,
-    isCompleted: completed,
-    completedAt: atSeconds == null
-        ? null
-        : start.add(Duration(seconds: atSeconds)),
-    setType: type,
-    setTypeMetaJson: meta,
-    durationSeconds: duration,
-    distanceM: distance,
-    calories: calories,
-  ),
-  setType: SetType.fromId(type),
-  bands: const [],
-  accessoryNames: const [],
-  forearmMultiplier: 1,
-);
-
-WorkoutEnergyEstimate estimate(
-  List<ResolvedSet> sets, {
-  int seconds = 3600,
-  Profile? person = profile,
-  double? bf,
-  double? weight,
-  List<WorkoutHeartRate> hr = const [],
-}) => WorkoutEnergyEstimator.estimate(
-  snapshot: TrainingSnapshot(sets: sets, exerciseMuscles: const []),
-  sessionId: 1,
-  startedAt: start,
-  endedAt: start.add(Duration(seconds: seconds)),
-  profile: person,
-  bodyFatPercent: bf,
-  userWeightKg: weight,
-  heartRates: hr,
-);
+import 'support/energy_fixtures.dart';
 
 void main() {
   test('empty and incomplete sessions earn no calories or minimum bonus', () {
@@ -118,11 +17,54 @@ void main() {
 
   test('leaving the app open does not accrue endless rest calories', () {
     final short = estimate([entry()], seconds: 300);
+    final hour = estimate([entry()], seconds: 3600);
     final long = estimate([entry()], seconds: 7200);
     expect(long.workSeconds, 30);
     expect(long.restSeconds, 7170);
-    expect(long.conservativeKcal, short.conservativeKcal);
+    expect(long.conservativeKcal, closeTo(hour.conservativeKcal, 1e-9));
+    expect(long.conservativeKcal - short.conservativeKcal, lessThan(2));
     expect(long.activeKcal, lessThan(15));
+  });
+
+  test('rest between sets costs energy, a break beyond it does not', () {
+    List<ResolvedSet> pair(int gap) => [
+      entry(),
+      entry(id: 2, atSeconds: 60 + gap + 30),
+    ];
+    final none = estimate([entry()], seconds: 60);
+    final two = estimate(pair(120), seconds: 240);
+    expect(two.activeRestKcal, greaterThan(0));
+    expect(two.recoveryKcal, greaterThan(two.workKcal / 2));
+    expect(none.activeRestKcal, 0);
+    // Longer rest: more in total, less per minute.
+    final long = estimate(pair(240), seconds: 360);
+    expect(long.modelKcal, greaterThan(two.modelKcal));
+    expect(long.modelKcal / 360, lessThan(two.modelKcal / 240));
+    // Ten or twenty minutes on the phone between sets count the same.
+    expect(
+      estimate(pair(600), seconds: 720).activeRestKcal,
+      closeTo(estimate(pair(1200), seconds: 1320).activeRestKcal, 1e-9),
+    );
+  });
+
+  test('short rests defer set recovery instead of erasing it', () {
+    final tight = estimate([
+      entry(),
+      entry(id: 2, atSeconds: 120),
+      entry(id: 3, atSeconds: 180),
+    ], seconds: 900);
+    final spaced = estimate([
+      entry(),
+      entry(id: 2, atSeconds: 240),
+      entry(id: 3, atSeconds: 420),
+    ], seconds: 1140);
+    expect(tight.recoveryKcal, closeTo(spaced.recoveryKcal, 0.01));
+    // Nothing is repaid before the first set, and the debt is finite.
+    expect(estimate([entry(atSeconds: 1800)]).activeRestKcal, greaterThan(0));
+    expect(
+      estimate([entry(atSeconds: 1800)]).modelKcal,
+      closeTo(estimate([entry(atSeconds: 60)]).modelKcal, 1e-6),
+    );
   });
 
   test('more completed sets and repetitions increase actual work', () {

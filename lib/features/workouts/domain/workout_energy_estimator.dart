@@ -16,8 +16,14 @@ class WorkoutHeartRate {
 /// conservative policy are documented in docs/workout-energy-estimation.md.
 /// These are field estimates, not calorimetry or validated confidence bounds.
 class WorkoutEnergyEstimate {
+  /// Aerobic cost while sets are actually being performed.
   final double workKcal;
+
+  /// Each set's recovery cost (oxygen debt, fast EPOC), repaid after it.
   final double recoveryKcal;
+
+  /// Standing, re-racking and walking between sets, bounded per gap.
+  final double activeRestKcal;
   final double workSeconds;
   final double restSeconds;
   final bool inferredTiming;
@@ -27,6 +33,7 @@ class WorkoutEnergyEstimate {
   const WorkoutEnergyEstimate({
     this.workKcal = 0,
     this.recoveryKcal = 0,
+    this.activeRestKcal = 0,
     this.workSeconds = 0,
     this.restSeconds = 0,
     this.inferredTiming = false,
@@ -34,13 +41,32 @@ class WorkoutEnergyEstimate {
     this.usedHeartRate = false,
   });
 
+  double get modelKcal => workKcal + recoveryKcal + activeRestKcal;
+
   /// A policy discount, then rounding DOWN to whole 5 kcal. No minimum burn.
-  double get conservativeKcal =>
-      (workKcal + recoveryKcal) * (usedFallbackWeight ? 0.8 : 0.9);
+  double get conservativeKcal => modelKcal * (usedFallbackWeight ? 0.8 : 0.9);
   int get activeKcal => (conservativeKcal / 5).floor() * 5;
 }
 
 abstract final class WorkoutEnergyEstimator {
+  /// Recovery cost of one resistance set, in MET-minutes per work MET. With
+  /// [_activeRestMet] it was fitted to João et al. 2021 (see the calibration
+  /// test): eight machine exercises, 2×15 / 3×10 / 6×5, 120 s rests.
+  static const _setRecoveryMetMinutes = 0.55;
+
+  /// Short sets owe less: 3 s of work is not a full set's oxygen debt.
+  static const _setRecoverySaturationSeconds = 10.0;
+
+  /// Fast EPOC component between sets (time constant, seconds).
+  static const _recoveryTauSeconds = 45.0;
+
+  /// Gross MET between sets: standing, loading plates, walking to the next
+  /// station, with heart rate and ventilation still raised.
+  static const _activeRestMet = 2.0;
+
+  /// Past this, a gap is a break rather than rest between sets.
+  static const _activeRestCapSeconds = 300.0;
+
   static bool validWeight(double? kg) =>
       kg != null && kg.isFinite && kg >= 25 && kg <= 350;
 
@@ -122,12 +148,43 @@ abstract final class WorkoutEnergyEstimator {
     var cursor = 0.0;
     var workKcal = 0.0;
     var recoveryKcal = 0.0;
+    var activeRestKcal = 0.0;
     var workSeconds = 0.0;
-    var previousNetRate = 0.0;
     var usedHeartRate = false;
+    // Recovery cost owed by finished sets and not yet repaid. It decays with
+    // time whether the lifter rests or starts the next set, so a short rest
+    // defers the debt instead of erasing it. Whatever is left when the session
+    // ends is post-session EPOC and is not counted.
+    var debt = 0.0;
+    var anySet = false;
+    var gapCredited = 0.0;
+    final activeRestRate = math.max(
+      0.0,
+      _activeRestMet * 3.5 * weight / 200 - restRate,
+    );
 
-    // Integrate one timeline. Work and recovery cannot overlap. Each recovery
-    // tail ends after 180 s; leaving the logger open adds no indefinite burn.
+    void repay(double seconds) {
+      if (seconds <= 0 || debt <= 0) return;
+      final paid = debt * (1 - math.exp(-seconds / _recoveryTauSeconds));
+      recoveryKcal += paid;
+      debt -= paid;
+    }
+
+    // Time between sets. Only the first few minutes of each gap count, so
+    // leaving the logger open adds no indefinite burn.
+    void rest(double seconds) {
+      if (seconds <= 0) return;
+      repay(seconds);
+      if (!anySet) return;
+      final credited = math.min(
+        seconds,
+        math.max(0.0, _activeRestCapSeconds - gapCredited),
+      );
+      activeRestKcal += activeRestRate * credited / 60;
+      gapCredited += credited;
+    }
+
+    // Integrate one timeline. Work intervals cannot overlap.
     for (var i = 0; i < sets.length; i++) {
       final s = sets[i];
       final intended = durations[i] * scale;
@@ -143,7 +200,7 @@ abstract final class WorkoutEnergyEstimator {
         start = math.max(cursor, end - intended);
         if (start >= end) continue;
       }
-      recoveryKcal += _recovery(previousNetRate, start - cursor);
+      rest(start - cursor);
       final seconds = end - start;
       final met = _workMet(s, weight, seconds);
       // Standard MET is an absolute oxygen-cost proxy. Subtract the person's
@@ -185,28 +242,32 @@ abstract final class WorkoutEnergyEstimator {
           math.max(0.0, console * 0.8 - restRate * seconds / 60),
         );
       }
+      repay(seconds);
       workKcal += energy;
       workSeconds += seconds;
-      previousNetRate = seconds > 0 ? energy * 60 / seconds : 0;
+      debt += _recoveryDebt(s, met, energy * 60 / seconds, seconds, weight);
+      anySet = true;
+      gapCredited = 0;
       cursor = end;
       if (inferred) {
         // Planned rest is only a bounded fallback when completion stamps are
         // unavailable. It is never interpreted as active exercise.
-        final rest = math.min(
+        final planned = math.min(
           inferredRest,
           (s.workoutExercise.targetRestSeconds ?? s.exercise.defaultRestSeconds)
               .clamp(0, 600)
               .toDouble(),
         );
-        recoveryKcal += _recovery(previousNetRate, rest);
-        cursor = math.min(elapsed, cursor + rest);
-        previousNetRate = 0;
+        final next = math.min(elapsed, cursor + planned);
+        rest(next - cursor);
+        cursor = next;
       }
     }
-    recoveryKcal += _recovery(previousNetRate, elapsed - cursor);
+    rest(elapsed - cursor);
     return WorkoutEnergyEstimate(
       workKcal: workKcal,
       recoveryKcal: recoveryKcal,
+      activeRestKcal: activeRestKcal,
       workSeconds: workSeconds,
       restSeconds: math.max(0, elapsed - workSeconds),
       inferredTiming:
@@ -216,11 +277,28 @@ abstract final class WorkoutEnergyEstimator {
     );
   }
 
-  /// A bounded recovery heuristic, not a claim that rest has zero cost. The
-  /// integral saturates after 3 min and includes no post-session EPOC bonus.
-  static double _recovery(double netRate, double seconds) => seconds <= 0
-      ? 0
-      : netRate * 0.25 * (1 - math.exp(-math.min(seconds, 180) / 60));
+  /// What a set costs after it ends. A lifting set is largely anaerobic: the
+  /// oxygen uptake peaks in the rest that follows, and that recovery costs at
+  /// least as much as the set's own aerobic work (Scott 2011). It depends
+  /// mostly on the exercise, not on how long the set took, so it saturates
+  /// with duration. Steady cardio only owes its onset oxygen deficit.
+  static double _recoveryDebt(
+    ResolvedSet s,
+    double met,
+    double netRate,
+    double seconds,
+    double weight,
+  ) {
+    if (_isCardio(s) || s.exercise.category == 'mobility') {
+      return netRate * 0.5;
+    }
+    return _setRecoveryMetMinutes *
+        met *
+        3.5 *
+        weight /
+        200 *
+        (1 - math.exp(-seconds / _setRecoverySaturationSeconds));
+  }
 
   static bool _isCardio(ResolvedSet s) => s.exercise.category == 'cardio';
 
