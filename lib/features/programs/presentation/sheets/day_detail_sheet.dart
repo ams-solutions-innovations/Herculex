@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -606,8 +607,8 @@ class _SessionCard extends ConsumerWidget {
     final picked = await showDatePicker(
       context: context,
       initialDate: row.date,
-      firstDate: row.date.subtract(const Duration(days: 180)),
-      lastDate: row.date.add(const Duration(days: 365)),
+      firstDate: row.date.addDays(-180),
+      lastDate: row.date.addDays(365),
     );
     if (picked == null) return;
     await ref

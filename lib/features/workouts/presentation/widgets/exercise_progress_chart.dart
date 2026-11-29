@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -18,8 +19,7 @@ enum ProgressRange {
   final int? days;
   final String spoken;
 
-  DateTime? since(DateTime now) =>
-      days == null ? null : now.subtract(Duration(days: days!));
+  DateTime? since(DateTime now) => days == null ? null : now.addDays(-days!);
 }
 
 /// The trend card: best set or session total over time, records marked.
@@ -536,7 +536,7 @@ class _ProgressPainter extends CustomPainter {
           ? 'MMM'
           : 'MMM d',
     );
-    final middle = first.add(Duration(days: days ~/ 2));
+    final middle = first.addDays(days ~/ 2);
     final labels = <String>{};
     for (final (date, anchor) in [(first, 0.0), (middle, 0.5), (last, 1.0)]) {
       final text = format.format(date);

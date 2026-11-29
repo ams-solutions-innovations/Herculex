@@ -1,9 +1,7 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/units.dart';
@@ -12,6 +10,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
+import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
@@ -122,22 +121,28 @@ class WorkoutHistoryView extends ConsumerWidget {
           icon: const Icon(Icons.edit),
           tooltip: 'Edit Workout',
           onPressed: () async {
-            final session = sessionAsync.asData?.value;
-            final originalEndedAt = session?.endedAt;
-            if (originalEndedAt != null) {
-              ref
-                  .read(editingSessionOriginalEndedAtProvider.notifier)
-                  .update((state) => {...state, sessionId: originalEndedAt});
+            final originalEndedAt = sessionAsync.valueOrNull?.endedAt;
+            if (originalEndedAt == null) return;
+            // Read before the await: reopening the session swaps the
+            // workouts tab to the active screen and can unmount this one.
+            final edits = ref.read(workoutEditControllerProvider.notifier);
+            final repo = ref.read(workoutsRepositoryProvider);
+            // Marked first, so the active screen opens straight into edit
+            // mode instead of rendering a days-long live workout.
+            edits.markReopened(sessionId, originalEndedAt);
+            final reopened = await repo.reopenForEdit(sessionId);
+            if (!reopened) {
+              edits.clear(sessionId);
+              if (context.mounted) {
+                AppNotice.show(
+                  context,
+                  'Finish or discard the workout in progress before editing '
+                  'another one.',
+                  kind: AppNoticeKind.info,
+                );
+              }
+              return;
             }
-            // Resume workout by clearing endedAt
-            final stmt =
-                ref
-                    .read(appDatabaseProvider)
-                    .update(ref.read(appDatabaseProvider).workoutSessions)
-                  ..where((t) => t.id.equals(sessionId));
-            await stmt.write(
-              const WorkoutSessionsCompanion(endedAt: drift.Value(null)),
-            );
             if (context.mounted) {
               Navigator.of(context).pop();
             }

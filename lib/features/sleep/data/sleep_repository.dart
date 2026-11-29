@@ -1,6 +1,7 @@
 // Data layer repository for sleep queries, telemetry streams, and manual logging.
 
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
@@ -41,7 +42,7 @@ class SleepRepository {
   /// Sorted in descending order (most recent day first).
   Future<List<SleepRecord>> getSleepHistory(int days) async {
     final now = _clock.now();
-    final cutoff = now.subtract(Duration(days: days));
+    final cutoff = now.addDays(-days);
     final cutoffIso = _formatDateIso(cutoff);
 
     final samples = await (_db.select(

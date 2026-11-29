@@ -87,9 +87,7 @@ extension CoachingActions on TrainingCoachingRepository {
           status: Value(checked.signal.oneOff ? 'kept' : 'trial'),
           payloadJson: Value(jsonEncode(payload)),
           decidedAt: Value(clock.now()),
-          expiresAt: Value(
-            clock.now().add(Duration(days: checked.signal.oneOff ? 7 : 28)),
-          ),
+          expiresAt: Value(clock.now().addDays(checked.signal.oneOff ? 7 : 28)),
         ),
       );
     });

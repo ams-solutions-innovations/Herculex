@@ -141,6 +141,25 @@ Never spell a path as a string literal at a call site. Two had already drifted
 out of sync with the route table before the constants existed, and both shipped
 to users as an error screen.
 
+## Calendar dates
+
+`d.add(Duration(days: n))` adds n×24 hours. Across a daylight-saving change a
+local day is 23 or 25 hours long, so local midnight plus "one day" lands on
+23:00 or 01:00 and every date lookup, `==` comparison or formatted label after
+it is a day off. `b.difference(a).inDays` between two local midnights comes
+out one short across the spring change for the same reason. Twice a year that
+reset streaks, dropped chart days and lost the last cell of the March calendar
+grid.
+
+Use `CalendarDateMath` from `core/utils/calendar_dates.dart`: `addDays(n)`,
+`dateOnly` and `calendarDaysUntil(other)`. The structure checker rejects
+`add/subtract(Duration(days: …))`. For `TZDateTime` (notification
+schedules), rebuild the value with `day + 1` instead — `addDays` returns a
+plain `DateTime`.
+
+Elapsed time stays `Duration`: "within 36 hours", a token that expires in
+seven days, a sync retention window.
+
 ## Target weight
 
 There is one answer to "what is my target weight?": `goalTargetProvider`

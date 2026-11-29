@@ -3,7 +3,6 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/app.dart';
@@ -12,6 +11,7 @@ import 'package:herculex/core/error/app_error_handler.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/env.dart';
+import 'package:herculex/core/utils/local_timezone.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -19,8 +19,6 @@ import 'package:herculex/features/auth/data/secure_auth_storage.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,16 +28,10 @@ Future<void> main() async {
   // throw there is an unreported black screen.
   AppErrorHandler.install();
 
-  tz.initializeTimeZones();
   // Without this, tz.local defaults to UTC, so every zonedSchedule call
   // (fasting goal/schedule notifications, live workout timers) fires at the
-  // wrong wall-clock time for any device outside UTC. Best-effort: an
-  // unresolvable identifier leaves tz.local at UTC rather than crashing
-  // startup.
-  try {
-    final deviceTz = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(deviceTz.identifier));
-  } catch (_) {}
+  // wrong wall-clock time for any device outside UTC.
+  await ensureLocalTimezone();
 
   final caps = PlatformCapabilities.current();
   if (caps.isWeb) {

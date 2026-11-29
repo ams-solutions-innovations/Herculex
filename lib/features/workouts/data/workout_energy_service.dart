@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -50,11 +51,7 @@ class WorkoutEnergyService {
     for (final row in measurements) {
       final date = DateTime.tryParse(row.dateIso);
       if (date == null || !row.value.isFinite) continue;
-      final age = DateTime(
-        reference.year,
-        reference.month,
-        reference.day,
-      ).difference(date).inDays;
+      final age = date.calendarDaysUntil(reference);
       if (age < 0) continue;
       if (row.metric == 'bodyweight' &&
           age <= 180 &&

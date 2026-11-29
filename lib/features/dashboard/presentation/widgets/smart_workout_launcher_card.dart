@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -36,7 +37,7 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
       scheduledDate.month,
       scheduledDate.day,
     );
-    final diffDays = schedMidnight.difference(todayMidnight).inDays;
+    final diffDays = todayMidnight.calendarDaysUntil(schedMidnight);
 
     if (diffDays == 1) {
       return 'Tomorrow, ${DateFormat('MMM d').format(scheduledDate)}';

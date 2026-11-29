@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
@@ -374,13 +375,9 @@ class _BlockBuilderViewState extends _BuilderStateBase
   Future<void> _recommendExperience() async {
     final db = ref.read(appDatabaseProvider);
     final now = DateTime.now();
-    final recent =
-        await (db.select(db.workoutSessions)..where(
-              (t) => t.startedAt.isBiggerOrEqualValue(
-                now.subtract(const Duration(days: 84)),
-              ),
-            ))
-            .get();
+    final recent = await (db.select(
+      db.workoutSessions,
+    )..where((t) => t.startedAt.isBiggerOrEqualValue(now.addDays(-84)))).get();
     final all = await (db.select(
       db.workoutSessions,
     )..orderBy([(t) => OrderingTerm(expression: t.startedAt)])).get();

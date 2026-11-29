@@ -10,6 +10,7 @@ import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:herculex/features/workouts/application/calisthenics_providers.dart';
+import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/calisthenics_progression_repository.dart';
 import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
@@ -47,7 +48,7 @@ class FinishWorkoutAction {
     required DateTime now,
     required WorkoutEnergyService energyService,
     required Profile? profile,
-    required void Function(int sessionId) clearEditedEndedAt,
+    required void Function(int sessionId) clearEditState,
     required CalisthenicsProgressionRepository calisthenics,
     required InAppNotificationNotifier notices,
   }) : _repository = repository,
@@ -59,7 +60,7 @@ class FinishWorkoutAction {
        _now = now,
        _energyService = energyService,
        _profile = profile,
-       _clearEditedEndedAt = clearEditedEndedAt,
+       _clearEditState = clearEditState,
        _calisthenics = calisthenics,
        _notices = notices;
 
@@ -67,9 +68,7 @@ class FinishWorkoutAction {
   /// in the handler that finishes a workout.
   factory FinishWorkoutAction.resolve(WidgetRef ref) {
     final profile = ref.read(profileProvider).valueOrNull;
-    final editedEndedAt = ref.read(
-      editingSessionOriginalEndedAtProvider.notifier,
-    );
+    final edits = ref.read(workoutEditControllerProvider.notifier);
 
     return FinishWorkoutAction._(
       repository: ref.read(workoutsRepositoryProvider),
@@ -81,11 +80,7 @@ class FinishWorkoutAction {
       now: ref.read(clockProvider).now(),
       energyService: ref.read(workoutEnergyServiceProvider),
       profile: profile,
-      clearEditedEndedAt: (sessionId) => editedEndedAt.update((state) {
-        final copy = Map<int, DateTime>.from(state);
-        copy.remove(sessionId);
-        return copy;
-      }),
+      clearEditState: edits.clear,
       calisthenics: ref.read(calisthenicsProgressionRepositoryProvider),
       notices: ref.read(inAppNotificationControllerProvider.notifier),
     );
@@ -100,7 +95,7 @@ class FinishWorkoutAction {
   final DateTime _now;
   final WorkoutEnergyService _energyService;
   final Profile? _profile;
-  final void Function(int sessionId) _clearEditedEndedAt;
+  final void Function(int sessionId) _clearEditState;
   final CalisthenicsProgressionRepository _calisthenics;
   final InAppNotificationNotifier _notices;
 
@@ -142,9 +137,8 @@ class FinishWorkoutAction {
 
     // From here the calling widget is already disposed. Nothing below may
     // touch `ref` or a `BuildContext`.
-    if (endedAt != null) {
-      _clearEditedEndedAt(session.id);
-    }
+    // Whatever end time was pending is now on the row.
+    _clearEditState(session.id);
     // First, so the watch isn't left waiting behind Health or the calendar.
     unawaited(_notifyWatch(session));
     unawaited(

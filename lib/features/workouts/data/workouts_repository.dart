@@ -548,6 +548,41 @@ class WorkoutsRepository {
         .watchSingleOrNull();
   }
 
+  /// Reopens a finished session so the active-workout screen can edit it.
+  ///
+  /// Returns false, changing nothing, while another workout is in progress:
+  /// the active screen shows only the newest open session (see
+  /// [watchActiveSession]), so the reopened one would sit hidden with no way
+  /// to close it. Also false if [sessionId] is not a finished session.
+  Future<bool> reopenForEdit(int sessionId) {
+    return _db.transaction(() async {
+      final otherOpen =
+          await (_db.select(_db.workoutSessions)
+                ..where(
+                  (t) => t.endedAt.isNull() & t.id.equals(sessionId).not(),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (otherOpen != null) return false;
+      final updated =
+          await (_db.update(_db.workoutSessions)
+                ..where((t) => t.id.equals(sessionId) & t.endedAt.isNotNull()))
+              .write(const WorkoutSessionsCompanion(endedAt: Value(null)));
+      return updated > 0;
+    });
+  }
+
+  /// Closes a session reopened by [reopenForEdit], at [endedAt].
+  ///
+  /// Deliberately not [endSession]: the workout was already finished once, so
+  /// its calories (estimated with heart rate at the time) and report stand.
+  /// Only `ended_at` is restored.
+  Future<void> closeReopenedSession(int sessionId, DateTime endedAt) async {
+    await (_db.update(_db.workoutSessions)
+          ..where((t) => t.id.equals(sessionId)))
+        .write(WorkoutSessionsCompanion(endedAt: Value(endedAt)));
+  }
+
   /// [sessionUuid] identifies this session across the phone<->watch wire
   /// protocol (Phase 1 of wear-sync remediation). Pass the watch's own UUID
   /// when adopting a session it already started, so future updates about it

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -1255,7 +1256,7 @@ class CarbCycleView extends ConsumerWidget {
 
   static DateTime _mondayOf(DateTime d) {
     final local = DateTime(d.year, d.month, d.day);
-    return local.subtract(Duration(days: local.weekday - DateTime.monday));
+    return local.addDays(-(local.weekday - DateTime.monday));
   }
 
   @override

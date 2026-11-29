@@ -3,9 +3,12 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:herculex/core/storage/jpeg_sanitizer.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+
+export 'package:herculex/core/storage/jpeg_sanitizer.dart';
 
 /// Face bounding box in pixels of the upright (EXIF-free) image.
 class FaceBox {
@@ -48,48 +51,7 @@ class StagedPhoto {
   bool get noFaceFound => blurRequested && facesFound == 0;
 }
 
-class PhotoSanitizeException implements Exception {
-  PhotoSanitizeException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'PhotoSanitizeException: $message';
-}
-
-const int _storedLongSide = 2048;
 const int _analysisLongSide = 1280;
-
-/// Strips all metadata, bakes orientation, caps the long side at 2048 px.
-/// Returns (jpeg bytes, width, height). Top-level so it can run in an isolate.
-(Uint8List, int, int) sanitizeJpegBytes(Uint8List input) {
-  final decoded = img.decodeImage(input);
-  if (decoded == null) {
-    throw PhotoSanitizeException('Unsupported or corrupt image');
-  }
-  var upright = img.bakeOrientation(decoded);
-  // bakeOrientation copies every tag except orientation, so GPS would survive.
-  upright.exif = img.ExifData();
-  upright.iccProfile = null;
-  final longSide = math.max(upright.width, upright.height);
-  if (longSide > _storedLongSide) {
-    upright = upright.width >= upright.height
-        ? img.copyResize(
-            upright,
-            width: _storedLongSide,
-            interpolation: img.Interpolation.linear,
-          )
-        : img.copyResize(
-            upright,
-            height: _storedLongSide,
-            interpolation: img.Interpolation.linear,
-          );
-    upright.exif = img.ExifData();
-    upright.iccProfile = null;
-  }
-  final bytes = Uint8List.fromList(img.encodeJpg(upright, quality: 88));
-  return (bytes, upright.width, upright.height);
-}
 
 /// Pixelates each face box (inflated by 25% of its shortest side).
 Uint8List pixelateFaceBoxes(Uint8List jpeg, List<FaceBox> boxes) {

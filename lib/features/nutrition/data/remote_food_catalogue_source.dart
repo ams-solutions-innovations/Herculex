@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:drift/drift.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_importer.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';

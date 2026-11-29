@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
@@ -423,7 +424,7 @@ class _RangeStats {
     final logged = <_DayMacroVal>[];
     double sum = 0;
     for (var i = days; i >= 1; i--) {
-      final date = today.subtract(Duration(days: i));
+      final date = today.addDays(-i);
       final iso = DateFormat('yyyy-MM-dd').format(date);
       final totals = historyMap[iso];
       if (totals != null) {

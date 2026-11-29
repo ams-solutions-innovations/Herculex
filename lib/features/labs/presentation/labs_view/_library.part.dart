@@ -315,7 +315,7 @@ class _ReportsTab extends ConsumerWidget {
 
 /// "1–15 October" for a report period (end exclusive).
 String _periodTitle(LabsPeriod p) {
-  final last = p.end.subtract(const Duration(days: 1));
+  final last = p.end.addDays(-1);
   return '${p.start.day}–${last.day} ${DateFormat('MMMM').format(p.start)}';
 }
 

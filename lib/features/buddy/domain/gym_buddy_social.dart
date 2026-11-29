@@ -134,7 +134,7 @@ class BuddyPrActivity {
     this.reps = 1,
     this.improvementKg,
     required this.achievedAt,
-    this.reactions = const {'🔥': 1, '💪': 2},
+    this.reactions = const {},
   });
 
   Map<String, dynamic> toMap() {
@@ -169,7 +169,7 @@ class BuddyPrActivity {
           (map['reactions'] as Map<String, dynamic>?)?.map(
             (k, v) => MapEntry(k, (v as num).toInt()),
           ) ??
-          const {'🔥': 1, '💪': 1},
+          const {},
     );
   }
 

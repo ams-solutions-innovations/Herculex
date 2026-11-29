@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:health/health.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
@@ -397,7 +398,7 @@ class WeeklyAdaptationRepository {
     Map<int, List<ExerciseMuscleData>> musclesByExercise,
     Map<int, ExerciseCatalogData> catalogById,
   ) async {
-    final until = nextMonday.add(const Duration(days: 1));
+    final until = nextMonday.addDays(1);
     final rows =
         await (_db.select(_db.scheduledWorkouts)
               ..where(
@@ -430,7 +431,7 @@ class WeeklyAdaptationRepository {
     date.year,
     date.month,
     date.day,
-  ).subtract(Duration(days: date.weekday - DateTime.monday));
+  ).addDays(-(date.weekday - DateTime.monday));
 
   static String _iso(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'

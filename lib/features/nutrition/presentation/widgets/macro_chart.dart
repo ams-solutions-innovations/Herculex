@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
@@ -95,7 +96,7 @@ class MacroTrendChart extends StatelessWidget {
     final dates = <DateTime>[];
 
     for (int i = days - 1; i >= 0; i--) {
-      final date = today.subtract(Duration(days: i));
+      final date = today.addDays(-i);
       dates.add(date);
       final iso = DateFormat('yyyy-MM-dd').format(date);
       final totals = historyMap[iso] ?? DailyTotals.empty;

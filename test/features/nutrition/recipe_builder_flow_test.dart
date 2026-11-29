@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/features/nutrition/domain/recipe_text_parser.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/rambler_recipe_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/views/recipe_builder_view.dart';

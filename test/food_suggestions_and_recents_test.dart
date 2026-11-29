@@ -52,7 +52,7 @@ void main() {
       final oatmealId = await insertFood(db, name: 'Oatmeal');
       final eggsId = await insertFood(db, name: 'Eggs');
       final bananaId = await insertFood(db, name: 'Banana');
-      final proteinBarId = await insertFood(db, name: 'Protein Bar');
+      await insertFood(db, name: 'Protein Bar');
 
       // Log foods at different timestamps
       await r.logFood(

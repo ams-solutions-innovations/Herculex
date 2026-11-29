@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -51,7 +52,7 @@ class WeeklyMuscleVolume {
 
   /// Monday 00:00 of the week containing [d].
   static DateTime weekStartOf(DateTime d) {
-    final monday = d.subtract(Duration(days: d.weekday - 1));
+    final monday = d.addDays(-(d.weekday - 1));
     return DateTime(monday.year, monday.month, monday.day);
   }
 

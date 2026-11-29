@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/workouts/domain/workout_action_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
@@ -68,8 +69,8 @@ class _PreviewState extends ConsumerState<CoachingPreviewSheet> {
     final date = await showDatePicker(
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 7)),
-      initialDate: now.add(const Duration(days: 1)),
+      lastDate: now.addDays(7),
+      initialDate: now.addDays(1),
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(

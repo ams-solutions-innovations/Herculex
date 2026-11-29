@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
@@ -44,7 +45,7 @@ class MonthCalendar extends ConsumerWidget {
 
     final gridStart = range.from;
     final gridEnd = range.to;
-    final dayCount = gridEnd.difference(gridStart).inDays + 1;
+    final dayCount = gridStart.calendarDaysUntil(gridEnd) + 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

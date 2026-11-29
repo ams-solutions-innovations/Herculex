@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -144,7 +145,9 @@ class WorkoutReportRepository {
         ? initial
         : jsonDecode(finish.detailJson) as Map<String, dynamic>;
     // Only inputs available before/currently inside the session are used.
-    for (final event in allEvents.where((e) => e.kind == 'history_correction')) {
+    for (final event in allEvents.where(
+      (e) => e.kind == 'history_correction',
+    )) {
       final correction = jsonDecode(event.detailJson) as Map;
       for (final plan in [initial, planned]) {
         for (final exercise in (plan['exercises'] as List? ?? []).cast<Map>()) {
@@ -158,7 +161,7 @@ class WorkoutReportRepository {
     }
     final snapshot = await TrainingSnapshot.load(
       db,
-      from: session.startedAt.subtract(const Duration(days: 84)),
+      from: session.startedAt.addDays(-84),
       until: session.endedAt,
     );
     final current = snapshot.sets
@@ -179,7 +182,7 @@ class WorkoutReportRepository {
               (h) =>
                   h.kind.equals('sleep_hours') &
                   h.dateIso.isBiggerOrEqualValue(
-                    _iso(session.startedAt.subtract(const Duration(days: 28))),
+                    _iso(session.startedAt.addDays(-28)),
                   ) &
                   h.dateIso.isSmallerOrEqualValue(healthDate),
             ))
@@ -288,9 +291,7 @@ class WorkoutReportRepository {
       after.update(s.exercise.primaryMuscle, (n) => n + 1, ifAbsent: () => 1);
     }
     for (final s in history.where(
-      (s) => !s.session.startedAt.isBefore(
-        session.startedAt.subtract(const Duration(days: 7)),
-      ),
+      (s) => !s.session.startedAt.isBefore(session.startedAt.addDays(-7)),
     )) {
       priorMuscles.update(
         s.exercise.primaryMuscle,

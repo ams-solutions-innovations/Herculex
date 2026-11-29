@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/workouts/data/portable_workout_plan.dart';
 import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/clock.dart';
@@ -233,7 +234,7 @@ class PlannedSessionResolver {
         weekStart != null &&
         scheduledDate != null &&
         !scheduledDate.isBefore(weekStart) &&
-        !scheduledDate.isAfter(weekStart.add(const Duration(days: 6)));
+        !scheduledDate.isAfter(weekStart.addDays(6));
     if (coaching != null) {
       final coachProposal = coaching.readTable(_db.trainingCoachingProposals);
       final valid =

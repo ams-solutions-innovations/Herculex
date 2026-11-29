@@ -108,12 +108,6 @@ final activeSessionProvider = StreamProvider<WorkoutSessionData?>((ref) {
   return ref.watch(workoutsRepositoryProvider).watchActiveSession();
 });
 
-/// Tracks original endedAt timestamps when editing a completed workout session.
-/// Map[sessionId, originalEndedAt]
-final editingSessionOriginalEndedAtProvider = StateProvider<Map<int, DateTime>>(
-  (_) => {},
-);
-
 final recentSessionsProvider = StreamProvider<List<WorkoutSessionData>>((ref) {
   return ref.watch(workoutsRepositoryProvider).watchRecentSessions();
 });

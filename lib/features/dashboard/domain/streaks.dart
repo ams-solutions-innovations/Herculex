@@ -1,3 +1,5 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
+
 /// Consecutive-activity counters shown on the dashboard (§18).
 class Streak {
   /// Length of the current run, in [unit]s.
@@ -32,20 +34,20 @@ class StreakCalculator {
 
     final anchor = DateTime(today.year, today.month, today.day);
     final activeToday = days.contains(anchor);
-    final yesterday = anchor.subtract(const Duration(days: 1));
+    final yesterday = anchor.addDays(-1);
 
     var current = 0;
     if (activeToday || days.contains(yesterday)) {
       var cursor = activeToday ? anchor : yesterday;
       while (days.contains(cursor)) {
         current++;
-        cursor = cursor.subtract(const Duration(days: 1));
+        cursor = cursor.addDays(-1);
       }
     }
 
     return Streak(
       current: current,
-      best: _longestRun(days, const Duration(days: 1)),
+      best: _longestRun(days, 1),
       activeToday: activeToday,
     );
   }
@@ -59,40 +61,41 @@ class StreakCalculator {
 
     final thisWeek = _weekStart(today);
     final activeThisWeek = weeks.contains(thisWeek);
-    final lastWeek = thisWeek.subtract(const Duration(days: 7));
+    final lastWeek = thisWeek.addDays(-7);
 
     var current = 0;
     if (activeThisWeek || weeks.contains(lastWeek)) {
       var cursor = activeThisWeek ? thisWeek : lastWeek;
       while (weeks.contains(cursor)) {
         current++;
-        cursor = cursor.subtract(const Duration(days: 7));
+        cursor = cursor.addDays(-7);
       }
     }
 
     return Streak(
       current: current,
-      best: _longestRun(weeks, const Duration(days: 7)),
+      best: _longestRun(weeks, 7),
       activeToday: activeThisWeek,
     );
   }
 
   static DateTime _weekStart(DateTime d) {
-    final monday = d.subtract(Duration(days: d.weekday - 1));
+    final monday = d.addDays(-(d.weekday - 1));
     return DateTime(monday.year, monday.month, monday.day);
   }
 
-  /// Longest chain of [step]-spaced entries in [points].
-  static int _longestRun(Set<DateTime> points, Duration step) {
+  /// Longest chain of entries in [points] spaced [stepDays] calendar days
+  /// apart.
+  static int _longestRun(Set<DateTime> points, int stepDays) {
     var best = 0;
     for (final p in points) {
       // Only start counting from the beginning of a run.
-      if (points.contains(p.subtract(step))) continue;
+      if (points.contains(p.addDays(-stepDays))) continue;
       var run = 0;
       var cursor = p;
       while (points.contains(cursor)) {
         run++;
-        cursor = cursor.add(step);
+        cursor = cursor.addDays(stepDays);
       }
       if (run > best) best = run;
     }

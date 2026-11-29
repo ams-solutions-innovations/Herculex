@@ -1,5 +1,6 @@
 import 'package:health/health.dart';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/muscle_volume_trend.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -131,7 +132,7 @@ abstract final class JointStressAdvisor {
     if (activities == null || activities.isEmpty)
       return (meters: 0.0, sessions: 0);
 
-    final cutoff = asOf.subtract(const Duration(days: _lookbackDays));
+    final cutoff = asOf.addDays(-_lookbackDays);
     var meters = 0.0;
     var sessions = 0;
     for (final point in wideExternalWorkouts) {

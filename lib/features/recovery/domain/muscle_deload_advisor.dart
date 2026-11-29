@@ -1,5 +1,6 @@
 import 'package:health/health.dart';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/muscle_volume_trend.dart';
@@ -65,7 +66,7 @@ abstract final class MuscleDeloadAdvisor {
         MuscleRecoveryV3.compute(
           snapshot: snapshot,
           externalWorkouts: externalWorkouts,
-          asOf: asOf.subtract(Duration(days: i)),
+          asOf: asOf.addDays(-i),
         ),
     ];
 

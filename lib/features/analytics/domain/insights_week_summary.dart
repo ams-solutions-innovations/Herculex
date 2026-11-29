@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -38,8 +39,8 @@ class InsightsWeekSummary {
     required DateTime now,
   }) {
     final today = DateTime(now.year, now.month, now.day);
-    final weekStart = today.subtract(Duration(days: today.weekday - 1));
-    final lastWeekStart = weekStart.subtract(const Duration(days: 7));
+    final weekStart = today.addDays(-(today.weekday - 1));
+    final lastWeekStart = weekStart.addDays(-7);
 
     final sessionIds = <int>{};
     var tonnage = 0.0;

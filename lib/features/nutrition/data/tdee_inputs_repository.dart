@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/nutrition_repository.dart';
@@ -57,16 +58,14 @@ class TdeeInputsRepository {
 
   Future<TdeeInputs> load() async {
     final now = _clock.now();
-    final start = now.subtract(const Duration(days: lookbackDays));
+    final start = now.addDays(-lookbackDays);
     final cutoffIso = dateIso(start);
 
     final foodLoggedDays = await _foodLoggedDays(cutoffIso);
     final dailyKcal = await _dailyKcal(start, now, foodLoggedDays);
     final weights = await _weightLogs(cutoffIso);
     final steps = await _stepsByDate(cutoffIso);
-    final recentIso = dateIso(
-      now.subtract(const Duration(days: _healthAverageDays)),
-    );
+    final recentIso = dateIso(now.addDays(-_healthAverageDays));
 
     return TdeeInputs(
       foodLoggedDays: foodLoggedDays,
@@ -150,7 +149,7 @@ class TdeeInputsRepository {
   }
 
   Future<double> _workoutsPerWeek(DateTime asOf) async {
-    final from = asOf.subtract(const Duration(days: _workoutDays));
+    final from = asOf.addDays(-_workoutDays);
     final rows =
         await (_db.select(_db.workoutSessions)..where(
               (t) =>

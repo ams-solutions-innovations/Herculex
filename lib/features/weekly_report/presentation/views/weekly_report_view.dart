@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
@@ -78,7 +79,7 @@ class _WeeklyReportViewState extends ConsumerState<WeeklyReportView> {
     final enabled = ref.watch(weeklyReportEnabledProvider);
 
     final thisWeek = IsoWeek.fromDate(ref.watch(clockProvider).now());
-    final next = IsoWeek.fromDate(week.start.add(const Duration(days: 7)));
+    final next = IsoWeek.fromDate(week.start.addDays(7));
 
     return HxScreenShell(
       title: 'Week ${week.isoWeek}',

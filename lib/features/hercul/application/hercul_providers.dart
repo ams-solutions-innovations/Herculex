@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/error/error_log.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/biometric_correlations.dart';
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
@@ -27,6 +29,14 @@ final herculRulesProvider = FutureProvider<List<HerculRule>>((ref) {
   return ref.watch(herculRepositoryProvider).fetchRules();
 });
 
+/// A Hercul signal whose source fails to load is left out of the context —
+/// the engine reads a missing signal as "no data" — but the failure is
+/// recorded. Swallowed silently, a broken source just thinned out the
+/// insights with nothing in the admin error log to say why.
+void _recordSkippedSignal(Object error, StackTrace stack) {
+  ErrorLog.instance.record(error, source: 'hercul', stack: stack);
+}
+
 final herculMessageLogProvider = FutureProvider<Map<String, DateTime>>((ref) {
   return ref.watch(herculRepositoryProvider).fetchMessageLog();
 });
@@ -35,27 +45,35 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
   final profile = await ref.watch(profileProvider.future);
   final now = ref.watch(clockProvider).now();
   final today = DateTime(now.year, now.month, now.day);
-  final yesterday = today.subtract(const Duration(days: 1));
+  final yesterday = today.addDays(-1);
 
   CnsTrendsResult? cns;
   try {
     cns = await ref.watch(cnsTrendsProvider.future);
-  } catch (_) {}
+  } catch (e, st) {
+    _recordSkippedSignal(e, st);
+  }
 
   List<MuscleGroupRecovery>? recovery;
   try {
     recovery = await ref.watch(recoveryV3Provider.future);
-  } catch (_) {}
+  } catch (e, st) {
+    _recordSkippedSignal(e, st);
+  }
 
   WeeklyMuscleVolume? weeklyVolume;
   try {
     weeklyVolume = await ref.watch(weeklyMuscleVolumeProvider.future);
-  } catch (_) {}
+  } catch (e, st) {
+    _recordSkippedSignal(e, st);
+  }
 
   TrainingSnapshot? trainingSnapshot;
   try {
     trainingSnapshot = await ref.watch(trainingSnapshotProvider.future);
-  } catch (_) {}
+  } catch (e, st) {
+    _recordSkippedSignal(e, st);
+  }
 
   final scalars = <String, double>{};
   final series = <String, Map<String, double>>{};
@@ -167,9 +185,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
 
     // Sessions this week and 4-week rolling average
     final weekStart = WeeklyMuscleVolume.weekStartOf(now);
-    final fourWeeksAgo = now.subtract(const Duration(days: 28));
-    final sevenDaysAgo = now.subtract(const Duration(days: 7));
-    final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+    final fourWeeksAgo = now.addDays(-28);
+    final sevenDaysAgo = now.addDays(-7);
+    final thirtyDaysAgo = now.addDays(-30);
 
     final sessionIdsThisWeek = <int>{};
     final sessionIds4w = <int>{};
@@ -280,7 +298,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
       }
 
       // 14d & 7d Deltas
-      final twoWeeksAgo = now.subtract(const Duration(days: 14));
+      final twoWeeksAgo = now.addDays(-14);
       double maxRecent14 = 0;
       double maxOld14 = 0;
       double maxRecent7 = 0;
@@ -303,13 +321,13 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
 
         if (started.isAfter(sevenDaysAgo)) {
           if (est > maxRecent7) maxRecent7 = est;
-        } else if (started.isAfter(now.subtract(const Duration(days: 35)))) {
+        } else if (started.isAfter(now.addDays(-35))) {
           if (est > maxPrior7to35) maxPrior7to35 = est;
         }
 
         if (rs.session.id == lastSessionId) {
           if (est > maxLastSession) maxLastSession = est;
-        } else if (started.isAfter(now.subtract(const Duration(days: 35)))) {
+        } else if (started.isAfter(now.addDays(-35))) {
           if (est > maxBeforeLastSession) maxBeforeLastSession = est;
         }
       }
@@ -374,7 +392,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
     BiometricCorrelationResult? sleepVsRpe;
     try {
       sleepVsRpe = await ref.watch(sleepVsRpeProvider.future);
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
     if (sleepVsRpe != null) {
       scalars[HerculSignals.sleepVsRpeR2] = sleepVsRpe.r2;
     }
@@ -396,7 +416,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
             sleepHistory.length;
         scalars[HerculSignals.sleepAvg7dHours] = avgSleep;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
 
     // ── Bodyweight multi-window deltas (1d, 2d, 3d, 7d, 14d, 21d, 30d) ──
     try {
@@ -409,7 +431,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
         for (final days in const [1, 2, 3, 7, 14, 21, 30]) {
           final targetIso = DateFormat(
             'yyyy-MM-dd',
-          ).format(today.subtract(Duration(days: days)));
+          ).format(today.addDays(-days));
           final candidates = weights
               .where((w) => w.dateIso.compareTo(targetIso) <= 0)
               .toList();
@@ -424,7 +446,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
           series[HerculSignals.weightDeltaKg] = deltas;
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
 
     // ── Fasting history & active fast ──
     try {
@@ -442,7 +466,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
         }
 
         final cutoff36h = now.subtract(const Duration(hours: 36));
-        final cutoff7d = now.subtract(const Duration(days: 7));
+        final cutoff7d = now.addDays(-7);
 
         double? recentFastHours;
         int count7d = 0;
@@ -478,7 +502,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
           scalars[HerculSignals.fastingAvgHours7d] = sumHours7d / count7d;
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
 
     // ── Supplements (Creatine intake) ──
     try {
@@ -508,9 +534,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
         int days7 = 0;
         int daysPrior7 = 0;
         for (int i = 0; i < 14; i++) {
-          final dIso = DateFormat(
-            'yyyy-MM-dd',
-          ).format(today.subtract(Duration(days: i)));
+          final dIso = DateFormat('yyyy-MM-dd').format(today.addDays(-i));
           final taken = (hist14[dIso] ?? const {}).intersection(creatineIds);
           if (taken.isNotEmpty) {
             if (i < 7) {
@@ -526,14 +550,16 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
         scalars[HerculSignals.creatineLoadingPhase] =
             (days7 >= 4 && daysPrior7 <= 2) ? 1.0 : 0.0;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
 
     // ── Nutrition: 7d/14d adherence, Carbs Before Bed, Sodium, Water, Alcohol ──
     try {
       final nutritionRepo = ref.read(nutritionRepositoryProvider);
       final baseline = ref.read(baselineTargetsProvider);
-      final start14 = today.subtract(const Duration(days: 14));
-      final start7 = today.subtract(const Duration(days: 7));
+      final start14 = today.addDays(-14);
+      final start7 = today.addDays(-7);
       final history14 = await nutritionRepo
           .watchDailyTotalsForRange(start14, today)
           .first;
@@ -626,7 +652,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
       // Check 7-day alcohol frequency
       int alcoholDays = 0;
       for (int i = 1; i <= 7; i++) {
-        final d = today.subtract(Duration(days: i));
+        final d = today.addDays(-i);
         final entries = i == 1
             ? yesterdayEntries
             : await nutritionRepo.watchEntriesForDate(d).first;
@@ -643,7 +669,9 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
       if (yesterdayEntries.isNotEmpty || alcoholDays > 0) {
         scalars[HerculSignals.alcoholDays7d] = alcoholDays.toDouble();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      _recordSkippedSignal(e, st);
+    }
 
     // ── Composite Water Retention Index (-100 to +100) & Regeneration Score (0–100) ──
     double waterIdx = 0;
@@ -763,7 +791,9 @@ double _estimateEntryAlcoholGrams(dynamic entry, double kcal, dynamic macros) {
         }
       }
     }
-  } catch (_) {}
+  } catch (e, st) {
+    _recordSkippedSignal(e, st);
+  }
 
   // 2. Check food/recipe name for alcoholic beverages
   final name = ((entry.snapshotName as String?) ?? '').toLowerCase();

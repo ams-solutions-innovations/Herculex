@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
@@ -230,7 +231,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
           children: [
             for (int i = 6; i >= 0; i--) ...[
               () {
-                final day = today.subtract(Duration(days: i));
+                final day = today.addDays(-i);
                 final dayKey = DateTime(day.year, day.month, day.day);
                 final setsCount = dailySets[dayKey] ?? 0;
                 final isCurrentDay = i == 0;

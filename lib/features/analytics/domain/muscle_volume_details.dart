@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -22,25 +23,13 @@ enum VolumeTimeframe {
         final start = WeeklyMuscleVolume.weekStartOf(asOf);
         return (start, asOf);
       case VolumeTimeframe.last7Days:
-        final start = DateTime(
-          asOf.year,
-          asOf.month,
-          asOf.day,
-        ).subtract(const Duration(days: 7));
+        final start = DateTime(asOf.year, asOf.month, asOf.day).addDays(-7);
         return (start, asOf);
       case VolumeTimeframe.last30Days:
-        final start = DateTime(
-          asOf.year,
-          asOf.month,
-          asOf.day,
-        ).subtract(const Duration(days: 30));
+        final start = DateTime(asOf.year, asOf.month, asOf.day).addDays(-30);
         return (start, asOf);
       case VolumeTimeframe.last90Days:
-        final start = DateTime(
-          asOf.year,
-          asOf.month,
-          asOf.day,
-        ).subtract(const Duration(days: 90));
+        final start = DateTime(asOf.year, asOf.month, asOf.day).addDays(-90);
         return (start, asOf);
       case VolumeTimeframe.thisMonth:
         final start = DateTime(asOf.year, asOf.month, 1);
@@ -141,14 +130,14 @@ class MuscleVolumeOverviewData {
         return 90.0 / 7.0;
       case VolumeTimeframe.thisMonth:
         if (startDate != null && endDate != null) {
-          final days = endDate!.difference(startDate!).inDays + 1;
+          final days = startDate!.calendarDaysUntil(endDate!) + 1;
           final w = days / 7.0;
           return w < 1.0 ? 1.0 : w;
         }
         return 4.0;
       case VolumeTimeframe.allTime:
         if (startDate != null && endDate != null) {
-          final days = endDate!.difference(startDate!).inDays + 1;
+          final days = startDate!.calendarDaysUntil(endDate!) + 1;
           final w = days / 7.0;
           return w < 1.0 ? 1.0 : w;
         }

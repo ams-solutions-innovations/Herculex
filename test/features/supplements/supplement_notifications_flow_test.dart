@@ -9,7 +9,6 @@ import 'package:herculex/features/notifications/data/notification_sync_service.d
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/data/pending_supplement_action_queue.dart';
-import 'package:herculex/features/supplements/data/supplement_notification_scheduler.dart';
 import 'package:herculex/features/supplements/data/supplement_repository.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:herculex/features/supplements/domain/supplement_notification_payload.dart';

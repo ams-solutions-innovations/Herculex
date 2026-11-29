@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 
 /// A stored nutrition target plus its scope key (mirrors NutritionTargetData
@@ -130,7 +131,7 @@ class TargetResolver {
       schedule.startDate.day,
     );
     final today = DateTime(date.year, date.month, date.day);
-    final days = today.difference(start).inDays;
+    final days = start.calendarDaysUntil(today);
     if (days < schedule.intervalDays) {
       return 0;
     }

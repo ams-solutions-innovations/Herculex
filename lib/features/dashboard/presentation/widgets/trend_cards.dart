@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -145,7 +146,7 @@ List<FlSpot> _lastKcalDays(Map<String, DailyTotals> historyMap, int days) {
   final today = DateTime(now.year, now.month, now.day);
   final spots = <FlSpot>[];
   for (var i = days - 1; i >= 0; i--) {
-    final date = today.subtract(Duration(days: i));
+    final date = today.addDays(-i);
     final iso = DateFormat('yyyy-MM-dd').format(date);
     final totals = historyMap[iso] ?? DailyTotals.empty;
     spots.add(

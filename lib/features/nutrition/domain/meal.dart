@@ -22,6 +22,16 @@ enum Meal {
 
   static Meal fromName(String name) =>
       Meal.values.firstWhere((m) => m.name == name, orElse: () => Meal.snack);
+
+  /// The meal a log made at [time] most likely belongs to, for entry points
+  /// with no meal context (home-screen widgets): breakfast 04:00–10:59, lunch
+  /// 11:00–15:59, dinner 16:00–21:59, otherwise a snack.
+  static Meal forTimeOfDay(DateTime time) => switch (time.hour) {
+    >= 4 && < 11 => Meal.breakfast,
+    >= 11 && < 16 => Meal.lunch,
+    >= 16 && < 22 => Meal.dinner,
+    _ => Meal.snack,
+  };
 }
 
 String dateIso(DateTime d) {

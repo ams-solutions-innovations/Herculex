@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
@@ -50,7 +51,7 @@ abstract final class MuscleVolumeTrends {
     final currentWeekStart = WeeklyMuscleVolume.weekStartOf(asOf);
     final weekStarts = [
       for (var i = weekCount - 1; i >= 0; i--)
-        currentWeekStart.subtract(Duration(days: 7 * i)),
+        currentWeekStart.addDays(-(7 * i)),
     ];
     final firstWeekStart = weekStarts.first;
 
@@ -70,7 +71,7 @@ abstract final class MuscleVolumeTrends {
         continue;
       }
 
-      final weekIndex = completedAt.difference(firstWeekStart).inDays ~/ 7;
+      final weekIndex = firstWeekStart.calendarDaysUntil(completedAt) ~/ 7;
       if (weekIndex < 0 || weekIndex >= weekCount) continue;
 
       final involvement = MuscleRecoveryV3.involvementFor(

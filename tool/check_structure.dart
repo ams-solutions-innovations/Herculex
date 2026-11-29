@@ -61,6 +61,8 @@ const Set<String> kLayoutExemptFeatures = {};
 /// four subfolders holding one file each.
 const int kPresentationSplitThreshold = 8;
 
+final _dayStep = RegExp(r'\.(add|subtract)\(\s*(const\s+)?Duration\(days:');
+
 class Violation {
   Violation(this.rule, this.path, this.detail);
   final String rule;
@@ -131,6 +133,27 @@ void main() {
           'use AppNotice, not showSnackBar',
           path,
           'line(s) ${snackBarLines.join(', ')}',
+        ),
+      );
+    }
+
+    // ---- Rule 2c: calendar days, not 24-hour steps -----------------------
+    // `d.add(Duration(days: n))` is n×24 hours; across a DST change local
+    // midnight lands on 23:00 or 01:00 and date lookups miss. That broke
+    // streaks, charts and the March calendar grid twice a year. Use
+    // `addDays` from core/utils/calendar_dates.dart.
+    final dayStepLines = <int>[
+      for (var i = 0; i < lines.length; i++)
+        if (_dayStep.hasMatch(lines[i]) &&
+            !lines[i].trimLeft().startsWith('//'))
+          i + 1,
+    ];
+    if (dayStepLines.isNotEmpty) {
+      violations.add(
+        Violation(
+          'use addDays, not add/subtract(Duration(days: n))',
+          path,
+          'line(s) ${dayStepLines.join(', ')}',
         ),
       );
     }

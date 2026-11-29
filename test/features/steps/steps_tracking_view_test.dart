@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/steps/application/steps_providers.dart';
 import 'package:herculex/features/steps/domain/step_lifting_correlation.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';

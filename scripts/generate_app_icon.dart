@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:image/image.dart' as img;
 
-final _navy = img.ColorRgba8(9, 19, 34, 255);
 final _transparent = img.ColorRgba8(0, 0, 0, 0);
 final _white = img.ColorRgba8(255, 255, 255, 255);
 

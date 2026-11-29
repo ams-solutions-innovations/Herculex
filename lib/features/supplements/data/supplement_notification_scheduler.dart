@@ -123,7 +123,16 @@ class SupplementNotificationScheduler {
       // If the supplement was already taken today OR its scheduled time has
       // already passed today, schedule for tomorrow.
       if (isTakenToday || scheduled.isBefore(now)) {
-        scheduled = scheduled.add(const Duration(days: 1));
+        // Rebuilt rather than `add(Duration(days: 1))`: across a DST change
+        // that is 23 or 25 hours, and a daily repeat keeps the wrong hour.
+        scheduled = tz.TZDateTime(
+          tz.local,
+          now.year,
+          now.month,
+          now.day + 1,
+          hour,
+          minute,
+        );
       }
 
       final notifId = _baseNotifId + idOffset;

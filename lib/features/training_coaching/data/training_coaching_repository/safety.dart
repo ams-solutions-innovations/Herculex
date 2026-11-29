@@ -59,7 +59,7 @@ extension _CoachingSafety on TrainingCoachingRepository {
     final now = clock.now();
     final base = await TrainingSnapshot.load(
       db,
-      from: now.subtract(const Duration(days: 84)),
+      from: now.addDays(-84),
       until: now,
     );
     final List<HealthDataPoint> external = health == null
@@ -94,7 +94,7 @@ extension _CoachingSafety on TrainingCoachingRepository {
     final until = changes
         .map((c) => c.date)
         .reduce((a, b) => a.isAfter(b) ? a : b)
-        .add(const Duration(days: 7));
+        .addDays(7);
     final schedules =
         await (db.select(db.scheduledWorkouts)..where(
               (s) =>
@@ -160,7 +160,7 @@ extension _CoachingSafety on TrainingCoachingRepository {
           'The projected schedule leaves too little recovery for the affected muscles.',
         );
       }
-      final from = item.at.subtract(const Duration(days: 7));
+      final from = item.at.addDays(-7);
       final weekly = <String, double>{};
       final byExercise = <int, List<ExerciseMuscleData>>{};
       for (final m in base.exerciseMuscles) {
@@ -236,11 +236,8 @@ extension _CoachingSafety on TrainingCoachingRepository {
     TrainingSnapshot snapshot,
     DateTime now,
   ) {
-    DateTime monday(DateTime d) => DateTime(
-      d.year,
-      d.month,
-      d.day,
-    ).subtract(Duration(days: d.weekday - 1));
+    DateTime monday(DateTime d) =>
+        DateTime(d.year, d.month, d.day).addDays(-(d.weekday - 1));
     final current = monday(now);
     final muscles = <int, List<ExerciseMuscleData>>{};
     for (final m in snapshot.exerciseMuscles) {
@@ -252,7 +249,7 @@ extension _CoachingSafety on TrainingCoachingRepository {
       final at = s.set.completedAt;
       if (at == null ||
           !at.isBefore(current) ||
-          at.isBefore(current.subtract(const Duration(days: 56))))
+          at.isBefore(current.addDays(-56)))
         continue;
       final week = monday(at);
       for (final (muscle, credit) in MuscleRecoveryV3.involvementFor(
@@ -304,7 +301,7 @@ extension _CoachingSafety on TrainingCoachingRepository {
             ..sort();
       var sustained = 0.0;
       for (var i = 1; i < weeks.length; i++) {
-        if (weeks[i].difference(weeks[i - 1]).inDays == 7) {
+        if (weeks[i - 1].calendarDaysUntil(weeks[i]) == 7) {
           sustained = math.max(
             sustained,
             math.min(entry.value[weeks[i]]!, entry.value[weeks[i - 1]]!),

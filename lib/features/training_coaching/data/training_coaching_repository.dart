@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:health/health.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
@@ -341,7 +342,7 @@ class TrainingCoachingRepository {
         db.trainingCoachingProposals,
       )..where((p) => p.id.equals(id))).write(
         TrainingCoachingProposalsCompanion(
-          snoozedUntil: Value(clock.now().add(const Duration(days: 14))),
+          snoozedUntil: Value(clock.now().addDays(14)),
         ),
       );
   Future<void> _status(int id, String status) =>

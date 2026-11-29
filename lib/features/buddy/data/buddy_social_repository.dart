@@ -16,124 +16,45 @@ class BuddySocialRepository {
   final _prFeedController = StreamController<List<BuddyPrActivity>>.broadcast();
 
   BuddySocialRepository(this._prefs) {
-    _ensureInitialData();
-  }
-
-  void _ensureInitialData() {
-    if (!_prefs.containsKey(_kBuddiesKey)) {
-      final initialBuddies = [
-        const GymBuddyProfile(
-          id: 'buddy_luka',
-          name: 'Luka Novak',
-          avatarId: 'zeus',
-          levelTitle: 'Spartan IV',
-          levelNumber: 4,
-          goalPhase: 'Cutting',
-          currentWeightKg: 81.5,
-          targetWeightKg: 78.0,
-          goalProgressPercent: 0.86,
-          benchmarkLifts: {
-            'bench': 115.0,
-            'squat': 155.0,
-            'deadlift': 205.0,
-            'ohp': 75.0,
-            'pullup': 18.0,
-          },
-          lastWorkout: '2h ago',
-          inviteCode: 'HERC-8921',
-        ),
-        const GymBuddyProfile(
-          id: 'buddy_miha',
-          name: 'Miha Kranjc',
-          avatarId: 'ares',
-          levelTitle: 'Olympian I',
-          levelNumber: 6,
-          goalPhase: 'Bulking',
-          currentWeightKg: 88.0,
-          targetWeightKg: 92.0,
-          goalProgressPercent: 0.64,
-          benchmarkLifts: {
-            'bench': 132.5,
-            'squat': 180.0,
-            'deadlift': 225.0,
-            'ohp': 85.0,
-            'pullup': 14.0,
-          },
-          lastWorkout: 'Yesterday',
-          inviteCode: 'HERC-4412',
-        ),
-        const GymBuddyProfile(
-          id: 'buddy_sara',
-          name: 'Sara Vidmar',
-          avatarId: 'athena',
-          levelTitle: 'Titan II',
-          levelNumber: 5,
-          goalPhase: 'Recomposition',
-          currentWeightKg: 63.5,
-          targetWeightKg: 62.0,
-          goalProgressPercent: 0.92,
-          benchmarkLifts: {
-            'bench': 67.5,
-            'squat': 100.0,
-            'deadlift': 125.0,
-            'ohp': 45.0,
-            'pullup': 12.0,
-          },
-          lastWorkout: 'This morning',
-          inviteCode: 'HERC-7309',
-        ),
-      ];
-      final jsonList = initialBuddies.map((b) => b.toMap()).toList();
-      _prefs.setString(_kBuddiesKey, json.encode(jsonList));
-    }
-
-    if (!_prefs.containsKey(_kPrFeedKey)) {
-      final now = DateTime.now();
-      final initialFeed = [
-        BuddyPrActivity(
-          id: 'pr_1',
-          buddyId: 'buddy_luka',
-          buddyName: 'Luka Novak',
-          buddyAvatarId: 'zeus',
-          exerciseName: 'Conventional Deadlift',
-          weightKg: 205.0,
-          reps: 1,
-          improvementKg: 5.0,
-          achievedAt: now.subtract(const Duration(hours: 3)),
-          reactions: {'🔥': 4, '💪': 3, '👏': 2},
-        ),
-        BuddyPrActivity(
-          id: 'pr_2',
-          buddyId: 'buddy_miha',
-          buddyName: 'Miha Kranjc',
-          buddyAvatarId: 'ares',
-          exerciseName: 'Barbell Bench Press',
-          weightKg: 132.5,
-          reps: 1,
-          improvementKg: 2.5,
-          achievedAt: now.subtract(const Duration(days: 1, hours: 2)),
-          reactions: {'🔥': 6, '💪': 5},
-        ),
-        BuddyPrActivity(
-          id: 'pr_3',
-          buddyId: 'buddy_sara',
-          buddyName: 'Sara Vidmar',
-          buddyAvatarId: 'athena',
-          exerciseName: 'Barbell Back Squat',
-          weightKg: 100.0,
-          reps: 2,
-          improvementKg: 5.0,
-          achievedAt: now.subtract(const Duration(days: 2)),
-          reactions: {'💪': 4, '👏': 5},
-        ),
-      ];
-      final jsonList = initialFeed.map((f) => f.toMap()).toList();
-      _prefs.setString(_kPrFeedKey, json.encode(jsonList));
-    }
-
+    _purgeDemoData();
     if (!_prefs.containsKey(_kMyInviteCodeKey)) {
       final randomNum = 1000 + Random().nextInt(8999);
       _prefs.setString(_kMyInviteCodeKey, 'HERC-$randomNum');
+    }
+  }
+
+  /// Demo friends and PR posts that earlier builds seeded into every install
+  /// and showed as real people.
+  static const _demoBuddyIds = {'buddy_luka', 'buddy_miha', 'buddy_sara'};
+  static const _demoPrIds = {'pr_1', 'pr_2', 'pr_3'};
+
+  /// Profiles that "add by code" made up: there was no invite backend, so
+  /// every name and lift on them was invented (`buddy_<millis>`).
+  static final _fabricatedBuddyId = RegExp(r'^buddy_\d+$');
+
+  static bool _isFake(String buddyId) =>
+      _demoBuddyIds.contains(buddyId) || _fabricatedBuddyId.hasMatch(buddyId);
+
+  /// Removes the seeded and fabricated entries above from installs that
+  /// already have them. Anything the user posted themselves is kept.
+  void _purgeDemoData() {
+    final buddies = getBuddies();
+    final kept = buddies.where((b) => !_isFake(b.id)).toList();
+    if (kept.length != buddies.length) {
+      _prefs.setString(
+        _kBuddiesKey,
+        json.encode(kept.map((b) => b.toMap()).toList()),
+      );
+    }
+    final prs = getPrActivities();
+    final keptPrs = prs
+        .where((p) => !_demoPrIds.contains(p.id) && !_isFake(p.buddyId))
+        .toList();
+    if (keptPrs.length != prs.length) {
+      _prefs.setString(
+        _kPrFeedKey,
+        json.encode(keptPrs.map((p) => p.toMap()).toList()),
+      );
     }
   }
 

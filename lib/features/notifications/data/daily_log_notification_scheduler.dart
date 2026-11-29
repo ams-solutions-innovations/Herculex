@@ -32,7 +32,16 @@ class DailyLogNotificationScheduler {
       minute,
     );
     if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
+      // Rebuilt rather than `add(Duration(days: 1))`: across a DST change
+      // that is 23 or 25 hours, and a daily repeat keeps the wrong hour.
+      scheduled = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day + 1,
+        hour,
+        minute,
+      );
     }
 
     const androidDetails = AndroidNotificationDetails(

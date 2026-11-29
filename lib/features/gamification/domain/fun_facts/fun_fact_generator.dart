@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
@@ -139,7 +140,7 @@ class FunFactGenerator {
       final byKg = b.kg.compareTo(a.kg);
       return byKg != 0 ? byKg : a.kind.index.compareTo(b.kind.index);
     });
-    final dayIndex = dayStart.difference(DateTime(2000)).inDays;
+    final dayIndex = DateTime(2000).calendarDaysUntil(dayStart);
     return tier[dayIndex % tier.length];
   }
 

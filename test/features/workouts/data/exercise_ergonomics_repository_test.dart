@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/workouts/data/exercise_ergonomics_repository.dart';
 import 'package:herculex/features/workouts/domain/exercise_ergonomics.dart';

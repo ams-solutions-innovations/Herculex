@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
@@ -152,7 +153,7 @@ class _DayLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final days = date.difference(today).inDays;
+    final days = today.calendarDaysUntil(date);
     final title = switch (days) {
       0 => 'Today',
       1 => 'Tomorrow',

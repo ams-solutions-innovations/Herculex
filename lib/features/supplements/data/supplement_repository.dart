@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/labs/data/labs_repository.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,7 +159,7 @@ class SupplementRepository {
     final end = DateTime(now.year, now.month, now.day);
     final out = <String, Set<String>>{};
     for (int i = days - 1; i >= 0; i--) {
-      final d = end.subtract(Duration(days: i));
+      final d = end.addDays(-i);
       final iso = _isoDate(d);
       out[iso] = loadTakenFromPrefs(_prefs, d);
     }
@@ -194,7 +195,7 @@ class SupplementRepository {
   /// Removes taken-set keys older than 365 days to keep a full year of habit
   /// tracking history while avoiding unbounded prefs growth.
   void clearOldDays() {
-    final cutoff = DateTime.now().subtract(const Duration(days: 365));
+    final cutoff = DateTime.now().addDays(-365);
     for (final key in _prefs.getKeys()) {
       if (!key.startsWith('supplements_taken_')) continue;
       final datePart = key.replaceFirst('supplements_taken_', '');

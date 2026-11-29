@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';
@@ -756,7 +757,9 @@ class NutritionRepository {
   }) async {
     if (kcal < 0 || kcal.isNaN || kcal.isInfinite) return;
     final resolvedProtein =
-        (proteinG < 0 || proteinG.isNaN || proteinG.isInfinite) ? 0.0 : proteinG;
+        (proteinG < 0 || proteinG.isNaN || proteinG.isInfinite)
+        ? 0.0
+        : proteinG;
     if (kcal == 0 && resolvedProtein == 0) return;
 
     final resolvedMeal = mealKey ?? meal?.name ?? Meal.snack.name;
@@ -793,7 +796,9 @@ class NutritionRepository {
   }) async {
     if (kcal < 0 || kcal.isNaN || kcal.isInfinite) return;
     final resolvedProtein =
-        (proteinG < 0 || proteinG.isNaN || proteinG.isInfinite) ? 0.0 : proteinG;
+        (proteinG < 0 || proteinG.isNaN || proteinG.isInfinite)
+        ? 0.0
+        : proteinG;
     final resolvedName = (name != null && name.trim().isNotEmpty)
         ? name.trim()
         : (isFullDay == true ? 'Full Day Estimate' : 'Quick Add');
@@ -1380,7 +1385,7 @@ class NutritionRepository {
   /// drives training-day vs rest-day target selection.
   Future<bool> trainedOn(DateTime date) async {
     final from = DateTime(date.year, date.month, date.day);
-    final to = from.add(const Duration(days: 1));
+    final to = from.addDays(1);
     final row =
         await (_db.select(_db.workoutSessions)
               ..where(
@@ -1396,7 +1401,7 @@ class NutritionRepository {
 
   /// Top N foods most frequently logged in the last 30 days.
   Future<List<FoodData>> recentFoods({int limit = 20}) async {
-    final cutoff = _clock.now().subtract(const Duration(days: 30));
+    final cutoff = _clock.now().addDays(-30);
     final entries =
         await (_db.select(_db.foodEntries)..where(
               (t) =>
@@ -1532,7 +1537,7 @@ class NutritionRepository {
     String? mealKey,
     int limit = 5,
   }) {
-    final cutoff = _clock.now().subtract(const Duration(days: 90));
+    final cutoff = _clock.now().addDays(-90);
     final q = _db.select(_db.foodEntries)
       ..where(
         (t) => t.foodId.isNotNull() & t.loggedAt.isBiggerOrEqualValue(cutoff),

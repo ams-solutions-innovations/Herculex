@@ -153,9 +153,9 @@ extension _SkipProposal on WeeklyAdaptationRepository {
             if (other.id == s.id || !remainingPlans.containsKey(other.id)) {
               return false;
             }
-            final separation = DateTime.parse(
-              other.dateIso,
-            ).difference(date).inDays.abs();
+            final separation = date
+                .calendarDaysUntil(DateTime.parse(other.dateIso))
+                .abs();
             if (separation >= 2) {
               return false;
             }
@@ -187,7 +187,7 @@ extension _SkipProposal on WeeklyAdaptationRepository {
               ),
               conflictsNextWeek:
                   adjacent ||
-                  (date.isAfter(weekEnd.subtract(const Duration(days: 1))) &&
+                  (date.isAfter(weekEnd.addDays(-1)) &&
                       credit.keys.any(nextWeekConflict.contains)),
             ),
           );

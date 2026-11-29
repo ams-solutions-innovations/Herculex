@@ -26,7 +26,7 @@ void main() {
             FoodsCompanion.insert(name: 'Protein Shake', kcalPer100g: 80),
           );
 
-      final entryId = await repo.logFood(
+      await repo.logFood(
         date: DateTime(2026, 8, 30),
         mealKey: 'breakfast',
         foodId: foodId,

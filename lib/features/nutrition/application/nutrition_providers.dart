@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
@@ -519,7 +520,7 @@ final wearSyncControllerProvider = Provider<void>((ref) {
     final historyMap = ref.read(nutritionHistoryProvider).asData?.value ?? {};
     final trendsList = <Map<String, dynamic>>[];
     for (int i = 6; i >= 0; i--) {
-      final d = today.subtract(Duration(days: i));
+      final d = today.addDays(-i);
       final iso = DateFormat('yyyy-MM-dd').format(d);
       final dayLabel = DateFormat('E').format(d);
       final dayTotals = historyMap[iso];
@@ -1170,7 +1171,7 @@ final nutritionHistoryProvider =
     StreamProvider.autoDispose<Map<String, DailyTotals>>((ref) {
       final now = DateTime.now();
       final endDate = DateTime(now.year, now.month, now.day);
-      final startDate = endDate.subtract(const Duration(days: 92));
+      final startDate = endDate.addDays(-92);
       return ref
           .watch(nutritionRepositoryProvider)
           .watchDailyTotalsForRange(startDate, endDate);
@@ -1192,7 +1193,7 @@ final averageWeeklyMacroProvider = Provider.autoDispose.family<double?, String>(
     int count = 0;
 
     for (int i = 1; i <= 7; i++) {
-      final d = today.subtract(Duration(days: i));
+      final d = today.addDays(-i);
       final iso = DateFormat('yyyy-MM-dd').format(d);
       if (history.containsKey(iso)) {
         final totals = history[iso];

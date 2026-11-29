@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -550,7 +551,7 @@ class _MuscleGroupList extends ConsumerWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final trainedDay = DateTime(dt.year, dt.month, dt.day);
-    final diffDays = today.difference(trainedDay).inDays;
+    final diffDays = trainedDay.calendarDaysUntil(today);
 
     if (diffDays == 0) return 'Today';
     if (diffDays == 1) return 'Yesterday';

@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/gamification/domain/strength_standards.dart';
 import 'package:herculex/features/gamification/domain/strength_tier_evaluator.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -129,11 +130,7 @@ abstract final class StrengthPercentiles {
     if (all.isEmpty) return null;
     final strong = all.where((p) => p.lifterTopPct <= 50).toList();
     if (strong.isEmpty) return all.first;
-    final dayIndex = DateTime(
-      day.year,
-      day.month,
-      day.day,
-    ).difference(DateTime(2000)).inDays;
+    final dayIndex = DateTime(2000).calendarDaysUntil(day);
     return strong[dayIndex % strong.length];
   }
 

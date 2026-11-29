@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -15,7 +14,6 @@ import 'package:herculex/features/buddy/presentation/buddy_share_sheet.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 class GymBuddyHubView extends ConsumerStatefulWidget {
   const GymBuddyHubView({super.key});
@@ -68,13 +66,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
     return HxScreenShell(
       title: 'Gym Buddy',
       titleIcon: Icons.group_rounded,
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.person_add_outlined),
-          tooltip: 'Add Gym Buddy',
-          onPressed: () => _showAddBuddySheet(context, repo),
-        ),
-      ],
       children: [
         HxTopTabs(
           labels: const ['Comparison', 'Friends', 'PR Activity'],
@@ -90,8 +81,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
           const SizedBox(height: HxSpace.x6),
           _buildBigThreeTotalSection(context, buddies),
         ] else if (_selectedTabIndex == 1) ...[
-          _buildInviteCodeCard(context, repo.myInviteCode, repo),
-          const SizedBox(height: HxSpace.x4),
           _buildFriendsListSection(context, buddies),
         ] else ...[
           _buildPrFeedHeader(context),
@@ -617,125 +606,13 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
 
   // ── Tab 1: Friends ──────────────────────────────────────────────────────────
 
-  Widget _buildInviteCodeCard(BuildContext context, String code, dynamic repo) {
-    final theme = Theme.of(context);
-    final hx = context.hx;
-
-    return HxCard(
-      accent: hx.primary,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(Icons.qr_code_2_rounded, color: hx.primary, size: 28),
-              const SizedBox(width: HxSpace.x3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Your Gym Buddy Code',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Partners can add you using this code or QR',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: hx.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SelectableText(
-                  code,
-                  style: TextStyle(
-                    color: hx.primary,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: HxSpace.x3),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    minimumSize: const Size(0, 38),
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: code));
-                    AppNotice.showWith(
-                      ref,
-                      'Code $code copied to clipboard',
-                      title: 'Ready to share',
-                    );
-                  },
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text(
-                    'Copy',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              const SizedBox(width: HxSpace.x2),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    minimumSize: const Size(0, 38),
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: () => _showAddBuddySheet(context, repo),
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                  label: const Text(
-                    'Scan QR',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFriendsListSection(
     BuildContext context,
     List<GymBuddyProfile> buddies,
   ) {
     final theme = Theme.of(context);
     final friends = buddies.where((b) => !b.isUser).toList();
+    if (friends.isEmpty) return _buildFriendsNotLiveCard(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -759,6 +636,46 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
           const SizedBox(height: HxSpace.x3),
         ],
       ],
+    );
+  }
+
+  /// Adding friends needs the online friends service, which is not live.
+  /// Until it is, this says so — the old "add by code" flow invented a
+  /// friend with made-up lifts for whatever code was typed.
+  Widget _buildFriendsNotLiveCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    return HxCard(
+      accent: hx.primary,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.group_add_outlined, color: hx.primary, size: 28),
+          const SizedBox(width: HxSpace.x3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Friends are coming soon',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: HxSpace.x1),
+                Text(
+                  'Adding friends needs the online friends service, which '
+                  "isn't live yet. Live Gym Buddy sessions still work from "
+                  'the active workout screen.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1415,211 +1332,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
   }
 
   /// Add Buddy bottom sheet offering QR scan, enter code, and share QR
-  void _showAddBuddySheet(BuildContext context, dynamic repo) {
-    final theme = Theme.of(context);
-    final hx = context.hx;
-    final ctrl = TextEditingController();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-          left: 20,
-          right: 20,
-          top: 16,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Icon(Icons.person_add_rounded, color: hx.primary, size: 24),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Add Workout Buddy',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Option 1: Scan Partner's QR
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                  backgroundColor: hx.domainTraining,
-                ),
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push(AppRoutes.buddyJoin);
-                },
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Scan Partner QR Code'),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'OR ENTER CODE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: ctrl,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  hintText: 'e.g. HERC-8921',
-                  prefixIcon: const Icon(Icons.tag_rounded),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.paste_rounded),
-                    tooltip: 'Paste from clipboard',
-                    onPressed: () async {
-                      final data = await Clipboard.getData('text/plain');
-                      if (data?.text != null) {
-                        ctrl.text = data!.text!.trim().toUpperCase();
-                      }
-                    },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                ),
-                onPressed: () async {
-                  final code = ctrl.text.trim().toUpperCase();
-                  if (code.isNotEmpty) {
-                    final newBuddy = GymBuddyProfile(
-                      id: 'buddy_${DateTime.now().millisecondsSinceEpoch}',
-                      name: 'Buddy $code',
-                      avatarId: 'hercules',
-                      levelTitle: 'Spartan II',
-                      levelNumber: 2,
-                      goalPhase: 'Maintenance',
-                      currentWeightKg: 82.0,
-                      targetWeightKg: 80.0,
-                      goalProgressPercent: 0.70,
-                      benchmarkLifts: {
-                        'bench': 105.0,
-                        'squat': 145.0,
-                        'deadlift': 185.0,
-                        'ohp': 65.0,
-                        'pullup': 12.0,
-                      },
-                      lastWorkout: 'Just now',
-                      inviteCode: code,
-                    );
-                    await repo.addBuddy(newBuddy);
-                    if (ctx.mounted) {
-                      Navigator.pop(ctx);
-                      AppNotice.showWith(
-                        ref,
-                        'Partner $code was added successfully!',
-                        title: 'Gym Buddy Connected',
-                      );
-                    }
-                  }
-                },
-                icon: const Icon(Icons.person_add_alt_1_rounded),
-                label: const Text('Connect via Code'),
-              ),
-              const SizedBox(height: 20),
-              // Option 3: Partner can scan your QR
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: hx.surfaceVariant,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: hx.primary.withValues(alpha: 0.2)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      'Your QR Code',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Have your partner scan this on their phone:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: QrImageView(
-                        data: 'herculex:buddy:${repo.myInviteCode}',
-                        version: QrVersions.auto,
-                        size: 150,
-                        backgroundColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      repo.myInviteCode,
-                      style: TextStyle(
-                        color: hx.primary,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.5,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Post PR bottom sheet with full overflow protection
   void _showPostPrSheet(BuildContext context) {
     final theme = Theme.of(context);
@@ -1627,9 +1339,11 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
     final user = ref.read(userGymBuddyProfileProvider);
     final repo = ref.read(buddySocialRepositoryProvider);
 
-    final exCtrl = TextEditingController(text: 'Barbell Bench Press');
-    final wtCtrl = TextEditingController(text: '105.0');
-    final impCtrl = TextEditingController(text: '5.0');
+    // Empty, not prefilled: tapping Publish straight away used to post a
+    // 105 kg bench PR nobody lifted.
+    final exCtrl = TextEditingController();
+    final wtCtrl = TextEditingController();
+    final impCtrl = TextEditingController();
 
     showModalBottomSheet(
       context: context,
@@ -1732,25 +1446,42 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   backgroundColor: hx.domainTraining,
                 ),
                 onPressed: () async {
-                  final wt = double.tryParse(wtCtrl.text.trim()) ?? 100.0;
-                  final imp = double.tryParse(impCtrl.text.trim()) ?? 2.5;
+                  final exercise = exCtrl.text.trim();
+                  final wt = double.tryParse(
+                    wtCtrl.text.trim().replaceAll(',', '.'),
+                  );
+                  final imp =
+                      double.tryParse(
+                        impCtrl.text.trim().replaceAll(',', '.'),
+                      ) ??
+                      0.0;
+                  if (exercise.isEmpty || wt == null || wt <= 0) {
+                    AppNotice.show(
+                      ctx,
+                      'Enter the exercise and the weight you lifted.',
+                      kind: AppNoticeKind.error,
+                    );
+                    return;
+                  }
+                  final now = ref.read(clockProvider).now();
                   final act = BuddyPrActivity(
-                    id: 'pr_${DateTime.now().millisecondsSinceEpoch}',
+                    id: 'pr_${now.microsecondsSinceEpoch}',
                     buddyId: user.id,
                     buddyName: user.name,
                     buddyAvatarId: user.avatarId,
-                    exerciseName: exCtrl.text.trim(),
+                    exerciseName: exercise,
                     weightKg: wt,
                     improvementKg: imp,
-                    achievedAt: DateTime.now(),
+                    achievedAt: now,
                   );
                   await repo.addPrActivity(act);
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
+                    // Local only: there is no friends service to send it to.
                     AppNotice.showWith(
                       ref,
-                      'Your new PR has been shared with your buddies!',
-                      title: 'PR Broadcasted',
+                      'Added to your PR activity.',
+                      title: 'PR saved',
                     );
                   }
                 },

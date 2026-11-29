@@ -279,13 +279,11 @@ class _StackedSettingsTile extends StatelessWidget {
     required this.label,
     required this.child,
     this.value,
-    this.caption,
   });
 
   final IconData icon;
   final String label;
   final String? value;
-  final String? caption;
   final Widget child;
 
   @override
@@ -316,16 +314,6 @@ class _StackedSettingsTile extends StatelessWidget {
                 ),
             ],
           ),
-          if (caption != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 38, top: 2),
-              child: Text(
-                caption!,
-                style: text.bodySmall?.copyWith(
-                  color: context.hx.onSurfaceVariant,
-                ),
-              ),
-            ),
           const SizedBox(height: 4),
           child,
         ],
