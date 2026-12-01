@@ -1,7 +1,7 @@
 # Terms of Service for Herculex
 
-**Last Updated:** August 17, 2026  
-**Publisher:** AMS Solutions Studio  
+**Last Updated:** December 1, 2026  
+**Publisher:** AMS Solutions, razvoj in inovacije d.o.o.  
 **Application:** Herculex
 
 By downloading, installing, or using the Herculex application ("App"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, do not use the App.
@@ -35,7 +35,7 @@ Herculex is a personal training, workout logging, nutrition management, and fitn
 ---
 
 ## 5. Intellectual Property
-All design, software code, UI graphics, logos, exercise catalog structures, and trademarks associated with Herculex are the exclusive intellectual property of AMS Solutions Studio.
+All design, software code, UI graphics, logos, exercise catalog structures, and trademarks associated with Herculex are the exclusive intellectual property of AMS Solutions, razvoj in inovacije d.o.o..
 
 ---
 
@@ -45,16 +45,16 @@ We reserve the right to suspend or terminate your access to the App if you viola
 ---
 
 ## 7. Limitation of Liability
-To the maximum extent permitted by applicable law, AMS Solutions Studio shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, arising from your use of or inability to use the App.
+To the maximum extent permitted by applicable law, AMS Solutions, razvoj in inovacije d.o.o. shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, arising from your use of or inability to use the App.
 
 ---
 
 ## 8. Governing Law
-These Terms shall be governed by and construed in accordance with the laws of the European Union and the jurisdiction of AMS Solutions Studio's registered location, without regard to its conflict of law provisions.
+These Terms shall be governed by and construed in accordance with the laws of the European Union and the jurisdiction of AMS Solutions, razvoj in inovacije d.o.o.'s registered location, without regard to its conflict of law provisions.
 
 ---
 
 ## 9. Contact Information
 For support or inquiries regarding these Terms, contact:
-* **Entity:** AMS Solutions Studio
-* **Email:** support@ams-solutions.com
+* **Entity:** AMS Solutions, razvoj in inovacije d.o.o.
+* **Email:** info@amssolutions.biz

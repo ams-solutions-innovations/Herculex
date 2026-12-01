@@ -1,10 +1,10 @@
 # Privacy Policy for Herculex
 
-**Last Updated:** November 14, 2026  
-**Publisher:** AMS Solutions Studio  
+**Last Updated:** December 1, 2026  
+**Publisher:** AMS Solutions, razvoj in inovacije d.o.o.  
 **Application:** Herculex (iOS, Android & Web — herculex.app)
 
-AMS Solutions Studio ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how Herculex collects, uses, stores, and protects your data in accordance with the **General Data Protection Regulation (GDPR)** and Apple & Google platform standards.
+AMS Solutions, razvoj in inovacije d.o.o. ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how Herculex collects, uses, stores, and protects your data in accordance with the **General Data Protection Regulation (GDPR)** and Apple & Google platform standards.
 
 ---
 
@@ -105,5 +105,5 @@ As an EU/EEA user, you have full rights under the GDPR:
 
 ## 6. Contact & Data Controller
 If you have any questions regarding this Privacy Policy or your data:
-* **Data Controller:** AMS Solutions Studio
-* **Email:** support@ams-solutions.com
+* **Data Controller:** AMS Solutions, razvoj in inovacije d.o.o., Frenkova ulica 23, 6280 Ankaran, Slovenia (registration no. 7511744000)
+* **Email:** info@amssolutions.biz
