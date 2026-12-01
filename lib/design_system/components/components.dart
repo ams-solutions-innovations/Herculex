@@ -4,6 +4,7 @@ library;
 
 export 'hx_back_button.dart';
 export 'hx_card.dart';
+export 'hx_connect_to_load.dart';
 export 'hx_content_width.dart';
 export 'hx_glass.dart';
 export 'hx_layout_scope.dart';

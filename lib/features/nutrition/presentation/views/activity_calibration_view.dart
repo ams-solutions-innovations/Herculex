@@ -5,6 +5,8 @@ import 'package:herculex/core/error/error_log.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_screen_shell.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/nutrition/application/tdee_calibration_providers.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/data/tdee_inputs_repository.dart';
@@ -37,6 +39,12 @@ class ActivityCalibrationView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(isGhostModeProvider)) {
+      return const GhostModeScreen(
+        title: 'Calibration',
+        titleIcon: Icons.insights_rounded,
+      );
+    }
     final estimate = ref.watch(tdeeEstimateProvider);
     final profile = ref.watch(profileProvider).asData?.value;
     final asOf = ref.watch(clockProvider).now();

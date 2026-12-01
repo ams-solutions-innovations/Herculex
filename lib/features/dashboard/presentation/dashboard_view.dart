@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
@@ -29,6 +31,20 @@ import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badg
 import 'package:herculex/features/supplements/presentation/supplement_tracker_widget.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart';
 import 'package:intl/intl.dart';
+
+/// Dashboard cards whose numbers come from the profile's targets. In ghost
+/// mode (signed in, no profile from anyone) they show a "connect to load your
+/// account" state; the rest (training, fasting, supplements, streaks) work
+/// from what is on the phone.
+@visibleForTesting
+bool dashboardWidgetNeedsAccountStats(DashboardWidgetType type) =>
+    switch (type) {
+      DashboardWidgetType.macros ||
+      DashboardWidgetType.remainingCalories ||
+      DashboardWidgetType.calorieTrends ||
+      DashboardWidgetType.bodyweightTrends => true,
+      _ => false,
+    };
 
 class DashboardView extends ConsumerStatefulWidget {
   const DashboardView({super.key});
@@ -459,6 +475,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   /// Maps a dashboard widget type to its renderer.
   Widget _renderWidget(DashboardWidgetType type, ThemeData theme) {
+    final card = _buildWidget(type);
+    // Ghost mode: cards built from the profile's targets say "connect to load"
+    // instead of showing defaults that look like facts.
+    return dashboardWidgetNeedsAccountStats(type)
+        ? GhostModeGuard(compact: true, child: card)
+        : card;
+  }
+
+  Widget _buildWidget(DashboardWidgetType type) {
     switch (type) {
       case DashboardWidgetType.fastingTimer:
         return const FastingTimerWidget();

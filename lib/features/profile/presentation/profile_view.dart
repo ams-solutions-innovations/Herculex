@@ -13,6 +13,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/gamification/domain/fun_facts/fun_fact_generator.dart';
 import 'package:herculex/features/gamification/domain/strength_percentiles.dart';

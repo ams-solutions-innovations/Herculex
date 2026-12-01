@@ -10,6 +10,8 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/application/phase_targets_applier.dart';
@@ -56,6 +58,9 @@ class NutritionTargetsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(isGhostModeProvider)) {
+      return const GhostModeScreen(title: 'Goals & nutrition');
+    }
     final hx = context.hx;
     final targets = ref.watch(nutritionTargetsProvider).asData?.value;
     final schedule = ref.watch(activeDietScheduleProvider).asData?.value;

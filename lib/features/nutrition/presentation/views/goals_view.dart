@@ -6,6 +6,8 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
 import 'package:herculex/features/physique/application/goal_target_provider.dart';
 import 'package:herculex/features/physique/presentation/save_goal_target.dart';
@@ -17,6 +19,12 @@ class GoalsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(isGhostModeProvider)) {
+      return const GhostModeScreen(
+        title: 'Goals',
+        titleIcon: Icons.flag_outlined,
+      );
+    }
     final profile = ref.watch(profileProvider).asData?.value;
     final startingWeight = ref.watch(startingWeightProvider);
     final goalTarget = ref.watch(goalTargetProvider);

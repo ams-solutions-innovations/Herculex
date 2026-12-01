@@ -16,10 +16,14 @@ class ProfileView extends ConsumerWidget {
         // card off in a hard line; the list pads for the inset instead.
         body: SafeArea(
           bottom: false,
-          child: profileAsync.when(
-            data: (profile) => _ProfileBody(profile: profile),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: HxLoadError(e)),
+          // Ghost mode: no form. Saving one would overwrite the profile the
+          // account already has in the cloud.
+          child: GhostModeGuard(
+            child: profileAsync.when(
+              data: (profile) => _ProfileBody(profile: profile),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: HxLoadError(e)),
+            ),
           ),
         ),
       ),
