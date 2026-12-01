@@ -89,6 +89,15 @@ class SyncedPreferencesBridge {
     }
   });
 
+  /// Applies whatever the table holds right now, and waits for everything
+  /// queued before it. The table stream does this on its own a moment after a
+  /// pull writes; this is for the caller that must not look at the
+  /// preferences (the profile, above all) until it has.
+  Future<void> settle() => _enqueue(() async {
+    if (_userId == null) return;
+    await _applyRows(await _db.select(_db.userPreferences).get());
+  });
+
   /// Lets a test wait for queued work.
   Future<void> flush() => _queue;
 
