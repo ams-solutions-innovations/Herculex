@@ -52,6 +52,19 @@ const Duration kTombstoneRetention = Duration(days: 90);
 /// Slack for clock skew between device and server, and for GC lag.
 const Duration _tombstoneSafetyMargin = Duration(days: 7);
 
+/// What [SyncService.claimLocalDatabaseFor] found on this phone.
+enum LocalOwnership {
+  /// Nobody had signed in here before: what is on the phone was made before
+  /// an account existed, and the account adopts it.
+  adopted,
+
+  /// This account already owns the data on the phone.
+  owned,
+
+  /// A different account owned it. Everything of theirs has been wiped.
+  switched,
+}
+
 /// Orchestrates Phase 10 cloud sync: drains the `pending_sync_ops` outbox
 /// (populated by the triggers in `sync_triggers.dart`, no repository code
 /// touched) to Postgres, and pulls remote deltas back into Drift.
@@ -66,11 +79,14 @@ class SyncService {
     required SyncBackendService backend,
     Connectivity? connectivity,
     CatalogueRefPrefetcher? cataloguePrefetcher,
+    Future<void> Function()? wipeLocalUserData,
   }) : _db = db,
        _backend = backend,
        _resolver = SyncIdResolver(db),
        _connectivity = connectivity ?? Connectivity(),
-       _cataloguePrefetcher = cataloguePrefetcher;
+       _cataloguePrefetcher = cataloguePrefetcher,
+       _wipeLocalUserData =
+           wipeLocalUserData ?? (() => wipeAllLocalUserData(db));
 
   final GeneratedDatabase _db;
   final SyncBackendService _backend;
@@ -80,6 +96,11 @@ class SyncService {
   /// Set where the food catalogue isn't bundled (the web); see
   /// [CatalogueRefPrefetcher].
   final CatalogueRefPrefetcher? _cataloguePrefetcher;
+
+  /// What runs when a different account takes over the phone. The app passes
+  /// `LocalAccountWiper.wipe` (database, photos *and* SharedPreferences);
+  /// the default clears the database alone, which is all this class can see.
+  final Future<void> Function() _wipeLocalUserData;
 
   String? _userId;
   Timer? _pushTimer;
@@ -261,7 +282,7 @@ class SyncService {
       return;
     }
 
-    await _claimLocalDatabaseFor(userId);
+    await claimLocalDatabaseFor(userId);
     _userId = userId;
     _lastSyncedAt = await _readLastSyncedAt();
     _setInitialPullDone(await _readCursor(_initialPullKey) != null);
@@ -345,28 +366,42 @@ class SyncService {
   /// [pullAll] only ever iterates [syncTableOrder], so the row is inert to
   /// the rest of the sync path).
   ///
-  /// On a uid change (`owner != null && owner != userId`), all local user rows,
-  /// photos, outbox ops, and cursors from the previous account are wiped so the
-  /// incoming user never sees or accidentally syncs the previous user's data.
-  /// When `owner == null` (first sign-in from guest/offline mode), local data
-  /// is preserved and claimed by [userId].
-  Future<void> _claimLocalDatabaseFor(String userId) async {
+  /// On a uid change (`owner != null && owner != userId`), everything of the
+  /// previous account is wiped through [_wipeLocalUserData] (database, photos
+  /// and preferences in the app) so the incoming user never sees or
+  /// accidentally syncs it. When `owner == null` (first sign-in from
+  /// guest/offline mode), local data is preserved and claimed by [userId].
+  ///
+  /// Public, and idempotent, so the session coordinator can finish the claim
+  /// and the wipe before the preferences bridge attaches or the router lets
+  /// the person in; [start] repeats it and finds nothing left to do.
+  Future<LocalOwnership> claimLocalDatabaseFor(String userId) async {
     final owner = await _readCursor(_ownerKey);
     if (owner == userId) {
-      return;
+      return LocalOwnership.owned;
     }
 
-    if (owner != null) {
-      _log(
-        'local database owner changed ($owner -> $userId); '
-        'wiping previous account local user data, outbox and cursors',
-      );
-      await wipeAllLocalUserData(_db);
-      _lastSyncedAt = null;
-      _lastRunError = null;
+    if (owner == null) {
+      await _writeCursor(_ownerKey, userId);
+      return LocalOwnership.adopted;
     }
+
+    _log(
+      'local database owner changed ($owner -> $userId); '
+      'wiping previous account local user data, outbox and cursors',
+    );
+    await _wipeLocalUserData();
+    _lastSyncedAt = null;
+    _lastRunError = null;
     await _writeCursor(_ownerKey, userId);
+    return LocalOwnership.switched;
   }
+
+  /// Whether this phone has completed one full pull for its owner. Read from
+  /// the cursor rather than [initialPullDone], which stays false until
+  /// [start] has run.
+  Future<bool> firstPullCompleted() async =>
+      await _readCursor(_initialPullKey) != null;
 
   /// Unquarantines any failed ops, clears any prior run error, and triggers an
   /// immediate push + pull cycle.
@@ -620,7 +655,7 @@ class SyncService {
       }
       // `user_id` is stamped here rather than by the SQLite trigger, which
       // has no auth context — it is forensic only (ownership is enforced by
-      // `_claimLocalDatabaseFor`), so a quarantined op can be traced to the
+      // `claimLocalDatabaseFor`), so a quarantined op can be traced to the
       // account that produced it.
       await _db.customUpdate(
         'UPDATE pending_sync_ops '

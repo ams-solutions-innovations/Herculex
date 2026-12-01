@@ -89,7 +89,7 @@ class AdminDashboardView extends ConsumerWidget {
   /// marked synced against the *old* project are otherwise never re-pushed.
   ///
   /// Sign in first: the push is a no-op without a user id, and signing in
-  /// after enqueueing would clear the outbox again (`_claimLocalDatabaseFor`).
+  /// after enqueueing would clear the outbox again (`claimLocalDatabaseFor`).
   Future<void> _confirmReupload(BuildContext context, WidgetRef ref) async {
     final notices = AppNotice.of(context);
     final confirmed = await showDialog<bool>(
