@@ -13,6 +13,12 @@ class MeasurementsRepository {
 
   MeasurementsRepository(this._db, [this._profileRepo]);
 
+  /// Whether a weigh-in may create a (weight-only) profile when none exists.
+  /// The app turns this off in ghost mode: signed in, but the account's own
+  /// profile has not arrived, and a stub made now would be seeded into the
+  /// account, skip onboarding and overwrite the profile it has in the cloud.
+  bool Function() allowProfileCreation = () => true;
+
   void setProfileRepository(LocalProfileRepository profileRepo) {
     _profileRepo = profileRepo;
     syncOnStartup();
@@ -215,8 +221,10 @@ class MeasurementsRepository {
     final repo = _profileRepo;
     if (repo == null) return;
     final latest = await latestBodyweightKg();
+    final existing = repo.currentProfile;
+    if (existing == null && !allowProfileCreation()) return;
     final profile =
-        repo.currentProfile ??
+        existing ??
         Profile(
           goal: FitnessGoal.maintenance,
           activityLevel: ActivityLevel.lightlyActive,

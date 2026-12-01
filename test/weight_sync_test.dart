@@ -29,6 +29,57 @@ void main() {
     await db.close();
   });
 
+  group('Weight Synchronization without a profile', () {
+    test('a weigh-in creates a profile when none exists (as before)', () async {
+      await measurementsRepo.logMeasurement(
+        dateIso: '2026-08-20',
+        metric: 'bodyweight',
+        value: 75.5,
+      );
+
+      expect(profileRepo.currentProfile?.weightKg, equals(75.5));
+    });
+
+    test('ghost mode: a weigh-in never creates a profile', () async {
+      // Signed in but the account's own profile has not arrived. A weight-only
+      // stub would be seeded into the account, skip onboarding, and overwrite
+      // the profile it already has in the cloud.
+      measurementsRepo.allowProfileCreation = () => false;
+
+      await measurementsRepo.logMeasurement(
+        dateIso: '2026-08-20',
+        metric: 'bodyweight',
+        value: 75.5,
+      );
+
+      expect(profileRepo.currentProfile, isNull);
+      expect(await measurementsRepo.latestBodyweightKg(), equals(75.5));
+    });
+
+    test(
+      'ghost mode: an existing profile still follows the weigh-in',
+      () async {
+        await profileRepo.save(
+          const Profile(
+            goal: FitnessGoal.maintenance,
+            activityLevel: ActivityLevel.lightlyActive,
+            weightKg: 70,
+          ),
+          syncToLog: false,
+        );
+        measurementsRepo.allowProfileCreation = () => false;
+
+        await measurementsRepo.logMeasurement(
+          dateIso: '2026-08-20',
+          metric: 'bodyweight',
+          value: 75.5,
+        );
+
+        expect(profileRepo.currentProfile?.weightKg, equals(75.5));
+      },
+    );
+  });
+
   group('Weight Synchronization', () {
     test('logging bodyweight in repository updates profile weight', () async {
       final initialProfile = const Profile(

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/features/auth/application/account_session_coordinator.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_auth_flow.dart';
 
 /// Route builder for [AppRoutes.accountSignIn].
@@ -30,11 +32,22 @@ class AccountSignInView extends ConsumerStatefulWidget {
 
 class _AccountSignInViewState extends ConsumerState<AccountSignInView> {
   bool _left = false;
+  bool _wantsToLeave = false;
 
-  /// Leaves once, however the session arrived: the form's own success, or a
-  /// confirmation link reopening the app while this page is up.
-  void _leave() {
-    if (_left || !mounted) return;
+  /// Signed in, by the form or by a confirmation link reopening the app while
+  /// this page is up. The page goes once the phone has decided whose data it
+  /// holds: a session of a *different* account is, at this instant, still
+  /// sitting on the previous account's data, and navigating into the app now
+  /// would show it.
+  void _requestLeave() {
+    _wantsToLeave = true;
+    _leaveWhenClaimed();
+  }
+
+  void _leaveWhenClaimed() {
+    if (_left || !_wantsToLeave || !mounted) return;
+    if (ref.read(authSessionProvider).valueOrNull == null) return;
+    if (ref.read(accountPhaseProvider) == AccountPhase.claiming) return;
     _left = true;
     if (!widget.signedOut && context.canPop()) {
       context.pop();
@@ -46,10 +59,11 @@ class _AccountSignInViewState extends ConsumerState<AccountSignInView> {
   @override
   Widget build(BuildContext context) {
     ref.listen(authSessionProvider, (_, next) {
-      if (next.valueOrNull != null) _leave();
+      if (next.valueOrNull != null) _requestLeave();
     });
+    ref.listen(accountPhaseProvider, (_, _) => _leaveWhenClaimed());
     return OnboardingAuthFlow(
-      onSignedIn: _leave,
+      onSignedIn: _requestLeave,
       onExit: widget.signedOut ? null : () => context.pop(),
       onContinueWithoutAccount: widget.signedOut
           ? () => context.go(AppRoutes.app)

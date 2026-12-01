@@ -5,7 +5,9 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/supabase_sync_backend_service.dart';
 import 'package:herculex/data/sync/sync_backend_service.dart';
 import 'package:herculex/data/sync/sync_service.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/data/account_deletion_service.dart';
+import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/auth/data/auth_repository.dart';
 import 'package:herculex/features/auth/data/local_auth_repository.dart';
 import 'package:herculex/features/auth/data/supabase_auth_service.dart';
@@ -43,10 +45,11 @@ final syncBackendServiceProvider = Provider<SyncBackendService>((ref) {
   return SupabaseSyncBackendService(Supabase.instance.client);
 });
 
-/// Starts/stops itself off [authSessionProvider] — sign-in begins draining
-/// the outbox and pulling remote deltas, sign-out stops both. Something must
-/// `ref.watch(syncServiceProvider)` once at app startup for this to run at
-/// all (see `HerculexApp.build()`), since Riverpod providers are lazy.
+/// Started and stopped by the account session coordinator
+/// (`accountSessionProvider`), never by a listener of its own: a new session
+/// has to be claimed, and a different account's data wiped, before anything
+/// here may run. Something must `ref.watch(accountSessionProvider)` once at
+/// app startup (see `HerculexApp.build()`), since Riverpod providers are lazy.
 /// Where catalogue foods come from: the bundled import on phones, the shared
 /// `food_catalogue` table (fetched on demand, cached locally) on the web.
 final foodCatalogueSourceProvider = Provider<FoodCatalogueSource>((ref) {
@@ -62,6 +65,11 @@ final foodCatalogueSourceProvider = Provider<FoodCatalogueSource>((ref) {
 
 final syncServiceProvider = Provider<SyncService>((ref) {
   final caps = ref.watch(platformCapabilitiesProvider);
+  final wiper = LocalAccountWiper(
+    database: ref.watch(appDatabaseProvider),
+    preferences: ref.watch(sharedPreferencesProvider),
+    localProfileRepository: ref.watch(localProfileRepositoryProvider),
+  );
   final service = SyncService(
     db: ref.watch(appDatabaseProvider),
     backend: ref.watch(syncBackendServiceProvider),
@@ -70,18 +78,11 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     cataloguePrefetcher: caps.hasBundledFoodCatalogue
         ? null
         : ref.watch(foodCatalogueSourceProvider),
+    // A different account taking over the phone: database, photos and
+    // preferences all go (only device-scoped keys survive).
+    wipeLocalUserData: () => wiper.wipe(keepDeviceScoped: true),
   );
   ref.onDispose(service.dispose);
-
-  ref.listen<AsyncValue<AuthSession?>>(authSessionProvider, (previous, next) {
-    final session = next.value;
-    if (session != null) {
-      service.start(session.uid);
-    } else {
-      service.stop();
-    }
-  }, fireImmediately: true);
-
   return service;
 });
 
@@ -230,6 +231,7 @@ final measurementsRepositoryProvider = Provider<MeasurementsRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final profileRepo = ref.watch(localProfileRepositoryProvider);
   final repo = MeasurementsRepository(db, profileRepo);
+  repo.allowProfileCreation = () => !ref.read(isGhostModeProvider);
   profileRepo.setMeasurementsRepository(repo);
   if (ref.read(platformCapabilitiesProvider).requiresInitialSync) {
     // Seeding a bodyweight row from the profile into an empty browser

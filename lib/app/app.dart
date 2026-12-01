@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/app/synced_preferences.dart';
@@ -1080,11 +1081,11 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     // Health Connect / HealthKit: sync on open, resume and every ~20 min.
     ref.watch(healthAutoSyncProvider);
 
-    // Starts/stops Phase 10 cloud sync off the auth session — see
-    // syncServiceProvider in app/providers.dart.
-    ref.watch(syncServiceProvider);
-    // Profile and settings follow the account (app/synced_preferences.dart).
-    ref.watch(syncedPreferencesBridgeProvider);
+    // Brings the signed-in account up, and down, in the one safe order: claim
+    // the phone (wiping a previous account), then the preferences bridge, then
+    // cloud sync. See account_session_coordinator.dart. `select` because the
+    // phase is read by the router, not by this build.
+    ref.watch(accountSessionProvider.select((_) => null));
 
     // `_caps` never changes for the life of the app, so these conditional
     // watches are stable across rebuilds.

@@ -72,11 +72,14 @@ final List<ProviderOrFamily> _preferenceReaders = [
   supplementRepositoryProvider,
 ];
 
-/// Wires [SyncedPreferencesBridge] to the session: mirrors while signed in,
-/// seeds missing keys after the account's first full pull, and refreshes the
-/// affected providers when a pull changes a key. Null where preferences
-/// aren't wrapped (widget tests use plain SharedPreferences). Something has
-/// to watch this once for it to run — `HerculexApp.build()` does.
+/// The [SyncedPreferencesBridge] that mirrors the account's synced keys, and
+/// refreshes the affected providers when a pull changes one. Null where
+/// preferences aren't wrapped (widget tests use plain SharedPreferences).
+///
+/// It does nothing until the account session coordinator attaches it, after
+/// the phone has been claimed (and a previous account wiped), and seeds it
+/// after the account's first pull. Nothing else may: a bridge attached early
+/// would upload the previous account's preferences into the new one.
 final syncedPreferencesBridgeProvider = Provider<SyncedPreferencesBridge?>((
   ref,
 ) {
@@ -97,22 +100,6 @@ final syncedPreferencesBridgeProvider = Provider<SyncedPreferencesBridge?>((
     },
   );
   ref.onDispose(bridge.dispose);
-
-  ref.listen(authSessionProvider, (_, next) {
-    final uid = next.valueOrNull?.uid;
-    if (uid == null) {
-      bridge.detach();
-    } else {
-      bridge.attach(uid);
-    }
-  }, fireImmediately: true);
-
-  final seedSub = ref.watch(syncServiceProvider).initialPullDoneStream.listen((
-    done,
-  ) {
-    if (done) bridge.seedMissing();
-  });
-  ref.onDispose(seedSub.cancel);
 
   return bridge;
 });
