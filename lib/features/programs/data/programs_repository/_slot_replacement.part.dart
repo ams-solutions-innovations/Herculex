@@ -13,6 +13,45 @@ Future<List<int>> _replaceSlotlessAcrossWeeks(
   required int replacementExerciseId,
   required ProgramExerciseReplacementScope scope,
 }) async {
+  final rowByWeek = await _slotlessRowsByWeek(
+    db,
+    original: original,
+    originalDay: originalDay,
+    originalWeek: originalWeek,
+  );
+
+  final current = originalWeek.weekIndex;
+  final (waveStart, waveEnd) = _contiguousRun(current, rowByWeek.containsKey);
+  final targets = [
+    for (final MapEntry(key: weekIndex, value: row) in rowByWeek.entries)
+      if (switch (scope) {
+        ProgramExerciseReplacementScope.thisWave =>
+          weekIndex >= waveStart && weekIndex <= waveEnd,
+        ProgramExerciseReplacementScope.thisAndFutureWaves =>
+          weekIndex >= current,
+        ProgramExerciseReplacementScope.entireBlock => true,
+      })
+        row,
+  ];
+  await (db.update(
+    db.programDayExercises,
+  )..where((t) => t.id.isIn(targets.map((row) => row.id)))).write(
+    ProgramDayExercisesCompanion(
+      exerciseId: Value(replacementExerciseId),
+      equipmentVariant: const Value(null),
+    ),
+  );
+  return targets.map((row) => row.programDayId).toSet().toList();
+}
+
+/// weekIndex → the row in that week matching [original], for every week that
+/// still holds its exercise.
+Future<Map<int, ProgramDayExerciseData>> _slotlessRowsByWeek(
+  AppDatabase db, {
+  required ProgramDayExerciseData original,
+  required ProgramDayData originalDay,
+  required ProgramWeekData originalWeek,
+}) async {
   final weeks =
       await (db.select(db.programWeeks)
             ..where((t) => t.programId.equals(originalWeek.programId))
@@ -45,36 +84,7 @@ Future<List<int>> _replaceSlotlessAcrossWeeks(
     if (match != null && week != null) rowByWeek[week.weekIndex] = match;
   }
   rowByWeek[originalWeek.weekIndex] = original;
-
-  final current = originalWeek.weekIndex;
-  var waveStart = current;
-  var waveEnd = current;
-  while (rowByWeek.containsKey(waveStart - 1)) {
-    waveStart--;
-  }
-  while (rowByWeek.containsKey(waveEnd + 1)) {
-    waveEnd++;
-  }
-  final targets = [
-    for (final MapEntry(key: weekIndex, value: row) in rowByWeek.entries)
-      if (switch (scope) {
-        ProgramExerciseReplacementScope.thisWave =>
-          weekIndex >= waveStart && weekIndex <= waveEnd,
-        ProgramExerciseReplacementScope.thisAndFutureWaves =>
-          weekIndex >= current,
-        ProgramExerciseReplacementScope.entireBlock => true,
-      })
-        row,
-  ];
-  await (db.update(
-    db.programDayExercises,
-  )..where((t) => t.id.isIn(targets.map((row) => row.id)))).write(
-    ProgramDayExercisesCompanion(
-      exerciseId: Value(replacementExerciseId),
-      equipmentVariant: const Value(null),
-    ),
-  );
-  return targets.map((row) => row.programDayId).toSet().toList();
+  return rowByWeek;
 }
 
 /// An accepted weekly adaptation stores a frozen plan that the resolver

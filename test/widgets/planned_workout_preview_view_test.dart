@@ -381,11 +381,7 @@ void main() {
 
       final programsRepo = ProgramsRepository(db);
       final start = DateTime(2026, 9, 14);
-      await programsRepo.materializeProgram(
-        programId,
-        start,
-        from: start,
-      );
+      await programsRepo.materializeProgram(programId, start, from: start);
       final initialScheduleId = await programsRepo.findScheduledWorkoutId(
         programDayId: dayId,
         dateIso: '2026-09-14',
@@ -420,9 +416,9 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
-      // Single-week program with no exercise rotation offers only one session vs every wave.
+      // Single-week program with no exercise rotation offers only one session vs the whole program.
       expect(find.textContaining('This wave'), findsNothing);
-      await tester.tap(find.text('Every wave'));
+      await tester.tap(find.text('Whole program'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('no longer exists'), findsNothing);
@@ -552,7 +548,7 @@ void main() {
 
       expect(find.text('This workout only'), findsOneWidget);
       expect(find.text('This wave (Weeks 1–2)'), findsOneWidget);
-      expect(find.text('Every wave'), findsOneWidget);
+      expect(find.text('Whole program'), findsOneWidget);
 
       await tester.tap(find.text('This wave (Weeks 1–2)'));
       await tester.pumpAndSettle();

@@ -215,6 +215,15 @@ void main() {
     final templateId = await db
         .into(db.workoutTemplates)
         .insert(WorkoutTemplatesCompanion.insert(name: 'Template'));
+    await db
+        .into(db.templateExercises)
+        .insert(
+          TemplateExercisesCompanion.insert(
+            templateId: templateId,
+            exerciseId: f.a,
+            orderIndex: 0,
+          ),
+        );
     await (db.update(db.programDays)..where((d) => d.id.equals(f.dayIds[0])))
         .write(ProgramDaysCompanion(templateId: Value(templateId)));
     final we = await startedWorkoutExercise(
@@ -227,6 +236,137 @@ void main() {
     expect(source, isNotNull);
     expect(source!.programDayExerciseId, isNull);
     expect(source.programId, f.programId);
+  });
+
+  /// Links one new template holding [exerciseId] to [dayIds].
+  Future<int> linkTemplate(List<int> dayIds, int exerciseId) async {
+    final templateId = await db
+        .into(db.workoutTemplates)
+        .insert(WorkoutTemplatesCompanion.insert(name: 'Template'));
+    final templateExerciseId = await db
+        .into(db.templateExercises)
+        .insert(
+          TemplateExercisesCompanion.insert(
+            templateId: templateId,
+            exerciseId: exerciseId,
+            orderIndex: 0,
+          ),
+        );
+    await db
+        .into(db.templateSets)
+        .insert(
+          TemplateSetsCompanion.insert(
+            templateExerciseId: templateExerciseId,
+            setOrder: 1,
+            targetReps: const Value(5),
+          ),
+        );
+    await (db.update(db.programDays)..where((d) => d.id.isIn(dayIds))).write(
+      ProgramDaysCompanion(templateId: Value(templateId)),
+    );
+    return templateId;
+  }
+
+  Future<ProgramDayData> programDay(int id) =>
+      (db.select(db.programDays)..where((d) => d.id.equals(id))).getSingle();
+
+  /// The exercise each week's day takes from its template, null if inline.
+  Future<List<int?>> templated(List<int> dayIds) async {
+    final result = <int?>[];
+    for (final id in dayIds) {
+      final templateId = (await programDay(id)).templateId;
+      if (templateId == null) {
+        result.add(null);
+        continue;
+      }
+      final row = await (db.select(
+        db.templateExercises,
+      )..where((r) => r.templateId.equals(templateId))).getSingle();
+      result.add(row.exerciseId);
+    }
+    return result;
+  }
+
+  test('a template day offers its wave and the swap stays inside it', () async {
+    final f = await rotating();
+    // One template across every week: swapping a wave must not leak.
+    final shared = await linkTemplate(f.dayIds, f.a);
+    final we = await startedWorkoutExercise(
+      dayId: f.dayIds[0],
+      exerciseId: f.a,
+    );
+    final source = (await programs.programSourceForWorkoutExercise(we))!;
+
+    final wave = await programs.waveForSwap(source);
+    expect(wave?.weeksLabel, 'Weeks 1–2');
+    expect(wave?.hasLaterWeeks, isTrue);
+
+    await programs.applyInWorkoutSwap(
+      source: source,
+      replacementExerciseId: f.c,
+      scope: ProgramExerciseReplacementScope.thisWave,
+    );
+
+    expect(await templated(f.dayIds), [f.c, f.c, f.a, f.a]);
+    final copy = (await programDay(f.dayIds[0])).templateId;
+    expect(copy, isNot(shared));
+    expect((await programDay(f.dayIds[1])).templateId, copy);
+    expect((await programDay(f.dayIds[2])).templateId, shared);
+    // The copy keeps the prescribed sets.
+    expect((await db.select(db.templateSets).get()).length, 2);
+  });
+
+  test('a template used only by the targets is edited in place', () async {
+    final f = await rotating();
+    final templateId = await linkTemplate(f.dayIds.sublist(0, 2), f.a);
+    final we = await startedWorkoutExercise(
+      dayId: f.dayIds[0],
+      exerciseId: f.a,
+    );
+    final source = (await programs.programSourceForWorkoutExercise(we))!;
+
+    await programs.applyInWorkoutSwap(
+      source: source,
+      replacementExerciseId: f.c,
+      scope: ProgramExerciseReplacementScope.thisWave,
+    );
+
+    expect(await templated(f.dayIds), [f.c, f.c, null, null]);
+    expect((await db.select(db.workoutTemplates).get()).single.id, templateId);
+    expect(await blueprint(f.rowIds.sublist(2)), [f.b, f.b]);
+  });
+
+  test('whole program from an inline week reaches template weeks', () async {
+    final f = await rotating();
+    await linkTemplate([f.dayIds[0]], f.a);
+    final we = await startedWorkoutExercise(
+      dayId: f.dayIds[1],
+      exerciseId: f.a,
+      slotId: f.slotId,
+    );
+    final source = (await programs.programSourceForWorkoutExercise(we))!;
+
+    await programs.applyInWorkoutSwap(
+      source: source,
+      replacementExerciseId: f.c,
+      scope: ProgramExerciseReplacementScope.entireBlock,
+    );
+
+    expect((await templated(f.dayIds)).first, f.c);
+    expect(await blueprint(f.rowIds), [f.c, f.c, f.c, f.c]);
+  });
+
+  test('an exercise the program day lacks is not written back', () async {
+    final f = await rotating();
+    await linkTemplate([f.dayIds[0]], f.a);
+    final oneOff = await linkTemplate(const [], f.c);
+    final we = await startedWorkoutExercise(
+      dayId: f.dayIds[0],
+      exerciseId: f.c,
+      templateIdOverride: oneOff,
+    );
+
+    expect(await programs.programSourceForWorkoutExercise(we), isNull);
   });
 
   test('swap + this wave rewrites the wave but not the later one', () async {

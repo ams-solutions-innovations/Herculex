@@ -11,8 +11,8 @@ import 'package:intl/intl.dart';
 enum TemplateScope { thisSession, thisWave, everyFuture }
 
 /// Asks whether a template covers one scheduled occurrence, the current
-/// exercise-rotation wave (when present), or every future session of its
-/// program day. Shared by the day sheet and the planned workout preview's Edit
+/// exercise-rotation wave (when present), or that program day across the
+/// whole program. Shared by the day sheet and the planned workout preview's Edit
 /// action.
 class TemplateScopeSheet {
   const TemplateScopeSheet._();
@@ -30,8 +30,8 @@ class TemplateScopeSheet {
         scrollable: false,
         title: 'Apply to',
         subtitle: wave != null
-            ? 'Choose whether this edit lasts for one workout, this wave, or every wave.'
-            : 'Choose whether this edit lasts for one workout or every wave.',
+            ? 'Choose whether this edit is for this workout, this wave or the whole program.'
+            : 'Choose whether this edit is for this workout or the whole program.',
         child: Column(
           children: [
             _ScopeOption(
@@ -55,8 +55,10 @@ class TemplateScopeSheet {
             const SizedBox(height: 8),
             _ScopeOption(
               icon: Icons.repeat_rounded,
-              title: 'Every wave',
-              subtitle: 'Use this edited template for every future $dayTitle.',
+              title: 'Whole program',
+              subtitle: wave != null
+                  ? 'Every future $dayTitle uses this version, replacing each wave\u2019s own exercises.'
+                  : 'Use this version for every future $dayTitle.',
               onTap: () =>
                   Navigator.pop(sheetContext, TemplateScope.everyFuture),
             ),
@@ -101,9 +103,7 @@ class TemplateScopeSheet {
         startWeek: scope == TemplateScope.thisWave
             ? wave?.current.startWeek
             : null,
-        endWeek: scope == TemplateScope.thisWave
-            ? wave?.current.endWeek
-            : null,
+        endWeek: scope == TemplateScope.thisWave ? wave?.current.endWeek : null,
       );
       await repo.setScheduleTemplateOverride(scheduleId, null);
       await repo.rematerializeProgram(programId);

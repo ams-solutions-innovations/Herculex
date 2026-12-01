@@ -20,6 +20,7 @@ import 'package:herculex/features/workouts/domain/set_type.dart';
 
 part 'programs_repository/_slot_replacement.part.dart';
 part 'programs_repository/_block_update.part.dart';
+part 'programs_repository/_scoped_swap.part.dart';
 
 /// One exercise a program day will produce, from whichever source the day uses
 /// (a linked template, or its own inline [ProgramDayExercises]).
@@ -56,14 +57,21 @@ enum ProgramExerciseReplacementScope {
 class ProgramSwapSource {
   const ProgramSwapSource({
     required this.programId,
+    required this.programDayId,
+    required this.plannedExerciseId,
     this.programDayExerciseId,
     this.hasSlot = false,
   });
 
   final int programId;
+  final int programDayId;
+
+  /// The exercise the program holds at this position, which differs from the
+  /// session's one after an earlier swap today.
+  final int plannedExerciseId;
 
   /// Target of [ProgramsRepository.replaceProgramExerciseSlot]. Null for a
-  /// template-driven day, which has no blueprint rows or waves.
+  /// template-driven day, whose content lives in the template.
   final int? programDayExerciseId;
 
   /// True when the row belongs to a rotating slot, so wave scopes apply.
@@ -1056,11 +1064,8 @@ class ProgramsRepository {
       return;
     }
 
-    await (_db.update(
-      _db.programDays,
-    )..where((t) => t.id.isIn(targetDayIds))).write(
-      ProgramDaysCompanion(templateId: Value(templateId)),
-    );
+    await (_db.update(_db.programDays)..where((t) => t.id.isIn(targetDayIds)))
+        .write(ProgramDaysCompanion(templateId: Value(templateId)));
   }
 
   /// Swaps the template for one scheduled occurrence only.
@@ -1191,9 +1196,23 @@ class ProgramsRepository {
           replacementExerciseId: replacementExerciseId,
           scope: scope,
         );
+        // Weeks of that run which were since linked to a template.
+        final weekIds = (await (_db.select(
+          _db.programDays,
+        )..where((t) => t.id.isIn(dayIds))).get()).map((d) => d.programWeekId);
+        final templatedDayIds = await _swapSiblingDays(
+          _db,
+          anchor: originalDay,
+          weeks: await (_db.select(
+            _db.programWeeks,
+          )..where((t) => t.id.isIn(weekIds))).get(),
+          fromExerciseId: original.exerciseId,
+          toExerciseId: replacementExerciseId,
+          includeBlueprint: false,
+        );
         await _patchAdaptationOverrides(
           _db,
-          dayIds: dayIds,
+          dayIds: {...dayIds, ...templatedDayIds}.toList(),
           fromExerciseId: original.exerciseId,
           toExerciseId: replacementExerciseId,
         );
@@ -1320,6 +1339,18 @@ class ProgramsRepository {
               ),
             ),
           );
+      // A template-backed week ignores the slot, so follow it there too.
+      await _swapSiblingDays(
+        _db,
+        anchor: originalDay,
+        weeks: [
+          for (final week in weeks)
+            if (targetWeekIds.contains(week.id)) week,
+        ],
+        fromExerciseId: activeExerciseId,
+        toExerciseId: replacementExerciseId,
+        includeBlueprint: false,
+      );
       await _patchAdaptationOverrides(
         _db,
         dayIds: targetDayIds,
@@ -1327,60 +1358,6 @@ class ProgramsRepository {
         toExerciseId: replacementExerciseId,
       );
     });
-  }
-
-  /// Where a running workout exercise came from, so an in-workout swap can be
-  /// made permanent. Null when the session was not started from a scheduled
-  /// program day (a freestyle workout has nothing to write back to).
-  ///
-  /// Call this *before* the workout exercise itself is substituted: without a
-  /// slot the blueprint row is matched on the exercise the session started
-  /// with.
-  Future<ProgramSwapSource?> programSourceForWorkoutExercise(
-    int workoutExerciseId,
-  ) async {
-    final we = await (_db.select(
-      _db.workoutExercises,
-    )..where((t) => t.id.equals(workoutExerciseId))).getSingleOrNull();
-    if (we == null) return null;
-    final schedule =
-        await (_db.select(_db.scheduledWorkouts)
-              ..where((t) => t.completedSessionId.equals(we.sessionId)))
-            .getSingleOrNull();
-    if (schedule == null) return null;
-    final day =
-        await (_db.select(_db.programDays)
-              ..where((t) => t.id.equals(schedule.programDayId ?? -1)))
-            .getSingleOrNull();
-    if (day == null) return null;
-    final week = await (_db.select(
-      _db.programWeeks,
-    )..where((t) => t.id.equals(day.programWeekId))).getSingleOrNull();
-    if (week == null) return null;
-    if (schedule.templateIdOverride != null || day.templateId != null) {
-      return ProgramSwapSource(programId: week.programId);
-    }
-    final slotId = we.programExerciseSlotId;
-    final dayRows = await getExercisesForDay(day.id);
-    final row =
-        dayRows
-            .where(
-              (r) => slotId != null
-                  ? r.programExerciseSlotId == slotId
-                  : r.exerciseId == we.exerciseId,
-            )
-            .firstOrNull ??
-        // Already swapped earlier today: the session no longer holds the
-        // planned exercise, so fall back to its position in the day.
-        (slotId == null
-            ? dayRows.where((r) => r.orderIndex == we.orderIndex).firstOrNull
-            : null);
-    if (row == null) return null;
-    return ProgramSwapSource(
-      programId: week.programId,
-      programDayExerciseId: row.id,
-      hasSlot: row.programExerciseSlotId != null,
-    );
   }
 
   static String _replacementScopeReason(
