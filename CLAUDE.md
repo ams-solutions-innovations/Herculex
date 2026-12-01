@@ -10,9 +10,9 @@ Flutter 3.44 · Dart 3.12 · Riverpod · go_router · drift
 
 ```bash
 flutter analyze                      # ~30-60s. Must be 0 errors.
-flutter test                         # ~2min. 1308 pass / 4 skipped.
+flutter test                         # ~6min. ~4100 pass / 9 skipped.
 dart run tool/check_structure.dart   # layout rules (see docs/ARCHITECTURE.md)
-dart format lib test tool
+dart format <the files you touched>  # never all of lib/ or test/: see below
 tool/codegen.ps1                     # drift build_runner (or -Watch)
 ```
 
@@ -22,6 +22,12 @@ terminal shows — redirect to a file rather than piping to `tail`, and be aware
 that **piping loses the real exit code** (you get `tail`'s).
 
 Test output uses `\r` for progress; `tr '\r' '\n'` before grepping.
+
+Dozens of files have pre-existing `dart format` drift. A repo-wide format
+drags them into your diff and can push a file past the 600-line limit, so
+format only what you changed. `flutter test` also rewrites
+`outputs/labs-*.png` and `outputs/labs-qa-report.pdf`: `git restore outputs/`
+unless you meant to change the Labs report.
 
 ## Layout
 
@@ -95,6 +101,16 @@ check `supabase migration list` before assuming anything else is outstanding.
 
 ## Gotchas
 
+- **Mac: two Flutter SDKs.** `flutter` on PATH (`~/flutter`) is 3.41.4 for
+  Tremble, whose CI pins it, so don't upgrade it. Herculex uses
+  `~/flutter-3.44/bin/flutter`. On 3.41 the code fails to compile; never
+  "fix" that by downgrading 3.44 APIs.
+- **iOS builds can't run from the exFAT SSD.** macOS writes `._*` files there
+  and the build tries to bundle them. Build from the APFS clone
+  `~/AMSSolutions/Herculex-ios` (origin = GitHub) and install with
+  `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`.
+  `flutter install` over Wi-Fi has hung for hours. The same `._*` files in
+  `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
 - **Gradle:** direct `gradlew` calls need Android Studio's bundled JBR, not the
   system JDK 26. `flutter build` handles this itself.
 - **Supabase project ref is `ldzgyzigvbwofbswitrv`.** `jioesomepkauponjrena` is

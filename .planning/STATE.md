@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-10-04T09:10:49.731Z"
+last_updated: "2026-12-01T11:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,68 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-01 (iOS on-device build, iOS sign-in, legal docs)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-01-NEXT-PROMPTS.md`.
+
+- **iOS device build works again.** Two causes, both environmental. The exFAT SSD
+  makes macOS write `._*` files, and `flutter build ios` fails trying to bundle
+  `assets/programs/._*.csv`, so iOS builds now run from an APFS clone at
+  `~/AMSSolutions/Herculex-ios`. And the Mac's `flutter` was 3.41.4 (Tremble's
+  CI pin): Flutter 3.44.9 now lives at `~/flutter-3.44`. Uncommitted local
+  edits that downgraded 3.44 APIs (`onReorderItem`→`onReorder`,
+  `SizeTransition.alignment`→`axisAlignment`) were deliberately not merged.
+  `58158c00` (merged `4dd0da67`): Podfile iOS 15.5, `Podfile.lock`, Xcode
+  project CocoaPods wiring, Flutter 3.44 SwiftPM migration. Verified on
+  Flutter 3.44.9: analyze 0 errors / 0 warnings, 4115 passed / 9 skipped,
+  `flutter build ios --release` OK, `check_structure` 63 (baseline).
+- **iOS sign-in: PR #5 `fix/ios-sign-in`, open, waiting on the founder's
+  device test.** Root causes from the iPhone's crash reports and config:
+  GoogleSignIn aborts the app without an iOS client id; no Sign in with Apple
+  entitlement; `io.supabase.herculex://` not registered on iOS; onboarding
+  ignored a session arriving on the email stage; `AuthException(message: …)`
+  shown raw under "Could not save". Commits: `6ff623ef` (URL scheme,
+  entitlement, `AuthFailure` / `EmailConfirmationPending`, Google iOS guard),
+  `934ea73a` (in-app Terms/Privacy, `features/legal`, documents bundled
+  from `docs/`), `1cd5e0f4` (from security review: deep links create a
+  session only from a PKCE `code`; links carrying `access_token` are
+  rejected, which closes a session-fixation path; "check your email" no
+  longer resets the rate limiter), `6016a692` (master merged in). Verified:
+  full suite on `1cd5e0f4` 4133 passed / 9 skipped; on `6016a692` (merge
+  adds only docs, Python tools, analyzer exclude) analyze 0/0/0 and the 53
+  auth/onboarding/legal tests pass; `check_structure` 63. The signed app
+  carries `com.apple.developer.applesignin` and the URL scheme; installed on
+  the founder's iPhone 15 (iOS 26.5.2).
+- **OWED (founder):** device test of PR #5, then merge. Supabase dashboard:
+  Apple provider enabled with `com.ams.herculex` in Client IDs;
+  `io.supabase.herculex://login-callback/` in Redirect URLs.
+- **Blocked (founder):** Google sign-in on iOS shows "isn't set up on iPhone
+  yet" until an iOS OAuth client (bundle `com.ams.herculex`) exists in Google
+  Cloud. The only client id in the repo is the web one.
+- **Legal docs.** `a69b9ee9` (merged `d1485230`): Regulation (EU) 2016/679
+  verbatim in EN + SL at `docs/legal/gdpr/` (from the EU Publications Office,
+  OJ L 119; all 1,821 paragraphs verified word for word; corrigenda not
+  applied), converter at `tool/legal/`, and Tremble's GDPR material copied
+  byte-for-byte to `docs/legal/tremble-reference/` (excluded from analysis).
+  `ac392c2d` (merged `9594ea56`): Privacy Policy and Terms named "AMS
+  Solutions Studio" and `support@ams-solutions.com`, a domain owned by an
+  unrelated company. Both now name AMS Solutions, razvoj in inovacije d.o.o.
+  (address + registration no. in the controller line) and
+  `info@amssolutions.biz`.
+- **Tooling.** `0528467f` (merged `27284290`): `.claude/skills/close-session`
+  adapted from Tremble.
+- **Decisions:** two Flutter SDKs on the Mac (don't upgrade `~/flutter`;
+  Tremble CI pins 3.41.4). Terms/Privacy shown in-app rather than hosted.
+  GDPR text kept in-repo, both languages. Stashes `efb07e95` (3.41
+  workarounds) and `6c0ebafc` (Aug 17 WIP) deleted at the founder's request.
+- **Open, not ours:** PR #4 `fix/code-review-2026-11-29` (Martin, updated
+  2026-12-01). Security-review LOWs deferred: a confirmation link opened on
+  another device fails the PKCE exchange silently; keep email confirmation
+  ON (with it off, sign-up for an existing email enumerates accounts).
+  App Store will need a hosted privacy-policy URL; `herculex.app` does not
+  resolve today.
 
 ## Session update — 2026-10-03 (Phase 29 Plan 19 Completed)
 
