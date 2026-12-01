@@ -38,7 +38,9 @@ class TrainingBlocksView extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
+      // Edge to edge at the bottom; each list adds the home-indicator inset.
       body: SafeArea(
+        bottom: false,
         child: activeProgram.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Could not load blocks.\n$e')),
@@ -87,7 +89,12 @@ class TrainingBlocksView extends ConsumerWidget {
               builder: (context, constraints) {
                 if (constraints.maxWidth < HxBreakpoints.splitView) {
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      120 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     children: planner,
                   );
                 }
@@ -101,7 +108,9 @@ class TrainingBlocksView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: ListView(
-                          padding: const EdgeInsets.only(bottom: 120),
+                          padding: EdgeInsets.only(
+                            bottom: 120 + MediaQuery.paddingOf(context).bottom,
+                          ),
                           children: planner,
                         ),
                       ),
@@ -109,7 +118,9 @@ class TrainingBlocksView extends ConsumerWidget {
                       SizedBox(
                         width: 360,
                         child: ListView(
-                          padding: const EdgeInsets.only(bottom: 120),
+                          padding: EdgeInsets.only(
+                            bottom: 120 + MediaQuery.paddingOf(context).bottom,
+                          ),
                           children: [
                             UpcomingWorkoutsPanel(
                               programId: program.id,
@@ -653,7 +664,12 @@ class _NoBlockState extends ConsumerWidget {
     final all = ref.watch(programsListProvider).value ?? const <ProgramData>[];
 
     final content = ListView(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 120),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        32,
+        24,
+        120 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Text(
           'Training Blocks',

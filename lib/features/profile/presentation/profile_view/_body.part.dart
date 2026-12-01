@@ -11,7 +11,11 @@ class ProfileView extends ConsumerWidget {
     return HxRailFrame(
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
+        // Edge to edge at the bottom: the list scrolls on under the home
+        // indicator. A bottom SafeArea left a strip there that cut every
+        // card off in a hard line; the list pads for the inset instead.
         body: SafeArea(
+          bottom: false,
           child: profileAsync.when(
             data: (profile) => _ProfileBody(profile: profile),
             loading: () => const Center(child: CircularProgressIndicator()),
@@ -435,13 +439,14 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isDesktop = kIsWeb && screenWidth >= 840;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     if (isDesktop) {
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1240),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(28, 20, 28, 120),
+            padding: EdgeInsets.fromLTRB(28, 20, 28, 120 + bottomInset),
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,7 +538,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 120),
+      padding: EdgeInsets.fromLTRB(24, 12, 24, 120 + bottomInset),
       children: [
         // ── Avatar / header ───────────────────────────────────────────────
         _AvatarHeader(
@@ -654,7 +659,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
               trailing: const SyncStatusBadge(),
               onTap: ref.watch(authSessionProvider).valueOrNull != null
                   ? () => SyncDetailSheet.show(context)
-                  : () => AuthSheet.show(context),
+                  : () => context.push(AppPaths.accountSignIn()),
             ),
             const HxSettingsDivider(),
             HxSettingsTile(
@@ -750,6 +755,15 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
             ),
           ],
         ),
+
+        const SizedBox(height: 28),
+
+        // ── Account ───────────────────────────────────────────────────────
+        // Switch account and Sign out live here too, at the end of the
+        // scroll, instead of only three screens down in Settings.
+        _SectionHeader('Account'),
+        const SizedBox(height: 12),
+        const ProfileAccountCard(),
       ],
     );
   }

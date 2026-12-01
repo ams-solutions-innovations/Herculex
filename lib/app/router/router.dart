@@ -17,6 +17,7 @@ import 'package:herculex/features/analytics/presentation/views/muscle_volume_det
 import 'package:herculex/features/analytics/presentation/views/muscle_volume_overview_view.dart';
 import 'package:herculex/features/analytics/presentation/views/personal_records_view.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
+import 'package:herculex/features/auth/presentation/account_sign_in_view.dart';
 import 'package:herculex/features/auth/presentation/reset_password_view.dart';
 import 'package:herculex/features/auth/presentation/sign_in_view.dart';
 import 'package:herculex/features/buddy/presentation/buddy_join_scanner_view.dart';
@@ -286,6 +287,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             NotOnWebView(from: state.uri.queryParameters['from']),
       ),
       GoRoute(path: AppRoutes.signIn, builder: (_, _) => const SignInView()),
+      GoRoute(path: AppRoutes.accountSignIn, builder: accountSignInRoute),
       GoRoute(
         path: AppRoutes.resetPassword,
         builder: (_, _) => const ResetPasswordView(),

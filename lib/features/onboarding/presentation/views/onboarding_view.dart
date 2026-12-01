@@ -7,19 +7,17 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/units.dart';
-import 'package:herculex/features/auth/domain/auth_outcomes.dart';
-import 'package:herculex/features/onboarding/presentation/widgets/onboarding_email_page.dart';
+import 'package:herculex/features/onboarding/presentation/widgets/onboarding_auth_flow.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_intro_page.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_slide_switcher.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_steps.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_summary_step.dart';
-import 'package:herculex/features/onboarding/presentation/widgets/onboarding_welcome_page.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 
 /// Where the person is in the flow: sign in, the four-page intro, then the
 /// numbered setup steps.
-enum _Stage { welcome, email, intro, steps }
+enum _Stage { auth, intro, steps }
 
 /// The numbered setup steps. Steps from the design that need their own
 /// services (strength check, avatar, look, cycle, health, notifications) are
@@ -35,19 +33,14 @@ class OnboardingView extends ConsumerStatefulWidget {
 
 class _OnboardingViewState extends ConsumerState<OnboardingView> {
   final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
   final _weightCtrl = TextEditingController();
   final _heightCtrl = TextEditingController();
   final _targetCtrl = TextEditingController();
-  final _rateLimiter = AuthRateLimiter();
 
-  _Stage _stage = _Stage.welcome;
+  _Stage _stage = _Stage.auth;
   int _introIndex = 0;
   _Step _step = _Step.goal;
-  bool _registerMode = true;
-  bool _authBusy = false;
   bool _stageChosen = false;
 
   /// Which way the last page change went; the slide follows it.
@@ -59,8 +52,6 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
     _ageCtrl.dispose();
     _weightCtrl.dispose();
     _heightCtrl.dispose();
@@ -76,24 +67,15 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   /// welcome page, so the flow opens on the intro.
   void _resolveInitialStage(bool signedIn) {
     if (_stageChosen) return;
-    // The email stage counts too: after "Create account" the user waits on
-    // that form, and the session arrives when the emailed confirmation link
-    // reopens the app.
-    if (signedIn && (_stage == _Stage.welcome || _stage == _Stage.email)) {
+    // Whichever sign-in page is showing: after "Create account" the user
+    // waits on the email form, and the session arrives when the emailed
+    // confirmation link reopens the app.
+    if (signedIn && _stage == _Stage.auth) {
       _direction = SlideDirection.forward;
       _stage = _Stage.intro;
       _stageChosen = true;
     }
   }
-
-  /// Moves to [stage] (and, for the email form, [register] mode), sliding
-  /// the new page in from the side [direction] names.
-  void _go(_Stage stage, SlideDirection direction, {bool? register}) =>
-      setState(() {
-        _direction = direction;
-        _stage = stage;
-        if (register != null) _registerMode = register;
-      });
 
   void _enterIntro() => setState(() {
     _direction = SlideDirection.forward;
@@ -121,7 +103,10 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     if (_introIndex > 0) {
       setState(() => _introIndex--);
     } else if (!_signedIn) {
-      _go(_Stage.welcome, SlideDirection.back);
+      setState(() {
+        _direction = SlideDirection.back;
+        _stage = _Stage.auth;
+      });
     }
   }
 
@@ -234,112 +219,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     await units.set(to);
   }
 
-  // ── Auth ────────────────────────────────────────────────────────────────
-
-  String _cleanError(Object error) =>
-      '$error'.replaceAll('Exception: ', '').replaceAll('AuthException: ', '');
-
-  Future<void> _runAuth(
-    Future<void> Function() action,
-    String successMessage,
-  ) async {
-    setState(() => _authBusy = true);
-    try {
-      await action();
-      _rateLimiter.recordSuccess();
-      if (!mounted) return;
-      _showMessage(successMessage);
-      _enterIntro();
-    } on EmailConfirmationPending catch (pending) {
-      // Not a failure: the account exists and the session follows once the
-      // emailed link is tapped, so stay on the form and say where to look.
-      // Neither a success nor a failure for the rate limiter: counting it as
-      // a success would let a throwaway sign-up clear the failure lockout.
-      AppNotice.showWith(
-        ref,
-        '$pending',
-        title: 'Confirm your email',
-        kind: AppNoticeKind.info,
-      );
-    } on AccountAlreadyExists catch (exists) {
-      // The address is right, only the mode was wrong: flip to sign-in with
-      // what was typed still in place. Not a failed attempt either.
-      if (!mounted) return;
-      _go(_Stage.email, SlideDirection.forward, register: false);
-      AppNotice.showWith(
-        ref,
-        '$exists',
-        title: 'Account found',
-        kind: AppNoticeKind.info,
-      );
-    } catch (error) {
-      _rateLimiter.recordFailure();
-      _showError(_cleanError(error));
-    } finally {
-      if (mounted) setState(() => _authBusy = false);
-    }
-  }
-
-  Future<void> _submitEmailAuth() async {
-    final register = _registerMode;
-    final (allowed, secondsRemaining) = _rateLimiter.canAttempt();
-    if (!allowed) {
-      _showError(
-        'Too many failed attempts. Please wait $secondsRemaining seconds.',
-      );
-      return;
-    }
-
-    final email = _emailCtrl.text.trim();
-    final password = _passwordCtrl.text;
-
-    final emailError = AuthValidator.validateEmail(email);
-    if (emailError != null) {
-      _showError(emailError);
-      return;
-    }
-    final passwordError = AuthValidator.validatePassword(
-      password,
-      isRegistration: register,
-    );
-    if (passwordError != null) {
-      _showError(passwordError);
-      return;
-    }
-
-    final repo = ref.read(authRepositoryProvider);
-    await _runAuth(
-      () => register
-          ? repo.registerWithEmail(email: email, password: password)
-          : repo.loginWithEmail(email: email, password: password),
-      register ? 'Account created successfully.' : 'Signed in successfully.',
-    );
-  }
-
-  Future<void> _sendPasswordReset() async {
-    final (allowed, secondsRemaining) = _rateLimiter.canAttempt();
-    if (!allowed) {
-      _showError('Too many attempts. Please wait $secondsRemaining seconds.');
-      return;
-    }
-    final email = _emailCtrl.text.trim();
-    final emailError = AuthValidator.validateEmail(email);
-    if (emailError != null) {
-      _showError(emailError);
-      return;
-    }
-    setState(() => _authBusy = true);
-    try {
-      await ref.read(authRepositoryProvider).sendPasswordReset(email);
-      _showMessage('Password reset email sent.');
-    } catch (error) {
-      _showError(_cleanError(error));
-    } finally {
-      if (mounted) setState(() => _authBusy = false);
-    }
-  }
-
-  void _showMessage(String message) => AppNotice.of(context).show(message);
+  // ── Messages ────────────────────────────────────────────────────────────
 
   void _showError(String message) {
     AppNotice.showWith(
@@ -360,9 +240,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     return OnboardingSlideSwitcher(
       direction: _direction,
       child: KeyedSubtree(
-        key: ValueKey(
-          _stage == _Stage.email ? 'email-$_registerMode' : _stage.name,
-        ),
+        key: ValueKey(_stage.name),
         child: _buildStage(signedIn),
       ),
     );
@@ -370,48 +248,13 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
 
   Widget _buildStage(bool signedIn) {
     return switch (_stage) {
-      _Stage.welcome => OnboardingWelcomePage(
-        busy: _authBusy,
-        onApple: () => _runAuth(
-          ref.read(authRepositoryProvider).signInWithApple,
-          'Signed in with Apple.',
-        ),
-        onGoogle: () => _runAuth(
-          ref.read(authRepositoryProvider).signInWithGoogle,
-          'Signed in with Google.',
-        ),
-        onEmail: () =>
-            _go(_Stage.email, SlideDirection.forward, register: true),
-        onSignIn: () =>
-            _go(_Stage.email, SlideDirection.forward, register: false),
+      _Stage.auth => OnboardingAuthFlow(
+        onSignedIn: _enterIntro,
         onContinueWithoutAccount:
             ref.read(platformCapabilitiesProvider).isWeb ||
                 ref.read(accountRequiredProvider)
             ? null
             : _enterIntro,
-      ),
-      _Stage.email => OnboardingEmailPage(
-        register: _registerMode,
-        busy: _authBusy,
-        emailCtrl: _emailCtrl,
-        passwordCtrl: _passwordCtrl,
-        onBack: () => _go(_Stage.welcome, SlideDirection.back),
-        onSubmit: _submitEmailAuth,
-        // Sign-in sits "after" sign-up: switching to it moves forward.
-        onToggleMode: () => _go(
-          _Stage.email,
-          _registerMode ? SlideDirection.forward : SlideDirection.back,
-          register: !_registerMode,
-        ),
-        onForgotPassword: _sendPasswordReset,
-        onApple: () => _runAuth(
-          ref.read(authRepositoryProvider).signInWithApple,
-          'Signed in with Apple.',
-        ),
-        onGoogle: () => _runAuth(
-          ref.read(authRepositoryProvider).signInWithGoogle,
-          'Signed in with Google.',
-        ),
       ),
       _Stage.intro => OnboardingIntroPage(
         index: _introIndex,

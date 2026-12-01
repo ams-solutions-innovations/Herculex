@@ -24,9 +24,17 @@ class ProgramMethodGuideView extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text('${model.label} guide')),
+      // Edge to edge at the bottom: the guide scrolls on under the home
+      // indicator; the list pads for it.
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Text(
               guide.summary,

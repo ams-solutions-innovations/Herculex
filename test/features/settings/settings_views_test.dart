@@ -135,6 +135,43 @@ void main() {
     expect(find.byType(NotificationStyleToggle), findsOneWidget);
   });
 
+  testWidgets('the profile scrolls under the home indicator instead of '
+      'stopping in a strip above it', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    addTearDown(tester.view.resetPadding);
+    final container = await pump(
+      tester,
+      const ProfileView(),
+      profile: _profile,
+    );
+
+    final screenBottom =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getRect(find.byType(ListView).first).bottom, screenBottom);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump();
+  });
+
+  testWidgets('the profile ends with the account and a way to sign out', (
+    tester,
+  ) async {
+    final container = await pump(
+      tester,
+      const ProfileView(),
+      profile: _profile,
+      session: _session,
+    );
+
+    expect(find.text('Switch account'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump();
+  });
+
   testWidgets(
     'ProfileView renders sex picker, appearance, notifications, data and library',
     (tester) async {
@@ -233,7 +270,7 @@ void main() {
     ) async {
       await pump(tester, const AccountSettingsView());
 
-      expect(find.text('Sign in to Supabase'), findsOneWidget);
+      expect(find.text('Sign in or create an account'), findsOneWidget);
       expect(find.text('Sign Out'), findsNothing);
       expect(find.text('Delete Account'), findsNothing);
       expect(find.text('Clear All Data'), findsOneWidget);

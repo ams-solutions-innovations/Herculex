@@ -197,6 +197,25 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
+  testWidgets('sign-up and sign-in each carry their own badge and colour, '
+      'so the two forms never look alike', (tester) async {
+    await _pump(tester);
+    await _openEmailForm(tester);
+
+    expect(find.text('New account'), findsOneWidget);
+    final signUp = tester.widget<Icon>(
+      find.byIcon(Icons.person_add_alt_1_rounded),
+    );
+
+    await _switchToSignIn(tester);
+
+    expect(find.text('New account'), findsNothing);
+    expect(find.byIcon(Icons.person_add_alt_1_rounded), findsNothing);
+    expect(find.text('Returning member'), findsOneWidget);
+    final signIn = tester.widget<Icon>(find.byIcon(Icons.login_rounded));
+    expect(signIn.color, isNot(signUp.color));
+  });
+
   for (final signIn in [false, true]) {
     testWidgets(
       'with the keyboard up, the password field stays in view while the '

@@ -95,6 +95,8 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _ModeBadge(register: register),
+          const SizedBox(height: 18),
           OnboardingHeading(
             title: register ? 'Create your account' : 'Welcome back',
             subtitle: register
@@ -181,6 +183,49 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
           const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+}
+
+/// Which form this is, at a glance: creating an account and signing in each
+/// have their own icon, colour and label, so the two never look alike.
+class _ModeBadge extends StatelessWidget {
+  const _ModeBadge({required this.register});
+
+  final bool register;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    // The brand colour for something new; the warm accent for coming back.
+    final color = register ? hx.primary : hx.quickAdd;
+    return Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.4)),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            register ? Icons.person_add_alt_1_rounded : Icons.login_rounded,
+            color: color,
+            size: 26,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Text(
+          register ? 'New account' : 'Returning member',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
     );
   }
 }

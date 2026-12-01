@@ -30,6 +30,10 @@ abstract final class AppRoutes {
 
   // Web account flow (the phone has no sign-in gate).
   static const signIn = '/sign-in';
+
+  /// The phone's sign-in page, opened from inside the app (Settings, the
+  /// profile) or landed on after signing out. Not the web's [signIn] gate.
+  static const accountSignIn = '/account/sign-in';
   static const resetPassword = '/reset-password';
   static const restoring = '/restoring';
 
@@ -128,6 +132,21 @@ abstract final class AppRoutes {
 /// `:param` placeholders and are only ever correct in a `GoRoute(path:)`.
 /// Passing one to `context.push` would navigate to the literal `:id`.
 abstract final class AppPaths {
+  static const _signedOutParam = 'signed-out';
+
+  /// [AppRoutes.accountSignIn]; [signedOut] marks arriving by signing out,
+  /// where there is no page to go back to.
+  static String accountSignIn({bool signedOut = false}) => signedOut
+      ? Uri(
+          path: AppRoutes.accountSignIn,
+          queryParameters: {_signedOutParam: '1'},
+        ).toString()
+      : AppRoutes.accountSignIn;
+
+  /// Whether [uri] came from [accountSignIn] with `signedOut: true`.
+  static bool isSignedOutArrival(Uri uri) =>
+      uri.queryParameters[_signedOutParam] == '1';
+
   static String workoutHistory(int id) => '/workout-history/$id';
   static String plannedWorkoutPreview(int id) => '/planned-workout-preview/$id';
   static String exercise(int id) => '/exercise/$id';
