@@ -1,6 +1,6 @@
 import 'package:herculex/data/local/database.dart';
-import 'package:herculex/data/local/local_data_wipe.dart';
 import 'package:herculex/features/auth/data/auth_repository.dart';
+import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,16 +52,11 @@ class AccountDeletionService {
     await _wipeLocalStores();
   }
 
-  Future<void> _wipeLocalStores() async {
-    await wipeAllLocalUserData(_database);
-
-    // `clear()` rather than a key list on purpose: an allowlist would silently
-    // miss whatever preference the next feature adds, and everything in here
-    // is either the user's own data or a setting that should not outlive them.
-    await _preferences.clear();
-
-    // Notify in-memory profile stream listeners so GoRouter immediately
-    // redirects back to onboarding.
-    await _localProfileRepository?.clear();
-  }
+  /// Signed out by the time this runs, so there is no session cache to keep:
+  /// everything goes, device-scoped keys included.
+  Future<void> _wipeLocalStores() => LocalAccountWiper(
+    database: _database,
+    preferences: _preferences,
+    localProfileRepository: _localProfileRepository,
+  ).wipe(keepDeviceScoped: false);
 }

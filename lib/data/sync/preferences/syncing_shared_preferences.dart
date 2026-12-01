@@ -79,6 +79,16 @@ class SyncingSharedPreferences implements SharedPreferences {
   @override
   Future<bool> clear() => _inner.clear();
 
+  /// Removes every key [test] accepts, one by one and **without** notifying
+  /// [onLocalWrite]: like [clear], this wipes the device and must never become
+  /// a delete in the account's cloud. Keys it does not accept are never
+  /// absent, so a reader cannot observe a half-cleared store lose them.
+  Future<void> removeLocalWhere(bool Function(String key) test) async {
+    for (final key in _inner.getKeys().toList()) {
+      if (test(key)) await _inner.remove(key);
+    }
+  }
+
   @override
   Set<String> getKeys() => _inner.getKeys();
 

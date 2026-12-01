@@ -13,7 +13,7 @@ final themeModeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((
   ref,
 ) {
   final prefs = ref.watch(sharedPreferencesProvider);
-  final saved = prefs.getString('theme_mode') ?? 'system';
+  final saved = prefs.getString(ThemeNotifier.prefsKey) ?? 'system';
   final initial = switch (saved) {
     'dark' => ThemeMode.dark,
     'light' => ThemeMode.light,
@@ -37,11 +37,16 @@ void _applyBrightness(ThemeMode mode) {
 
 class ThemeNotifier extends StateNotifier<ThemeMode> {
   ThemeNotifier(super.initial, this._prefs);
+
+  /// Public so the device-scoped allowlist names the same key: light/dark is
+  /// a property of the phone, not of whoever is signed in.
+  static const prefsKey = 'theme_mode';
+
   final SharedPreferences _prefs;
 
   void set(ThemeMode mode) {
     state = mode;
-    _prefs.setString('theme_mode', switch (mode) {
+    _prefs.setString(prefsKey, switch (mode) {
       ThemeMode.dark => 'dark',
       ThemeMode.light => 'light',
       _ => 'system',

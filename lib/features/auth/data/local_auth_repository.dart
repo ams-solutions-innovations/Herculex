@@ -13,7 +13,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// cold start with no network can render the signed-in shell immediately,
 /// before Supabase finishes refreshing.
 class LocalAuthRepository {
-  static const _kAuthKey = 'herculex.auth_session';
+  /// Public so the device-scoped allowlist ([DeviceScopedPreferenceKeys]) names
+  /// the same key: wiping it on an account switch would sign the new account
+  /// straight back out.
+  static const prefsKey = 'herculex.auth_session';
+  static const _kAuthKey = prefsKey;
 
   /// Orphaned Firebase ID token from before the Supabase cutover. Deleted once
   /// on first run; remove this constant and [_purgeLegacyToken] after a
