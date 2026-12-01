@@ -17,7 +17,7 @@ progress:
 ## Session update — 2026-12-01, evening (account sign-out flow, PR #6 merged)
 
 Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
-`.planning/sessions/2026-12-01-NEXT-PROMPTS.md` (P2, P3, P4 open).
+`.planning/sessions/2026-12-01-NEXT-PROMPTS.md` (P2, P3, P5, P6, P7 open; P4 done).
 
 - **What the founder's iPhone recording of build `1ed31537` showed:**
   - signing out left you in the app;
@@ -62,6 +62,21 @@ Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
     screens shows the previous screen's text through the new one. (3) The
     app never asks for camera (or other) permissions.
   - P2 (Google iOS client ID) and P3 (failed-link notice) are unchanged.
+- **P4 done (same evening).** Report:
+  `.planning/sessions/2026-12-01-P4-INVESTIGATION.md`. Failing reproductions
+  are on branch `investigate/account-switch` (`06644efe`, not for merge).
+  Suite there: 4158 passed / 9 skipped / 4 failed (exactly the
+  reproductions).
+  1. Account switch is a **confirmed cross-account leak**: `seedMissing`
+     uploads A's synced prefs into B's cloud.
+  2. Every route is transparent, so pages show through each other during
+     transitions.
+  3. iOS permission_handler is built with no permissions enabled (proved in
+     the installed binary), and iOS notifications are never requested.
+  The founder's decisions are recorded in NEXT-PROMPTS ("Founder decisions
+  on P4"). Fix prompts: P5 (CRITICAL), P6, P7.
+- **Mac disk** hit 116 MB free again; ~/.gradle had refilled to 21 GB.
+  Cleared Gradle caches + Xcode DerivedData with the founder's OK.
 
 ## Session update — 2026-12-01, afternoon (sign-in device-test fixes, PR #5 merged)
 

@@ -9,8 +9,44 @@ Session record: `.planning/STATE.md` → "Session update — 2026-12-01".
 3. **P2: Google sign-in on iOS.** BLOCKED until the founder sends the iOS
    OAuth client ID. It can run before or after P3; both touch
    `supabase_auth_service.dart`, so don't run them in parallel.
-4. **P4: investigate account switch, transitions, permissions.** Ready now.
-   Investigation only (report + fix plans), so it can run alongside P3.
+4. ~~P4: investigate account switch, transitions, permissions~~. Done on
+   2026-12-01. Report: `.planning/sessions/2026-12-01-P4-INVESTIGATION.md`.
+   Reproduction tests: branch `investigate/account-switch` (`06644efe`).
+5. **P5: account switch isolation (CRITICAL).** Ready now, and first: a
+   switch currently copies one person's profile into another's account.
+6. **P7: permissions on iPhone and in onboarding.** Ready now. Run after
+   P5: both touch onboarding and routing.
+7. **P6: opaque page transitions.** Ready now. Independent of P5 and P7
+   (design system only), so it can run in parallel with either.
+
+### Founder decisions on P4 (2026-12-01, binding for P5–P7)
+
+1. **Different account signs in → wipe the previous account's local data.**
+   Yes.
+2. **Production cleanup → delete BOTH accounts** from the 2026-12-01
+   device test: the original Gmail account (A) and the new one created that
+   evening (B). Both go, A's data included. The executor confirms the two
+   addresses with the founder before deleting anything.
+3. **Data created before ever signing in** stays with whichever account
+   signs in first (today's behaviour). Kept. The founder said "yes, I
+   guess", so explain it again in one sentence when P5 reports back.
+4. **Onboarding asks for every permission the phone app uses** (not
+   notifications only), each with an explanation and a skip. In-context
+   requests remain as the fallback. This is the session's reading of "for
+   what we ask from the phone". If the founder meant otherwise, they
+   correct it before P7.
+5. **First sync can't finish after signing in to a different account →
+   "ghost mode", not onboarding and not a blocking screen.** Use the
+   account's cached data if the phone has any (in practice only when it is
+   the same account). Otherwise the person enters the app signed in to an
+   empty account: the bundled training programs and catalogue work,
+   personal stats (BMI, body fat, TDEE, targets) are absent, and anything
+   logged belongs to that account and syncs once connected. When the
+   connection returns, the account's data arrives and the stats are worked
+   out again. Show it as a friendly offline state ("like Chrome's dinosaur"),
+   not an error. Note: email/Apple/Google sign-in itself needs the network,
+   so this covers a connection that drops or is too slow between sign-in
+   and the first pull.
 
 ## Founder actions (not prompts)
 
@@ -241,4 +277,277 @@ RULES
 
 Report at the end: root causes, evidence, reproduction tests and output,
 plans, open questions for the founder.
+```
+
+---
+
+## P5 — Account switch: never carry one person's data into another account (CRITICAL)
+
+```
+Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
+iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
+Flutter: ~/flutter-3.44/bin/flutter
+Branch: fix/account-switch-isolation (new, from master)
+Phase/plan: none. Plan ID 20261201-account-switch-isolation
+
+GOAL
+Signing in as a different account than the one that owns the phone's data
+never uploads, shows or keeps the previous account's data. A new account
+gets onboarding. An existing account gets its own profile. If the first
+sync can't finish, the person lands in "ghost mode" (below), never in the
+previous account's data.
+
+EVIDENCE — how this was found
+Founder, iPhone 15, 2026-12-01: signed out of A, created B, and landed in the
+app with A's profile and no onboarding. P4 traced and reproduced it; read
+.planning/sessions/2026-12-01-P4-INVESTIGATION.md ("Problem 1") first.
+Short version:
+- SyncService._claimLocalDatabaseFor wipes drift on a uid change but not
+  SharedPreferences.
+- After B's first pull, SyncedPreferencesBridge.seedMissing uploads A's
+  synced prefs (profile, goals, diet, supplements…) into B's cloud.
+- AccountSignInView goes to the app at once, and the router only checks
+  "a local profile exists".
+Reproduction tests, failing on purpose: branch investigate/account-switch
+(06644efe), test/sync/account_switch_preferences_test.dart. Bring them over
+with `git checkout origin/investigate/account-switch -- <path>`.
+
+LOC (verified on 5f20f3e2; re-grep)
+- lib/data/sync/sync_service.dart:247 start, :264 claim, :353-369 _claimLocalDatabaseFor
+- lib/data/local/local_data_wipe.dart:28 wipeAllLocalUserData (drift + photos only)
+- lib/features/auth/data/account_deletion_service.dart:55-66 _wipeLocalStores (does clear prefs)
+- lib/app/synced_preferences.dart:101-115 attach/detach + seedMissing on initialPullDone
+- lib/data/sync/preferences/synced_preferences_bridge.dart:79-90 seedMissing
+- lib/features/auth/presentation/account_sign_in_view.dart:36-44 _leave → go(app)
+- lib/app/router/router.dart:250-262 profile gate; AppRoutes.restoring exists (web gate)
+- lib/app/providers.dart:63-79 syncServiceProvider starts on session
+
+FOUNDER DECISIONS (2026-12-01, see "Founder decisions on P4" above)
+1. A different account signs in → wipe the previous account's local data,
+   SharedPreferences included. Keep a short allowlist of device-scoped keys:
+   the auth session cache 'herculex.auth_session' (wiping it signs B
+   straight out), theme_mode, widget appearance. Test the exact survivor
+   list.
+2. Delete BOTH Supabase accounts from the 2026-12-01 test (the original Gmail
+   A and the new Gmail B). Confirm both addresses with the founder first. A
+   holds the founder's real data and that is accepted. Do it via Supabase →
+   Authentication → Users (deletion cascades the synced tables), or have
+   the founder do it. Before deleting, with founder OK, run one read-only
+   query showing B's user_preferences rows that came from A. That is the
+   evidence for the report.
+3. Data made before ever signing in (no owner yet) stays adopted by the
+   first account. Unchanged.
+5. Ghost mode, if the first pull after an owner change can't finish (offline,
+   dropped or very slow connection; bounded wait, e.g. ~8 s):
+   - Enter the app signed in, with no profile from anyone.
+   - The bundled training programs and catalogue work. Personal stats
+     (BMI, body fat, TDEE, targets) show a friendly "connect to load your
+     account" state, like Chrome's offline dinosaur, not an error.
+   - Anything logged belongs to this account and syncs once connected.
+   - When the pull completes: a cloud profile → it loads and stats are
+     worked out again; no cloud profile (new account) → onboarding,
+     keeping what was logged.
+   - Cached data for the account is used when the phone has it (same
+     owner), which is today's normal path.
+
+HOW (5-step plan; full version in the P4 report)
+a. Tests first: the two reproductions, plus a router/widget test: A signs
+   out → new B → onboarding; existing B → B's profile; switch with failing
+   pulls → ghost mode with no A data anywhere.
+b. One "wipe the person" routine shared by switch, Clear All Data and
+   deletion: drift + photos + SharedPreferences minus the allowlist, and
+   clear LocalProfileRepository's stream.
+c. Ordering: the claim and wipe finish before the bridge attaches or can
+   seed, and before the sign-in page navigates. Put them in one session
+   coordinator (features/auth/application), not in widget code. Ghost-mode
+   writes are B's own, so seedMissing may seed them; only pre-claim values
+   must never seed.
+d. Navigation: after an owner-changing sign-in, show the restoring screen
+   until the first pull or the timeout, then route by profile, or to ghost
+   mode on timeout. Every in-app screen that reads the profile must
+   tolerate null (grep profileProvider / currentProfile).
+e. Remediation + device test (decision 2). After deleting the accounts,
+   use Clear All Data on the iPhone, then: sign up A → onboard → sign out →
+   sign up B → onboarding (not A's profile) → sign out → sign in A → A's
+   data. Try airplane mode right after a sign-in for ghost mode.
+Traps: clear ._* files before flutter test; scoped dart analyze (whole-
+project analyze crashes on the Mac); don't commit a VS Code pubspec.lock
+rewrite; keep `git commit` alone in its command; iOS dart-defines as
+separate args.
+
+VERIFICATION
+- The two reproductions pass; full flutter test passes; scoped analyze 0
+  errors; check_structure at baseline (63)
+- security-reviewer agent on the diff (sync, auth, PII)
+- The founder's device test (step e) passes; both test accounts are gone
+  from Supabase Auth
+
+RULES
+- Risk CRITICAL. Founder approval REQUIRED before code, and again before
+  any Supabase deletion or prod query. Do ONLY this task. Stop after it is
+  merged to master.
+- Sign-out keeps the data (founder decision 2026-12-01); don't reopen it.
+- On failure use superpowers:systematic-debugging.
+
+Report at the end: files changed, test output, accounts deleted (with the
+founder's confirmation), commit SHA, deviations. In one sentence, re-explain
+decision 3 to the founder.
+```
+
+---
+
+## P6 — Pages cover each other during push, pop and back-swipe
+
+```
+Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
+iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
+Flutter: ~/flutter-3.44/bin/flutter
+Branch: fix/opaque-page-transitions (new, from master)
+Phase/plan: none. Plan ID 20261201-opaque-page-transitions
+
+GOAL
+During a push, pop or back-swipe, each page fully covers the one under it,
+with the app gradient as its own background. Nothing from the previous
+screen shows through.
+
+EVIDENCE
+Founder, iPhone 15, 2026-12-01: "when swiping between screens, the previous
+screen's text shows through". Screenshot: a back-swipe from Dream Physique
+with Profile's cards drawn through it. P4 report, "Problem 2":
+- every route is transparent (theme scaffoldBackgroundColor and
+  HxScreenShell);
+- the only background is painted once in MaterialApp.builder, outside the
+  Navigator;
+- during a Cupertino transition both routes are painted.
+Reproduction (failing on purpose): branch investigate/account-switch,
+test/design_system/page_transition_overlap_test.dart. The overlap pixel
+reads (255,0,0), which is the old page.
+
+LOC
+- lib/design_system/theme/app_theme.dart:77 scaffoldBackgroundColor transparent; :317-322 CupertinoPageTransitionsBuilder
+- lib/design_system/components/hx_screen_shell.dart:172 Scaffold transparent
+- lib/app/app.dart:1202-1204 gradient in MaterialApp.builder
+
+HOW
+a. Bring the reproduction over and point it at the real theme's
+   transitions; it must still fail.
+b. Add an HxPageTransitionsBuilder in design_system/theme. It delegates to
+   CupertinoPageTransitionsBuilder and paints the gradient under the page
+   inside the transition, so the background moves with the page. Register
+   it for iOS and Android.
+c. Audit routes that bypass the theme (go_router pageBuilder /
+   CustomTransitionPage, opaque: false, camera and scanner views). Give
+   them the same backing, or say why transparency is intended.
+d. Take the gradient from the active theme and palette, not the AppColors
+   shim (UI rework Phase 9 is deleting it). Pixel test in light and dark.
+e. Device: iPhone back-swipe Profile → Settings → Dream Physique and the
+   Nutrition/Training stacks; Android back gesture; ≥60 FPS.
+
+VERIFICATION
+- overlap tests pass (control still passes); full flutter test; scoped
+  analyze 0; check_structure 63; founder's device swipe check
+
+RULES
+- Risk MEDIUM. Founder approval REQUIRED before code. Coordinate with
+  docs/ui-rework/ROADMAP.md Phase 9 (AppColors shim). Do ONLY this task.
+  Stop after it is merged to master.
+- On failure use superpowers:systematic-debugging.
+
+Report at the end: files changed, test output, commit SHA, deviations.
+```
+
+---
+
+## P7 — The iPhone really asks for permissions, and onboarding asks for them
+
+```
+Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
+iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
+Flutter: ~/flutter-3.44/bin/flutter
+Branch: fix/ios-permissions (new, from master, after P5 is merged)
+Phase/plan: none. Plan ID 20261201-permissions-first-run
+
+GOAL
+On a fresh iPhone install, onboarding asks for every permission the phone
+app uses, each explained and skippable, and each shows the real iOS dialog.
+The barcode and buddy QR scanners open the camera. Notifications arrive.
+A denial always offers a way to Settings.
+
+EVIDENCE
+Founder, iPhone 15, 2026-12-01: "the app never asked for camera (or
+others)". "Grant camera permission" opened iOS Settings, which had no Camera
+or Notifications row. P4 report, "Problem 3":
+- 3A. ios/Podfile defines no permission_handler PERMISSION_* macros, so on
+  iOS every Permission.x.request() returns permanentlyDenied without a
+  dialog. otool on the installed build: AudioVideo/Event/Notification/
+  Speech/Photo strategies all subclass UnknownPermissionStrategy with no
+  methods.
+- 3B. iOS notification permission is never requested
+  (DarwinInitializationSettings request*: false; only Android asks).
+- 3C. Onboarding has no permission step (deferred in 587701ad, 2026-11-13).
+The P4 report has the full inventory table (where requested, denial
+behaviour, Info.plist/Manifest).
+
+FOUNDER DECISION 4 (2026-12-01)
+Onboarding asks for every permission the phone app uses (not notifications
+only): notifications, camera, microphone and speech (voice food logging),
+Health (Apple Health / Health Connect) and calendar. On Android it also
+covers the overlay (workout bubble) where it applies. One screen or step per
+permission group, each saying what it is for in plain words, with "Allow"
+and "Not now". In-context requests stay as the fallback for anything
+skipped. The design handoff for the deferred steps is not in the repo:
+build from the existing onboarding components (OnboardingScaffold,
+onboarding_controls) and hx tokens, and show the founder screenshots before
+merging.
+
+LOC
+- ios/Podfile:38-41 post_install (add GCC_PREPROCESSOR_DEFINITIONS)
+- lib/services/platform/workout_notification_service.dart:181-184, :248-253
+- lib/features/onboarding/presentation/views/onboarding_view.dart:22-25 (_Step enum)
+- lib/features/nutrition/presentation/views/barcode_scanner_view.dart:67-77
+- lib/features/buddy/presentation/buddy_join_scanner_view.dart:53-63
+- lib/features/workouts/data/device_calendar_backend.dart:41-57
+- lib/features/health/data/health_service.dart:103 requestPermissions
+- lib/features/nutrition/data/speech_to_text_service.dart:77
+- ios/Runner/Info.plist: usage strings already exist (read only)
+
+HOW
+a. Podfile macros: PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1,
+   PERMISSION_SPEECH_RECOGNIZER=1, PERMISSION_EVENTS=1 (calendarWriteOnly),
+   PERMISSION_EVENTS_FULL_ACCESS=1, PERMISSION_NOTIFICATIONS=1, plus any
+   other the code calls (names verified against permission_handler_apple
+   9.4.7 PermissionHandlerEnums.h). pod install
+   in the APFS clone. Check: `otool -ov …/Runner.app/Runner` shows
+   AudioVideoPermissionStrategy subclassing NSObject, not
+   UnknownPermissionStrategy.
+b. One permissions service in core/ or services/platform behind an
+   interface (fakeable): status and request per group, with iOS
+   notifications through permission_handler or
+   IOSFlutterLocalNotificationsPlugin.requestPermissions. Remove the silent
+   Android request at app start so Android 13+ isn't asked twice.
+c. Onboarding permission step(s) before the summary (decision 4). Respect
+   reduce-motion. Every path continues: allow, deny, not now.
+d. Denials: image_picker camera_access_denied / photo_access_denied → a
+   notice with "Open Settings"; the scanners keep their settings CTA.
+e. Device test on a fresh install (iPhone 15 + an Android 13+ phone): every
+   prompt appears in onboarding; iOS Settings → Herculex shows Camera,
+   Microphone, Speech, Calendars, Notifications rows; the barcode scanner
+   scans; a rest-timer notification arrives.
+
+VERIFICATION
+- widget tests for the step (grant/deny/skip) and the service (fake);
+  full flutter test; scoped analyze 0; check_structure 63; the otool check;
+  founder's device test
+
+RULES
+- Risk HIGH (iOS native config, notifications, onboarding). Founder approval
+  REQUIRED before code. No Info.plist edits without separate approval
+  (the strings already exist). Do ONLY this task. Stop after it is merged
+  to master.
+- Apple review: each prompt needs its purpose shown before the system
+  dialog; never block onboarding on a "no".
+- On failure use superpowers:systematic-debugging.
+
+Report at the end: files changed, test output, otool output, device
+screenshots, commit SHA, deviations.
 ```
