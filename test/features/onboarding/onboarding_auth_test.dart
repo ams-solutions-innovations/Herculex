@@ -18,6 +18,9 @@ const _introHeadline = 'Every set, logged in seconds.';
 const _iphone = Size(393, 852);
 const _keyboard = 336.0;
 
+/// The home-indicator inset at the bottom of the same phone.
+const _homeIndicator = 34.0;
+
 Future<(FakeAuthProviderService, ProviderContainer)> _pump(
   WidgetTester tester, {
   Object? throwOnRegister,
@@ -214,6 +217,25 @@ void main() {
     expect(find.text('Returning member'), findsOneWidget);
     final signIn = tester.widget<Icon>(find.byIcon(Icons.login_rounded));
     expect(signIn.color, isNot(signUp.color));
+  });
+
+  testWidgets('the email form runs to the bottom edge instead of stopping '
+      'in a strip above the home indicator', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: _homeIndicator * 3);
+    await _pump(tester, screen: _iphone);
+    await _openEmailForm(tester);
+
+    final form = tester.getRect(find.byType(SingleChildScrollView));
+    expect(form.bottom, _iphone.height);
+  });
+
+  testWidgets('pinned links on the welcome page still clear the home '
+      'indicator', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: _homeIndicator * 3);
+    await _pump(tester, screen: _iphone);
+
+    final link = tester.getRect(_modeToggle('Already have an account?'));
+    expect(link.bottom, lessThanOrEqualTo(_iphone.height - _homeIndicator));
   });
 
   for (final signIn in [false, true]) {
