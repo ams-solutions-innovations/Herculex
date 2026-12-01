@@ -50,12 +50,14 @@ class SupabaseAuthService implements AuthProviderService {
 
   /// Every provider-specific exception becomes an [AuthFailure] here, so the
   /// UI only ever sees a sentence it can show as-is. [AuthFailure],
-  /// [EmailConfirmationPending] and [AuthRedirectStarted] pass through.
-  Future<T> _guard<T>(Future<T> Function() body) async {
+  /// [EmailConfirmationPending], [AccountAlreadyExists] and
+  /// [AuthRedirectStarted] pass through. [method] names the sign-in option
+  /// ("Apple") for messages that need it.
+  Future<T> _guard<T>(Future<T> Function() body, {String? method}) async {
     try {
       return await body();
     } on AuthException catch (e) {
-      throw AuthFailure(e.message);
+      throw AuthFailure(failureMessage(e, method: method));
     } on SignInWithAppleAuthorizationException catch (e) {
       throw AuthFailure(
         e.code == AuthorizationErrorCode.canceled
@@ -64,6 +66,24 @@ class SupabaseAuthService implements AuthProviderService {
       );
     }
   }
+
+  /// The sentence shown for a Supabase auth error. Most server messages
+  /// already read fine ("Invalid login credentials"); these do not.
+  @visibleForTesting
+  static String failureMessage(AuthException error, {String? method}) =>
+      switch (error.code) {
+        // "Provider (issuer "https://appleid.apple.com") is not enabled":
+        // the provider is switched off in the Supabase dashboard.
+        'provider_disabled' =>
+          "Sign in with ${method ?? 'this option'} isn't switched on yet. "
+              'Use email for now.',
+        // Covers both the per-address cooldown and the project-wide hourly
+        // cap of Supabase's built-in mailer.
+        'over_email_send_rate_limit' =>
+          'Too many emails were sent just now. Please wait a few minutes, '
+              'then try again.',
+        _ => error.message,
+      };
 
   /// Where Supabase sends the browser (or the app) back after an emailed
   /// link or an OAuth hop. Native builds use the deep link; the web uses its
@@ -97,6 +117,12 @@ class SupabaseAuthService implements AuthProviderService {
           : {'full_name': displayName.trim()},
       emailRedirectTo: _redirectUrl(),
     );
+    // A confirmed account answers sign-up with a look-alike user that has
+    // no identities, and no email goes out. Without this check the user is
+    // told to wait for a link that never comes.
+    if (res.session == null && res.user?.identities?.isEmpty == true) {
+      throw const AccountAlreadyExists();
+    }
     return _require(res.session, res.user, 'registerWithEmail');
   });
 
@@ -113,7 +139,8 @@ class SupabaseAuthService implements AuthProviderService {
   });
 
   @override
-  Future<AuthSession> signInWithGoogle() => _guard(_signInWithGoogle);
+  Future<AuthSession> signInWithGoogle() =>
+      _guard(_signInWithGoogle, method: 'Google');
 
   Future<AuthSession> _signInWithGoogle() async {
     if (_caps.isWeb) {
@@ -167,7 +194,8 @@ class SupabaseAuthService implements AuthProviderService {
   }
 
   @override
-  Future<AuthSession> signInWithApple() => _guard(_signInWithApple);
+  Future<AuthSession> signInWithApple() =>
+      _guard(_signInWithApple, method: 'Apple');
 
   Future<AuthSession> _signInWithApple() async {
     // Native Sign in with Apple is only available on Apple platforms. Android

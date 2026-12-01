@@ -4,13 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
-import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_email_page.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_intro_page.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
+import 'package:herculex/features/onboarding/presentation/widgets/onboarding_slide_switcher.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_steps.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_summary_step.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_welcome_page.dart';
@@ -48,6 +49,9 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   bool _registerMode = true;
   bool _authBusy = false;
   bool _stageChosen = false;
+
+  /// Which way the last page change went; the slide follows it.
+  SlideDirection _direction = SlideDirection.forward;
   FitnessGoal? _goal;
   ActivityLevel? _activity;
   BiologicalSex? _sex;
@@ -76,18 +80,30 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     // that form, and the session arrives when the emailed confirmation link
     // reopens the app.
     if (signedIn && (_stage == _Stage.welcome || _stage == _Stage.email)) {
+      _direction = SlideDirection.forward;
       _stage = _Stage.intro;
       _stageChosen = true;
     }
   }
 
+  /// Moves to [stage] (and, for the email form, [register] mode), sliding
+  /// the new page in from the side [direction] names.
+  void _go(_Stage stage, SlideDirection direction, {bool? register}) =>
+      setState(() {
+        _direction = direction;
+        _stage = stage;
+        if (register != null) _registerMode = register;
+      });
+
   void _enterIntro() => setState(() {
+    _direction = SlideDirection.forward;
     _stage = _Stage.intro;
     _introIndex = 0;
     _stageChosen = true;
   });
 
   void _enterSteps() => setState(() {
+    _direction = SlideDirection.forward;
     _stage = _Stage.steps;
     _step = _Step.goal;
     _stageChosen = true;
@@ -105,7 +121,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     if (_introIndex > 0) {
       setState(() => _introIndex--);
     } else if (!_signedIn) {
-      setState(() => _stage = _Stage.welcome);
+      _go(_Stage.welcome, SlideDirection.back);
     }
   }
 
@@ -132,6 +148,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
       setState(() => _step = _Step.values[_step.index - 1]);
     } else {
       setState(() {
+        _direction = SlideDirection.back;
         _stage = _Stage.intro;
         _introIndex = introPillars.length - 1;
       });
@@ -244,6 +261,17 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         title: 'Confirm your email',
         kind: AppNoticeKind.info,
       );
+    } on AccountAlreadyExists catch (exists) {
+      // The address is right, only the mode was wrong: flip to sign-in with
+      // what was typed still in place. Not a failed attempt either.
+      if (!mounted) return;
+      _go(_Stage.email, SlideDirection.forward, register: false);
+      AppNotice.showWith(
+        ref,
+        '$exists',
+        title: 'Account found',
+        kind: AppNoticeKind.info,
+      );
     } catch (error) {
       _rateLimiter.recordFailure();
       _showError(_cleanError(error));
@@ -329,6 +357,18 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     final signedIn = ref.watch(authSessionProvider).asData?.value != null;
     _resolveInitialStage(signedIn);
 
+    return OnboardingSlideSwitcher(
+      direction: _direction,
+      child: KeyedSubtree(
+        key: ValueKey(
+          _stage == _Stage.email ? 'email-$_registerMode' : _stage.name,
+        ),
+        child: _buildStage(signedIn),
+      ),
+    );
+  }
+
+  Widget _buildStage(bool signedIn) {
     return switch (_stage) {
       _Stage.welcome => OnboardingWelcomePage(
         busy: _authBusy,
@@ -340,14 +380,10 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
           ref.read(authRepositoryProvider).signInWithGoogle,
           'Signed in with Google.',
         ),
-        onEmail: () => setState(() {
-          _registerMode = true;
-          _stage = _Stage.email;
-        }),
-        onSignIn: () => setState(() {
-          _registerMode = false;
-          _stage = _Stage.email;
-        }),
+        onEmail: () =>
+            _go(_Stage.email, SlideDirection.forward, register: true),
+        onSignIn: () =>
+            _go(_Stage.email, SlideDirection.forward, register: false),
         onContinueWithoutAccount:
             ref.read(platformCapabilitiesProvider).isWeb ||
                 ref.read(accountRequiredProvider)
@@ -359,9 +395,14 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         busy: _authBusy,
         emailCtrl: _emailCtrl,
         passwordCtrl: _passwordCtrl,
-        onBack: () => setState(() => _stage = _Stage.welcome),
+        onBack: () => _go(_Stage.welcome, SlideDirection.back),
         onSubmit: _submitEmailAuth,
-        onToggleMode: () => setState(() => _registerMode = !_registerMode),
+        // Sign-in sits "after" sign-up: switching to it moves forward.
+        onToggleMode: () => _go(
+          _Stage.email,
+          _registerMode ? SlideDirection.forward : SlideDirection.back,
+          register: !_registerMode,
+        ),
         onForgotPassword: _sendPasswordReset,
         onApple: () => _runAuth(
           ref.read(authRepositoryProvider).signInWithApple,

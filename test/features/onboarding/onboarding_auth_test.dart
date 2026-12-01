@@ -13,12 +13,18 @@ import '../../auth/fake_auth_provider_service.dart';
 
 const _introHeadline = 'Every set, logged in seconds.';
 
+/// iPhone 15 in points, and the height of its keyboard with the
+/// suggestion bar.
+const _iphone = Size(393, 852);
+const _keyboard = 336.0;
+
 Future<(FakeAuthProviderService, ProviderContainer)> _pump(
   WidgetTester tester, {
   Object? throwOnRegister,
+  Size screen = const Size(450, 900),
 }) async {
-  tester.view.physicalSize = const Size(900, 1800);
-  tester.view.devicePixelRatio = 2;
+  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = screen * 3;
   addTearDown(tester.view.reset);
 
   SharedPreferences.setMockInitialValues({});
@@ -48,6 +54,15 @@ Future<(FakeAuthProviderService, ProviderContainer)> _pump(
 
 Future<void> _openEmailForm(WidgetTester tester) async {
   await tester.tap(find.text('Sign up with email'));
+  await tester.pumpAndSettle();
+}
+
+/// The "Already have an account? Sign in" / "New to Herculex? …" link.
+Finder _modeToggle(String lead) =>
+    find.textContaining(lead, findRichText: true);
+
+Future<void> _switchToSignIn(WidgetTester tester) async {
+  await tester.tap(_modeToggle('Already have an account?'));
   await tester.pumpAndSettle();
 }
 
@@ -100,4 +115,108 @@ void main() {
       expect(find.text(_introHeadline), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'sign-up for an address that already has an account switches to sign '
+    'in, keeps what was typed, and says why',
+    (tester) async {
+      final (_, container) = await _pump(
+        tester,
+        throwOnRegister: const AccountAlreadyExists(),
+      );
+      await _openEmailForm(tester);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'athlete@example.com');
+      await tester.enterText(fields.at(1), 'long-enough-password');
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+
+      final notice = container.read(inAppNotificationControllerProvider);
+      expect(notice.current?.value, contains('already have an account'));
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Create your account'), findsNothing);
+      expect(find.text('athlete@example.com'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 10));
+    },
+  );
+
+  testWidgets('moving forward slides the next page in from the right, and '
+      'going back slides it in from the left', (tester) async {
+    await _pump(tester);
+
+    // Welcome → email form: forward.
+    await tester.tap(find.text('Sign up with email'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('HERCULEX'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Create your account')).dx,
+      greaterThan(tester.getTopLeft(find.text('HERCULEX')).dx),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('HERCULEX'), findsNothing);
+
+    // Create account → sign in: forward.
+    await tester.tap(_modeToggle('Already have an account?'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Welcome back')).dx,
+      greaterThan(tester.getTopLeft(find.text('Create your account')).dx),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsNothing);
+
+    // Sign in → create account: back.
+    await tester.tap(_modeToggle('New to Herculex?'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester.getTopLeft(find.text('Create your account')).dx,
+      lessThan(tester.getTopLeft(find.text('Welcome back')).dx),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsNothing);
+  });
+
+  testWidgets('sign-up shows the password rule; sign-in shows Forgot '
+      'password instead', (tester) async {
+    await _pump(tester);
+    await _openEmailForm(tester);
+
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsNothing);
+
+    await _switchToSignIn(tester);
+
+    expect(find.text('At least 8 characters'), findsNothing);
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  for (final signIn in [false, true]) {
+    testWidgets(
+      'with the keyboard up, the password field stays in view while the '
+      'email is typed (${signIn ? 'sign in' : 'sign up'})',
+      (tester) async {
+        await _pump(tester, screen: _iphone);
+        await _openEmailForm(tester);
+        if (signIn) await _switchToSignIn(tester);
+
+        tester.view.viewInsets = const FakeViewPadding(bottom: _keyboard * 3);
+        await tester.tap(find.byType(TextField).at(0));
+        await tester.pumpAndSettle();
+
+        final viewport = tester.getRect(find.byType(SingleChildScrollView));
+        final email = tester.getRect(find.byType(TextField).at(0));
+        final password = tester.getRect(find.byType(TextField).at(1));
+        expect(email.top, greaterThanOrEqualTo(viewport.top));
+        expect(password.bottom, lessThanOrEqualTo(viewport.bottom));
+        expect(viewport.bottom, lessThanOrEqualTo(_iphone.height - _keyboard));
+      },
+    );
+  }
 }

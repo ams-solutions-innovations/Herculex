@@ -91,11 +91,17 @@ class _SocialButton extends StatelessWidget {
                 if (icon != null) Icon(icon, color: foreground, size: 20),
                 ?leading,
                 const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
+                // Flexible so large accessibility text shortens the label
+                // instead of overflowing the pill.
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

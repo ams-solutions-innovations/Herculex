@@ -26,3 +26,16 @@ class EmailConfirmationPending implements Exception {
   String toString() =>
       'Check your inbox and tap the link to confirm your email.';
 }
+
+/// Sign-up was tried for an address that already has a confirmed account.
+///
+/// Supabase answers such a sign-up as if it had worked but sends no email,
+/// so treating it as [EmailConfirmationPending] points the user at an inbox
+/// that stays empty. Callers switch to sign-in instead.
+class AccountAlreadyExists implements Exception {
+  const AccountAlreadyExists();
+
+  @override
+  String toString() =>
+      'You already have an account with this email. Sign in instead.';
+}

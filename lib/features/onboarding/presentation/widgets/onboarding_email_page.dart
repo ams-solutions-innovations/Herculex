@@ -6,7 +6,13 @@ import 'package:herculex/features/onboarding/presentation/widgets/onboarding_con
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_welcome_page.dart';
 
-/// Email + password sign-up / sign-in, with the social buttons repeated above.
+/// Room below the email field's caret that focusing it scrolls into view:
+/// enough for the password field and the line under it, so the password
+/// can't hide below the keyboard while the email is typed.
+const _revealPasswordBelow = EdgeInsets.fromLTRB(20, 20, 20, 150);
+
+/// Email + password sign-up ([register]) or sign-in. The fields lead, since
+/// choosing email is what brought the user here; Apple and Google follow.
 class OnboardingEmailPage extends StatefulWidget {
   const OnboardingEmailPage({
     super.key,
@@ -38,7 +44,14 @@ class OnboardingEmailPage extends StatefulWidget {
 }
 
 class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
+  final _passwordFocus = FocusNode();
   bool _obscure = true;
+
+  @override
+  void dispose() {
+    _passwordFocus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +74,11 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
                 TextSpan(
                   text: register
                       ? 'Already have an account? '
-                      : 'Need an account? ',
+                      : 'New to Herculex? ',
                   style: text.bodyMedium?.copyWith(color: hx.onSurfaceVariant),
                   children: [
                     TextSpan(
-                      text: register ? 'Sign in' : 'Register',
+                      text: register ? 'Sign in' : 'Create an account',
                       style: TextStyle(
                         color: hx.primaryText,
                         fontWeight: FontWeight.w600,
@@ -89,27 +102,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
                       'devices and your watch.'
                 : 'Sign in to pick up where you left off.',
           ),
-          const SizedBox(height: 20),
-          OnboardingSocialButtons(
-            onApple: widget.onApple,
-            onGoogle: widget.onGoogle,
-            busy: widget.busy,
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(child: Divider(color: hx.outlineVariant)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'or with email',
-                  style: text.bodySmall?.copyWith(color: hx.onSurfaceVariant),
-                ),
-              ),
-              Expanded(child: Divider(color: hx.outlineVariant)),
-            ],
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           OnboardingField(
             label: 'Email',
             hint: 'you@example.com',
@@ -117,18 +110,26 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
             keyboardType: TextInputType.emailAddress,
             maxLength: AuthValidator.maxEmailLength,
             autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+            onSubmitted: (_) => _passwordFocus.requestFocus(),
+            scrollPadding: _revealPasswordBelow,
           ),
           const SizedBox(height: 16),
           OnboardingField(
             label: 'Password',
-            hint: 'At least 8 characters',
+            hint: register ? 'Create a password' : 'Your password',
             controller: widget.passwordCtrl,
+            focusNode: _passwordFocus,
             keyboardType: TextInputType.visiblePassword,
             obscureText: _obscure,
             maxLength: AuthValidator.maxPasswordLength,
             autofillHints: [
               register ? AutofillHints.newPassword : AutofillHints.password,
             ],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!widget.busy) widget.onSubmit();
+            },
             suffix: IconButton(
               tooltip: _obscure ? 'Show password' : 'Hide password',
               icon: Icon(
@@ -141,19 +142,87 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
               onPressed: () => setState(() => _obscure = !_obscure),
             ),
           ),
-          if (!register)
+          if (register)
+            _PasswordRule(controller: widget.passwordCtrl)
+          else
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: widget.busy ? null : widget.onForgotPassword,
                 child: Text(
-                  'Reset password',
-                  style: TextStyle(color: hx.primaryText),
+                  'Forgot password?',
+                  style: TextStyle(
+                    color: hx.primaryText,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(child: Divider(color: hx.outlineVariant)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'or',
+                  style: text.bodySmall?.copyWith(color: hx.onSurfaceVariant),
+                ),
+              ),
+              Expanded(child: Divider(color: hx.outlineVariant)),
+            ],
+          ),
+          const SizedBox(height: 20),
+          OnboardingSocialButtons(
+            onApple: widget.onApple,
+            onGoogle: widget.onGoogle,
+            busy: widget.busy,
+          ),
+          const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+}
+
+/// The sign-up password requirement, ticked off live as it is met. Sign-in
+/// doesn't show it: an existing password is whatever it already is.
+class _PasswordRule extends StatelessWidget {
+  const _PasswordRule({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final text = Theme.of(context).textTheme;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final met = value.text.length >= AuthValidator.minPasswordLength;
+        final color = met ? hx.success : hx.onSurfaceVariant;
+        return Padding(
+          padding: const EdgeInsets.only(top: 10, left: 2),
+          child: Row(
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: Icon(
+                  met ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  key: ValueKey(met),
+                  size: 16,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'At least ${AuthValidator.minPasswordLength} characters',
+                style: text.bodySmall?.copyWith(color: color),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
