@@ -7,6 +7,9 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.drift.dart"
+    # Tremble's GDPR material, copied file-for-file as reference. Its .dart
+    # files import package:tremble and are not part of this app.
+    - "docs/legal/tremble-reference/**"
 
 linter:
   rules:
