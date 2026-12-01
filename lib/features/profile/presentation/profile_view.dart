@@ -31,11 +31,11 @@ import 'package:herculex/features/profile/presentation/widgets/dream_physique_nu
 import 'package:herculex/features/profile/presentation/widgets/dream_physique_summary_card.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_picker_sheet.dart';
+import 'package:herculex/features/profile/presentation/widgets/profile_account_card.dart';
 import 'package:herculex/features/profile/presentation/widgets/sync_status_badge.dart';
 import 'package:herculex/features/programs/application/block_update_controller.dart';
 import 'package:herculex/features/programs/presentation/widgets/block_adjustment_card.dart';
 import 'package:herculex/features/settings/data/user_data_export_service.dart';
-import 'package:herculex/features/settings/presentation/sheets/auth_sheet.dart';
 import 'package:herculex/features/settings/presentation/sheets/sync_detail_sheet.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 import 'package:intl/intl.dart';

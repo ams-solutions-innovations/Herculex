@@ -112,7 +112,10 @@ class _NutritionViewState extends ConsumerState<NutritionView> {
         : (HxNavBar.clearanceOf(context) + 12);
 
     return Scaffold(
+      // Edge to edge at the bottom so the day scrolls on under the home
+      // indicator; the lists and the "Go to today" button add the inset.
       body: SafeArea(
+        bottom: false,
         child: Stack(
           children: [
             Column(
@@ -142,7 +145,7 @@ class _NutritionViewState extends ConsumerState<NutritionView> {
                 curve: Curves.easeOutCubic,
                 left: 0,
                 right: 0,
-                bottom: buttonBottom,
+                bottom: buttonBottom + bottomInset,
                 child: Center(
                   child: IgnorePointer(
                     ignoring: isToday,
@@ -336,7 +339,12 @@ class _DayPage extends ConsumerWidget {
         // 1. Mobile layout (< 768px): clean vertical flow as before
         if (width < HxBreakpoints.tablet) {
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              140 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),

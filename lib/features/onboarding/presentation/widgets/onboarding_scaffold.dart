@@ -47,6 +47,12 @@ class OnboardingScaffold extends StatelessWidget {
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
     final pinnedFooter = keyboardUp ? null : footer;
     final scrolledFooter = keyboardUp ? footer : null;
+    final hasPinnedArea = ctaLabel != null || pinnedFooter != null;
+    // Edge to edge at the bottom: a bottom SafeArea cut the page off in a
+    // strip above the home indicator. Whatever sits lowest — the pinned
+    // area, or the scrolling page when there is none — pads for it instead.
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final scrollBottom = hasPinnedArea ? 0.0 : bottomInset;
     return Scaffold(
       backgroundColor: hx.background,
       body: DecoratedBox(
@@ -58,6 +64,7 @@ class OnboardingScaffold extends StatelessWidget {
           ),
         ),
         child: SafeArea(
+          bottom: false,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
@@ -108,7 +115,12 @@ class OnboardingScaffold extends StatelessWidget {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) => SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(24, topPadding, 24, 0),
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          topPadding,
+                          24,
+                          scrollBottom,
+                        ),
                         // [child] stays the first entry in both layouts, so
                         // the keyboard opening never rebuilds it (and never
                         // takes focus away from the field that opened it).
@@ -117,7 +129,9 @@ class OnboardingScaffold extends StatelessWidget {
                             ConstrainedBox(
                               constraints: BoxConstraints(
                                 minHeight: scrolledFooter == null
-                                    ? constraints.maxHeight - topPadding
+                                    ? constraints.maxHeight -
+                                          topPadding -
+                                          scrollBottom
                                     : 0,
                               ),
                               child: child,
@@ -132,9 +146,14 @@ class OnboardingScaffold extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (ctaLabel != null || pinnedFooter != null)
+                  if (hasPinnedArea)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        12,
+                        24,
+                        24 + bottomInset,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,

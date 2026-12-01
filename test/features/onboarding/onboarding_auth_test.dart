@@ -18,6 +18,9 @@ const _introHeadline = 'Every set, logged in seconds.';
 const _iphone = Size(393, 852);
 const _keyboard = 336.0;
 
+/// The home-indicator inset at the bottom of the same phone.
+const _homeIndicator = 34.0;
+
 Future<(FakeAuthProviderService, ProviderContainer)> _pump(
   WidgetTester tester, {
   Object? throwOnRegister,
@@ -196,6 +199,74 @@ void main() {
     expect(find.text('Forgot password?'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
   });
+
+  testWidgets('sign-up and sign-in each carry their own badge and colour, '
+      'so the two forms never look alike', (tester) async {
+    await _pump(tester);
+    await _openEmailForm(tester);
+
+    expect(find.text('New account'), findsOneWidget);
+    final signUp = tester.widget<Icon>(
+      find.byIcon(Icons.person_add_alt_1_rounded),
+    );
+
+    await _switchToSignIn(tester);
+
+    expect(find.text('New account'), findsNothing);
+    expect(find.byIcon(Icons.person_add_alt_1_rounded), findsNothing);
+    expect(find.text('Returning member'), findsOneWidget);
+    final signIn = tester.widget<Icon>(find.byIcon(Icons.login_rounded));
+    expect(signIn.color, isNot(signUp.color));
+  });
+
+  testWidgets('the email form runs to the bottom edge instead of stopping '
+      'in a strip above the home indicator', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: _homeIndicator * 3);
+    await _pump(tester, screen: _iphone);
+    await _openEmailForm(tester);
+
+    final form = tester.getRect(find.byType(SingleChildScrollView));
+    expect(form.bottom, _iphone.height);
+  });
+
+  testWidgets('pinned links on the welcome page still clear the home '
+      'indicator', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: _homeIndicator * 3);
+    await _pump(tester, screen: _iphone);
+
+    final link = tester.getRect(_modeToggle('Already have an account?'));
+    expect(link.bottom, lessThanOrEqualTo(_iphone.height - _homeIndicator));
+  });
+
+  for (final signIn in [false, true]) {
+    testWidgets(
+      'the ${signIn ? 'sign-in' : 'sign-up'} button and the links under it '
+      'scroll with the form instead of being pinned over it',
+      (tester) async {
+        await _pump(tester, screen: _iphone);
+        await _openEmailForm(tester);
+        if (signIn) await _switchToSignIn(tester);
+
+        final scroll = find.byType(SingleChildScrollView);
+        final cta = find.text(signIn ? 'Sign in' : 'Create account');
+        expect(find.descendant(of: scroll, matching: cta), findsOneWidget);
+        expect(
+          find.descendant(
+            of: scroll,
+            matching: _modeToggle(
+              signIn ? 'New to Herculex?' : 'Already have an account?',
+            ),
+          ),
+          findsOneWidget,
+        );
+        // Straight under the password, above the other ways in.
+        expect(
+          tester.getTopLeft(cta).dy,
+          lessThan(tester.getTopLeft(find.text('Continue with Apple')).dy),
+        );
+      },
+    );
+  }
 
   for (final signIn in [false, true]) {
     testWidgets(

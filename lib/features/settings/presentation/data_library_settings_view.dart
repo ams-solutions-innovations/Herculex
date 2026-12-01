@@ -7,7 +7,6 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/features/profile/presentation/widgets/sync_status_badge.dart';
 import 'package:herculex/features/settings/data/user_data_export_service.dart';
-import 'package:herculex/features/settings/presentation/sheets/auth_sheet.dart';
 import 'package:herculex/features/settings/presentation/sheets/sync_detail_sheet.dart';
 
 /// Cloud sync, export, and the user's own libraries (gyms, exercises, foods …).
@@ -65,7 +64,7 @@ class _DataLibrarySettingsViewState
               trailing: const SyncStatusBadge(),
               onTap: signedIn
                   ? () => SyncDetailSheet.show(context)
-                  : () => AuthSheet.show(context),
+                  : () => context.push(AppPaths.accountSignIn()),
             ),
             const HxSettingsDivider(),
             HxSettingsTile(

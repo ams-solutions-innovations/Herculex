@@ -8,86 +8,11 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/settings/presentation/sheets/auth_sheet.dart';
+import 'package:herculex/features/auth/presentation/sign_out_flow.dart';
 
 /// Cloud account (sign in / out) and the destructive actions.
 class AccountSettingsView extends ConsumerWidget {
   const AccountSettingsView({super.key});
-
-  Future<bool> _confirm(
-    BuildContext context, {
-    required String title,
-    required String body,
-    required String action,
-  }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    );
-    return confirmed == true;
-  }
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    if (ref.read(accountRequiredProvider)) {
-      return _signOutOfBrowser(context, ref);
-    }
-    final confirmed = await _confirm(
-      context,
-      title: 'Sign out',
-      body:
-          'Signing out will pause cloud sync. Your local workout and nutrition data will remain on this device.',
-      action: 'Sign out',
-    );
-    if (confirmed && context.mounted) {
-      await ref.read(authRepositoryProvider).signOut();
-    }
-  }
-
-  /// The web has no signed-out mode, so signing out also removes this
-  /// browser's copy of the account — it would otherwise sit readable in
-  /// browser storage for whoever uses the machine next. Unsynced edits get
-  /// one last push first, and the user hears about any that still fail.
-  Future<void> _signOutOfBrowser(BuildContext context, WidgetRef ref) async {
-    final confirmed = await _confirm(
-      context,
-      title: 'Sign out',
-      body:
-          'You will be signed out and this browser’s copy of your data will be '
-          'removed. Everything already synced stays in your account.',
-      action: 'Sign out',
-    );
-    if (!confirmed || !context.mounted) return;
-
-    final sync = ref.read(syncServiceProvider);
-    await sync.pushOnce();
-    final unsynced = sync.state.pendingCount;
-    if (unsynced > 0 && context.mounted) {
-      final discard = await _confirm(
-        context,
-        title: 'Some changes haven’t synced',
-        body:
-            '$unsynced change${unsynced == 1 ? '' : 's'} from this browser '
-            'could not be uploaded yet. Signing out now discards '
-            '${unsynced == 1 ? 'it' : 'them'}.',
-        action: 'Sign out anyway',
-      );
-      if (!discard) return;
-    }
-    await ref.read(accountDeletionServiceProvider).clearAllLocalDataOnly();
-  }
 
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -202,10 +127,10 @@ class AccountSettingsView extends ConsumerWidget {
             if (session == null)
               HxSettingsTile(
                 icon: Icons.cloud_sync_rounded,
-                label: 'Sign in to Supabase',
+                label: 'Sign in or create an account',
                 subtitle: 'Sync your data across devices',
                 trailing: Icon(Icons.chevron_right, color: context.hx.primary),
-                onTap: () => AuthSheet.show(context),
+                onTap: () => context.push(AppPaths.accountSignIn()),
               )
             else ...[
               HxSettingsTile(
@@ -235,7 +160,7 @@ class AccountSettingsView extends ConsumerWidget {
                 icon: Icons.logout_rounded,
                 label: 'Sign Out',
                 chevron: true,
-                onTap: () => _signOut(context, ref),
+                onTap: () => confirmSignOut(context, ref),
               ),
             ],
           ],

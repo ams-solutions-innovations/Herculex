@@ -943,7 +943,7 @@ class _DesktopQuickActionsCard extends ConsumerWidget {
           trailing: const SyncStatusBadge(),
           onTap: isLoggedIn
               ? () => SyncDetailSheet.show(context)
-              : () => AuthSheet.show(context),
+              : () => context.push(AppPaths.accountSignIn()),
         ),
         const HxSettingsDivider(),
         HxSettingsTile(

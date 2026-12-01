@@ -112,10 +112,18 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               ),
             )
           : null,
+      // Edge to edge at the bottom: the cards scroll on under the home
+      // indicator instead of stopping in a strip above it.
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
           controller: _scrollController,
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

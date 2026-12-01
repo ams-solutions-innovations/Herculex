@@ -123,6 +123,7 @@ class OnboardingWelcomePage extends StatelessWidget {
     required this.onEmail,
     required this.onSignIn,
     this.onContinueWithoutAccount,
+    this.onBack,
   });
 
   final bool busy;
@@ -134,12 +135,17 @@ class OnboardingWelcomePage extends StatelessWidget {
   /// Offline-first builds let people start without an account; null hides it.
   final VoidCallback? onContinueWithoutAccount;
 
+  /// Opened from inside the app there is a page to return to; null (first
+  /// run, or just signed out) shows no back button.
+  final VoidCallback? onBack;
+
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
     final text = Theme.of(context).textTheme;
     return OnboardingScaffold(
       topPadding: 0,
+      onBack: onBack,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
