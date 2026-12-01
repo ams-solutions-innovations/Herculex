@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/units.dart';
@@ -71,7 +72,10 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   /// welcome page, so the flow opens on the intro.
   void _resolveInitialStage(bool signedIn) {
     if (_stageChosen) return;
-    if (signedIn && _stage == _Stage.welcome) {
+    // The email stage counts too: after "Create account" the user waits on
+    // that form, and the session arrives when the emailed confirmation link
+    // reopens the app.
+    if (signedIn && (_stage == _Stage.welcome || _stage == _Stage.email)) {
       _stage = _Stage.intro;
       _stageChosen = true;
     }
@@ -229,6 +233,16 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
       if (!mounted) return;
       _showMessage(successMessage);
       _enterIntro();
+    } on EmailConfirmationPending catch (pending) {
+      // Not a failure: the account exists and the session follows once the
+      // emailed link is tapped, so stay on the form and say where to look.
+      _rateLimiter.recordSuccess();
+      AppNotice.showWith(
+        ref,
+        '$pending',
+        title: 'Confirm your email',
+        kind: AppNoticeKind.info,
+      );
     } catch (error) {
       _rateLimiter.recordFailure();
       _showError(_cleanError(error));
@@ -302,7 +316,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     AppNotice.showWith(
       ref,
       message.trim().isEmpty ? 'Check your connection and retry' : message,
-      title: 'Could not save',
+      title: "Couldn't sign in",
       kind: AppNoticeKind.error,
     );
   }
