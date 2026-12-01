@@ -9,6 +9,8 @@ import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
+part 'in_app_notification_overlay/_banner_metrics.part.dart';
+
 /// Wraps any widget tree (e.g. root [MaterialApp] builder) to host floating
 /// top-dropping in-app notifications.
 class InAppNotificationHost extends ConsumerWidget {
@@ -49,40 +51,6 @@ class InAppNotificationHost extends ConsumerWidget {
     );
   }
 }
-
-const _kCircleSize = 38.0;
-const _kPillHeight = 56.0;
-const _kPillPadding = 9.0;
-const _kContentGap = 10.0;
-const _kMinWidth =
-    _kCircleSize + _kPillPadding * 2; // == 56.0, collapsed circle
-// height:1.0 keeps the two text lines within the pill's fixed 38px content
-// area (56px pill height minus 9px top/bottom padding) despite these
-// variable fonts' generous default line-height metrics. Colours come from the
-// [NotificationPalette] at build time.
-const _kLabelStyle = TextStyle(
-  fontFamily: AppTheme.fontBody,
-  fontWeight: FontWeight.w600,
-  fontSize: 11.5,
-  letterSpacing: 0.1,
-  height: 1.0,
-  decoration: TextDecoration.none,
-);
-const _kValueStyle = TextStyle(
-  fontFamily: AppTheme.fontDisplay,
-  fontWeight: FontWeight.w700,
-  fontSize: 17,
-  letterSpacing: -0.3,
-  height: 1.0,
-  decoration: TextDecoration.none,
-);
-const _kDeltaBaseStyle = TextStyle(
-  fontFamily: AppTheme.fontBody,
-  fontWeight: FontWeight.w700,
-  fontSize: 11.5,
-  height: 1.0,
-  decoration: TextDecoration.none,
-);
 
 class _InAppNotificationBanner extends StatefulWidget {
   final InAppNotificationItem item;
@@ -129,7 +97,7 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
   double _swipeFromX = 0.0;
   double _swipeToX = 0.0;
   bool _swipedAway = false;
-  double? _targetWidth;
+  _BannerSize? _size;
 
   @override
   void initState() {
@@ -236,69 +204,14 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
     super.dispose();
   }
 
-  double _measureTargetWidth(double maxAvailable) {
-    final labelPainter = TextPainter(
-      text: TextSpan(text: widget.item.label, style: _kLabelStyle),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-
-    final valueRowSpans = <InlineSpan>[
-      TextSpan(text: widget.item.value, style: _kValueStyle),
-    ];
-    if (widget.item.delta != null) {
-      valueRowSpans.add(const TextSpan(text: '  ')); // approximates the 7px gap
-      valueRowSpans.add(
-        TextSpan(
-          text: widget.item.delta,
-          style: _kDeltaBaseStyle.copyWith(color: widget.item.primaryColor),
-        ),
-      );
-    }
-    final valueRowPainter = TextPainter(
-      text: TextSpan(children: valueRowSpans),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout();
-
-    double actionWidth = 0.0;
-    if (widget.item.actionLabel != null) {
-      final actionPainter = TextPainter(
-        text: TextSpan(
-          text: widget.item.actionLabel,
-          style: const TextStyle(
-            fontFamily: AppTheme.fontBody,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
-            letterSpacing: 0.2,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      actionWidth = actionPainter.width + 30.0; // 22px padding + 8px gap
-    }
-
-    final contentWidth =
-        math.max(labelPainter.width, valueRowPainter.width) + actionWidth;
-    final natural =
-        _kCircleSize +
-        _kPillPadding * 2 +
-        _kContentGap +
-        contentWidth +
-        6.0; // trailing content padding
-
-    return natural.clamp(_kMinWidth, maxAvailable);
-  }
-
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final topPadding = math.max(mediaQuery.padding.top, 14.0);
     final screenWidth = mediaQuery.size.width;
 
-    _targetWidth ??= _measureTargetWidth(screenWidth - 32.0);
-    final targetWidth = _targetWidth!;
+    final size = _size ??= _measureBanner(widget.item, screenWidth - 32.0);
+    final targetWidth = size.width;
 
     // Spec values (-104 / 54 / -120) assume a ~48px status bar; translate them
     // relative to this device's actual safe-area inset instead of hardcoding.
@@ -309,7 +222,9 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
     final primaryColor = widget.item.primaryColor;
     final palette = widget.palette;
     final labelStyle = _kLabelStyle.copyWith(color: palette.label);
-    final valueStyle = _kValueStyle.copyWith(color: palette.value);
+    final valueStyle = (size.wraps ? _kValueWrapStyle : _kValueStyle).copyWith(
+      color: palette.value,
+    );
 
     return AnimatedBuilder(
       animation: Listenable.merge([_enterCtrl, _exitCtrl]),
@@ -324,6 +239,13 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
             : exiting
             ? _lerp(targetWidth, _kMinWidth, _widthCollapse.value)
             : _lerp(_kMinWidth, targetWidth, _widthExpand.value);
+        // A wrapped notice grows taller as it widens and shrinks back to the
+        // circle with it, so it never sits as a tall, narrow sliver.
+        final height = _swipedAway
+            ? size.height
+            : exiting
+            ? _lerp(size.height, _kPillHeight, _widthCollapse.value)
+            : _lerp(_kPillHeight, size.height, _widthExpand.value);
 
         final contentOpacity = _swipedAway
             ? 1.0
@@ -413,7 +335,7 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                 },
                 child: SizedBox(
                   width: width,
-                  height: _kPillHeight,
+                  height: height,
                   // DecoratedBox (not Container) so the border's stroke width
                   // isn't silently added on top of the padding below -
                   // Container merges decoration.padding into its own padding,
@@ -421,7 +343,9 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: palette.surface,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(
+                        size.wraps ? _kWrappedRadius : 999,
+                      ),
                       border: Border.all(color: palette.border, width: 1),
                       boxShadow: [
                         BoxShadow(
@@ -475,7 +399,9 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                                               child: Text(
                                                 widget.item.value,
                                                 style: valueStyle,
-                                                maxLines: 1,
+                                                maxLines: size.wraps
+                                                    ? _kMaxValueLines
+                                                    : 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -528,11 +454,7 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                                     ),
                                     child: Text(
                                       widget.item.actionLabel!,
-                                      style: TextStyle(
-                                        fontFamily: AppTheme.fontBody,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12,
-                                        letterSpacing: 0.2,
+                                      style: _kActionStyle.copyWith(
                                         height: 1.0,
                                         color: primaryColor,
                                         decoration: TextDecoration.none,
@@ -553,31 +475,6 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
           ),
         );
       },
-    );
-  }
-}
-
-double _lerp(double a, double b, double t) => a + (b - a) * t;
-
-/// The flat-fill circular badge containing the achievement icon.
-class _TrophyCircle extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final Color iconColor;
-
-  const _TrophyCircle({
-    required this.icon,
-    required this.color,
-    required this.iconColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: _kCircleSize,
-      height: _kCircleSize,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      child: Center(child: Icon(icon, color: iconColor, size: 21)),
     );
   }
 }

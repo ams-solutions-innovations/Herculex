@@ -170,6 +170,10 @@ class OnboardingField extends StatelessWidget {
     this.suffix,
     this.autofillHints,
     this.inputFormatters,
+    this.focusNode,
+    this.textInputAction,
+    this.onSubmitted,
+    this.scrollPadding = const EdgeInsets.all(20),
   });
 
   final String label;
@@ -183,6 +187,13 @@ class OnboardingField extends StatelessWidget {
   final Widget? suffix;
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  /// How much room around the caret to scroll into view on focus. A larger
+  /// bottom value keeps the field below this one on screen too.
+  final EdgeInsets scrollPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +233,10 @@ class OnboardingField extends StatelessWidget {
           keyboardType: keyboardType,
           autofillHints: autofillHints,
           inputFormatters: inputFormatters,
+          focusNode: focusNode,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted,
+          scrollPadding: scrollPadding,
           decoration: InputDecoration(
             hintText: hint,
             counterText: '',

@@ -34,13 +34,19 @@ class OnboardingScaffold extends StatelessWidget {
   /// Null disables the CTA.
   final VoidCallback? onCta;
 
-  /// Rendered under the CTA (links, legal text).
+  /// Rendered under the CTA (links, legal text). While the keyboard is up
+  /// it scrolls with the page instead, so the pinned area is only the CTA
+  /// and the fields being typed into keep the room.
   final Widget? footer;
   final double topPadding;
 
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    // Read above the Scaffold: it strips the keyboard inset from its body.
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final pinnedFooter = keyboardUp ? null : footer;
+    final scrolledFooter = keyboardUp ? footer : null;
     return Scaffold(
       backgroundColor: hx.background,
       body: DecoratedBox(
@@ -103,16 +109,30 @@ class OnboardingScaffold extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, constraints) => SingleChildScrollView(
                         padding: EdgeInsets.fromLTRB(24, topPadding, 24, 0),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight - topPadding,
-                          ),
-                          child: child,
+                        // [child] stays the first entry in both layouts, so
+                        // the keyboard opening never rebuilds it (and never
+                        // takes focus away from the field that opened it).
+                        child: Column(
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: scrolledFooter == null
+                                    ? constraints.maxHeight - topPadding
+                                    : 0,
+                              ),
+                              child: child,
+                            ),
+                            if (scrolledFooter != null) ...[
+                              const SizedBox(height: 28),
+                              scrolledFooter,
+                              const SizedBox(height: 16),
+                            ],
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  if (ctaLabel != null || footer != null)
+                  if (ctaLabel != null || pinnedFooter != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
                       child: Column(
@@ -128,9 +148,9 @@ class OnboardingScaffold extends StatelessWidget {
                                 onTap: onCta ?? () {},
                               ),
                             ),
-                          if (footer != null) ...[
+                          if (pinnedFooter != null) ...[
                             const SizedBox(height: 12),
-                            footer!,
+                            pinnedFooter,
                           ],
                         ],
                       ),

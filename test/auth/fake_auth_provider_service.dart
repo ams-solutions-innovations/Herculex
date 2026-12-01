@@ -7,9 +7,13 @@ import 'package:herculex/features/auth/domain/auth_session.dart';
 /// [AuthProviderService] was to make this possible without a live
 /// `SupabaseClient`.
 class FakeAuthProviderService implements AuthProviderService {
-  FakeAuthProviderService({this.throwOnSignIn});
+  FakeAuthProviderService({this.throwOnSignIn, this.throwOnRegister});
 
   final Object? throwOnSignIn;
+
+  /// Set to make [registerWithEmail] throw, e.g. `EmailConfirmationPending`
+  /// for a project that requires the emailed link before a session exists.
+  final Object? throwOnRegister;
   final _controller = StreamController<AuthSession?>.broadcast();
   AuthSession? current;
   int signOutCalls = 0;
@@ -47,7 +51,10 @@ class FakeAuthProviderService implements AuthProviderService {
     required String email,
     required String password,
     String? displayName,
-  }) async => current = _make('reg', AuthProvider.emailPassword);
+  }) async {
+    if (throwOnRegister != null) throw throwOnRegister!;
+    return current = _make('reg', AuthProvider.emailPassword);
+  }
 
   @override
   Future<AuthSession> loginWithEmail({

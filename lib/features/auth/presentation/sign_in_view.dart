@@ -6,7 +6,9 @@ import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 import 'package:herculex/features/auth/domain/auth_redirect.dart';
+import 'package:herculex/features/legal/presentation/legal_consent_note.dart';
 
 /// The web app's front door. Unlike the phone — which works offline without
 /// an account and offers sign-in from Settings — every web session belongs to
@@ -87,6 +89,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
       }
       _rateLimiter.recordSuccess();
       TextInput.finishAutofillContext();
+    } on EmailConfirmationPending catch (pending) {
+      // Not counted by the rate limiter either way: a throwaway sign-up
+      // must not clear the failure lockout.
+      if (mounted) setState(() => _notice = '$pending');
     } catch (e) {
       _rateLimiter.recordFailure();
       if (mounted) setState(() => _error = _messageOf(e));
@@ -330,12 +336,7 @@ class _SignInViewState extends ConsumerState<SignInView> {
                       ),
                     ),
                     const SizedBox(height: HxSpace.x6),
-                    Text(
-                      'By continuing you agree to the Terms of Service and '
-                      'Privacy Policy at herculex.app.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    const LegalConsentNote(),
                   ],
                 ),
               ),

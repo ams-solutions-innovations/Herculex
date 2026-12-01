@@ -105,6 +105,10 @@ flutter:
       platforms: [android, ios, windows, macos, linux]
     - assets/data/fasting_stages.json
     - assets/data/exercise_programming_metadata.json
+    # Shown in-app from the sign-up screens (features/legal). Bundled straight
+    # from docs/ so there is one copy of each document, not two to keep in sync.
+    - docs/TERMS_OF_SERVICE.md
+    - docs/PRIVACY_POLICY.md
     - assets/images/
     - assets/images/exercises/
     - assets/images/avatars/

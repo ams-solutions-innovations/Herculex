@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 
 /// Email / Google sign-in sheet for the optional cloud account.
 class AuthSheet extends ConsumerStatefulWidget {
@@ -80,6 +82,18 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
       }
       _rateLimiter.recordSuccess();
       if (mounted) Navigator.pop(context);
+    } on EmailConfirmationPending catch (pending) {
+      // The account exists; nothing more to do here until the emailed link
+      // is tapped, so close the sheet and say where to look. The rate
+      // limiter is left alone: this is neither a success nor a failure.
+      if (!mounted) return;
+      final notices = AppNotice.of(context);
+      Navigator.pop(context);
+      notices.show(
+        '$pending',
+        title: 'Confirm your email',
+        kind: AppNoticeKind.info,
+      );
     } catch (e) {
       _rateLimiter.recordFailure();
       if (mounted) {

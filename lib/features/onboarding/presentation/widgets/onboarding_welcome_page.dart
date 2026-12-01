@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/legal/presentation/legal_consent_note.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 
 /// "Continue with Apple" / "Continue with Google" pair, shared by the welcome
@@ -90,11 +91,17 @@ class _SocialButton extends StatelessWidget {
                 if (icon != null) Icon(icon, color: foreground, size: 20),
                 ?leading,
                 const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
+                // Flexible so large accessibility text shortens the label
+                // instead of overflowing the pill.
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -102,33 +109,6 @@ class _SocialButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Terms / Privacy line used under the auth buttons.
-class OnboardingLegalNote extends StatelessWidget {
-  const OnboardingLegalNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final hx = context.hx;
-    final base = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: hx.onSurfaceVariant);
-    final link = base?.copyWith(color: hx.primaryText);
-    return Text.rich(
-      TextSpan(
-        style: base,
-        children: [
-          const TextSpan(text: 'By continuing you agree to the '),
-          TextSpan(text: 'Terms', style: link),
-          const TextSpan(text: ' and '),
-          TextSpan(text: 'Privacy Policy', style: link),
-          const TextSpan(text: '.'),
-        ],
-      ),
-      textAlign: TextAlign.center,
     );
   }
 }
@@ -193,7 +173,7 @@ class OnboardingWelcomePage extends StatelessWidget {
                 ),
               ),
             ),
-          const OnboardingLegalNote(),
+          const LegalConsentNote(),
         ],
       ),
       child: Column(

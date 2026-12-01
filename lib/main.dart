@@ -16,6 +16,7 @@ import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/auth/data/secure_auth_storage.dart';
+import 'package:herculex/features/auth/domain/auth_redirect.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -72,6 +73,9 @@ Future<void> main() async {
       publishableKey: Env.supabaseAnonKey,
       authOptions: FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
+        // Only PKCE `code`/`error` callbacks: a link carrying tokens would
+        // otherwise sign the user into whatever account it names.
+        detectSessionInUriPredicate: isTrustedAuthCallback,
         // The keychain/keystore on phones; on the web supabase_flutter's
         // default (window.localStorage) — there is no secure storage there.
         localStorage: caps.isWeb ? null : SecureAuthStorage(),
