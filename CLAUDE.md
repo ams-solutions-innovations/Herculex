@@ -118,7 +118,10 @@ check `supabase migration list` before assuming anything else is outstanding.
   `~/AMSSolutions/Herculex-ios` (origin = GitHub), passing the three
   `--dart-define`s from `.vscode/launch.json` ("Herculex (Supabase)"):
   without them the app has no backend and every sign-in fails with "This
-  build has no backend configured". Install with
+  build has no backend configured". Pass them as separate arguments (e.g.
+  via `xargs`). zsh does not word-split `$ARGS`, so all three end up as
+  one value. To check a build, `strings …/App.framework/App | grep -c
+  'supabase.co --dart-define'` must print 0. Install with
   `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`.
   `flutter install` over Wi-Fi has hung for hours. The same `._*` files in
   `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
