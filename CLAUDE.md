@@ -72,6 +72,9 @@ into `views/ sheets/ dialogs/ widgets/`, and the filename suffix decides which.
   come free and you never invalidate a cache by hand.
 - `@DataClassName` is mandatory on new tables; drift's default pluralisation
   produces `SetEntrie`.
+- **`docs/PRIVACY_POLICY.md` and `docs/TERMS_OF_SERVICE.md` ship inside the
+  app** (pubspec assets, rendered by `features/legal`). Editing them changes
+  the app, and `test/features/legal` expects their `# … for Herculex` headings.
 
 ## Schema changes are five chores, not one
 
@@ -104,7 +107,12 @@ check `supabase migration list` before assuming anything else is outstanding.
 - **Mac: two Flutter SDKs.** `flutter` on PATH (`~/flutter`) is 3.41.4 for
   Tremble, whose CI pins it, so don't upgrade it. Herculex uses
   `~/flutter-3.44/bin/flutter`. On 3.41 the code fails to compile; never
-  "fix" that by downgrading 3.44 APIs.
+  "fix" that by downgrading 3.44 APIs. VS Code's Dart extension also uses
+  3.41.4 here and re-runs `pub get` after a checkout, which downgrades
+  `meta` and `test_api` in `pubspec.lock`. Never commit that: run
+  `git restore pubspec.lock && ~/flutter-3.44/bin/flutter pub get`. On the Mac,
+  whole-project `analyze` crashes the analysis server (SIGKILL), so use
+  `~/flutter-3.44/bin/dart analyze lib test tool scripts docs`.
 - **iOS builds can't run from the exFAT SSD.** macOS writes `._*` files there
   and the build tries to bundle them. Build from the APFS clone
   `~/AMSSolutions/Herculex-ios` (origin = GitHub) and install with

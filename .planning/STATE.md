@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-01T11:00:00.000Z"
+last_updated: "2026-12-01T15:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,70 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-01, afternoon (sign-in device-test fixes, PR #5 merged)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-01-NEXT-PROMPTS.md` (P1 done; P2 and P3 open).
+
+- **PR #5 merged to master as `1ed31537`** (`gh pr merge --merge`) after the
+  founder tested on the iPhone 15 and approved. The founder confirmed Apple
+  sign-in works.
+- **`80cbd488` fixes what the founder's device test of `6016a692` found:**
+  - **Raw server errors.** `SupabaseAuthService.failureMessage` turns
+    `provider_disabled` ("Sign in with Apple isn't switched on yet…") and
+    `over_email_send_rate_limit` into sentences. Other codes keep the server
+    message.
+  - **No email for an existing account.** Signing up with an email that is
+    already confirmed returns 200 with `identities: []` and sends nothing.
+    It now throws `AccountAlreadyExists`, and onboarding switches to sign-in,
+    keeping the email.
+  - **Notice cut off.** The banner wraps to up to 3 lines
+    (`core/notifications/in_app_notification_overlay/_banner_metrics.part.dart`).
+  - **No transition between onboarding stages.** They now slide
+    (`OnboardingSlideSwitcher`): forward enters from the right, back from the
+    left. Off under reduce-motion.
+  - **Sign-up and sign-in looked identical.** Sign-up has a live "At least 8
+    characters" check; sign-in has "Forgot password?"; the toggle copy differs.
+  - **Password hidden under the keyboard.** The fields come first. While the
+    keyboard is up, the footer scrolls instead of being pinned
+    (`OnboardingScaffold`). The email field's `scrollPadding` reveals the
+    password, and Next moves focus to it.
+  - **Social button overflowed at large text sizes.** Its label is now
+    `Flexible`.
+- **Verified:**
+  - Full suite on `80cbd488`: 4143 passed / 9 skipped, including 10 new tests.
+  - Scoped `dart analyze lib test tool scripts docs`: 0 errors.
+  - `check_structure` on `1ed31537`: 63 (baseline).
+  - The merge adds only `.planning/` and `CLAUDE.md` from `776c0c4b`.
+  - Release build of `80cbd488` installed on the iPhone 15 with `devicectl`.
+- **OWED (founder, on device):** sign up with a fresh address (e.g. a
+  `+test1` alias), tap the confirmation link on the same phone, and check the
+  app opens and moves on. The founder hasn't reported this flow, the slides or
+  the keyboard behaviour; the merge was the founder's call.
+- **Supabase config** (founder's screenshots, 2026-12-01):
+  - Providers: Apple, Google and Email enabled. The public
+    `/auth/v1/settings` endpoint agrees and shows `mailer_autoconfirm: false`.
+  - Redirect URLs: only `io.supabase.herculex://login-callback/`. Every mobile
+    redirect uses `Env.authCallbackUrl`, so mobile is fine.
+  - Site URL: still `http://localhost:3000`. Web builds redirect to
+    `Uri.base.origin` (plus `/reset-password`), which isn't allow-listed, so
+    web email links would fall back to localhost. This is web-track work.
+  - OAuth callback for web consoles:
+    `https://ldzgyzigvbwofbswitrv.supabase.co/auth/v1/callback`.
+  - The founder's own email already had an account, which is why the morning
+    test got no confirmation email.
+- **Tooling trap found:** VS Code's Dart extension uses `~/flutter` (3.41.4)
+  for this workspace. At 15:42 it re-ran `pub get` after the checkout to
+  master, downgrading `meta` 1.18.0→1.17.0 and `test_api` 0.7.11→0.7.10 in
+  `pubspec.lock`. Restored with Flutter 3.44 and not committed; recorded in
+  CLAUDE.md Gotchas. The tracked `.vscode/settings.json` is shared with Martin,
+  so the SDK path can't be pinned there.
+- **Not diagnosed:** the morning's confirmation link opened Chrome on
+  `about:blank`. It was a pre-fix build and an old link; recheck during the
+  OWED email-link test.
+- **Still open:** PR #4 (Martin). P2, Google sign-in on iOS, is blocked on the
+  iOS OAuth client ID. P3 (failed-link notice) is open.
 
 ## Session update — 2026-12-01 (iOS on-device build, iOS sign-in, legal docs)
 
