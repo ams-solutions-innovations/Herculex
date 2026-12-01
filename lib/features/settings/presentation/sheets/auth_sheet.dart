@@ -84,8 +84,8 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
       if (mounted) Navigator.pop(context);
     } on EmailConfirmationPending catch (pending) {
       // The account exists; nothing more to do here until the emailed link
-      // is tapped, so close the sheet and say where to look.
-      _rateLimiter.recordSuccess();
+      // is tapped, so close the sheet and say where to look. The rate
+      // limiter is left alone: this is neither a success nor a failure.
       if (!mounted) return;
       final notices = AppNotice.of(context);
       Navigator.pop(context);

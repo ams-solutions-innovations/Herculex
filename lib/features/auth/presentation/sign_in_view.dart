@@ -90,7 +90,8 @@ class _SignInViewState extends ConsumerState<SignInView> {
       _rateLimiter.recordSuccess();
       TextInput.finishAutofillContext();
     } on EmailConfirmationPending catch (pending) {
-      _rateLimiter.recordSuccess();
+      // Not counted by the rate limiter either way: a throwaway sign-up
+      // must not clear the failure lockout.
       if (mounted) setState(() => _notice = '$pending');
     } catch (e) {
       _rateLimiter.recordFailure();

@@ -236,7 +236,8 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     } on EmailConfirmationPending catch (pending) {
       // Not a failure: the account exists and the session follows once the
       // emailed link is tapped, so stay on the form and say where to look.
-      _rateLimiter.recordSuccess();
+      // Neither a success nor a failure for the rate limiter: counting it as
+      // a success would let a throwaway sign-up clear the failure lockout.
       AppNotice.showWith(
         ref,
         '$pending',
