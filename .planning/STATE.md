@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-01T15:30:00.000Z"
+last_updated: "2026-12-01T22:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,55 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-01, evening (account sign-out flow, PR #6 merged)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-01-NEXT-PROMPTS.md` (P2, P3, P4 open).
+
+- **What the founder's iPhone recording of build `1ed31537` showed:**
+  - signing out left you in the app;
+  - Settings said "Sign in to Supabase" and opened a bottom sheet with no
+    transitions;
+  - sign-up and sign-in looked the same;
+  - a strip at the bottom cut content off;
+  - sign-out was buried in Settings.
+- **`939a3685`:**
+  - Sign-out (mobile) confirms, pushes the outbox once, warns if changes are
+    still pending, then lands on the new full-page sign-in
+    (`AppRoutes.accountSignIn`, `AccountSignInView`). Founder decision
+    2026-12-01: the data stays on the phone.
+  - The welcome and email stages are extracted into `OnboardingAuthFlow`,
+    shared by onboarding and `AccountSignInView`. `AuthSheet` is deleted;
+    sign-out logic lives in `features/auth/presentation/sign_out_flow.dart`.
+  - Mode badges: "New account" in `hx.primary`, "Returning member" in
+    `hx.quickAdd`.
+  - `ProfileAccountCard` at the end of the profile, with Switch account and
+    Sign out.
+  - The dashboard, nutrition, profile and training-blocks tabs and the method
+    guide no longer use a bottom `SafeArea`.
+- **`2e5db0b2`:** the email form's CTA scrolls under the fields; nothing is
+  pinned.
+- **`82ecfd76`:** `OnboardingScaffold` runs edge to edge at the bottom.
+- **`c89e2172`:** CLAUDE.md note on passing the iOS dart-defines.
+- **PR #6 merged to master as `5f20f3e2`.**
+- **Verified:**
+  - full suite on `82ecfd76`: 4156 passed / 9 skipped;
+  - scoped analyze: 0 errors;
+  - `check_structure`: 63 (baseline);
+  - founder device test on `82ecfd76`: sign-in and sign-out work.
+- **Lesson:** two builds went to the phone with sign-in broken ("This build
+  has no backend configured"). The first had no dart-defines. The second
+  passed them via `$ARGS`, which zsh does not word-split, so all three landed
+  in `SUPABASE_URL`. Fix and check: CLAUDE.md Gotchas.
+- **Open:**
+  - P4 (new): the founder's device test of `82ecfd76` found three problems,
+    each to be investigated before any fix. (1) Signing up as account B
+    after signing out of A goes straight into the app with A's profile and
+    no onboarding: a possible cross-account PII leak. (2) Swiping between
+    screens shows the previous screen's text through the new one. (3) The
+    app never asks for camera (or other) permissions.
+  - P2 (Google iOS client ID) and P3 (failed-link notice) are unchanged.
 
 ## Session update — 2026-12-01, afternoon (sign-in device-test fixes, PR #5 merged)
 

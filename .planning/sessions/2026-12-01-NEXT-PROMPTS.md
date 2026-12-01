@@ -9,6 +9,8 @@ Session record: `.planning/STATE.md` → "Session update — 2026-12-01".
 3. **P2: Google sign-in on iOS.** BLOCKED until the founder sends the iOS
    OAuth client ID. It can run before or after P3; both touch
    `supabase_auth_service.dart`, so don't run them in parallel.
+4. **P4: investigate account switch, transitions, permissions.** Ready now.
+   Investigation only (report + fix plans), so it can run alongside P3.
 
 ## Founder actions (not prompts)
 
@@ -124,7 +126,7 @@ nothing.
 LOC — where to fix (anchors verified on 1ed31537)
 - lib/features/auth/data/supabase_auth_service.dart:102 — authStateChanges() maps onAuthStateChange
 - lib/features/auth/data/auth_repository.dart:21 — _sub = …listen(…) without onError
-- lib/features/onboarding/presentation/views/onboarding_view.dart:253 — EmailConfirmationPending handler (shows the inbox notice)
+- lib/features/onboarding/presentation/widgets/onboarding_auth_flow.dart:82 — EmailConfirmationPending handler (shows the inbox notice; moved from onboarding_view.dart:253 in 939a3685, re-verified on 5f20f3e2)
 
 WHY
 The email is confirmed server-side when the link is tapped, so the user can
@@ -150,4 +152,93 @@ RULES
 - On failure use superpowers:systematic-debugging; don't guess-and-patch.
 
 Report at the end: files changed, verification output, commit SHA, deviations.
+```
+
+---
+
+## P4 — Investigate: account switch keeps the old profile, screen overlap, no permission asks
+
+```
+Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
+iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
+Flutter: ~/flutter-3.44/bin/flutter
+Branch: investigate/account-switch (new, from master) for any test commits
+Phase/plan: none
+
+GOAL
+A written root-cause report for the three problems below, each backed by
+file:line evidence and, where feasible, a failing test that reproduces it,
+plus a 5-step fix plan per problem for founder approval. No production code
+changes.
+
+EVIDENCE — founder's report from the iPhone 15, 2026-12-01 (build 82ecfd76)
+1. Account switch. Signed out of account A (full profile and data), created
+   account B on the sign-in page, and went straight into the app with A's
+   profile, with no intro and no onboarding. Not new in PR #6: the old
+   Settings sign-in sheet kept the local profile too.
+2. Transitions. "When swiping between screens, the previous screen's text
+   shows through and the overlap is ugly."
+3. Permissions. The app never asked for camera permission (or others).
+
+LOC — starting points (verified on 5f20f3e2; re-grep before relying on them)
+Problem 1:
+- lib/features/auth/presentation/account_sign_in_view.dart:42 — any sign-in
+  from the signed-out page does context.go(AppRoutes.app)
+- lib/app/router/router.dart:261 — the only gate is "a local profile exists"
+- lib/features/profile/data/local_profile_repository.dart:10 — profile in
+  SharedPreferences under 'herculex.profile'
+- lib/app/synced_preferences.dart:27 (and :91) — that key is a SYNCED pref
+- lib/data/sync/sync_service.dart:353 — _claimLocalDatabaseFor; on a uid
+  change wipes only drift + photos (wipeAllLocalUserData,
+  lib/data/local/local_data_wipe.dart:28), not SharedPreferences
+- lib/features/auth/data/account_deletion_service.dart:48 —
+  clearAllLocalDataOnly (does clear the profile)
+Problem 2:
+- lib/design_system/components/hx_screen_shell.dart:172 — Scaffold
+  backgroundColor: Colors.transparent on every pushed screen
+- lib/design_system/theme/app_theme.dart:317 — CupertinoPageTransitionsBuilder
+- lib/features/onboarding/presentation/widgets/onboarding_slide_switcher.dart:46
+Problem 3:
+- lib/features/onboarding/presentation/views/onboarding_view.dart:22 — the
+  design's permission steps "are not part of this build yet"
+- barcode_scanner_view.dart, buddy_join_scanner_view.dart, features/health/,
+  device_calendar_backend.dart; ios/Runner/Info.plist (read only)
+
+WHY
+1 is a privacy problem (GDPR) if A's synced profile reaches B's cloud
+account, and a new account never gets onboarding. 2 makes the app look
+broken. 3 is what the founder expects from a first run.
+
+HOW
+Problem 1: establish (a) the order on sign-in with a different uid (claim/
+wipe, pull, push of synced prefs) and prove with a test using
+test/sync/fake_sync_backend_service.dart whether A's prefs reach B's
+backend; (b) which SharedPreferences/local state survive the uid-change
+wipe; (c) what should decide onboarding vs straight into the app. Founder
+decision 2026-12-01: on sign-out the data stays on the phone. Only a
+DIFFERENT account is open.
+Problem 2: reproduce first (screen recordings in ~/Downloads; ffmpeg for
+frames). Identify the screens and the transition, with frames as evidence.
+Problem 3: list every runtime permission: where/when requested, what happens
+on denial, Info.plist + AndroidManifest declarations. Find the onboarding
+permission design (docs/, .planning/) and say what is missing to build it.
+Traps: clear ._* files before flutter test; scoped dart analyze; don't
+commit a VS Code pubspec.lock rewrite; keep `git commit` alone in its
+command.
+
+VERIFICATION
+- Every root cause has file:line; runtime claims have a test, log or frame.
+- Reproduction tests fail for the stated reason; the rest of the suite is
+  untouched.
+- Fix plans follow the 5-step template in ~/.claude/CLAUDE.md.
+
+RULES
+- Investigation only: no production code, no merge, no Supabase or
+  Info.plist edits. Stop after the report and plans.
+- Risk: HIGH; CRITICAL for problem 1 if PII crosses accounts. Founder
+  approval REQUIRED before any fix.
+- On failure use superpowers:systematic-debugging.
+
+Report at the end: root causes, evidence, reproduction tests and output,
+plans, open questions for the founder.
 ```
