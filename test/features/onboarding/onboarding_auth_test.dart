@@ -218,6 +218,36 @@ void main() {
 
   for (final signIn in [false, true]) {
     testWidgets(
+      'the ${signIn ? 'sign-in' : 'sign-up'} button and the links under it '
+      'scroll with the form instead of being pinned over it',
+      (tester) async {
+        await _pump(tester, screen: _iphone);
+        await _openEmailForm(tester);
+        if (signIn) await _switchToSignIn(tester);
+
+        final scroll = find.byType(SingleChildScrollView);
+        final cta = find.text(signIn ? 'Sign in' : 'Create account');
+        expect(find.descendant(of: scroll, matching: cta), findsOneWidget);
+        expect(
+          find.descendant(
+            of: scroll,
+            matching: _modeToggle(
+              signIn ? 'New to Herculex?' : 'Already have an account?',
+            ),
+          ),
+          findsOneWidget,
+        );
+        // Straight under the password, above the other ways in.
+        expect(
+          tester.getTopLeft(cta).dy,
+          lessThan(tester.getTopLeft(find.text('Continue with Apple')).dy),
+        );
+      },
+    );
+  }
+
+  for (final signIn in [false, true]) {
+    testWidgets(
       'with the keyboard up, the password field stays in view while the '
       'email is typed (${signIn ? 'sign in' : 'sign up'})',
       (tester) async {

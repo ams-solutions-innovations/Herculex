@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
+import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/legal/presentation/legal_consent_note.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_controls.dart';
@@ -12,7 +13,9 @@ import 'package:herculex/features/onboarding/presentation/widgets/onboarding_wel
 const _revealPasswordBelow = EdgeInsets.fromLTRB(20, 20, 20, 150);
 
 /// Email + password sign-up ([register]) or sign-in. The fields lead, since
-/// choosing email is what brought the user here; Apple and Google follow.
+/// choosing email is what brought the user here, with the button right under
+/// them; Apple and Google follow. Everything scrolls as one page: a pinned
+/// button bar used to cut the form off in a hard line above it.
 class OnboardingEmailPage extends StatefulWidget {
   const OnboardingEmailPage({
     super.key,
@@ -60,38 +63,6 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
     final register = widget.register;
     return OnboardingScaffold(
       onBack: widget.onBack,
-      ctaLabel: widget.busy
-          ? 'Please wait...'
-          : (register ? 'Create account' : 'Sign in'),
-      onCta: widget.busy ? null : widget.onSubmit,
-      footer: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: TextButton(
-              onPressed: widget.busy ? null : widget.onToggleMode,
-              child: Text.rich(
-                TextSpan(
-                  text: register
-                      ? 'Already have an account? '
-                      : 'New to Herculex? ',
-                  style: text.bodyMedium?.copyWith(color: hx.onSurfaceVariant),
-                  children: [
-                    TextSpan(
-                      text: register ? 'Sign in' : 'Create an account',
-                      style: TextStyle(
-                        color: hx.primaryText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const LegalConsentNote(),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,7 +131,18 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
                 ),
               ),
             ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          Opacity(
+            opacity: widget.busy ? 0.45 : 1,
+            child: PremiumButton(
+              expand: true,
+              text: widget.busy
+                  ? 'Please wait...'
+                  : (register ? 'Create account' : 'Sign in'),
+              onTap: widget.busy ? () {} : widget.onSubmit,
+            ),
+          ),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(child: Divider(color: hx.outlineVariant)),
@@ -180,7 +162,38 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
             onGoogle: widget.onGoogle,
             busy: widget.busy,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                TextButton(
+                  onPressed: widget.busy ? null : widget.onToggleMode,
+                  child: Text.rich(
+                    TextSpan(
+                      text: register
+                          ? 'Already have an account? '
+                          : 'New to Herculex? ',
+                      style: text.bodyMedium?.copyWith(
+                        color: hx.onSurfaceVariant,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: register ? 'Sign in' : 'Create an account',
+                          style: TextStyle(
+                            color: hx.primaryText,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const LegalConsentNote(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );
