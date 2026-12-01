@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/legal/presentation/legal_consent_note.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_controls.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_welcome_page.dart';
@@ -75,7 +76,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
               ),
             ),
           ),
-          const OnboardingLegalNote(),
+          const LegalConsentNote(),
         ],
       ),
       child: Column(

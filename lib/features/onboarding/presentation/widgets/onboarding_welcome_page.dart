@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/legal/presentation/legal_consent_note.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 
 /// "Continue with Apple" / "Continue with Google" pair, shared by the welcome
@@ -106,33 +107,6 @@ class _SocialButton extends StatelessWidget {
   }
 }
 
-/// Terms / Privacy line used under the auth buttons.
-class OnboardingLegalNote extends StatelessWidget {
-  const OnboardingLegalNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final hx = context.hx;
-    final base = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(color: hx.onSurfaceVariant);
-    final link = base?.copyWith(color: hx.primaryText);
-    return Text.rich(
-      TextSpan(
-        style: base,
-        children: [
-          const TextSpan(text: 'By continuing you agree to the '),
-          TextSpan(text: 'Terms', style: link),
-          const TextSpan(text: ' and '),
-          TextSpan(text: 'Privacy Policy', style: link),
-          const TextSpan(text: '.'),
-        ],
-      ),
-      textAlign: TextAlign.center,
-    );
-  }
-}
-
 /// Logo + the three ways in. Nothing else: the intro and setup come after.
 class OnboardingWelcomePage extends StatelessWidget {
   const OnboardingWelcomePage({
@@ -193,7 +167,7 @@ class OnboardingWelcomePage extends StatelessWidget {
                 ),
               ),
             ),
-          const OnboardingLegalNote(),
+          const LegalConsentNote(),
         ],
       ),
       child: Column(
