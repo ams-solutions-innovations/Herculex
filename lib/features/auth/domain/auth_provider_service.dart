@@ -17,7 +17,8 @@ abstract interface class AuthProviderService {
   Future<AuthSession?> getCurrentUser();
 
   /// Emits on sign-in, sign-out, token refresh and session expiry.
-  /// Null means "no authenticated user".
+  /// Null means "no authenticated user". An emailed link that could not be
+  /// used arrives as an `AuthLinkFailure` error, once.
   Stream<AuthSession?> authStateChanges();
 
   Future<AuthSession> registerWithEmail({

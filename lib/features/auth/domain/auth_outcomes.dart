@@ -39,3 +39,18 @@ class AccountAlreadyExists implements Exception {
   String toString() =>
       'You already have an account with this email. Sign in instead.';
 }
+
+/// An emailed link that could not be turned into a session: expired, already
+/// used, or opened on a device that did not ask for it.
+///
+/// Not thrown by any call. It arrives on `authStateChanges` as the app is
+/// opened by the link. The address is usually confirmed server-side by then,
+/// so signing in with email and password works.
+class AuthLinkFailure implements Exception {
+  AuthLinkFailure();
+
+  @override
+  String toString() =>
+      'That link has expired or was opened on another device. Sign in with '
+      'your email and password.';
+}

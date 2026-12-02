@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:herculex/features/auth/data/local_auth_repository.dart';
+import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 import 'package:herculex/features/auth/domain/auth_provider_service.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
 
@@ -24,12 +25,40 @@ class AuthRepository {
       } else {
         await _localRepository.save(session);
       }
-    });
+    }, onError: _onAuthError);
   }
 
   final LocalAuthRepository _localRepository;
   final AuthProviderService _authService;
   StreamSubscription<AuthSession?>? _sub;
+  final _linkFailures = StreamController<AuthLinkFailure>.broadcast();
+  AuthLinkFailure? _unseenLinkFailure;
+
+  void _onAuthError(Object error, StackTrace stackTrace) {
+    if (error is! AuthLinkFailure) {
+      // Everything else still reaches the global error handler.
+      Zone.current.handleUncaughtError(error, stackTrace);
+    } else if (_linkFailures.hasListener) {
+      _linkFailures.add(error);
+    } else {
+      _unseenLinkFailure = error;
+    }
+  }
+
+  /// Emailed links that could not be used. Kept apart from [watch]: the
+  /// session stream drives routing, and a bad link changes nothing there. One
+  /// that failed before anything listened (the link that launched the app) is
+  /// delivered to the first listener.
+  Stream<AuthLinkFailure> linkFailures() => Stream.multi((listener) {
+    final unseen = _unseenLinkFailure;
+    _unseenLinkFailure = null;
+    if (unseen != null) listener.add(unseen);
+    final sub = _linkFailures.stream.listen(
+      listener.add,
+      onDone: listener.close,
+    );
+    listener.onCancel = sub.cancel;
+  });
 
   AuthSession? get currentSession => _localRepository.currentSession;
 
@@ -120,5 +149,6 @@ class AuthRepository {
   void dispose() {
     _sub?.cancel();
     _sub = null;
+    _linkFailures.close();
   }
 }

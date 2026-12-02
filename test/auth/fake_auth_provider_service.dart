@@ -30,6 +30,9 @@ class FakeAuthProviderService implements AuthProviderService {
   @override
   Stream<AuthSession?> authStateChanges() => _controller.stream;
 
+  /// Simulates an error on the auth stream, as a failed emailed link is.
+  void emitError(Object error) => _controller.addError(error);
+
   /// Simulates Supabase pushing a state change we did not initiate:
   /// token refresh, expiry, or a sign-out from another surface.
   void emit(AuthSession? session) {

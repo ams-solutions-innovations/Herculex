@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
@@ -99,9 +101,49 @@ class SupabaseAuthService implements AuthProviderService {
   }
 
   @override
-  Stream<AuthSession?> authStateChanges() => _client.auth.onAuthStateChange.map(
-    (event) => event.session == null ? null : mapSession(event.session!),
+  Stream<AuthSession?> authStateChanges() => reportLinkFailures(
+    _client.auth.onAuthStateChange,
+  ).map((event) => event.session == null ? null : mapSession(event.session!));
+
+  /// Whether an auth-stream error means an emailed link could not be used.
+  /// The same stream carries token-refresh failures, which must not claim a
+  /// link expired.
+  @visibleForTesting
+  static bool isLinkFailure(Object error) {
+    if (error is! AuthException) return false;
+    if (error is AuthPKCEGrantCodeExchangeError) return true;
+    const codes = {
+      'otp_expired',
+      'flow_state_not_found',
+      'flow_state_expired',
+      'bad_code_verifier',
+    };
+    // A redirect that carries an error puts its `error_code` in statusCode.
+    return codes.contains(error.code) ||
+        codes.contains(error.statusCode) ||
+        // The link was opened somewhere that never started the sign-up.
+        error.message.startsWith('Code verifier could not be found');
+  }
+
+  /// Turns link failures on [source] into [AuthLinkFailure]. Supabase replays
+  /// its whole auth history, errors included, to every new listener, and the
+  /// app listens again whenever an account wipe rebuilds the providers, so
+  /// each failure is passed on only once. Everything else passes untouched.
+  @visibleForTesting
+  static Stream<T> reportLinkFailures<T>(Stream<T> source) => source.transform(
+    StreamTransformer<T, T>.fromHandlers(
+      handleError: (error, stackTrace, sink) {
+        if (!isLinkFailure(error)) {
+          sink.addError(error, stackTrace);
+        } else if (_reportedLinkFailures[error] != true) {
+          _reportedLinkFailures[error] = true;
+          sink.addError(AuthLinkFailure(), stackTrace);
+        }
+      },
+    ),
   );
+
+  static final _reportedLinkFailures = Expando<bool>();
 
   @override
   Future<AuthSession> registerWithEmail({
