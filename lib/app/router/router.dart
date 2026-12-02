@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/phone_gate.dart';
+import 'package:herculex/app/router/rail_tool_page.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/error/app_error_view.dart';
 import 'package:herculex/core/error/error_log_view.dart';
@@ -298,7 +299,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.labs,
         pageBuilder: (context, state) =>
-            NoTransitionPage(key: state.pageKey, child: const LabsView()),
+            railToolPage(caps, state, const LabsView()),
       ),
       GoRoute(
         path: AppRoutes.workoutHistory,
@@ -326,10 +327,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.measurements,
-        pageBuilder: (context, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: const MeasurementsView(),
-        ),
+        pageBuilder: (context, state) =>
+            railToolPage(caps, state, const MeasurementsView()),
       ),
       GoRoute(
         path: AppRoutes.measurementDetail,
@@ -339,7 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.fasting,
         pageBuilder: (context, state) =>
-            NoTransitionPage(key: state.pageKey, child: const FastingView()),
+            railToolPage(caps, state, const FastingView()),
       ),
       GoRoute(
         path: AppRoutes.fastingSchedule,
@@ -356,10 +355,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.exercises,
-        pageBuilder: (context, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: const ExerciseLibraryView(),
-        ),
+        pageBuilder: (context, state) =>
+            railToolPage(caps, state, const ExerciseLibraryView()),
       ),
       GoRoute(
         path: AppRoutes.setTypesGuide,
@@ -369,7 +366,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.insights,
         pageBuilder: (context, state) =>
-            NoTransitionPage(key: state.pageKey, child: const InsightsView()),
+            railToolPage(caps, state, const InsightsView()),
       ),
       GoRoute(
         path: AppRoutes.herculInsights,
@@ -391,10 +388,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.supplements,
-        pageBuilder: (context, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: const SupplementsView(),
-        ),
+        pageBuilder: (context, state) =>
+            railToolPage(caps, state, const SupplementsView()),
       ),
       GoRoute(
         path: AppRoutes.muscleVolume,

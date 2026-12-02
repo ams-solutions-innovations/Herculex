@@ -88,7 +88,7 @@ class _MeasurementsViewState extends ConsumerState<MeasurementsView> {
 
     return HxScreenShell(
       title: 'Measurements',
-      showBack: false,
+      showBack: ModalRoute.of(context)?.canPop ?? false,
       actions: [
         IconButton(
           icon: Icon(Icons.auto_awesome, color: AppColors.primary),

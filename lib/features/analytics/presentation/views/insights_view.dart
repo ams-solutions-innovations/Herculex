@@ -39,7 +39,7 @@ class InsightsView extends ConsumerWidget {
 
     return HxScreenShell(
       title: 'Insights',
-      showBack: false,
+      showBack: ModalRoute.of(context)?.canPop ?? false,
       maxContentWidth: isDesktop
           ? HxBreakpoints.wideMax
           : HxBreakpoints.readingMax,

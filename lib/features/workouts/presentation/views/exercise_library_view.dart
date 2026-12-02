@@ -102,7 +102,7 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
     return HxScreenShell(
       title: 'Exercise Library',
       titleIcon: Icons.fitness_center,
-      showBack: false,
+      showBack: ModalRoute.of(context)?.canPop ?? false,
       maxContentWidth: HxBreakpoints.wideMax,
       actions: [
         IconButton(

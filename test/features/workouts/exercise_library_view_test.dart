@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_back_button.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/programming_models.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -207,4 +208,66 @@ void main() {
       expect(find.text('Never'), findsOneWidget);
     },
   );
+
+  group('back button', () {
+    Future<void> pumpLibrary(
+      WidgetTester tester, {
+      required bool pushed,
+    }) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exerciseSearchProvider.overrideWith(
+              (ref, filter) => AsyncValue.data(sampleExercises),
+            ),
+            exerciseAffinityProvider.overrideWith(
+              (ref, exerciseId) => Stream.value(ExerciseAffinity.okay),
+            ),
+          ],
+          child: MaterialApp(
+            home: pushed
+                ? Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ExerciseLibraryView(),
+                        ),
+                      ),
+                      child: const Text('open library'),
+                    ),
+                  )
+                : const ExerciseLibraryView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (pushed) {
+        await tester.tap(find.text('open library'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('a pushed library has one, and it goes back', (tester) async {
+      await pumpLibrary(tester, pushed: true);
+
+      expect(find.byType(HxBackButton), findsOneWidget);
+      await tester.tap(find.byType(HxBackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Exercise Library'), findsNothing);
+      expect(find.text('open library'), findsOneWidget);
+    });
+
+    testWidgets('the first screen of the stack has none', (tester) async {
+      // The web rail opens the library in place: there is nothing to go
+      // back to.
+      await pumpLibrary(tester, pushed: false);
+
+      expect(find.byType(HxBackButton), findsNothing);
+    });
+  });
 }

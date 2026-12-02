@@ -47,7 +47,7 @@ class _FastingViewState extends ConsumerState<FastingView> {
         ),
         HxScreenShell(
           title: 'Fasting',
-          showBack: false,
+          showBack: ModalRoute.of(context)?.canPop ?? false,
           actions: [
             HxCircleButton(
               icon: Icons.alarm_rounded,

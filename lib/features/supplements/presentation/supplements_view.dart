@@ -31,7 +31,7 @@ class SupplementsView extends ConsumerWidget {
     return HxScreenShell(
       title: 'Supplements',
       titleIcon: Icons.medication_outlined,
-      showBack: false,
+      showBack: ModalRoute.of(context)?.canPop ?? false,
       children: [
         stateAsync.when(
           data: (state) => _Body(
