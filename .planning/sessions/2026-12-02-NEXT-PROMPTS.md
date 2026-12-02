@@ -1,6 +1,181 @@
 # Next-session prompts — 2026-12-02
 
-Session record: `.planning/STATE.md` → "Session update — 2026-12-02".
+## Evening update: read this first
+
+A second session ran on the evening of 2026-12-02. Its record is in
+`.planning/STATE.md` → "Session update — 2026-12-02 evening".
+- It **replaces** the execution order and **W1** below. W1's Hevy CSV part
+  shipped; what's left is W1b.
+- P5R, P3 and the morning founder checks further down still stand.
+- P7 and P2 get the deltas in this section.
+
+### Execution order (evening)
+
+1. **Founder: device check of the evening build** (`b05d83e2`). The list is
+   below. Every fix from this evening is unproven on a phone until then.
+2. **P5R**: unchanged (below).
+3. **P7**: permissions. Part of step (a) is done; read "P7 delta" first,
+   then the 2026-12-01 prompt.
+4. **P3**: unchanged.
+5. **P2**: Google sign-in on iOS, which now also unblocks Google Calendar on
+   iPhone. Still BLOCKED on the founder's iOS OAuth client id. See "P2 delta".
+6. **W1b**: design importing Apple Health / Health Connect workouts into
+   Sessions. The prompt is below; it replaces W1.
+
+### Founder device checks (evening build)
+
+- **Camera.** Barcode scanner → "Grant camera permission" shows the iOS
+  dialog. Settings → Herculex then has a Camera row, and scanning works. Do
+  the same with the Gym Buddy QR scanner.
+- **Apple Health.** Connect once, then kill and relaunch the app.
+  Integrations and the Apple Health page both say connected. Steps update
+  without tapping sync, which shows auto-sync is running.
+- **Calendar on iPhone.** The Google Calendar card says it isn't set up on
+  iPhone yet, and Connect is disabled. Nothing crashes. The "On this phone"
+  calendars still connect.
+- **Vivid Green, light mode.** Card edges are visible against the
+  background.
+- **Hevy import.** Use a **test account**, not the founder's own profile.
+  (Founder, 2026-12-02: his own Hevy file was only an example; never import
+  his data.)
+  1. Workouts → Sessions → "Import from Hevy", pick a Hevy export CSV, and
+     import it.
+  2. A session shows "Imported from Hevy".
+  3. Undo in Profile → Your Data → Import workouts removes them.
+
+### P7 delta (anchors re-verified on `b05d83e2`)
+
+- **Done in `b05d83e2`:** `ios/Podfile:49` (post_install) appends
+  `PERMISSION_CAMERA=1`, `PERMISSION_EVENTS=1` and
+  `PERMISSION_EVENTS_FULL_ACCESS=1` to `GCC_PREPROCESSOR_DEFINITIONS`.
+  - Built in the Mac copy: the Pods project carries `PERMISSION_CAMERA=1`.
+  - Installed on the iPhone 15. The founder device check is OWED.
+- **Still to do in P7 step (a):** append `PERMISSION_MICROPHONE=1`,
+  `PERMISSION_SPEECH_RECOGNIZER=1` and `PERMISSION_NOTIFICATIONS=1` to the
+  same list. Steps b–e are unchanged.
+- **Anchors** (they replace the 2026-12-01 ones):
+  - `ios/Podfile:49`: the macro list.
+  - `lib/services/platform/workout_notification_service.dart:184`:
+    `requestAlertPermission: false`.
+  - `lib/services/platform/workout_notification_service.dart:255`:
+    `requestNotificationsPermission()`, Android only.
+  - `lib/features/onboarding/presentation/views/onboarding_view.dart:25`:
+    `enum _Step`.
+  - `lib/features/nutrition/presentation/views/barcode_scanner_view.dart:68`
+    and `lib/features/buddy/presentation/buddy_join_scanner_view.dart:54`:
+    `Permission.camera.request()`.
+  - `lib/features/workouts/data/device_calendar_backend.dart:44`.
+  - `lib/features/health/data/health_service.dart:117`:
+    `requestPermissions`. It now remembers the grant; see STATE.
+  - `lib/features/nutrition/data/speech_to_text_service.dart:77`:
+    `initialize()`.
+- **Dead hypothesis:** the iOS usage strings are fine. `Info.plist` already
+  has camera and all three calendar keys.
+
+### P2 delta
+
+The blocker and steps are the 2026-12-01 P2 prompt's. Its anchors hold,
+with one correction: `CFBundleURLTypes` is `ios/Runner/Info.plist:41`, and
+the scheme to extend is the `CFBundleURLSchemes` array at `:48`.
+
+**Additionally, Google Calendar.**
+- What happened: two device crashes on 2026-12-02,
+  `Runner-2026-12-02-153346.ips` and `Runner-2026-12-02-212259.ips`.
+  Connect Google Calendar → `GIDSignIn signInWithOptions` raised an
+  NSException → abort.
+- What `775b7733` added: `GoogleSignInCalendarAuth.isConfiguredFor`
+  (`lib/features/workouts/data/google_calendar_auth.dart:29`), wired at
+  `lib/features/workouts/application/calendar_providers.dart:132`. It applies
+  the same rule as `supabase_auth_service.dart:166`.
+- What unlocks it: once `GOOGLE_IOS_CLIENT_ID` is defined and the reversed id
+  is in `Info.plist`, the calendar's Connect button enables itself. No other
+  change is needed.
+- Extra device check for P2: Calendar settings → Connect Google Calendar →
+  picker → the "Herculex" calendar is created, and nothing crashes.
+
+## W1b: Design how Apple Health / Health Connect workouts become sessions
+
+```
+Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
+Flutter: ~/flutter-3.44/bin/flutter
+Branch: docs/health-workout-import (new, from master)
+Phase/plan: none yet. The output proposes a GSD phase.
+
+GOAL
+An approved design, written to docs/health-workout-import-plan-<date>.md,
+plus a new phase appended to .planning/ROADMAP.md. It covers turning
+workouts other apps save to Apple Health / Health Connect (Apple Fitness,
+and Garmin or Strava through Health) into Herculex sessions, each counted
+once. No app code.
+
+EVIDENCE
+Founder, 2026-12-02: wants workouts from apps "such as Hevy or Apple
+Fitness" in Herculex.
+- The Hevy CSV import shipped in fe55545f (lib/features/workout_import/).
+- Health workouts are still read only for recovery and CNS load, never as
+  sessions: health_service.dart:187 readWorkouts, consumed through
+  health_providers.dart:91 externalWorkoutsProvider.
+- Traced 2026-12-02: the recovery engines (recovery_providers.dart:26, :51)
+  and analytics_providers.dart:79 add Health workouts on top of logged
+  sessions with no time-overlap check.
+
+LOC
+- lib/features/health/data/health_service.dart:187 readWorkouts
+- lib/features/health/data/health_service.dart:249 writeWorkoutToHealth:
+  Herculex's own exports, which are read back
+- lib/features/health/application/health_providers.dart:91, :109: the 14-day
+  and 60-day reads
+- lib/features/workout_import/data/workout_import_repository.dart:43
+  sessionUuidFor (deterministic uuid v5)
+- lib/features/workout_import/data/workout_import_repository.dart:213 _plan
+  (skips duplicates and overlaps)
+- lib/features/workout_import/data/workout_import_repository.dart:124 undo
+- lib/features/workout_import/domain/imported_workout.dart:7 ImportSource,
+  :24 importedNotePrefix, :28 importSourceOf (the source marker lives in the
+  notes)
+- lib/data/local/database.dart:129 schemaVersion 54
+
+WHY
+Apple Fitness, Garmin and Strava users don't see their cardio in Herculex's
+week. Recovery already counts it, but Sessions doesn't.
+
+HOW
+Use superpowers:brainstorming with the founder, then
+superpowers:writing-plans. The design must answer:
+a. Summary-only sessions (type, start/end, kcal, distance, HR; no sets): how
+   they look in Sessions, and what they do to PRs (nothing) and to weekly
+   volume.
+b. Counting once:
+   - Herculex's own Health exports must be filtered out by source and by
+     time overlap.
+   - Recovery/CNS already count Health workouts through
+     externalWorkoutsProvider. An imported Health workout must count once,
+     so pick one path.
+   - Hevy also writes its workouts to Apple Health, so someone who imported
+     the Hevy CSV must not get the same workouts again from Health.
+c. Whether v1's "no schema change" approach still holds, or this import
+   earns real columns (source, external id). v1 put the source in a notes
+   prefix, used a deterministic sessionUuid, and kept the logbook per device
+   in preferences. Real columns mean a schema bump 54 → 55 with all five
+   chores in CLAUDE.md, and a Supabase migration (WorkoutSessions is synced).
+d. Direct APIs (Strava OAuth through an Edge Function, Garmin, Hevy's Pro API
+   key): a verdict only. Check current docs, not memory.
+Already done, don't redo: the Hevy CSV format, its exercise mapping, the
+logbook and Undo.
+
+VERIFICATION
+The founder approves the doc, a ROADMAP phase is appended, and `git diff
+--stat master` shows no lib/ changes.
+
+RULES
+- Do ONLY this task (design). Stop once the doc is approved and merged.
+- Risk: MEDIUM. Founder approval of the design is REQUIRED before any code.
+- Never import the founder's own Hevy or Health data.
+```
+
+---
+
+Session record (morning): `.planning/STATE.md` → "Session update — 2026-12-02".
 Previous list: `.planning/sessions/2026-12-01-NEXT-PROMPTS.md` (P2, P3, P7 are
 carried over from it, unchanged except for the anchors corrected below).
 

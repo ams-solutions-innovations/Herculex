@@ -131,6 +131,14 @@ check `supabase migration list` before assuming anything else is outstanding.
   `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
 - **Gradle:** direct `gradlew` calls need Android Studio's bundled JBR, not the
   system JDK 26. `flutter build` handles this itself.
+- **iOS permissions need a Podfile flag.** permission_handler compiles every
+  iOS permission out unless `ios/Podfile` post_install lists its
+  `PERMISSION_*=1` macro. Without it, `Permission.x.request()` silently
+  returns permanentlyDenied and iOS never shows the dialog. A new
+  `Permission.x` call means a new macro there.
+- **HealthKit never says whether read access was granted** (`hasPermissions`
+  answers null). `HealthGrantStore` remembers the user's grant instead; don't
+  "fix" a null back into false.
 - **Supabase project ref is `ldzgyzigvbwofbswitrv`.** `jioesomepkauponjrena` is
   a different product and was wrongly configured repo-wide until 2026-08-15.
 - Line endings: the repo stores LF, git checks out CRLF. `git diff` reports

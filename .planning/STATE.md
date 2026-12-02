@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-02T16:30:00.000Z"
+last_updated: "2026-12-02T23:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,101 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-02 evening (Hevy import, four iPhone fixes)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-02-NEXT-PROMPTS.md` → "Evening update". It
+replaces W1 with W1b and adds deltas to P7 and P2.
+
+- **`fe55545f`: Hevy CSV import (part of W1).** It lives in
+  `lib/features/workout_import/`.
+  - Entry points: Workouts → Sessions → "Import from Hevy" (also in the
+    empty state), and Profile → Your Data → Import workouts.
+  - The Hevy export becomes finished sessions with every set, so PRs, e1RM
+    and charts include it.
+  - The import is quiet: no Health, calendar or watch export, and no report.
+  - Exercise names: 142 Hevy names are hand-mapped to catalog slugs, picked
+    using Hevy's own exercise library.
+    - Band assistance is never imported as load. Assisted pull-ups go to the
+      assisted-machine exercise, whose weight Herculex already reads as
+      counterweight.
+    - Unmapped names become custom exercises, with a muscle guessed from the
+      name instead of the "Core" fallback. Fuzzy matching is not allowed: it
+      put Front Raise (Barbell) on Dumbbell Front Raise.
+  - Duplicates: re-importing the same file skips what is already there
+    (deterministic uuid v5 sessionUuid), and workouts overlapping a
+    Herculex-logged session are skipped too.
+  - Logbook: one entry per import with Undo, in SharedPreferences, so per
+    device.
+  - No schema change. The source is marked by the notes prefix "Imported
+    from Hevy". Adds `file_selector`.
+  - The 142-name map was made from the founder's export, used only as an
+    example. Founder 2026-12-02: never import his data. It ran once against
+    a throwaway in-memory database (139 workouts / 3,311 sets, 63 of 74
+    exercises mapped). Nothing of his is in the repo.
+- **`775b7733`: Connect Google Calendar no longer crashes on iPhone.**
+  - Two device crash logs had the same stack: `GIDSignIn signInWithOptions`
+    raised an NSException → abort. No iOS OAuth client id exists, and the
+    calendar's guard checked only the web id.
+  - `GoogleSignInCalendarAuth.isConfiguredFor` now applies the account
+    sign-in's iOS rule. The card disables Connect and says it isn't set up
+    on iPhone yet.
+  - It unlocks with P2.
+- **`26297d49`: Vivid Green light mode.** Founder: likes the look, but
+  card edges blended into the background. Cards are now near-white `FBFEFC`
+  with sage outlines `5FAF87` / `A3D9BC`. Only Vivid Green light changed
+  (founder's call).
+- **`bfdc2a96`: Apple Health stays connected across launches.**
+  - Cause: HealthKit answers `hasPermissions` with null for read access, by
+    design. `checkHasPermissions` read that as "not granted", so:
+    - every launch showed "Not connected";
+    - the detail page overwrote a just-made grant;
+    - auto-sync never ran on iPhone (`health_auto_sync.dart:47`).
+  - Fix: `HealthGrantStore` remembers the grant the user gave. A definite OS
+    answer (Health Connect) still wins, and switching off forgets the grant.
+  - **`bf0d17e2`, follow-up:** the store first read preferences when
+    `healthServiceProvider` was built. The full run then failed 5 tests
+    (block_detail_view, planned_workout_preview_view,
+    template_builder_substitution): the workout repository builds a
+    HealthService through the energy service, and those tests have no
+    preferences override. The store now reads preferences only when the
+    grant is checked or changed.
+  - Trap for later: anything `workoutsRepositoryProvider` depends on must
+    not require `sharedPreferencesProvider` at build time.
+- **`b05d83e2`: the camera prompt appears.** permission_handler compiles
+  every iOS permission out unless the Podfile enables it, so
+  `Permission.camera.request()` returned permanentlyDenied with no dialog.
+  The Podfile now enables CAMERA, EVENTS and EVENTS_FULL_ACCESS. This is half
+  of P7 step (a); the remaining macros are in the P7 delta.
+- **`5b42b5cc`: `analysis_options.yaml` excludes `build/` and the
+  platform folders.** This change was found uncommitted, made outside this
+  session. It was committed on the founder's "push everything".
+- **Verified (this session, Flutter 3.44.9):**
+  - Full `flutter test` on `5b42b5cc`: 4317 passed, 9 skipped, 0 failed (the first run, before `bf0d17e2`, was 4312 passed, 5 failed).
+  - New tests: workout_import (21), google_calendar_auth (2),
+    health_grant_persistence (4).
+  - `dart analyze lib/features/workout_import test/features/workout_import`:
+    0 issues.
+  - Wider scoped analyze did not run: the analysis server crashed on this
+    Mac even on single files. The tests compiled the touched files instead.
+  - `check_structure`: 61 violations, unchanged; none from the new feature.
+  - iOS release builds carried the backend defines (checked with `strings`)
+    and were installed on the iPhone 15 with devicectl. The last one has the
+    code of `b05d83e2` (it was built as `c5105ca2`, before the commit
+    messages were rewritten to drop the attribution line). It lacks
+    `bf0d17e2`, which changes no in-app behaviour because the app always
+    provides preferences.
+- **OWED: the founder device checks** listed in the prompts file (camera,
+  Apple Health relaunch and auto-sync, calendar card, Vivid Green, Hevy
+  import on a test account).
+- **Observed, not traced:** in a 21:23 screenshot, a "Google Calendar · Not
+  connected" card sat under the iOS status bar. It was taken during the
+  calendar crash; check whether it recurs.
+- **Mac disk:** 11 → 19 GB free.
+  - 22 stale `com.google.Chrome.code_sign_clone` copies in the user temp
+    folder: `du` says 32 GB, but they are APFS clones and freed less.
+  - Also `~/.gradle/caches`, DerivedData and Tremble `build/`.
 
 ## Session update — 2026-12-02 (P5 + P6 merged, PR #4 merged, every branch gone)
 
