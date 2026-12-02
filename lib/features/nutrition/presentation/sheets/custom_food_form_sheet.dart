@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -13,6 +14,7 @@ import 'package:herculex/features/nutrition/data/nutrition_label_ocr_service.dar
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/nutrition_label.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 
 class CustomFoodFormSheet extends ConsumerStatefulWidget {
@@ -265,11 +267,14 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
     if (source == null || !mounted) return;
 
     final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: source,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 85,
+    final picked = await pickOrExplain(
+      AppNotice.of(context),
+      () => picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      ),
     );
     if (picked == null || !mounted) return;
 

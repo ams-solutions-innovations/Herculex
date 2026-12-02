@@ -15,6 +15,7 @@ import 'package:herculex/features/physique/domain/goal_progress.dart';
 import 'package:herculex/features/physique/presentation/widgets/load_state_views.dart';
 import 'package:herculex/features/physique/presentation/widgets/photo_thumbnail.dart';
 import 'package:herculex/features/physique/presentation/widgets/physique_design_kit.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -31,10 +32,13 @@ class ProgressHeroCard extends ConsumerWidget {
     WidgetRef ref,
     String uuid,
   ) async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 2048,
-      imageQuality: 85,
+    final picked = await pickOrExplain(
+      AppNotice.of(context),
+      () => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        imageQuality: 85,
+      ),
     );
     if (picked == null) return;
     final ok = await ref

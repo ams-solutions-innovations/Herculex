@@ -14,6 +14,7 @@ import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -216,6 +217,7 @@ class _MeasurementsViewState extends ConsumerState<MeasurementsView> {
     );
     if (pose == null || !mounted) return;
 
+    final notices = AppNotice.of(context);
     await ref
         .read(pendingAiScanServiceProvider)
         .setPendingContext(
@@ -224,11 +226,14 @@ class _MeasurementsViewState extends ConsumerState<MeasurementsView> {
             metricKey: pose,
           ),
         );
-    final file = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 85,
+    final file = await pickOrExplain(
+      notices,
+      () => ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      ),
     );
     await ref.read(pendingAiScanServiceProvider).clearPendingContext();
     if (file == null || !mounted) return;

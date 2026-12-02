@@ -18,6 +18,7 @@ import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -31,6 +32,7 @@ class WorkoutHistoryView extends ConsumerWidget {
     int sessionId,
     ImageSource source,
   ) async {
+    final notices = AppNotice.of(context);
     await ref
         .read(pendingAiScanServiceProvider)
         .setPendingContext(
@@ -40,11 +42,14 @@ class WorkoutHistoryView extends ConsumerWidget {
           ),
         );
     final picker = ImagePicker();
-    final image = await picker.pickImage(
-      source: source,
-      maxWidth: 1200,
-      maxHeight: 1200,
-      imageQuality: 85,
+    final image = await pickOrExplain(
+      notices,
+      () => picker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      ),
     );
     await ref.read(pendingAiScanServiceProvider).clearPendingContext();
     if (image == null) return;

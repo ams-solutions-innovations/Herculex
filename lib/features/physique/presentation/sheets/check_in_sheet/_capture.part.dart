@@ -8,6 +8,7 @@ extension _CheckInCaptureSteps on _CheckInSheetState {
     final pending = ref.read(pendingAiScanServiceProvider);
     final capture = widget.capture ?? _defaultCapture;
     final pose = _pose;
+    final notices = AppNotice.of(context);
     XFile? file;
     try {
       await pending.setPendingContext(
@@ -22,7 +23,7 @@ extension _CheckInCaptureSteps on _CheckInSheetState {
           createdAt: ref.read(clockProvider).now(),
         ),
       );
-      file = await capture(source);
+      file = await pickOrExplain(notices, () => capture(source));
     } on Object {
       if (mounted) {
         _setCaptureState(() => _notice = _CheckInSheetState._unreadable);

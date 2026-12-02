@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/services/ai/ai_service.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Modal dialog / sheet for recognizing gym machines, setups and exercises
@@ -53,6 +55,7 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
 
   Future<void> _pickImage(ImageSource source) async {
     Haptics.light();
+    final notices = AppNotice.of(context);
     try {
       await ref
           .read(pendingAiScanServiceProvider)
@@ -60,11 +63,14 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
             PendingAiScanContext(type: AiScanContextType.exercise),
           );
       final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+      final picked = await pickOrExplain(
+        notices,
+        () => picker.pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        ),
       );
       await ref.read(pendingAiScanServiceProvider).clearPendingContext();
       if (picked != null && mounted) {

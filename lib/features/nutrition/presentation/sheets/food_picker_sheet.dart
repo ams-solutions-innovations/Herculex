@@ -32,6 +32,7 @@ import 'package:herculex/features/nutrition/presentation/views/recipe_builder_vi
 import 'package:herculex/features/nutrition/presentation/widgets/barcode_resolution_flow.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/food_nutrition_gradient.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Tabbed bottom sheet: All · My Meals · My Recipes · My Foods.
@@ -368,6 +369,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
 
     if (choice == null || !mounted) return;
 
+    final notices = AppNotice.of(context);
     await ref
         .read(pendingAiScanServiceProvider)
         .setPendingContext(
@@ -380,11 +382,14 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
           ),
         );
 
-    final picked = await picker.pickImage(
-      source: choice.source,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 85,
+    final picked = await pickOrExplain(
+      notices,
+      () => picker.pickImage(
+        source: choice.source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      ),
     );
     await ref.read(pendingAiScanServiceProvider).clearPendingContext();
     if (picked == null || !mounted) return;

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/notifications/in_app_notification_overlay.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
@@ -62,6 +63,7 @@ import 'package:herculex/features/workouts/domain/workout_notification_command.d
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/active_workout_surface_sync_policy.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:herculex/services/platform/widget_dashboard_sync.dart';
 import 'package:herculex/services/platform/workout_bubble_service.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
@@ -351,6 +353,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         final now = ref.read(clockProvider).now();
         final mealKey = Meal.forTimeOfDay(now).name; // As openFoodSearch.
         final date = DateTime(now.year, now.month, now.day);
+        final notices = AppNotice.of(context);
         await ref
             .read(pendingAiScanServiceProvider)
             .setPendingContext(
@@ -360,11 +363,14 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
                 dateIso: date.toIso8601String(),
               ),
             );
-        final picked = await ImagePicker().pickImage(
-          source: ImageSource.camera,
-          maxWidth: 1024,
-          maxHeight: 1024,
-          imageQuality: 85,
+        final picked = await pickOrExplain(
+          notices,
+          () => ImagePicker().pickImage(
+            source: ImageSource.camera,
+            maxWidth: 1024,
+            maxHeight: 1024,
+            imageQuality: 85,
+          ),
         );
         await ref.read(pendingAiScanServiceProvider).clearPendingContext();
         final navContext = await waitForNavContext();

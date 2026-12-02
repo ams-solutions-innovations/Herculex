@@ -11,6 +11,7 @@ import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/data/body_fat_ai_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -89,17 +90,21 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
       );
       return;
     }
+    final notices = AppNotice.of(context);
     try {
       await ref
           .read(pendingAiScanServiceProvider)
           .setPendingContext(
             PendingAiScanContext(type: AiScanContextType.bodyFat),
           );
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+      final picked = await pickOrExplain(
+        notices,
+        () => ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        ),
       );
       if (picked != null && mounted) {
         setState(() {
@@ -415,7 +420,9 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                           label: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              _saving ? 'Saving...' : 'Save to Body Measurements',
+                              _saving
+                                  ? 'Saving...'
+                                  : 'Save to Body Measurements',
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

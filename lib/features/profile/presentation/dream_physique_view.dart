@@ -26,6 +26,7 @@ import 'package:herculex/features/physique/presentation/widgets/phone_only_notic
 import 'package:herculex/features/profile/data/dream_physique_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -148,17 +149,21 @@ class _DreamPhysiqueViewState extends ConsumerState<DreamPhysiqueView> {
   }
 
   Future<File?> _pickImage(ImageSource source) async {
+    final notices = AppNotice.of(context);
     try {
       await ref
           .read(pendingAiScanServiceProvider)
           .setPendingContext(
             PendingAiScanContext(type: AiScanContextType.dreamPhysique),
           );
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+      final picked = await pickOrExplain(
+        notices,
+        () => ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        ),
       );
       await ref.read(pendingAiScanServiceProvider).clearPendingContext();
       return picked == null ? null : File(picked.path);
@@ -199,17 +204,23 @@ class _DreamPhysiqueViewState extends ConsumerState<DreamPhysiqueView> {
       setState(() => _error = 'All three slots are filled. Remove one first.');
       return;
     }
+    final notices = AppNotice.of(context);
     try {
       await ref
           .read(pendingAiScanServiceProvider)
           .setPendingContext(
             PendingAiScanContext(type: AiScanContextType.dreamPhysique),
           );
-      final picked = await ImagePicker().pickMultiImage(
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
-      );
+      final picked =
+          await pickOrExplain<List<XFile>>(
+            notices,
+            () => ImagePicker().pickMultiImage(
+              maxWidth: 1024,
+              maxHeight: 1024,
+              imageQuality: 85,
+            ),
+          ) ??
+          const <XFile>[];
       await ref.read(pendingAiScanServiceProvider).clearPendingContext();
       if (picked.isEmpty || !mounted) return;
       setState(() {
