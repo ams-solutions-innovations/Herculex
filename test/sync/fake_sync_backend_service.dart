@@ -27,6 +27,10 @@ class FakeSyncBackendService implements SyncBackendService {
   /// Set to make every [pull] throw, standing in for a server/network error.
   bool failPulls = false;
 
+  /// When set, every [pull] waits for it first: a pull held open on a slow
+  /// connection, so a test can change the account underneath it.
+  Future<void>? pullGate;
+
   /// How many times `SyncService.stop()` has torn this backend down.
   int disposeCount = 0;
 
@@ -84,6 +88,7 @@ class FakeSyncBackendService implements SyncBackendService {
     required String userId,
     required DateTime since,
   }) async {
+    await pullGate;
     if (failPulls) throw Exception('simulated pull failure');
     final rows = remoteRows[table] ?? const [];
     return rows

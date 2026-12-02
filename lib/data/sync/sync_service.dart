@@ -343,6 +343,12 @@ class SyncService {
     _lastSyncedAt = null;
     _lastRunError = null;
     _backend.dispose();
+    // A cycle already in flight finishes (its rows are dropped, see
+    // [_pullTable]) before the caller wipes the phone under it. Bounded, so a
+    // request that never answers cannot hold a sign-out hostage.
+    for (var i = 0; i < 500 && (_pulling || _pushing); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     _setInitialPullDone(false);
     _emit(const SyncState(phase: SyncPhase.disabled));
   }
@@ -964,6 +970,9 @@ class SyncService {
       final tombstonesPulled = await _pullTombstones(userId);
       var clean = tombstonesPulled;
       for (final table in syncTableOrder) {
+        if (_userId != userId) {
+          break;
+        }
         if (!await _pullTable(table, userId)) {
           clean = false;
         }
@@ -1026,7 +1035,17 @@ class SyncService {
     if (remoteRows.isEmpty) {
       return true;
     }
+    // The account changed while the answer was on its way (a slow first pull,
+    // then a sign-out and a different account's claim and wipe): these rows and
+    // their cursor belong to the previous account and must not land in the
+    // phone the new one is about to pull into.
+    if (_userId != userId) {
+      return false;
+    }
     if (!await _prefetchCatalogueRefs(spec, remoteRows)) {
+      return false;
+    }
+    if (_userId != userId) {
       return false;
     }
 
@@ -1161,6 +1180,10 @@ class SyncService {
 
     if (batch.isEmpty) {
       return true;
+    }
+    // The account changed while the answer was on its way.
+    if (_userId != userId) {
+      return false;
     }
 
     final appliedThrough = await _applyTombstoneBatch(batch);
