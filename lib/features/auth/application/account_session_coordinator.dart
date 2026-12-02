@@ -27,6 +27,10 @@ enum AccountPhase {
 
   /// The phone holds this account's data (cached, pulled, or adopted).
   ready,
+
+  /// Claiming the phone for the account failed (disk full, a platform error).
+  /// Fails closed: nothing is shown, and the person can retry or sign out.
+  failed,
 }
 
 @immutable
@@ -127,12 +131,40 @@ class AccountSessionCoordinator {
 
     if (uid == null) {
       _bridge?.detach();
+      await _bridge?.flush();
       await _sync.stop();
       if (!stale()) _emit(const AccountSessionState(AccountPhase.signedOut));
       return;
     }
 
+    try {
+      await _bringUp(uid, generation, stale);
+    } on Object catch (error, stackTrace) {
+      // Fail closed. The phone may still hold the previous account's data, so
+      // the router keeps everything out of reach until a retry succeeds.
+      developer.log(
+        'claiming the phone failed',
+        error: error,
+        stackTrace: stackTrace,
+        name: 'AccountSessionCoordinator',
+      );
+      debugPrint('AccountSessionCoordinator: claim failed: $error');
+      if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
+    }
+  }
+
+  /// Runs the claim again after [AccountPhase.failed].
+  Future<void> retry() => onSessionChanged(_state.uid);
+
+  Future<void> _bringUp(
+    String uid,
+    int generation,
+    bool Function() stale,
+  ) async {
     _bridge?.detach();
+    // A queued apply of the previous account's pulled preferences must not
+    // land after the wipe.
+    await _bridge?.flush();
     await _sync.stop();
     if (stale()) return;
 
@@ -152,13 +184,22 @@ class AccountSessionCoordinator {
     // not wait.
     final mustWait = !_hasLocalProfile() && !pulledBefore;
 
-    _bridge?.attach(uid);
+    // Edits are mirrored from the start only where the account has answered
+    // before; otherwise after its first pull (see attach).
+    _bridge?.attach(uid, mirrorLocalWrites: pulledBefore);
     _pullSub = _sync.initialPullDoneStream.listen(
       (done) => unawaited(_onFirstPull(done, uid, generation)),
     );
     unawaited(_startSync(uid));
 
     if (!mustWait) {
+      // The pull is on record but its profile may not have reached the
+      // preferences (the process died in between): apply it before the router
+      // looks, or an existing account is sent to onboarding.
+      if (!_hasLocalProfile()) {
+        await _bridge?.settle();
+        if (stale()) return;
+      }
       _emit(AccountSessionState(AccountPhase.ready, uid: uid));
       return;
     }
@@ -181,8 +222,10 @@ class AccountSessionCoordinator {
     final bridge = _bridge;
     if (bridge != null) {
       // Applies the pulled preference rows first, so the profile is on the
-      // phone before the router looks for it...
+      // phone before the router looks for it, and the account's values beat
+      // anything edited while it had not answered...
       await bridge.settle();
+      bridge.startMirroring();
       // ...and only then uploads keys the account does not have. After a
       // switch the phone holds nothing of the previous account to upload.
       await bridge.seedMissing();

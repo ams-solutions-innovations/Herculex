@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/error/app_error_view.dart';
 import 'package:herculex/core/error/error_log_view.dart';
@@ -174,73 +175,6 @@ _WebGate _webAccountGate(Ref ref, GoRouterState state) {
     return _go(_withFrom(AppRoutes.restoring, from));
   }
   return _pass;
-}
-
-/// Locations that show nothing of the account's data, so a session still
-/// being claimed can sit on them: the splash, the sign-in pages and
-/// onboarding (a sign-in at its welcome page lands here).
-const _claimingExempt = <String>{
-  AppRoutes.splash,
-  AppRoutes.accountSignIn,
-  AppRoutes.signIn,
-  AppRoutes.onboarding,
-  AppRoutes.restoring,
-  AppRoutes.resetPassword,
-};
-
-/// Pages the redirect moves a person on from once they are in.
-const _leaveWhenIn = <String>{
-  AppRoutes.splash,
-  AppRoutes.onboarding,
-  AppRoutes.signIn,
-  AppRoutes.restoring,
-};
-
-/// The phone's gate: which account phase the phone is in, then whether a
-/// local profile exists. A profile on the phone is not trusted until the
-/// phone knows whose it is (`claiming`) and, for an account that has none yet,
-/// has had a chance to fetch it (`restoring`). Null means "stay".
-@visibleForTesting
-String? phoneGateRedirect({
-  required AccountPhase phase,
-  required String location,
-  required AsyncValue<Profile?> profile,
-  String? from,
-}) {
-  switch (phase) {
-    case AccountPhase.claiming:
-      return _claimingExempt.contains(location) ? null : AppRoutes.splash;
-    case AccountPhase.restoring:
-      return location == AppRoutes.restoring ||
-              location == AppRoutes.resetPassword
-          ? null
-          : AppRoutes.restoring;
-    case AccountPhase.signedOut:
-    case AccountPhase.ghost:
-    case AccountPhase.ready:
-      break;
-  }
-
-  // While the profile is still loading from disk, sit on /splash.
-  if (profile.isLoading) {
-    return location == AppRoutes.splash ? null : AppRoutes.splash;
-  }
-
-  if (profile.asData?.value == null) {
-    // Ghost mode: signed in, nobody's profile. The app opens (bundled
-    // programs and catalogue work) rather than onboarding, which would later
-    // fight the profile the account may already have in the cloud.
-    if (phase == AccountPhase.ghost) {
-      return _leaveWhenIn.contains(location) ? (from ?? AppRoutes.app) : null;
-    }
-    // No profile yet: onboarding is the only valid destination.
-    return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
-  }
-
-  // Onboarded: bounce out of splash/onboarding (and the sign-in and restoring
-  // screens) into the app, or back to the deep link that sent the user here.
-  if (_leaveWhenIn.contains(location)) return from ?? AppRoutes.app;
-  return null;
 }
 
 /// `int.parse` on a path parameter throws *inside a route builder*, which is a

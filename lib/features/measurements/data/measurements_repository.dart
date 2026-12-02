@@ -14,9 +14,10 @@ class MeasurementsRepository {
   MeasurementsRepository(this._db, [this._profileRepo]);
 
   /// Whether a weigh-in may create a (weight-only) profile when none exists.
-  /// The app turns this off in ghost mode: signed in, but the account's own
-  /// profile has not arrived, and a stub made now would be seeded into the
-  /// account, skip onboarding and overwrite the profile it has in the cloud.
+  /// The app allows it only where the phone knows whose data it holds. Signed
+  /// in but without the account's own profile (ghost mode, or still waiting),
+  /// a stub made now would be seeded into the account, skip onboarding and
+  /// overwrite the profile it has in the cloud.
   bool Function() allowProfileCreation = () => true;
 
   void setProfileRepository(LocalProfileRepository profileRepo) {

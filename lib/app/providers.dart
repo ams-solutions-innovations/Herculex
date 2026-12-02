@@ -5,10 +5,11 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/supabase_sync_backend_service.dart';
 import 'package:herculex/data/sync/sync_backend_service.dart';
 import 'package:herculex/data/sync/sync_service.dart';
+import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/data/account_deletion_service.dart';
-import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/auth/data/auth_repository.dart';
+import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/auth/data/local_auth_repository.dart';
 import 'package:herculex/features/auth/data/supabase_auth_service.dart';
 import 'package:herculex/features/auth/data/unconfigured_auth_service.dart';
@@ -199,6 +200,7 @@ final accountDeletionServiceProvider = Provider<AccountDeletionService>((ref) {
     database: ref.watch(appDatabaseProvider),
     preferences: ref.watch(sharedPreferencesProvider),
     localProfileRepository: ref.watch(localProfileRepositoryProvider),
+    restartScope: ref.read(accountScopeRestartProvider),
   );
 });
 
@@ -231,7 +233,13 @@ final measurementsRepositoryProvider = Provider<MeasurementsRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final profileRepo = ref.watch(localProfileRepositoryProvider);
   final repo = MeasurementsRepository(db, profileRepo);
-  repo.allowProfileCreation = () => !ref.read(isGhostModeProvider);
+  // Only where the phone knows whose data it holds. While claiming, restoring,
+  // failed or in ghost mode a weight-only stub would be seeded into the
+  // account, skip onboarding and overwrite the profile it has in the cloud.
+  repo.allowProfileCreation = () {
+    final phase = ref.read(accountPhaseProvider);
+    return phase == AccountPhase.ready || phase == AccountPhase.signedOut;
+  };
   profileRepo.setMeasurementsRepository(repo);
   if (ref.read(platformCapabilitiesProvider).requiresInitialSync) {
     // Seeding a bodyweight row from the profile into an empty browser

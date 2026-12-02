@@ -55,13 +55,26 @@ class SyncedPreferencesBridge {
       const Uuid().v5(Namespace.url.value, 'herculex:user-pref:$userId:$key');
 
   /// Starts mirroring for [userId] (on sign-in or a restored session).
-  void attach(String userId) {
+  ///
+  /// With [mirrorLocalWrites] false the table is still watched (so pulled rows
+  /// reach the preferences) but local edits are *not* turned into rows yet:
+  /// call [startMirroring] once the account's first pull has been applied.
+  /// Sync ids are deterministic per account and key, and a local row with an
+  /// unpushed op beats the cloud's, so an edit made before the account has
+  /// answered would overwrite its real value for that key (a whole supplement
+  /// list, the goals, the meal slots) instead of yielding to it.
+  void attach(String userId, {bool mirrorLocalWrites = true}) {
     _userId = userId;
-    _prefs.onLocalWrite = _onLocalWrite;
+    _prefs.onLocalWrite = mirrorLocalWrites ? _onLocalWrite : null;
     _rowsSub ??= _db
         .select(_db.userPreferences)
         .watch()
         .listen((rows) => unawaited(_enqueue(() => _applyRows(rows))));
+  }
+
+  /// Turns local edits into rows from now on; see [attach].
+  void startMirroring() {
+    if (_userId != null) _prefs.onLocalWrite = _onLocalWrite;
   }
 
   /// Stops mirroring (sign-out). Preferences written while signed out stay

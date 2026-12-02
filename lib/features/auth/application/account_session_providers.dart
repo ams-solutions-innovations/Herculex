@@ -24,6 +24,11 @@ final accountSessionProvider =
     );
 
 class AccountSessionNotifier extends Notifier<AccountSessionState> {
+  AccountSessionCoordinator? _coordinator;
+
+  /// Runs the claim again after [AccountPhase.failed].
+  Future<void> retry() async => _coordinator?.retry();
+
   @override
   AccountSessionState build() {
     // Nowhere to sign in to (tests, credential-less dev builds): no session
@@ -46,6 +51,7 @@ class AccountSessionNotifier extends Notifier<AccountSessionState> {
           : AccountSessionCoordinator.defaultFirstPullTimeout,
       restartScope: ref.read(accountScopeRestartProvider),
     );
+    _coordinator = coordinator;
     ref.onDispose(coordinator.dispose);
 
     ref.listen<(bool, String?)>(

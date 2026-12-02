@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/application/account_session_coordinator.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
 
-/// Shown on the web between sign-in and the first completed cloud pull.
+/// Shown between sign-in and the first completed cloud pull: on the web, and
+/// on a phone that holds none of the signed-in account's data yet (a different
+/// account just signed in, so the previous one's was wiped).
 ///
 /// A fresh browser database is empty; letting the app run before the pull
 /// finishes would show an empty account and let startup writers (bodyweight
@@ -21,6 +26,8 @@ class RestoringView extends ConsumerWidget {
     final hx = context.hx;
     final sync = ref.watch(syncStateProvider).valueOrNull;
     final failed = sync?.phase == SyncPhase.error;
+    final isWeb = ref.watch(platformCapabilitiesProvider).isWeb;
+    final claimFailed = ref.watch(accountPhaseProvider) == AccountPhase.failed;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -39,21 +46,45 @@ class RestoringView extends ConsumerWidget {
                 ),
                 const SizedBox(height: HxSpace.x8),
                 Text(
-                  failed ? 'Couldn’t restore your data' : 'Restoring your data',
+                  claimFailed
+                      ? 'Couldn’t load your account'
+                      : failed
+                      ? 'Couldn’t restore your data'
+                      : (isWeb
+                            ? 'Restoring your data'
+                            : 'Loading your account'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: HxSpace.x2),
                 Text(
-                  failed
+                  claimFailed
+                      ? 'Something went wrong while switching to this account. '
+                            'Nothing from the previous account is shown.'
+                      : failed
                       ? (sync?.lastError ?? 'Check your connection and retry.')
-                      : 'Bringing your workouts, meals and programs into this '
-                            'browser. This happens once per browser.',
+                      : (isWeb
+                            ? 'Bringing your workouts, meals and programs into '
+                                  'this browser. This happens once per browser.'
+                            : 'Bringing your profile, workouts and meals to '
+                                  'this phone.'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: HxSpace.x6),
-                if (failed)
+                if (claimFailed) ...[
+                  PremiumButton(
+                    text: 'Try again',
+                    icon: Icons.refresh_rounded,
+                    onTap: () =>
+                        ref.read(accountSessionProvider.notifier).retry(),
+                  ),
+                  const SizedBox(height: HxSpace.x3),
+                  TextButton(
+                    onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                    child: const Text('Sign out'),
+                  ),
+                ] else if (failed)
                   PremiumButton(
                     text: 'Retry',
                     icon: Icons.refresh_rounded,

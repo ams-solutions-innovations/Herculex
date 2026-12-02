@@ -78,7 +78,11 @@ void main() {
 
   for (final (phase, expectsProfile) in [
     (AccountPhase.ghost, false),
+    (AccountPhase.claiming, false),
+    (AccountPhase.restoring, false),
+    (AccountPhase.failed, false),
     (AccountPhase.ready, true),
+    (AccountPhase.signedOut, true),
   ]) {
     test(
       'a weigh-in in $phase ${expectsProfile ? "creates" : "does not create"} '

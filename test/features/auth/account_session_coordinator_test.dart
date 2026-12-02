@@ -45,6 +45,8 @@ void main() {
   late SyncService sync;
   late List<AccountSessionState> states;
   late int restarts;
+  var failWipe = false;
+  late List<Profile?> profileAtReady;
 
   AccountSessionCoordinator newCoordinator({
     Duration? timeout = const Duration(milliseconds: 150),
@@ -54,7 +56,12 @@ void main() {
     sync: service ?? sync,
     bridge: bridge,
     hasLocalProfile: () => profileRepo.currentProfile != null,
-    onState: states.add,
+    onState: (state) {
+      states.add(state);
+      if (state.phase == AccountPhase.ready) {
+        profileAtReady.add(profileRepo.currentProfile);
+      }
+    },
     firstPullTimeout: timeout,
     restartScope: withRestart ? () => restarts++ : null,
   );
@@ -64,11 +71,14 @@ void main() {
   SyncService newSync() => SyncService(
     db: db,
     backend: backend,
-    wipeLocalUserData: () => LocalAccountWiper(
-      database: db,
-      preferences: prefs,
-      localProfileRepository: profileRepo,
-    ).wipe(keepDeviceScoped: true),
+    wipeLocalUserData: () async {
+      if (failWipe) throw StateError('disk full');
+      await LocalAccountWiper(
+        database: db,
+        preferences: prefs,
+        localProfileRepository: profileRepo,
+      ).wipe(keepDeviceScoped: true);
+    },
   );
 
   setUp(() async {
@@ -81,6 +91,8 @@ void main() {
     prefs = SyncingSharedPreferences(await SharedPreferences.getInstance());
     profileRepo = LocalProfileRepository(prefs);
     states = [];
+    profileAtReady = [];
+    failWipe = false;
     restarts = 0;
     bridge = SyncedPreferencesBridge(
       db: db,
@@ -390,6 +402,101 @@ void main() {
       await coordinator.onSessionChanged(userA);
 
       expect(restarts, 0);
+    });
+  });
+
+  group('preferences edited before the account has answered', () {
+    test('are not mirrored while waiting, and are while ready', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true;
+
+      await coordinator.onSessionChanged(userB);
+      expect(prefs.onLocalWrite, isNull, reason: 'restoring');
+      await until(() => phase() == AccountPhase.ghost);
+      expect(prefs.onLocalWrite, isNull, reason: 'ghost');
+
+      backend.failPulls = false;
+      await sync.pullAll();
+      await until(() => phase() == AccountPhase.ready);
+      expect(prefs.onLocalWrite, isNotNull, reason: 'ready');
+    });
+
+    test("never replace the account's own value for the same key", () async {
+      // Sync ids are deterministic per account and key and local wins while a
+      // push is pending, so a mirrored ghost-mode edit would overwrite the
+      // account's real value (a whole supplement list, goals, meal slots).
+      await accountAOnboardsThenSignsOut();
+      backend.seedRemoteRow('user_preferences', {
+        'id': SyncedPreferencesBridge.syncUuidFor(
+          userB,
+          'goals_goal_weight_kg',
+        ),
+        'user_id': userB,
+        'pref_key': 'goals_goal_weight_kg',
+        'value_json': PrefValueCodec.encode('85'),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'deleted_at': null,
+      });
+      backend.failPulls = true;
+      await coordinator.onSessionChanged(userB);
+      await until(() => phase() == AccountPhase.ghost);
+
+      await prefs.setString('goals_goal_weight_kg', '70'); // edited offline
+      backend.failPulls = false;
+      await sync.pullAll();
+      await until(() => phase() == AccountPhase.ready);
+      await bridge.flush();
+      await sync.pushOnce();
+
+      expect(prefs.getString('goals_goal_weight_kg'), '85');
+      expect(
+        pushedPrefs(userB).map((r) => r['pref_key']),
+        isNot(contains('goals_goal_weight_kg')),
+      );
+    });
+  });
+
+  group('a profile that is already pulled but not on the phone', () {
+    test('is loaded before the router is told to look', () async {
+      seedCloudProfile(userB, profileB);
+      await coordinator.onSessionChanged(userB);
+      await until(() => phase() == AccountPhase.ready);
+      await coordinator.onSessionChanged(null);
+      // The first pull is on record and the row is in the database, but the
+      // preferences lost it (killed before the bridge applied it).
+      await prefs.removeLocalWhere((key) => key == profileKey);
+      profileRepo.reloadFromStorage();
+      expect(profileRepo.currentProfile, isNull);
+      profileAtReady.clear();
+
+      await coordinator.onSessionChanged(userB);
+      await until(() => phase() == AccountPhase.ready);
+
+      expect(
+        profileAtReady.single?.weightKg,
+        60,
+        reason: 'ready must not be announced before the profile is there',
+      );
+    });
+  });
+
+  group('a claim that fails', () {
+    test('fails closed with a retry, never into the previous data', () async {
+      await accountAOnboardsThenSignsOut();
+      failWipe = true;
+      states.clear();
+
+      await coordinator.onSessionChanged(userB);
+
+      expect(phase(), AccountPhase.failed);
+      expect(states.last.uid, userB);
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ready)));
+
+      failWipe = false;
+      await coordinator.retry();
+      await until(() => phase() == AccountPhase.ready);
+      expect(profileRepo.currentProfile, isNull);
+      expect(prefs.getString('goals_goal_weight_kg'), isNull);
     });
   });
 

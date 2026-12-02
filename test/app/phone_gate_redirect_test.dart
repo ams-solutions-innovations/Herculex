@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/app/router/router.dart';
+import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -59,10 +59,7 @@ void main() {
 
   group('restoring (this account\'s data has not arrived)', () {
     test('everything waits on the restoring screen', () {
-      expect(
-        _gate(AccountPhase.restoring, AppRoutes.app),
-        AppRoutes.restoring,
-      );
+      expect(_gate(AccountPhase.restoring, AppRoutes.app), AppRoutes.restoring);
       expect(
         _gate(AccountPhase.restoring, AppRoutes.onboarding),
         AppRoutes.restoring,
@@ -76,6 +73,17 @@ void main() {
     test('it stays put once there, and a password reset still works', () {
       expect(_gate(AccountPhase.restoring, AppRoutes.restoring), isNull);
       expect(_gate(AccountPhase.restoring, AppRoutes.resetPassword), isNull);
+    });
+  });
+
+  group('failed (the claim could not finish)', () {
+    test('everything is held on the restoring screen, which offers retry', () {
+      expect(_gate(AccountPhase.failed, AppRoutes.app), AppRoutes.restoring);
+      expect(
+        _gate(AccountPhase.failed, AppRoutes.onboarding),
+        AppRoutes.restoring,
+      );
+      expect(_gate(AccountPhase.failed, AppRoutes.restoring), isNull);
     });
   });
 
@@ -148,7 +156,11 @@ void main() {
         isNull,
       );
       expect(
-        _gate(AccountPhase.ghost, AppRoutes.workoutHistory, profile: _has(null)),
+        _gate(
+          AccountPhase.ghost,
+          AppRoutes.workoutHistory,
+          profile: _has(null),
+        ),
         isNull,
       );
     });
