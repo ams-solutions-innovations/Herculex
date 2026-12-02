@@ -10,7 +10,7 @@ Flutter 3.44 · Dart 3.12 · Riverpod · go_router · drift
 
 ```bash
 flutter analyze                      # ~30-60s. Must be 0 errors.
-flutter test                         # ~6min. ~4100 pass / 9 skipped.
+flutter test                         # ~6min. ~4200 pass / 9 skipped.
 dart run tool/check_structure.dart   # layout rules (see docs/ARCHITECTURE.md)
 dart format <the files you touched>  # never all of lib/ or test/: see below
 tool/codegen.ps1                     # drift build_runner (or -Watch)
@@ -58,7 +58,7 @@ into `views/ sheets/ dialogs/ widgets/`, and the filename suffix decides which.
   (language rule); so do same-folder barrel exports. Cross-directory `export`
   is **not** covered by the lint — spell those `package:` by hand or they break
   silently on the next move.
-- **No hand-written file over 600 lines.** 51 are still over; the checker lists
+- **No hand-written file over 600 lines.** 61 are still over; the checker lists
   them. Split with `part`/`part of` in a subfolder named after the file, which
   keeps the public import path unchanged. Parts cannot have their own imports.
 - **Route paths are constants** in `app/router/routes.dart` — `AppRoutes.x`, or
@@ -68,6 +68,10 @@ into `views/ sheets/ dialogs/ widgets/`, and the filename suffix decides which.
   `*_repository.dart`, add a method to the repository instead.
 - **All time-of-day math goes through `Clock`** (`core/utils/clock.dart`).
   Tests override it; `DateTime.now()` sprinkled in code breaks them.
+- **Calendar-day math uses `addDays` / `calendarDaysUntil`**
+  (`core/utils/calendar_dates.dart`), never `add(Duration(days: n))` or
+  `difference().inDays` between dates: those are 24-hour steps and land a day
+  off across DST. The checker enforces the first; see docs/ARCHITECTURE.md.
 - Prefer `StreamProvider` over `FutureProvider` for drift reads — live updates
   come free and you never invalidate a cache by hand.
 - `@DataClassName` is mandatory on new tables; drift's default pluralisation

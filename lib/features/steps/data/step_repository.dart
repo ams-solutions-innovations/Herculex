@@ -1,6 +1,7 @@
 // Data layer repository for step queries, telemetry streams, and manual logging.
 
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';
@@ -43,7 +44,7 @@ class StepRepository {
   /// Sorted in descending order (most recent day first).
   Future<List<StepRecord>> getStepHistory(int days) async {
     final now = _clock.now();
-    final cutoff = now.subtract(Duration(days: days));
+    final cutoff = now.addDays(-days);
     final cutoffIso = _formatDateIso(cutoff);
 
     final samples = await (_db.select(

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/buddy/data/buddy_social_repository.dart';
 import 'package:herculex/features/buddy/domain/gym_buddy_social.dart';
@@ -11,18 +13,51 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test('initializes with seed buddies and PR feed when empty', () async {
+    test('starts empty: no demo friends or PRs are seeded', () async {
       final prefs = await SharedPreferences.getInstance();
       final repo = BuddySocialRepository(prefs);
 
-      final buddies = repo.getBuddies();
-      expect(buddies, isNotEmpty);
-      expect(buddies.length, greaterThanOrEqualTo(3));
-      expect(buddies.any((b) => b.name == 'Luka Novak'), isTrue);
+      expect(repo.getBuddies(), isEmpty);
+      expect(repo.getPrActivities(), isEmpty);
+    });
 
-      final prs = repo.getPrActivities();
-      expect(prs, isNotEmpty);
-      expect(prs.any((p) => p.exerciseName.contains('Deadlift')), isTrue);
+    test('purges demo and made-up entries from older installs', () async {
+      SharedPreferences.setMockInitialValues({
+        'herculex.buddies.profiles_v2': jsonEncode([
+          for (final id in ['buddy_luka', 'buddy_1730000000000', 'real_1'])
+            GymBuddyProfile(
+              id: id,
+              name: id,
+              levelTitle: 'Novice I',
+              levelNumber: 1,
+              goalPhase: 'Maintenance',
+              goalProgressPercent: 0.5,
+              benchmarkLifts: const {},
+              lastWorkout: 'Yesterday',
+            ).toMap(),
+        ]),
+        'herculex.buddies.pr_feed_v2': jsonEncode([
+          for (final (id, buddyId) in [
+            ('pr_1', 'buddy_luka'),
+            ('pr_9', 'buddy_1730000000000'),
+            ('pr_mine', 'current_user'),
+          ])
+            BuddyPrActivity(
+              id: id,
+              buddyId: buddyId,
+              buddyName: buddyId,
+              exerciseName: 'Squat',
+              weightKg: 100,
+              improvementKg: 5,
+              achievedAt: DateTime(2026, 11, 1),
+            ).toMap(),
+        ]),
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final repo = BuddySocialRepository(prefs);
+
+      expect(repo.getBuddies().map((b) => b.id), ['real_1']);
+      expect(repo.getPrActivities().map((p) => p.id), ['pr_mine']);
     });
 
     test('addBuddy adds a new buddy profile', () async {
@@ -49,9 +84,20 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repo = BuddySocialRepository(prefs);
 
-      await repo.removeBuddy('buddy_luka');
+      const buddy = GymBuddyProfile(
+        id: 'buddy_custom',
+        name: 'Test Buddy',
+        levelTitle: 'Novice I',
+        levelNumber: 1,
+        goalPhase: 'Maintenance',
+        goalProgressPercent: 0.5,
+        benchmarkLifts: {},
+        lastWorkout: 'Yesterday',
+      );
+      await repo.addBuddy(buddy);
+      await repo.removeBuddy('buddy_custom');
       final buddies = repo.getBuddies();
-      expect(buddies.any((b) => b.id == 'buddy_luka'), isFalse);
+      expect(buddies.any((b) => b.id == 'buddy_custom'), isFalse);
     });
 
     test('addPrActivity and toggleReaction works', () async {

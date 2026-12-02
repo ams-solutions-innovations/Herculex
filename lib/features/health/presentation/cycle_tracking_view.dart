@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
@@ -15,7 +16,7 @@ class CycleTrackingView extends ConsumerStatefulWidget {
 class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
   int _avgCycleDays = 28;
   int _avgPeriodDays = 5;
-  DateTime _lastPeriodStart = DateTime.now().subtract(const Duration(days: 14));
+  DateTime _lastPeriodStart = DateTime.now().addDays(-14);
   bool _initialized = false;
 
   @override
@@ -502,8 +503,8 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
               final picked = await showDatePicker(
                 context: context,
                 initialDate: _lastPeriodStart,
-                firstDate: DateTime.now().subtract(const Duration(days: 120)),
-                lastDate: DateTime.now().add(const Duration(days: 7)),
+                firstDate: DateTime.now().addDays(-120),
+                lastDate: DateTime.now().addDays(7),
               );
               if (picked != null) {
                 setState(() => _lastPeriodStart = picked);

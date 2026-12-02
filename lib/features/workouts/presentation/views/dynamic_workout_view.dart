@@ -33,7 +33,7 @@ import 'package:herculex/features/workouts/domain/workout_target_resolver.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/full_screen_rpe_picker.dart';
 import 'package:herculex/features/workouts/presentation/views/workout_finish_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/calisthenics_progression_card.dart';
-import 'package:herculex/features/workouts/presentation/widgets/full_screen_rest_timer_view.dart';
+import 'package:herculex/features/workouts/presentation/views/full_screen_rest_timer_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/fullscreen_workout_kit.dart';
 import 'package:intl/intl.dart';
 

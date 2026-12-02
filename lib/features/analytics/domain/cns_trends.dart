@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 
 /// One day's accumulated CNS load (raw units: Σ cnsScore/10 × rpeFactor ×
@@ -69,8 +70,7 @@ class CnsTrends {
   }) {
     final today = DateTime(asOf.year, asOf.month, asOf.day);
     final dailyLoads = {
-      for (var i = days - 1; i >= 0; i--)
-        today.subtract(Duration(days: i)): 0.0,
+      for (var i = days - 1; i >= 0; i--) today.addDays(-i): 0.0,
     };
     var gauge = 0.0;
 

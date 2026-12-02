@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 
 /// The four biological cycle phases.
 enum CyclePhase {
@@ -72,7 +73,7 @@ class CyclePredictor {
       lastPeriodStart.day,
     );
 
-    final diffDays = cleanDate.difference(cleanStart).inDays;
+    final diffDays = cleanStart.calendarDaysUntil(cleanDate);
     if (diffDays < 0) return 0;
 
     final cycleDays = avgCycleDays > 0 ? avgCycleDays : 28;

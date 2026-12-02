@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
-import 'package:herculex/features/physique/data/physique_photo_sanitizer.dart';
+import 'package:herculex/core/storage/jpeg_sanitizer.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';

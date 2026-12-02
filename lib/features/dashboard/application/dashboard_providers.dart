@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/dashboard/data/dashboard_config_repository.dart';
@@ -231,10 +232,7 @@ final nutritionStreakProvider = Provider.autoDispose<Streak>((ref) {
 final completedSessionDatesProvider =
     StreamProvider.autoDispose<List<DateTime>>((ref) {
       final db = ref.watch(appDatabaseProvider);
-      final from = ref
-          .watch(clockProvider)
-          .now()
-          .subtract(const Duration(days: 366));
+      final from = ref.watch(clockProvider).now().addDays(-366);
       return (db.select(db.workoutSessions)..where(
             (t) =>
                 t.endedAt.isNotNull() & t.startedAt.isBiggerOrEqualValue(from),

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 
@@ -171,11 +172,7 @@ class FastingRepository {
 
     // If the most recent completed fast ended before yesterday, streak is broken
     final mostRecentEnd = completedSessions.first.endedAt!;
-    final daysSinceMostRecent = today
-        .difference(
-          DateTime(mostRecentEnd.year, mostRecentEnd.month, mostRecentEnd.day),
-        )
-        .inDays;
+    final daysSinceMostRecent = mostRecentEnd.calendarDaysUntil(today);
     if (daysSinceMostRecent > 1) {
       return 0;
     }
@@ -183,12 +180,12 @@ class FastingRepository {
     for (final session in completedSessions) {
       final ended = session.endedAt!;
       final sessionDate = DateTime(ended.year, ended.month, ended.day);
-      final diff = today.difference(sessionDate).inDays;
+      final diff = sessionDate.calendarDaysUntil(today);
 
       if (diff == 0 || diff == 1) {
         streak++;
         // Shift our check date to yesterday relative to the current sessionDate to continue checking backward
-        today = sessionDate.subtract(const Duration(days: 1));
+        today = sessionDate.addDays(-1);
       } else {
         break;
       }
@@ -198,7 +195,7 @@ class FastingRepository {
   }
 
   Future<double> averageEatingWindow(int days) async {
-    final cutoff = _clock.now().subtract(Duration(days: days));
+    final cutoff = _clock.now().addDays(-days);
     final sessions =
         await (_db.select(_db.fastingSessions)
               ..where(

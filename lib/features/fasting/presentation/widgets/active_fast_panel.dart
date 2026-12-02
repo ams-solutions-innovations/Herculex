@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -160,7 +161,7 @@ class ActiveFastPanel extends ConsumerWidget {
       pickedTime.minute,
     );
     if (newStartTime.isAfter(DateTime.now())) {
-      newStartTime = newStartTime.subtract(const Duration(days: 1));
+      newStartTime = newStartTime.addDays(-1);
     }
 
     final repo = ref.read(fastingRepositoryProvider);

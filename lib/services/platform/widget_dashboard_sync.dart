@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart' show localDayProvider;
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -354,9 +355,7 @@ final _intakeSync = Provider<void>((ref) {
     'series': [
       for (var i = 6; i >= 0; i--)
         macroValueForTotals(
-          history[DateFormat(
-                'yyyy-MM-dd',
-              ).format(today.subtract(Duration(days: i)))] ??
+          history[DateFormat('yyyy-MM-dd').format(today.addDays(-i))] ??
               DailyTotals.empty,
           'kcal',
         ),

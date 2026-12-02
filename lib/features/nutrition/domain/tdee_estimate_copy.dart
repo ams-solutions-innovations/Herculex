@@ -1,12 +1,9 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/nutrition/domain/tdee_estimate.dart';
 
 /// "today", "yesterday" or "N days ago", by calendar day against [asOf].
 String tdeeRelativeDay(DateTime at, DateTime asOf) {
-  final days = DateTime(
-    asOf.year,
-    asOf.month,
-    asOf.day,
-  ).difference(DateTime(at.year, at.month, at.day)).inDays;
+  final days = at.calendarDaysUntil(asOf);
   if (days <= 0) return 'today';
   if (days == 1) return 'yesterday';
   return '$days days ago';

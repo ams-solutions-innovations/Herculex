@@ -15,12 +15,8 @@ mixin _StepScheduleSummaryMixin on _BuilderStateBase {
             final picked = await showDatePicker(
               context: context,
               initialDate: _startDate,
-              firstDate: _BuilderStateBase._today().subtract(
-                const Duration(days: 30),
-              ),
-              lastDate: _BuilderStateBase._today().add(
-                const Duration(days: 365),
-              ),
+              firstDate: _BuilderStateBase._today().addDays(-30),
+              lastDate: _BuilderStateBase._today().addDays(365),
             );
             if (picked != null) setState(() => _startDate = picked);
           },
@@ -77,7 +73,7 @@ mixin _StepScheduleSummaryMixin on _BuilderStateBase {
                   final range = await showDateRangePicker(
                     context: context,
                     firstDate: _startDate,
-                    lastDate: _startDate.add(const Duration(days: 365)),
+                    lastDate: _startDate.addDays(365),
                   );
                   if (range != null) setState(() => _vacation = range);
                 },

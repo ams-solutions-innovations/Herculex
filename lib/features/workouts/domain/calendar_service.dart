@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:device_calendar/device_calendar.dart' show DeviceCalendarPlugin;
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/local_timezone.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
@@ -11,7 +12,6 @@ import 'package:herculex/features/workouts/data/device_calendar_backend.dart';
 import 'package:herculex/features/workouts/domain/calendar_backend.dart';
 import 'package:herculex/features/workouts/domain/calendar_event_title.dart';
 import 'package:intl/intl.dart';
-import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 export 'calendar_event_title.dart';
@@ -77,16 +77,9 @@ class CalendarService {
   static const _defaultStartMinutes = 540;
   static const _plannedLength = Duration(minutes: 90);
 
-  /// Loads the zone database only if `main` has not: loading it again
-  /// resets `tz.local` to UTC for the whole app, notifications included.
-  /// The device zone is read every time — it changes when the user travels.
-  Future<void> _ensureTimezone() async {
-    try {
-      if (!tz.timeZoneDatabase.isInitialized) tz.initializeTimeZones();
-      final deviceTz = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(deviceTz.identifier));
-    } catch (_) {}
-  }
+  /// See [ensureLocalTimezone]: the device zone changes when the user
+  /// travels, so it is re-read before every sync.
+  Future<void> _ensureTimezone() => ensureLocalTimezone();
 
   /// Whether calendar access is granted, without asking.
   Future<bool> hasPermissions() => backend.isAuthorized();
@@ -160,8 +153,8 @@ class CalendarService {
     final latest = around != null && around.isAfter(now) ? around : now;
     return backend.events(
       calendarId,
-      earliest.subtract(const Duration(days: 365)),
-      latest.add(const Duration(days: 365)),
+      earliest.addDays(-365),
+      latest.addDays(365),
     );
   }
 
@@ -200,8 +193,8 @@ class CalendarService {
       final targetId = calendarId ?? await backend.resolveDefaultCalendar();
 
       final now = DateTime.now();
-      final windowStart = now.subtract(const Duration(days: 30));
-      final windowEnd = now.add(const Duration(days: 90));
+      final windowStart = now.addDays(-30);
+      final windowEnd = now.addDays(90);
       final fromIso = _iso(windowStart);
       final toIso = _iso(windowEnd);
 

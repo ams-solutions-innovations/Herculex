@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -267,7 +268,7 @@ class _ProgramPreviewViewState extends ConsumerState<ProgramPreviewView> {
       context: context,
       initialDate: now,
       firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
+      lastDate: now.addDays(365),
     );
     if (startDate == null) return;
 

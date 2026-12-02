@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/nutrition/domain/carb_cycling.dart';
 
@@ -24,11 +25,7 @@ class CarbCycleService {
     for (final rs in snapshot.sets) {
       final completedAt = rs.set.completedAt;
       if (completedAt == null) continue;
-      final dayIdx = DateTime(
-        completedAt.year,
-        completedAt.month,
-        completedAt.day,
-      ).difference(monday).inDays;
+      final dayIdx = monday.calendarDaysUntil(completedAt);
       if (dayIdx < 0 || dayIdx > 6) continue;
 
       trained[dayIdx] = true;
@@ -67,6 +64,6 @@ class CarbCycleService {
 
   static DateTime _weekStart(DateTime d) {
     final local = DateTime(d.year, d.month, d.day);
-    return local.subtract(Duration(days: local.weekday - DateTime.monday));
+    return local.addDays(-(local.weekday - DateTime.monday));
   }
 }

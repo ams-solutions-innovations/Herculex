@@ -136,6 +136,27 @@ void main() {
       expect(() => extractResultWithProvenance(data), throwsException);
     });
   });
+
+  test(
+    'analyzePhysiqueCheckIn on Unconfigured throws not-configured',
+    () async {
+      const backend = UnconfiguredGeminiBackend();
+      await expectLater(
+        backend.analyzePhysiqueCheckIn(
+          baselineImages: const [],
+          currentImages: const [],
+          context: const {},
+        ),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            contains('not configured'),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Standalone helper mirroring [SupabaseGeminiBackend]'s private
@@ -167,25 +188,4 @@ Map<String, dynamic> _resultMap(Map<String, dynamic> data) {
     return Map<String, dynamic>.from(result);
   }
   throw Exception('AI analysis returned an invalid JSON result.');
-
-  test(
-    'analyzePhysiqueCheckIn on Unconfigured throws not-configured',
-    () async {
-      const backend = UnconfiguredGeminiBackend();
-      await expectLater(
-        backend.analyzePhysiqueCheckIn(
-          baselineImages: const [],
-          currentImages: const [],
-          context: const {},
-        ),
-        throwsA(
-          isA<Exception>().having(
-            (e) => e.toString(),
-            'message',
-            contains('not configured'),
-          ),
-        ),
-      );
-    },
-  );
 }

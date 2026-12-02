@@ -36,7 +36,7 @@ class LabsFindingView extends ConsumerWidget {
         f.comparisonEnd ??
         (sorted.isEmpty
             ? snapshot.period.end
-            : labsDay(sorted.last.at).add(const Duration(days: 1)));
+            : labsDay(sorted.last.at).addDays(1));
     final split = association
         ? null
         : from.add(Duration(hours: to.difference(from).inHours ~/ 2));
@@ -379,7 +379,7 @@ class LabsFindingView extends ConsumerWidget {
 
 /// "1–15 Oct" for a half-open day range.
 String _rangeLabel(DateTime from, DateTime to) {
-  final last = labsDay(to).subtract(const Duration(days: 1));
+  final last = labsDay(to).addDays(-1);
   final end = last.isBefore(from) ? from : last;
   return from.month == end.month
       ? '${from.day}–${DateFormat('d MMM').format(end)}'

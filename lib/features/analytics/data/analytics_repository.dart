@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
@@ -35,7 +36,7 @@ class AnalyticsRepository {
   Future<List<WeeklyTonnage>> weeklyTonnage({int weeks = 12}) async {
     final now = DateTime.now();
     final startOfThisWeek = _weekStart(now);
-    final from = startOfThisWeek.subtract(Duration(days: 7 * (weeks - 1)));
+    final from = startOfThisWeek.addDays(-(7 * (weeks - 1)));
 
     final rows =
         await (_db.select(_db.setEntries).join([
@@ -70,7 +71,7 @@ class AnalyticsRepository {
 
     final buckets = <DateTime, double>{
       for (var i = 0; i < weeks; i++)
-        startOfThisWeek.subtract(Duration(days: 7 * (weeks - 1 - i))): 0.0,
+        startOfThisWeek.addDays(-(7 * (weeks - 1 - i))): 0.0,
     };
 
     for (final r in rows) {
@@ -144,6 +145,6 @@ class AnalyticsRepository {
   DateTime _weekStart(DateTime d) {
     final local = DateTime(d.year, d.month, d.day);
     final delta = local.weekday - DateTime.monday;
-    return local.subtract(Duration(days: delta));
+    return local.addDays(-delta);
   }
 }

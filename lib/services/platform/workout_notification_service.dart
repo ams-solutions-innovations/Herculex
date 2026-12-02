@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:herculex/core/utils/local_timezone.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_action_queue.dart';
 import 'package:herculex/features/fasting/domain/fasting_schedule_payload.dart';
 import 'package:herculex/features/supplements/data/pending_supplement_action_queue.dart';
@@ -16,7 +17,6 @@ import 'package:herculex/features/workouts/data/workout_notification_action_queu
 import 'package:herculex/features/workouts/domain/ongoing_workout_surface_snapshot.dart';
 import 'package:herculex/features/workouts/domain/workout_notification_command.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 @pragma('vm:entry-point')
@@ -82,7 +82,9 @@ Future<bool> handleSupplementBackgroundTap(
     await SupplementRepository.markTakenInPrefs(prefs, supplementId, true);
     await PendingSupplementActionQueue.enqueue(prefs, supplementId);
     try {
-      tz.initializeTimeZones();
+      // Not bare `tz.initializeTimeZones()`: that leaves `tz.local` at UTC
+      // and the reschedule below would move every reminder off its hour.
+      await ensureLocalTimezone();
       final repo = SupplementRepository(prefs);
       final supplements = repo.loadSupplements();
       final taken = repo.loadTakenToday();
@@ -100,7 +102,7 @@ Future<bool> handleSupplementBackgroundTap(
         ? 30
         : 60;
     try {
-      tz.initializeTimeZones();
+      await ensureLocalTimezone();
       final repo = SupplementRepository(prefs);
       final supplements = repo.loadSupplements();
       final scheduler = SupplementNotificationScheduler(

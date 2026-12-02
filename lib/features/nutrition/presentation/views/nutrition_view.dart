@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
@@ -64,7 +65,7 @@ class _NutritionViewState extends ConsumerState<NutritionView> {
 
   int _dateToPage(DateTime date) {
     final today = DateUtils.dateOnly(DateTime.now());
-    return _kCenter + date.difference(today).inDays;
+    return _kCenter + today.calendarDaysUntil(date);
   }
 
   void _onPageChanged(int page) {
@@ -219,7 +220,7 @@ class _NutritionViewState extends ConsumerState<NutritionView> {
                           context: context,
                           initialDate: date,
                           firstDate: DateTime(2020),
-                          lastDate: today.add(const Duration(days: 30)),
+                          lastDate: today.addDays(30),
                         );
                         if (picked != null) {
                           ref.read(selectedDateProvider.notifier).state =
@@ -1053,7 +1054,7 @@ class _MiniWeekBars extends ConsumerWidget {
 
     final days = <DateTime>[];
     for (int i = 6; i >= 0; i--) {
-      days.add(today.subtract(Duration(days: i)));
+      days.add(today.addDays(-i));
     }
 
     final target = targetKcal ?? 2000;

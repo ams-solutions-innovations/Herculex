@@ -53,9 +53,7 @@ extension CoachingPreviews on TrainingCoachingRepository {
                       TrainingCoachingRepository.iso(now),
                     ) &
                     w.dateIso.isSmallerOrEqualValue(
-                      TrainingCoachingRepository.iso(
-                        now.add(const Duration(days: 28)),
-                      ),
+                      TrainingCoachingRepository.iso(now.addDays(28)),
                     ),
               )
               ..orderBy([
@@ -99,7 +97,7 @@ extension CoachingPreviews on TrainingCoachingRepository {
       final exercises = current.exercises.toList();
       if (s.kind == CoachingKind.catchUp) {
         if (extraAt != null) break;
-        if (at.isAfter(now.add(const Duration(days: 7)))) continue;
+        if (at.isAfter(now.addDays(7))) continue;
         final budget = math.min(4, (_working(current) * .2).floor());
         var added = 0;
         final additions = _fitWorkUnits(remaining, current, budget: budget);
@@ -220,8 +218,7 @@ extension CoachingPreviews on TrainingCoachingRepository {
       }
     }
     if (s.kind == CoachingKind.catchUp && extraAt != null) {
-      if (extraAt.isBefore(now) ||
-          extraAt.isAfter(now.add(const Duration(days: 7)))) {
+      if (extraAt.isBefore(now) || extraAt.isAfter(now.addDays(7))) {
         throw StateError('Choose a future time within the next seven days.');
       }
       final extras =
@@ -231,14 +228,10 @@ extension CoachingPreviews on TrainingCoachingRepository {
                     w.deletedAt.isNull() &
                     w.status.isNotIn(['skipped']) &
                     w.dateIso.isBiggerOrEqualValue(
-                      TrainingCoachingRepository.iso(
-                        extraAt.subtract(const Duration(days: 6)),
-                      ),
+                      TrainingCoachingRepository.iso(extraAt.addDays(-6)),
                     ) &
                     w.dateIso.isSmallerOrEqualValue(
-                      TrainingCoachingRepository.iso(
-                        extraAt.add(const Duration(days: 6)),
-                      ),
+                      TrainingCoachingRepository.iso(extraAt.addDays(6)),
                     ),
               ))
               .get();
@@ -419,7 +412,10 @@ extension CoachingPreviews on TrainingCoachingRepository {
         throw StateError(
           'The original prescription changed. Reopen the program.',
         );
-      if (e.trainingMethod == 'max_effort' || (e.supersetGroup != null && !transferableGroups.contains(e.supersetGroup))) continue;
+      if (e.trainingMethod == 'max_effort' ||
+          (e.supersetGroup != null &&
+              !transferableGroups.contains(e.supersetGroup)))
+        continue;
       missing.add(copyPlannedExercise(e, sets: working.skip(done).toList()));
     }
     return missing;

@@ -1146,6 +1146,9 @@ class AppDatabase extends _$AppDatabase {
           }
 
           await m.alterTable(
+            // Shipped migration step: drift has no stable replacement for a
+            // table rebuild, and changing it would fork existing installs.
+            // ignore: experimental_member_use
             TableMigration(exerciseCatalog, newColumns: newColumns),
           );
 
@@ -1353,6 +1356,8 @@ class AppDatabase extends _$AppDatabase {
         if (columns.isNotEmpty &&
             !columns.any((r) => r.data['name'] == 'effective_from_date_iso')) {
           await m.alterTable(
+            // Shipped migration step; see the exerciseCatalog rebuild above.
+            // ignore: experimental_member_use
             TableMigration(
               nutritionTargets,
               newColumns: [nutritionTargets.effectiveFromDateIso],
@@ -1396,15 +1401,21 @@ class AppDatabase extends _$AppDatabase {
             'ON ${entry.key}(sync_uuid)',
           );
         }
-        final columns = await customSelect("PRAGMA table_info('scheduled_workouts')").get();
-        if (columns.isNotEmpty && !columns.any((r) => r.data['name'] == 'one_off_plan_json')) {
+        final columns = await customSelect(
+          "PRAGMA table_info('scheduled_workouts')",
+        ).get();
+        if (columns.isNotEmpty &&
+            !columns.any((r) => r.data['name'] == 'one_off_plan_json')) {
           await m.alterTable(
             // ignore: experimental_member_use
-            TableMigration(scheduledWorkouts,
+            TableMigration(
+              scheduledWorkouts,
               newColumns: [scheduledWorkouts.oneOffPlanJson],
             ),
           );
-          await customStatement('CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_uuid_scheduled_workouts ON scheduled_workouts(sync_uuid)');
+          await customStatement(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_uuid_scheduled_workouts ON scheduled_workouts(sync_uuid)',
+          );
         }
         await installSyncTriggers(this);
       }

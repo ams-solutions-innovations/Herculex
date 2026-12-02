@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:uuid/uuid.dart';
@@ -204,7 +205,7 @@ class MicroWorkoutsRepository {
   Future<bool> undoLastCompletion(int microWorkoutId) async {
     final now = _clock.now();
     final dayStart = DateTime(now.year, now.month, now.day);
-    final dayEnd = dayStart.add(const Duration(days: 1));
+    final dayEnd = dayStart.addDays(1);
 
     final sessions =
         await (_db.select(_db.workoutSessions)
@@ -251,7 +252,7 @@ class MicroWorkoutsRepository {
   /// Completion counts for [dayStart]..+24h, keyed by micro workout id.
   Future<Map<int, int>> completionsOn(DateTime dayStart) async {
     final from = DateTime(dayStart.year, dayStart.month, dayStart.day);
-    final to = from.add(const Duration(days: 1));
+    final to = from.addDays(1);
     final rows =
         await (_db.select(_db.workoutSessions)..where(
               (t) =>
@@ -301,7 +302,7 @@ class MicroWorkoutsRepository {
   Stream<List<MicroWorkoutLogEntry>> watchTodayLogs() {
     final now = _clock.now();
     final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
+    final tomorrow = today.addDays(1);
 
     return (_db.select(_db.workoutSessions)
           ..where(
@@ -379,7 +380,7 @@ class MicroWorkoutsRepository {
   Stream<MicroWorkoutWeeklyStats> watchWeeklyStats() {
     final now = _clock.now();
     final today = DateTime(now.year, now.month, now.day);
-    final weekStart = today.subtract(const Duration(days: 6));
+    final weekStart = today.addDays(-6);
 
     return (_db.select(_db.workoutSessions)
           ..where(
@@ -433,9 +434,9 @@ class MicroWorkoutsRepository {
           var checkDay = today;
           if ((dailySets[checkDay] ?? 0) > 0) {
             streak++;
-            checkDay = checkDay.subtract(const Duration(days: 1));
+            checkDay = checkDay.addDays(-1);
           } else {
-            final yesterday = checkDay.subtract(const Duration(days: 1));
+            final yesterday = checkDay.addDays(-1);
             if ((dailySets[yesterday] ?? 0) > 0) {
               checkDay = yesterday;
             }
@@ -444,7 +445,7 @@ class MicroWorkoutsRepository {
           while (true) {
             if ((dailySets[checkDay] ?? 0) > 0) {
               if (checkDay != today) streak++;
-              checkDay = checkDay.subtract(const Duration(days: 1));
+              checkDay = checkDay.addDays(-1);
             } else {
               break;
             }

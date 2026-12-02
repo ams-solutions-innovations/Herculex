@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/workouts/domain/exercise_progress.dart';
@@ -29,11 +30,7 @@ class ExerciseProgressFormat {
   static String shortDate(DateTime date) => DateFormat('MMM d').format(date);
 
   static String daysAgo(DateTime date, DateTime now) {
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(date.year, date.month, date.day)).inDays;
+    final days = date.calendarDaysUntil(now);
     return switch (days) {
       <= 0 => 'today',
       1 => 'yesterday',

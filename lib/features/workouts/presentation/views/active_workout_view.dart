@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
@@ -22,6 +22,7 @@ import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/finish_workout_action.dart';
+import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
@@ -144,9 +145,9 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   Widget build(BuildContext context) {
     final session = widget.session;
     final theme = Theme.of(context);
-    final editingOriginalEndedAt = ref.watch(
-      editingSessionOriginalEndedAtProvider,
-    )[session.id];
+    final fixedEndedAt = ref.watch(
+      workoutEditControllerProvider.select((s) => s.fixedEndOf(session.id)),
+    );
     final sessionExercises = ref.watch(sessionExercisesProvider(session.id));
     final liveStats =
         ref.watch(activeSessionStatsProvider(session.id)).valueOrNull ??
@@ -291,7 +292,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                       const SizedBox(height: 10),
                       _ActiveWorkoutStatsBar(
                         startedAt: session.startedAt,
-                        originalEndedAt: editingOriginalEndedAt,
+                        fixedEndedAt: fixedEndedAt,
                         formatElapsed: _elapsed,
                         totalSets: liveStats.totalSets,
                         completedSets: liveStats.completedSets,
@@ -305,7 +306,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                         onEditDuration: () async {
                           final currentDur = _resolvedEndedAt(
                             session.startedAt,
-                            editingOriginalEndedAt,
+                            fixedEndedAt,
                           ).difference(session.startedAt);
                           final newMins = await DurationPickerDialog.show(
                             context,
@@ -318,14 +319,8 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                               Duration(minutes: newMins),
                             );
                             ref
-                                .read(
-                                  editingSessionOriginalEndedAtProvider
-                                      .notifier,
-                                )
-                                .update(
-                                  (state) => {...state, session.id: newEndedAt},
-                                );
-                            setState(() {});
+                                .read(workoutEditControllerProvider.notifier)
+                                .setEndOverride(session.id, newEndedAt);
                           }
                         },
                       ),
@@ -550,17 +545,22 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   bool _keyboardOpen(BuildContext context) =>
       View.of(context).viewInsets.bottom > 0;
 
-  DateTime _resolvedEndedAt(DateTime startedAt, DateTime? originalEndedAt) {
-    if (originalEndedAt != null) return originalEndedAt;
-    final now = DateTime.now();
+  // Lazily read on first use, which is always a build while mounted: the
+  // Finish dialog keeps calling [_elapsed] after this view is disposed, when
+  // a `ref.read` would throw.
+  late final Clock _clock = ref.read(clockProvider);
+
+  DateTime _resolvedEndedAt(DateTime startedAt, DateTime? fixedEndedAt) {
+    if (fixedEndedAt != null) return fixedEndedAt;
+    final now = _clock.now();
     if (now.difference(startedAt).inHours >= 12) {
       return startedAt.add(const Duration(minutes: 45));
     }
     return now;
   }
 
-  String _elapsed(DateTime startedAt, {DateTime? originalEndedAt}) {
-    final ended = _resolvedEndedAt(startedAt, originalEndedAt);
+  String _elapsed(DateTime startedAt, {DateTime? fixedEndedAt}) {
+    final ended = _resolvedEndedAt(startedAt, fixedEndedAt);
     final d = ended.difference(startedAt);
     final h = d.inHours;
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -617,86 +617,83 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   );
 
   void _confirmCancel(BuildContext context, WidgetRef ref) {
-    final editingOriginalEndedAt = ref.read(
-      editingSessionOriginalEndedAtProvider,
-    )[widget.session.id];
-    final isEditingPastWorkout = editingOriginalEndedAt != null;
-
-    // Same disposal hazard as the finish flow: `endSession`/`deleteSession`
-    // both drop this session out of `activeSessionProvider`, disposing this
-    // widget mid-handler. Everything the handlers need is read up front.
-    final db = ref.read(appDatabaseProvider);
+    // Same disposal hazard as the finish flow: `endSession`, `deleteSession`
+    // and `closeReopenedSession` all drop this session out of
+    // `activeSessionProvider`, disposing this widget mid-handler. Everything
+    // the handlers need is read up front, `widget` included.
+    final sessionId = widget.session.id;
+    final sessionUuid = widget.session.sessionUuid;
+    final editState = ref.read(workoutEditControllerProvider);
+    final edits = ref.read(workoutEditControllerProvider.notifier);
     final repo = ref.read(workoutsRepositoryProvider);
     final wearSync = ref.read(wearWorkoutSyncServiceProvider);
-    final editedEndedAt = ref.read(
-      editingSessionOriginalEndedAtProvider.notifier,
-    );
+
+    if (editState.isReopened(sessionId)) {
+      final endedAt = editState.fixedEndOf(sessionId)!;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Done editing?'),
+          // Set edits are written as they are made, so there is nothing to
+          // throw away here; a "Discard edits" button used to imply otherwise
+          // and only restored the end time.
+          content: const Text(
+            'Your changes to this workout are saved as you make them.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Keep editing'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                // Pop before the write, not after: the write disposes this
+                // screen, taking `ctx` with it.
+                Navigator.pop(ctx);
+                await repo.closeReopenedSession(sessionId, endedAt);
+                edits.clear(sessionId);
+              },
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
 
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          isEditingPastWorkout
-              ? 'Close workout edit?'
-              : 'Close active workout?',
-        ),
-        content: Text(
-          isEditingPastWorkout
-              ? 'Choose how to exit editing:'
-              : 'Choose what to do with this workout:',
-        ),
+        title: const Text('Close active workout?'),
+        content: const Text('Choose what to do with this workout:'),
         actions: [
-          // 1. Cancel: Close dialog and continue editing
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          // 2. Keep: Keep workout saved and exit view
           FilledButton.tonal(
             onPressed: () async {
-              // Pop before the write, not after: the write disposes this
-              // screen, taking `ctx` with it.
               Navigator.pop(ctx);
-              if (isEditingPastWorkout) {
-                final stmt = db.update(db.workoutSessions)
-                  ..where((t) => t.id.equals(widget.session.id));
-                await stmt.write(
-                  WorkoutSessionsCompanion(
-                    endedAt: drift.Value(editingOriginalEndedAt),
-                  ),
-                );
-              } else {
-                await repo.endSession(widget.session.id);
-                wearSync.notifySessionEnded(widget.session.sessionUuid);
-              }
+              // Honours a duration the user picked, as Finish does.
+              await repo.endSession(
+                sessionId,
+                endedAt: editState.endOverrides[sessionId],
+              );
+              edits.clear(sessionId);
+              wearSync.notifySessionEnded(sessionUuid);
             },
             child: const Text('Keep Workout'),
           ),
-          // 3. Discard: Discard edits or delete new session
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              if (isEditingPastWorkout) {
-                final stmt = db.update(db.workoutSessions)
-                  ..where((t) => t.id.equals(widget.session.id));
-                await stmt.write(
-                  WorkoutSessionsCompanion(
-                    endedAt: drift.Value(editingOriginalEndedAt),
-                  ),
-                );
-                editedEndedAt.update((state) {
-                  final copy = Map<int, DateTime>.from(state);
-                  copy.remove(widget.session.id);
-                  return copy;
-                });
-              } else {
-                await repo.deleteSession(widget.session.id);
-                wearSync.notifySessionEnded(widget.session.sessionUuid);
-              }
+              await repo.deleteSession(sessionId);
+              edits.clear(sessionId);
+              wearSync.notifySessionEnded(sessionUuid);
             },
-            child: Text(
-              isEditingPastWorkout ? 'Discard Edits' : 'Discard Workout',
-              style: const TextStyle(color: Colors.redAccent),
+            child: const Text(
+              'Discard Workout',
+              style: TextStyle(color: Colors.redAccent),
             ),
           ),
         ],
@@ -708,9 +705,9 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   // and shadowing `State.context` with a parameter defeats the analyzer's
   // async-gap checking — which is precisely the class of bug this routine had.
   Future<void> _showFinishSummary(WorkoutSessionData session) async {
-    final editingOriginalEndedAt = ref.read(
-      editingSessionOriginalEndedAtProvider,
-    )[session.id];
+    final fixedEndedAt = ref
+        .read(workoutEditControllerProvider)
+        .fixedEndOf(session.id);
     final repo = ref.read(workoutsRepositoryProvider);
 
     String defaultWorkoutName = session.name?.trim() ?? '';
@@ -751,7 +748,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
     // builder outlives the widget whose `ref` it would capture, and a
     // `ref.watch` from a disposed element throws *during build* — the red
     // screen this whole routine used to produce.
-    DateTime? currentEndedAt = editingOriginalEndedAt;
+    DateTime? currentEndedAt = fixedEndedAt;
 
     // Dialog-local too. Saving takes a moment, so the dialog shows progress
     // and ignores further taps instead of looking frozen.
@@ -841,7 +838,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                   Row(
                     children: [
                       Text(
-                        'Duration: ${_elapsed(session.startedAt, originalEndedAt: currentEndedAt)}',
+                        'Duration: ${_elapsed(session.startedAt, fixedEndedAt: currentEndedAt)}',
                       ),
                       const SizedBox(width: 8),
                       InkWell(
@@ -1280,13 +1277,13 @@ class _FloatyButtonState extends State<_FloatyButton> {
 
 class _WorkoutTimerText extends StatelessWidget {
   final DateTime startedAt;
-  final DateTime? originalEndedAt;
-  final String Function(DateTime startedAt, {DateTime? originalEndedAt})
+  final DateTime? fixedEndedAt;
+  final String Function(DateTime startedAt, {DateTime? fixedEndedAt})
   formatElapsed;
 
   const _WorkoutTimerText({
     required this.startedAt,
-    required this.originalEndedAt,
+    required this.fixedEndedAt,
     required this.formatElapsed,
   });
 
@@ -1301,7 +1298,7 @@ class _WorkoutTimerText extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                formatElapsed(startedAt, originalEndedAt: originalEndedAt),
+                formatElapsed(startedAt, fixedEndedAt: fixedEndedAt),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -1326,8 +1323,8 @@ class _WorkoutTimerText extends StatelessWidget {
 
 class _ActiveWorkoutStatsBar extends StatelessWidget {
   final DateTime startedAt;
-  final DateTime? originalEndedAt;
-  final String Function(DateTime startedAt, {DateTime? originalEndedAt})
+  final DateTime? fixedEndedAt;
+  final String Function(DateTime startedAt, {DateTime? fixedEndedAt})
   formatElapsed;
   final int totalSets;
   final int completedSets;
@@ -1337,7 +1334,7 @@ class _ActiveWorkoutStatsBar extends StatelessWidget {
 
   const _ActiveWorkoutStatsBar({
     required this.startedAt,
-    required this.originalEndedAt,
+    required this.fixedEndedAt,
     required this.formatElapsed,
     required this.totalSets,
     required this.completedSets,
@@ -1400,7 +1397,7 @@ class _ActiveWorkoutStatsBar extends StatelessWidget {
                     const SizedBox(height: 3),
                     _WorkoutTimerText(
                       startedAt: startedAt,
-                      originalEndedAt: originalEndedAt,
+                      fixedEndedAt: fixedEndedAt,
                       formatElapsed: formatElapsed,
                     ),
                   ],

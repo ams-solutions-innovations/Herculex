@@ -158,7 +158,8 @@ class _DayRow extends ConsumerWidget {
     final current = candidates
         .where((exercise) => exercise.id == item.exerciseId)
         .firstOrNull;
-    if (current == null) return;
+    // The catalog await above can outlive this row.
+    if (current == null || !context.mounted) return;
 
     final selection = await showModalBottomSheet<ExerciseReplacementSelection>(
       context: context,

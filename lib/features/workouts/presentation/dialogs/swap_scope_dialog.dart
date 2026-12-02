@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
 /// How far an in-workout swap reaches into the program.
-enum SwapChoice { today, thisWave, futureWaves, entireBlock, permanent }
+enum SwapChoice { today, thisWave, futureWaves, entireBlock }
 
 class SwapScopeDialog extends StatelessWidget {
   const SwapScopeDialog({
     super.key,
     required this.exerciseName,
     required this.percentage,
-    required this.hasWaves,
+    this.waveWeeksLabel,
+    this.hasLaterWeeks = false,
   });
 
   final String exerciseName;
   final int? percentage;
-  final bool hasWaves;
+
+  /// "Weeks 1–3". Null when the program has no separate wave to offer.
+  final String? waveWeeksLabel;
+  final bool hasLaterWeeks;
 
   @override
   Widget build(BuildContext context) {
     final match = percentage == null ? '' : ' ($percentage% match)';
+    final wave = waveWeeksLabel;
     return SimpleDialog(
       title: const Text('Apply replacement to'),
       children: [
@@ -25,33 +30,28 @@ class SwapScopeDialog extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text('Replace with $exerciseName$match.'),
         ),
-        _option(context, SwapChoice.today, 'Today only', null),
-        if (hasWaves) ...[
+        _option(context, SwapChoice.today, 'This workout only', null),
+        if (wave != null) ...[
           _option(
             context,
             SwapChoice.thisWave,
-            'This wave',
-            'This continuous run of the exercise; later waves keep theirs.',
+            'This wave ($wave)',
+            'Other waves keep their exercise.',
           ),
-          _option(
-            context,
-            SwapChoice.futureWaves,
-            'This and future waves',
-            'Keeps earlier waves, replaces this one and all later ones.',
-          ),
-          _option(
-            context,
-            SwapChoice.entireBlock,
-            'Entire block',
-            'Every week of the program.',
-          ),
-        ] else
-          _option(
-            context,
-            SwapChoice.permanent,
-            'Permanently',
-            'Replace it in this routine for every future session.',
-          ),
+          if (hasLaterWeeks)
+            _option(
+              context,
+              SwapChoice.futureWaves,
+              'This and future waves',
+              'Keeps earlier waves, replaces this one and all later ones.',
+            ),
+        ],
+        _option(
+          context,
+          SwapChoice.entireBlock,
+          'Whole program',
+          'Every week of the program.',
+        ),
       ],
     );
   }

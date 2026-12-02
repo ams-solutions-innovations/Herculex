@@ -309,12 +309,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         return;
       }
       if (call.method == 'addWater') {
-        // Quick Actions widget's "+250 ml" button. Mirrors the same
-        // DateTime.now() call already used for manual water logging in
-        // nutrition_providers.dart — no UI to reflect a Clock override here.
+        // Quick Actions widget's "+250 ml" button.
         await ref
             .read(nutritionRepositoryProvider)
-            .addWaterMl(DateTime.now(), 250);
+            .addWaterMl(ref.read(clockProvider).now(), 250);
         return;
       }
       if (call.method == 'openFoodSearch' && mounted) {
@@ -322,9 +320,15 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         ref.read(routerProvider).go(AppRoutes.app);
         final navContext = await waitForNavContext();
         if (navContext != null && navContext.mounted) {
-          final now = DateTime.now();
+          final now = ref.read(clockProvider).now();
           final date = DateTime(now.year, now.month, now.day);
-          await FoodPickerSheet.show(navContext, date: date, mealKey: 'lunch');
+          // No meal context from a widget tap: pick by time of day, not a
+          // fixed 'lunch' that filed breakfast and dinner under it.
+          await FoodPickerSheet.show(
+            navContext,
+            date: date,
+            mealKey: Meal.forTimeOfDay(now).name,
+          );
         }
         return;
       }
@@ -344,8 +348,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         // the user find the camera action themselves.
         ref.read(mainTabIndexProvider.notifier).state = 1;
         ref.read(routerProvider).go(AppRoutes.app);
-        const mealKey = 'lunch'; // Same fallback openFoodSearch uses above.
-        final now = DateTime.now();
+        final now = ref.read(clockProvider).now();
+        final mealKey = Meal.forTimeOfDay(now).name; // As openFoodSearch.
         final date = DateTime(now.year, now.month, now.day);
         await ref
             .read(pendingAiScanServiceProvider)

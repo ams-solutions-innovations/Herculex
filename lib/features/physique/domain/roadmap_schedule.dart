@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 
 /// One phase as the schedule sees it: plain values, no drift types.
@@ -110,9 +111,9 @@ class RoadmapSchedule {
         final s = p.startKg;
         final e = p.endKg;
         if (s == null || e == null) return e ?? s;
-        final span = p.endDate.difference(p.startDate).inDays;
+        final span = p.startDate.calendarDaysUntil(p.endDate);
         if (span <= 0) return e;
-        final t = day.difference(p.startDate).inDays / span;
+        final t = p.startDate.calendarDaysUntil(day) / span;
         return s + (e - s) * t.clamp(0.0, 1.0);
       }
     }

@@ -363,14 +363,15 @@ class _SmartSubstitutionSheetState
         ProgramExerciseReplacementScope? scope;
         // A freestyle workout has nothing to write back to, so it never asks.
         if (source != null) {
+          final wave = await programsRepo.waveForSwap(source);
+          if (!mounted) return;
           final choice = await showDialog<SwapChoice>(
             context: context,
             builder: (ctx) => SwapScopeDialog(
               exerciseName: candidate.name,
               percentage: match.isBiomechanicalMatch ? match.percentage : null,
-              // Any program-day row can be scoped by week; only
-              // template-backed days fall back to "Permanently".
-              hasWaves: source.programDayExerciseId != null,
+              waveWeeksLabel: wave?.weeksLabel,
+              hasLaterWeeks: wave?.hasLaterWeeks ?? false,
             ),
           );
           if (choice == null) return;
@@ -381,7 +382,7 @@ class _SmartSubstitutionSheetState
               ProgramExerciseReplacementScope.thisAndFutureWaves,
             SwapChoice.entireBlock =>
               ProgramExerciseReplacementScope.entireBlock,
-            _ => null,
+            SwapChoice.today => null,
           };
         }
 
@@ -394,19 +395,15 @@ class _SmartSubstitutionSheetState
             .substituteExercise(
               workoutExerciseId: workoutExercise.id,
               newExerciseId: candidate.id,
-              // Template-driven days are edited by the repository itself;
-              // program days go through the scoped replacement below.
-              permanently: permanently && source?.programDayExerciseId == null,
               reason: changeReason?.name,
             );
-        final blueprintRowId = source?.programDayExerciseId;
-        if (permanently && blueprintRowId != null) {
-          await programsRepo.replaceProgramExerciseSlot(
-            programDayExerciseId: blueprintRowId,
+        if (source != null && scope != null) {
+          await programsRepo.applyInWorkoutSwap(
+            source: source,
             replacementExerciseId: candidate.id,
-            scope: scope ?? ProgramExerciseReplacementScope.entireBlock,
+            scope: scope,
           );
-          await programsRepo.rematerializeProgram(source!.programId);
+          await programsRepo.rematerializeProgram(source.programId);
         }
         // Force refresh recent history
         ref.invalidate(recentExerciseIdsProvider);

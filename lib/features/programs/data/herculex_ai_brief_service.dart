@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/program_brief.dart';
@@ -138,9 +139,7 @@ class HerculexAiBriefService {
                     t.deletedAt.isNull() &
                     t.startedAt.isSmallerOrEqualValue(_clock.now()) &
                     t.endedAt.isSmallerOrEqualValue(_clock.now()) &
-                    t.startedAt.isBiggerOrEqualValue(
-                      _clock.now().subtract(const Duration(days: 56)),
-                    ),
+                    t.startedAt.isBiggerOrEqualValue(_clock.now().addDays(-56)),
               )
               ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
               ..limit(12))

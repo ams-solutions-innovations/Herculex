@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/app_bottom_sheet.dart';
@@ -298,11 +299,7 @@ class _BlockHeader extends ConsumerWidget {
     if (startIso == null) return null;
     final start = DateTime.parse(startIso);
     final now = ref.read(clockProvider).now();
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(start).inDays;
+    final days = start.calendarDaysUntil(now);
     if (days < 0) return null;
     final week = (days ~/ 7) + 1;
     return week > program.weeks ? null : week;
@@ -520,7 +517,7 @@ class _PeriodNavigator extends ConsumerWidget {
 
   String _weekLabel() {
     final monday = WeekBoard.mondayOf(date);
-    final sunday = monday.add(const Duration(days: 6));
+    final sunday = monday.addDays(6);
     final sameMonth = monday.month == sunday.month;
     return sameMonth
         ? '${DateFormat('MMM d').format(monday)} – ${sunday.day}'
@@ -554,7 +551,7 @@ class _PhaseChip extends ConsumerWidget {
 
     final start = DateTime.parse(startIso);
     final index =
-        WeekBoard.mondayOf(date).difference(WeekBoard.mondayOf(start)).inDays ~/
+        WeekBoard.mondayOf(start).calendarDaysUntil(WeekBoard.mondayOf(date)) ~/
         7;
     if (index < 0 || index >= weeks.length) return const SizedBox.shrink();
     final week = weeks[index];
@@ -642,7 +639,7 @@ class _ConflictBanner extends ConsumerWidget {
                 final current = DateTime.parse(first['dateIso'] as String);
                 await repo.moveScheduledWorkout(
                   scheduleId: id,
-                  newDate: current.add(const Duration(days: 1)),
+                  newDate: current.addDays(1),
                 );
               },
             ),

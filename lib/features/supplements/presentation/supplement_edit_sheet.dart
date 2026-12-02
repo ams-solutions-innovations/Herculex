@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
@@ -162,8 +163,8 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _loadingStart,
-      firstDate: today.subtract(const Duration(days: 90)),
-      lastDate: today.add(const Duration(days: 30)),
+      firstDate: today.addDays(-90),
+      lastDate: today.addDays(30),
     );
     if (picked != null) {
       setState(() => _loadingStart = DateUtils.dateOnly(picked));

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
@@ -37,8 +38,8 @@ class _StepsTrackingViewState extends ConsumerState<StepsTrackingView> {
 
   void _goToPreviousDay() {
     final selectedDate = ref.read(selectedStepDateProvider);
-    ref.read(selectedStepDateProvider.notifier).state = selectedDate.subtract(
-      const Duration(days: 1),
+    ref.read(selectedStepDateProvider.notifier).state = selectedDate.addDays(
+      -1,
     );
   }
 
@@ -46,8 +47,8 @@ class _StepsTrackingViewState extends ConsumerState<StepsTrackingView> {
     final selectedDate = ref.read(selectedStepDateProvider);
     final now = ref.read(clockProvider).now();
     if (!_isSameDay(selectedDate, now)) {
-      ref.read(selectedStepDateProvider.notifier).state = selectedDate.add(
-        const Duration(days: 1),
+      ref.read(selectedStepDateProvider.notifier).state = selectedDate.addDays(
+        1,
       );
     }
   }

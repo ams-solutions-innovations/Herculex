@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 
 /// Daily snapshot of supplement habit completion for a single calendar date.
@@ -149,21 +150,11 @@ class SupplementHabitStats {
         totalDosesTaken: 0,
         dailyPoints: [
           for (int i = rangeDays - 1; i >= 0; i--)
-            _pointForDate(
-              anchor.subtract(Duration(days: i)),
-              const {},
-              currentIds,
-              0,
-            ),
+            _pointForDate(anchor.addDays(-i), const {}, currentIds, 0),
         ],
         heatmapPoints: [
           for (int i = 27; i >= 0; i--)
-            _pointForDate(
-              anchor.subtract(Duration(days: i)),
-              const {},
-              currentIds,
-              0,
-            ),
+            _pointForDate(anchor.addDays(-i), const {}, currentIds, 0),
         ],
         itemStats: const [],
       );
@@ -176,7 +167,7 @@ class SupplementHabitStats {
     );
     final allPoints = <SupplementDayPoint>[];
     for (int i = maxHistoryDays - 1; i >= 0; i--) {
-      final d = anchor.subtract(Duration(days: i));
+      final d = anchor.addDays(-i);
       final iso = isoForDate(d);
       final rawTaken = historyByIso[iso] ?? const <String>{};
       allPoints.add(_pointForDate(d, rawTaken, currentIds, totalCount));

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
@@ -157,7 +158,7 @@ class HealthService {
       ),
       weightKg: await _readLatestNumeric(
         types: [HealthDataType.WEIGHT],
-        startTime: now.subtract(const Duration(days: 7)),
+        startTime: now.addDays(-7),
         endTime: queryEnd,
       ),
       readAt: now,
@@ -171,7 +172,7 @@ class HealthService {
 
   Future<HealthRead<List<HealthDataPoint>>> readWorkouts(int days) async {
     final now = _clock.now();
-    final startTime = now.subtract(Duration(days: days));
+    final startTime = now.addDays(-days);
     const types = [HealthDataType.WORKOUT];
     try {
       final data = await _health.getHealthDataFromTypes(
@@ -362,7 +363,7 @@ class HealthService {
 
   Future<HealthRead<double>> getAverageSteps(int days) async {
     final now = _clock.now();
-    final cutoff = now.subtract(Duration(days: days));
+    final cutoff = now.addDays(-days);
     final samples =
         await (_db.select(_db.healthSamples)..where(
               (t) =>
@@ -742,7 +743,7 @@ class HealthService {
     try {
       await _health.configure();
       final now = _clock.now();
-      final startTime = now.subtract(Duration(days: lookbackDays));
+      final startTime = now.addDays(-lookbackDays);
       final points = await _health.getHealthDataFromTypes(
         types: [HealthDataType.MENSTRUATION_FLOW],
         startTime: startTime,

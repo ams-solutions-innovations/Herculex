@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
@@ -455,7 +456,7 @@ class StartFastPanel extends StatelessWidget {
     );
     if (dt.isAfter(now)) {
       // A time later today can only mean the fast began yesterday at that time.
-      dt = dt.subtract(const Duration(days: 1));
+      dt = dt.addDays(-1);
     }
     onCustomStartTimeChanged(dt);
   }
