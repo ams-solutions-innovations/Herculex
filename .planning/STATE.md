@@ -81,7 +81,9 @@ blocked).
   - Swipe and back on the screens above.
   - The email line.
   - The Health row.
-  - PR #4's re-edit flow and notification times.
+  - PR #4's own unticked checks: a reopened workout survives an app kill;
+    a background supplement action keeps local time; the Gym Buddy demo
+    buddies are gone. Wording is in the prompts file.
   - P5 step e: switching between accounts A and B, then ghost mode in
     airplane mode.
 - **OWED, P5:** deleting both 2026-12-01 test accounts from Supabase Auth

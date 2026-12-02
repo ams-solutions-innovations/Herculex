@@ -44,8 +44,16 @@ PR #4 shifted two of P7's anchors; the rest still hold:
   - Account screen and the bottom of Profile: "Signed in as" with the whole
     email on one line.
   - Profile → Your Data → Apple Health opens Health Integrations.
-  - Martin's PR #4, now merged: edit a finished workout and save it; check a
-    scheduled workout's day and a fasting notification's time are right.
+  - Martin's PR #4, now merged. Its three unticked device checks, verbatim
+    from the PR:
+    - Reopen a past workout from history, kill the app, relaunch: the
+      workout is still marked as being edited, and "Done editing" restores
+      its original end time.
+    - With a supplement reminder set, let a background notification action
+      fire: the next reminder is at local time, not UTC.
+    - Open the Gym Buddy hub on an install that had demo data: the demo
+      buddies and PRs (Sara Vidmar, Luka Novak, Miha Kranjc) are gone, and
+      the hub says friends are not live yet. Expected: PR #4 deletes them.
 - **PR #4 is merged** (founder's call, 2026-12-02). Tell Martin; his branch
   `fix/code-review-2026-11-29` is deleted.
 - Still open from 2026-12-01: Google Cloud iOS OAuth client (unblocks P2);
