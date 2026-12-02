@@ -5,6 +5,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
+import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/health/domain/activity_adjuster.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
@@ -17,6 +18,7 @@ final healthServiceProvider = Provider<HealthService>((ref) {
     db,
     clock,
     health: caps.hasHealthPlatform ? null : const UnavailableHealthAdapter(),
+    grants: HealthGrantStore(ref.watch(sharedPreferencesProvider)),
   );
 });
 

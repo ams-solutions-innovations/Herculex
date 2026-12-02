@@ -736,6 +736,7 @@ class _HealthPlatformDetailViewState
         _syncNow();
       }
     } else {
+      await ref.read(healthServiceProvider).forgetGrant();
       final current = ref.read(healthPermissionStatusProvider);
       ref.read(healthPermissionStatusProvider.notifier).state = {
         ...current,

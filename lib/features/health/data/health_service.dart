@@ -5,6 +5,7 @@ import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
+import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
@@ -12,12 +13,18 @@ class HealthService {
   final AppDatabase _db;
   final Clock _clock;
   final HealthAdapter _health;
+  final HealthGrantStore _grants;
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
 
-  HealthService(this._db, this._clock, {HealthAdapter? health})
-    : _health = health ?? PluginHealthAdapter();
+  HealthService(
+    this._db,
+    this._clock, {
+    HealthAdapter? health,
+    HealthGrantStore grants = const HealthGrantStore(null),
+  }) : _health = health ?? PluginHealthAdapter(),
+       _grants = grants;
 
   DateTime? get lastSyncTime => _lastSyncTime;
   DailyHealthRead? get lastDailyRead => _lastDailyRead;
@@ -85,20 +92,26 @@ class HealthService {
       .toList();
 
   /// Checks whether authorization has already been granted, without
-  /// prompting. Used to reconcile UI "connected" state with the real OS
-  /// grant on app start, since that state is never persisted locally.
+  /// prompting. Used to reconcile UI "connected" state on app start.
+  ///
+  /// A definite answer from the OS wins (Health Connect gives one). HealthKit
+  /// answers null for read access, by design, so there the grant the user
+  /// gave in [requestPermissions] is remembered and used instead.
   Future<bool> checkHasPermissions() async {
     await _health.configure();
     try {
-      return await _health.hasPermissions(
-            _syncTypes,
-            permissions: _syncPermissions,
-          ) ??
-          false;
+      final answer = await _health.hasPermissions(
+        _syncTypes,
+        permissions: _syncPermissions,
+      );
+      return answer ?? _grants.granted;
     } catch (_) {
-      return false;
+      return _grants.granted;
     }
   }
+
+  /// The user switched health sync off: stop treating it as granted.
+  Future<void> forgetGrant() => _grants.remember(false);
 
   /// Requests authorizations required for Samsung Health / Health Connect / Apple Health.
   Future<bool> requestPermissions(String platform) async {
@@ -124,6 +137,7 @@ class HealthService {
         return false;
       }
     }
+    if (hasPermissions) await _grants.remember(true);
     return hasPermissions;
   }
 
