@@ -58,9 +58,9 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
     });
     if (status.isGranted) {
       _initController();
-    } else if (status.isPermanentlyDenied) {
-      openAppSettings();
     }
+    // A refusal stays here: the view then offers Settings. Opening Settings
+    // by itself would overrule the answer just given.
   }
 
   @override
@@ -253,7 +253,7 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
               ),
               const SizedBox(height: 32),
               const Text(
-                'CAMERA PERMISSION NEEDED',
+                'SCAN YOUR BUDDY\'S CODE',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -273,25 +273,24 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
                 ),
               ),
               const Spacer(),
+              // "Continue" leads to the system prompt (App Review 5.1.1(iv)
+              // rejects "Grant" and "Allow" here). Once refused there is no
+              // prompt left, so the only way back is Settings.
               FilledButton(
-                onPressed: _requestPermission,
+                onPressed: _permissionStatus!.isPermanentlyDenied
+                    ? openAppSettings
+                    : _requestPermission,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 18),
                 ),
-                child: const Text('GRANT CAMERA ACCESS'),
-              ),
-              if (_permissionStatus!.isPermanentlyDenied) ...[
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: openAppSettings,
-                  child: const Text(
-                    'OPEN APP SETTINGS',
-                    style: TextStyle(color: Colors.white54),
-                  ),
+                child: Text(
+                  _permissionStatus!.isPermanentlyDenied
+                      ? 'OPEN APP SETTINGS'
+                      : 'CONTINUE',
                 ),
-              ],
+              ),
             ],
           ),
         ),

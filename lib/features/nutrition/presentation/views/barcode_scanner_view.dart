@@ -72,9 +72,9 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
     });
     if (status.isGranted) {
       _initController();
-    } else if (status.isPermanentlyDenied) {
-      openAppSettings();
     }
+    // A refusal stays here: the view then offers Settings. Opening Settings
+    // by itself would overrule the answer just given.
   }
 
   @override
@@ -351,7 +351,7 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
               ),
               const SizedBox(height: 32),
               const Text(
-                'WE NEED YOUR CAMERA',
+                'SCAN WITH YOUR CAMERA',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -371,8 +371,13 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
                 ),
               ),
               const Spacer(),
+              // "Continue" leads to the system prompt (App Review 5.1.1(iv)
+              // rejects "Grant" and "Allow" here). Once refused there is no
+              // prompt left, so the only way back is Settings.
               FilledButton(
-                onPressed: _requestPermission,
+                onPressed: _permissionStatus!.isPermanentlyDenied
+                    ? openAppSettings
+                    : _requestPermission,
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: Colors.black,
@@ -383,18 +388,12 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
                     letterSpacing: 1.5,
                   ),
                 ),
-                child: const Text('GRANT CAMERA PERMISSION'),
-              ),
-              if (_permissionStatus!.isPermanentlyDenied) ...[
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: openAppSettings,
-                  child: const Text(
-                    'OPEN SETTINGS',
-                    style: TextStyle(color: Colors.white54, letterSpacing: 1.5),
-                  ),
+                child: Text(
+                  _permissionStatus!.isPermanentlyDenied
+                      ? 'OPEN SETTINGS'
+                      : 'CONTINUE',
                 ),
-              ],
+              ),
             ],
           ),
         ),
