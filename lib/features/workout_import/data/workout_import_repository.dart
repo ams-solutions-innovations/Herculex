@@ -1,0 +1,284 @@
+import 'package:drift/drift.dart';
+import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
+import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workouts/data/workouts_repository.dart';
+import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
+    show ResolvableExercise;
+import 'package:uuid/uuid.dart';
+
+/// What [WorkoutImportRepository.importWorkouts] did.
+class ImportOutcome {
+  final int workouts;
+  final int sets;
+  final int skipped;
+  final List<String> createdExercises;
+  final List<String> sessionUuids;
+
+  const ImportOutcome({
+    required this.workouts,
+    required this.sets,
+    required this.skipped,
+    required this.createdExercises,
+    required this.sessionUuids,
+  });
+}
+
+/// Writes imported workouts as finished Herculex sessions.
+///
+/// Imports are quiet on purpose: none of what finishing a live workout does
+/// (Health and calendar export, watch sync, workout report, notifications)
+/// happens here, so importing two years of history fires nothing. The sets
+/// land in the same tables as logged ones, so PRs, e1RM and progress charts
+/// include them with no special casing.
+class WorkoutImportRepository {
+  final AppDatabase _db;
+  final WorkoutsRepository _workouts;
+
+  WorkoutImportRepository(this._db, this._workouts);
+
+  /// Deterministic per source workout, so a second import of the same export
+  /// finds the sessions the first one created.
+  static String sessionUuidFor(ImportSource source, ImportedWorkout workout) =>
+      const Uuid().v5(
+        Namespace.url.value,
+        'herculex:import:${workout.sourceKey(source)}',
+      );
+
+  Future<ImportPreview> preview(
+    ImportSource source,
+    List<ImportedWorkout> workouts,
+  ) async {
+    final plan = await _plan(source, workouts);
+    final fresh = plan.fresh;
+    return ImportPreview(
+      newWorkouts: fresh.length,
+      newSets: fresh.fold(0, (sum, w) => sum + w.setCount),
+      alreadyImported: plan.alreadyImported,
+      overlapping: plan.overlapping,
+      firstWorkout: fresh.isEmpty ? null : fresh.first.startedAt,
+      lastWorkout: fresh.isEmpty ? null : fresh.last.startedAt,
+    );
+  }
+
+  Future<ImportOutcome> importWorkouts(
+    ImportSource source,
+    List<ImportedWorkout> workouts,
+  ) async {
+    final plan = await _plan(source, workouts);
+    final resolver = ImportExerciseResolver(await _catalog());
+
+    // Custom exercises are created first, outside the bulk transaction,
+    // through the same path the exercise editor uses.
+    final resolved = <String, MatchedExercise>{};
+    final created = <String>[];
+    for (final workout in plan.fresh) {
+      for (final exercise in workout.exercises) {
+        final key = exercise.title.trim().toLowerCase();
+        if (resolved.containsKey(key)) continue;
+        final allSets = [
+          for (final w in plan.fresh)
+            for (final e in w.exercises)
+              if (e.title.trim().toLowerCase() == key) ...e.sets,
+        ];
+        switch (resolver.resolve(source, exercise.title, allSets)) {
+          case final MatchedExercise match:
+            resolved[key] = match;
+          case final NewCustomExercise spec:
+            final row = await _workouts.createCustomExercise(
+              name: spec.name,
+              primaryMuscles: spec.primaryMuscles,
+              equipment: spec.equipment,
+              modality: spec.modality,
+              loggingMetric: spec.loggingMetric,
+              category: spec.category,
+              movementPattern: spec.movementPattern,
+            );
+            resolved[key] = MatchedExercise(row.id);
+            created.add(spec.name);
+        }
+      }
+    }
+
+    final uuids = <String>[];
+    var sets = 0;
+    await _db.transaction(() async {
+      for (final workout in plan.fresh) {
+        final uuid = sessionUuidFor(source, workout);
+        sets += await _insertWorkout(source, workout, uuid, resolved);
+        uuids.add(uuid);
+      }
+    });
+    return ImportOutcome(
+      workouts: uuids.length,
+      sets: sets,
+      skipped: plan.alreadyImported + plan.overlapping,
+      createdExercises: List.unmodifiable(created),
+      sessionUuids: List.unmodifiable(uuids),
+    );
+  }
+
+  /// Deletes the sessions an import created. Returns how many were found;
+  /// ones the user already deleted by hand are simply gone.
+  Future<int> undo(List<String> sessionUuids) async {
+    if (sessionUuids.isEmpty) return 0;
+    final rows = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.sessionUuid.isIn(sessionUuids))).get();
+    for (final row in rows) {
+      await _workouts.deleteSession(row.id);
+    }
+    return rows.length;
+  }
+
+  Future<int> _insertWorkout(
+    ImportSource source,
+    ImportedWorkout workout,
+    String uuid,
+    Map<String, MatchedExercise> resolved,
+  ) async {
+    final sessionId = await _db
+        .into(_db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            name: Value(workout.title),
+            startedAt: workout.startedAt,
+            endedAt: Value(workout.endedAt),
+            notes: Value(_notesFor(source, workout)),
+            sessionUuid: Value(uuid),
+          ),
+        );
+    final supersetGroups = <String, int>{};
+    var sets = 0;
+    for (var order = 0; order < workout.exercises.length; order++) {
+      final exercise = workout.exercises[order];
+      final match = resolved[exercise.title.trim().toLowerCase()];
+      if (match == null) continue;
+      final superset = exercise.supersetId;
+      final workoutExerciseId = await _db
+          .into(_db.workoutExercises)
+          .insert(
+            WorkoutExercisesCompanion.insert(
+              sessionId: sessionId,
+              exerciseId: match.exerciseId,
+              orderIndex: order,
+              supersetGroup: Value(
+                superset == null
+                    ? null
+                    : supersetGroups.putIfAbsent(
+                        superset,
+                        () => supersetGroups.length + 1,
+                      ),
+              ),
+            ),
+          );
+      for (var i = 0; i < exercise.sets.length; i++) {
+        final set = exercise.sets[i];
+        final rpe = set.rpe;
+        await _db
+            .into(_db.setEntries)
+            .insert(
+              SetEntriesCompanion.insert(
+                workoutExerciseId: workoutExerciseId,
+                setIndex: i,
+                weightKg: match.dropWeight ? 0 : (set.weightKg ?? 0),
+                reps: set.reps ?? 0,
+                rpeX10: Value(rpe == null ? null : (rpe * 10).round()),
+                isWarmup: Value(set.isWarmup),
+                isCompleted: const Value(true),
+                completedAt: Value(workout.endedAt),
+                setType: Value(set.isDropSet ? 'drop' : 'standard'),
+                durationSeconds: Value(set.durationSeconds),
+                distanceM: Value(set.distanceM),
+              ),
+            );
+        sets++;
+      }
+    }
+    return sets;
+  }
+
+  static String _notesFor(ImportSource source, ImportedWorkout workout) {
+    final lines = <String>[importedNotePrefix(source)];
+    final description = workout.description;
+    if (description != null) lines.add(description);
+    for (final exercise in workout.exercises) {
+      final notes = exercise.notes;
+      if (notes != null) lines.add('${exercise.title}: $notes');
+    }
+    return lines.join('\n');
+  }
+
+  Future<_ImportPlan> _plan(
+    ImportSource source,
+    List<ImportedWorkout> workouts,
+  ) async {
+    final existing = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.endedAt.isNotNull() & s.deletedAt.isNull())).get();
+    final existingUuids = {
+      for (final s in existing)
+        if (s.sessionUuid != null) s.sessionUuid!,
+    };
+    // Only sessions logged in Herculex block an import; two imports from
+    // different apps are allowed to overlap.
+    final logged = [
+      for (final s in existing)
+        if (importSourceOf(s.notes) == null) s,
+    ];
+    final fresh = <ImportedWorkout>[];
+    var alreadyImported = 0;
+    var overlapping = 0;
+    final seen = <String>{};
+    for (final workout in workouts) {
+      final uuid = sessionUuidFor(source, workout);
+      if (existingUuids.contains(uuid) || !seen.add(uuid)) {
+        alreadyImported++;
+        continue;
+      }
+      final clashes = logged.any(
+        (s) =>
+            s.startedAt.isBefore(workout.endedAt) &&
+            workout.startedAt.isBefore(s.endedAt!),
+      );
+      if (clashes) {
+        overlapping++;
+        continue;
+      }
+      fresh.add(workout);
+    }
+    fresh.sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    return _ImportPlan(fresh, alreadyImported, overlapping);
+  }
+
+  Future<List<ResolvableExercise>> _catalog() async {
+    final rows = await (_db.select(
+      _db.exerciseCatalog,
+    )..where((e) => e.deletedAt.isNull())).get();
+    final aliasRows = await _db.select(_db.exerciseAliases).get();
+    final aliasesById = <int, List<String>>{};
+    for (final row in aliasRows) {
+      (aliasesById[row.exerciseId] ??= []).add(row.alias);
+    }
+    return [
+      for (final row in rows)
+        ResolvableExercise(
+          id: row.id,
+          slug: row.slug,
+          name: row.name,
+          aliases: [
+            ...?aliasesById[row.id],
+            ...WorkoutsRepository.splitAka(row.aka),
+          ],
+        ),
+    ];
+  }
+}
+
+class _ImportPlan {
+  final List<ImportedWorkout> fresh;
+  final int alreadyImported;
+  final int overlapping;
+  const _ImportPlan(this.fresh, this.alreadyImported, this.overlapping);
+}

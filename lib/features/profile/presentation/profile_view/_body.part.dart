@@ -671,6 +671,14 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
             ],
             const HxSettingsDivider(),
             HxSettingsTile(
+              icon: Icons.move_to_inbox_rounded,
+              label: 'Import workouts',
+              subtitle: 'From Hevy, and your import history',
+              chevron: true,
+              onTap: () => context.push(AppRoutes.workoutImport),
+            ),
+            const HxSettingsDivider(),
+            HxSettingsTile(
               icon: Icons.download_rounded,
               label: _exporting ? 'Exporting Data...' : 'Export Data (JSON)',
               chevron: !_exporting,

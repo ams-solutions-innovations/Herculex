@@ -16,6 +16,8 @@ import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/day_detail_sheet.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_import/presentation/import_workouts_button.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
@@ -209,8 +211,13 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                   if (!isWide) {
                     return ListView.builder(
                       padding: padding,
-                      itemCount: sessions.length,
-                      itemBuilder: (_, i) => tile(i),
+                      itemCount: sessions.length + 1,
+                      itemBuilder: (_, i) => i == 0
+                          ? const Align(
+                              alignment: Alignment.centerRight,
+                              child: ImportWorkoutsButton(),
+                            )
+                          : tile(i - 1),
                     );
                   }
                   // Wide window: responsive 2 or 3 columns of history instead of one long
@@ -230,6 +237,8 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                 ),
                               ),
                               const Spacer(),
+                              const ImportWorkoutsButton(),
+                              const SizedBox(width: 8),
                               if (canStart)
                                 FilledButton.tonalIcon(
                                   onPressed: () =>
@@ -1303,6 +1312,8 @@ class _MobileEmptySessions extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        const Center(child: ImportWorkoutsButton()),
       ],
     );
   }
@@ -1408,6 +1419,8 @@ class _SessionTile extends ConsumerWidget {
                   DateFormat('HH:mm').format(session.startedAt),
                   if (durationStr.isNotEmpty) durationStr,
                   if (session.sessionRpe != null) 'RPE ${session.sessionRpe}',
+                  if (importSourceOf(session.notes) case final source?)
+                    importedNotePrefix(source),
                 ].join(' • '),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.secondary,

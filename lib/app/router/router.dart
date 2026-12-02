@@ -79,6 +79,7 @@ import 'package:herculex/features/supplements/presentation/supplements_view.dart
 import 'package:herculex/features/weekly_report/domain/iso_week.dart';
 import 'package:herculex/features/weekly_report/presentation/views/weekly_report_view.dart';
 import 'package:herculex/features/weekly_report/presentation/views/weekly_reports_history_view.dart';
+import 'package:herculex/features/workout_import/presentation/workout_import_view.dart';
 import 'package:herculex/features/workouts/presentation/views/exercise_details_view.dart';
 import 'package:herculex/features/workouts/presentation/views/exercise_library_view.dart';
 import 'package:herculex/features/workouts/presentation/views/micro_workouts_view.dart';
@@ -399,6 +400,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.muscleVolumeDetail,
         builder: (_, state) =>
             MuscleVolumeDetailView(muscle: state.pathParameters['muscle']!),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutImport,
+        builder: (_, _) => const WorkoutImportView(),
       ),
       GoRoute(
         path: AppRoutes.health,

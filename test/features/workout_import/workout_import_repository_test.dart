@@ -1,0 +1,132 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/data/local/database.dart';
+import 'package:herculex/data/local/exercise_importer.dart';
+import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
+import 'package:herculex/features/workout_import/domain/hevy_csv.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workouts/data/workouts_repository.dart';
+
+import '../../support/fake_clock.dart';
+import '../../support/test_database.dart';
+
+const _csv = '''
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Push","Nov 2, 2026, 6:32 PM","Nov 2, 2026, 7:24 PM","","Bench Press (Barbell)",,"",0,"warmup",20,8,,,
+"Push","Nov 2, 2026, 6:32 PM","Nov 2, 2026, 7:24 PM","","Bench Press (Barbell)",,"",1,"normal",80,5,,,
+"Push","Nov 2, 2026, 6:32 PM","Nov 2, 2026, 7:24 PM","","Pull Up (Band)",0,"",0,"normal",25,8,,,
+"Push","Nov 2, 2026, 6:32 PM","Nov 2, 2026, 7:24 PM","","supine press",0,"slow",0,"normal",30,10,,,
+"Legs","Jan 14, 2025, 6:00 AM","Jan 14, 2025, 7:38 AM","First time","Squat (Barbell)",,"",0,"normal",100,5,,,
+''';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppDatabase db;
+  late WorkoutImportRepository repo;
+  late List<ImportedWorkout> workouts;
+
+  setUp(() async {
+    db = await openTestDatabase();
+    await ExerciseImporter.runFromJson(
+      db,
+      File('assets/data/exercises.json').readAsStringSync(),
+    );
+    final clock = FakeClock(DateTime(2026, 12, 2, 12));
+    repo = WorkoutImportRepository(db, WorkoutsRepository(db, clock));
+    workouts = parseHevyCsv(_csv);
+  });
+
+  tearDown(() => db.close());
+
+  Future<int> exerciseIdForSlug(String slug) async => (await (db.select(
+    db.exerciseCatalog,
+  )..where((e) => e.slug.equals(slug))).getSingle()).id;
+
+  test('imports finished sessions whose sets count like logged ones', () async {
+    final outcome = await repo.importWorkouts(ImportSource.hevy, workouts);
+
+    expect(outcome.workouts, 2);
+    expect(outcome.sets, 5);
+    expect(outcome.createdExercises, ['supine press']);
+
+    final sessions = await (db.select(
+      db.workoutSessions,
+    )..orderBy([(s) => OrderingTerm(expression: s.startedAt)])).get();
+    expect(sessions.map((s) => s.name), ['Legs', 'Push']);
+    expect(sessions.first.endedAt, DateTime(2025, 1, 14, 7, 38));
+    expect(importSourceOf(sessions.first.notes), ImportSource.hevy);
+    expect(sessions.first.notes, contains('First time'));
+    expect(sessions.last.notes, contains('supine press: slow'));
+
+    final sets = await db.select(db.setEntries).get();
+    expect(sets.every((s) => s.isCompleted), isTrue);
+    expect(sets.where((s) => s.isWarmup), hasLength(1));
+
+    final benchId = await exerciseIdForSlug('barbell-bench-press');
+    final bench = await (db.select(
+      db.workoutExercises,
+    )..where((e) => e.exerciseId.equals(benchId))).getSingle();
+    expect(bench.orderIndex, 0);
+  });
+
+  test('band assistance is imported as reps only, never as load', () async {
+    await repo.importWorkouts(ImportSource.hevy, workouts);
+    final bandId = await exerciseIdForSlug('band-assisted-pull-up-wide-grip');
+    final row = await (db.select(
+      db.workoutExercises,
+    )..where((e) => e.exerciseId.equals(bandId))).getSingle();
+    final set = await (db.select(
+      db.setEntries,
+    )..where((s) => s.workoutExerciseId.equals(row.id))).getSingle();
+    expect(set.weightKg, 0);
+    expect(set.reps, 8);
+    expect(row.supersetGroup, 1, reason: 'Hevy superset 0 → group 1');
+  });
+
+  test('a second import of the same file adds nothing', () async {
+    await repo.importWorkouts(ImportSource.hevy, workouts);
+    final preview = await repo.preview(ImportSource.hevy, workouts);
+    expect(preview.newWorkouts, 0);
+    expect(preview.alreadyImported, 2);
+
+    final again = await repo.importWorkouts(ImportSource.hevy, workouts);
+    expect(again.workouts, 0);
+    expect(await db.select(db.workoutSessions).get(), hasLength(2));
+    expect(
+      (await db.select(db.exerciseCatalog).get()).where(
+        (e) => e.name == 'supine press',
+      ),
+      hasLength(1),
+      reason: 'the custom exercise from the first import is reused',
+    );
+  });
+
+  test('skips a workout that overlaps one logged in Herculex', () async {
+    await db
+        .into(db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            startedAt: DateTime(2026, 11, 2, 18),
+            endedAt: Value(DateTime(2026, 11, 2, 19)),
+          ),
+        );
+    final preview = await repo.preview(ImportSource.hevy, workouts);
+    expect(preview.newWorkouts, 1);
+    expect(preview.overlapping, 1);
+  });
+
+  test('undo removes exactly the imported sessions and their sets', () async {
+    final outcome = await repo.importWorkouts(ImportSource.hevy, workouts);
+    final removed = await repo.undo(outcome.sessionUuids);
+
+    expect(removed, 2);
+    expect(await db.select(db.workoutSessions).get(), isEmpty);
+    expect(await db.select(db.setEntries).get(), isEmpty);
+
+    final reimport = await repo.importWorkouts(ImportSource.hevy, workouts);
+    expect(reimport.workouts, 2, reason: 'undone workouts can come back');
+  });
+}

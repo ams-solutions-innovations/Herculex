@@ -71,6 +71,9 @@ abstract final class AppRoutes {
   static const weeklyReports = '/weekly-reports';
   static const weeklyReport = '/weekly-report/:isoYear/:isoWeek';
 
+  // Importing workouts from other apps (Hevy CSV)
+  static const workoutImport = '/workout-import';
+
   // Health
   static const health = '/health';
   static const steps = '/steps';
