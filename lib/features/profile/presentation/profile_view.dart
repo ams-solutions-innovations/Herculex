@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -17,6 +18,7 @@ import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dar
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/gamification/domain/fun_facts/fun_fact_generator.dart';
 import 'package:herculex/features/gamification/domain/strength_percentiles.dart';
+import 'package:herculex/features/health/presentation/health_apps_tile.dart';
 import 'package:herculex/features/measurements/data/body_fat_ai_service.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
@@ -212,6 +213,9 @@ void main() {
         'Insights',
         'Body Measurements',
         'Cloud sync',
+        // Tests run as an Android phone. Apple Health / Health Connect used
+        // to be reachable only from Settings → Permissions.
+        'Health Connect',
         'Export Data (JSON)',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
@@ -285,6 +289,37 @@ void main() {
       expect(find.text('Sign Out'), findsOneWidget);
       expect(find.text('Delete Account'), findsOneWidget);
       expect(find.text('Clear All Data'), findsOneWidget);
+    });
+
+    testWidgets('a long email stays whole on one line on a phone', (
+      tester,
+    ) async {
+      // It used to wrap mid-address: "…@gmail.c" / "om".
+      const email = 'aleksandar.bojic2799@gmail.com';
+      await pump(
+        tester,
+        const AccountSettingsView(),
+        session: const AuthSession(
+          uid: 'u1',
+          provider: AuthProvider.emailPassword,
+          email: email,
+          isEmailVerified: true,
+        ),
+      );
+      tester.view.physicalSize = const Size(360, 1600);
+      await tester.pumpAndSettle();
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(email));
+      final oneLine = paragraph.getFullHeightForCaret(
+        const TextPosition(offset: 0),
+      );
+      expect(paragraph.size.height, closeTo(oneLine, 1));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // Whole, and clear of the status pill beside it.
+      expect(
+        tester.getRect(find.text(email)).right,
+        lessThanOrEqualTo(tester.getRect(find.text('Online')).left),
+      );
     });
   });
 

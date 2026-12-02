@@ -665,6 +665,10 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
                   ? () => SyncDetailSheet.show(context)
                   : () => context.push(AppPaths.accountSignIn()),
             ),
+            if (ref.watch(platformCapabilitiesProvider).hasHealthPlatform) ...[
+              const HxSettingsDivider(),
+              const HealthAppsTile(),
+            ],
             const HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.download_rounded,
