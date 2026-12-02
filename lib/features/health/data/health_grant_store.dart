@@ -10,15 +10,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 class HealthGrantStore {
   static const _key = 'health_access_granted_v1';
 
-  /// Null only where no preferences exist (tests that don't care): then
-  /// nothing is remembered.
-  final SharedPreferences? _prefs;
+  HealthGrantStore(SharedPreferences? prefs) : _read = (() => prefs);
 
-  const HealthGrantStore(this._prefs);
+  /// Reads preferences only when the grant is checked or changed. Building a
+  /// HealthService (which the workout repository does, through the energy
+  /// service) must not require preferences: much of the app and its tests
+  /// construct one without ever touching health permissions.
+  HealthGrantStore.lazy(SharedPreferences Function() read) : _read = read;
 
-  bool get granted => _prefs?.getBool(_key) ?? false;
+  /// Remembers nothing.
+  const HealthGrantStore.none() : _read = null;
+
+  final SharedPreferences? Function()? _read;
+
+  bool get granted => _read?.call()?.getBool(_key) ?? false;
 
   Future<void> remember(bool granted) async {
-    await _prefs?.setBool(_key, granted);
+    await _read?.call()?.setBool(_key, granted);
   }
 }

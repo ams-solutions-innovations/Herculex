@@ -18,7 +18,7 @@ final healthServiceProvider = Provider<HealthService>((ref) {
     db,
     clock,
     health: caps.hasHealthPlatform ? null : const UnavailableHealthAdapter(),
-    grants: HealthGrantStore(ref.watch(sharedPreferencesProvider)),
+    grants: HealthGrantStore.lazy(() => ref.read(sharedPreferencesProvider)),
   );
 });
 

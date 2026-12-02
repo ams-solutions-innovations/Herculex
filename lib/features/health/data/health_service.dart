@@ -22,7 +22,7 @@ class HealthService {
     this._db,
     this._clock, {
     HealthAdapter? health,
-    HealthGrantStore grants = const HealthGrantStore(null),
+    HealthGrantStore grants = const HealthGrantStore.none(),
   }) : _health = health ?? PluginHealthAdapter(),
        _grants = grants;
 
