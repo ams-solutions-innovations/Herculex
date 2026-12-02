@@ -10,7 +10,7 @@ Flutter 3.44 · Dart 3.12 · Riverpod · go_router · drift
 
 ```bash
 flutter analyze                      # ~30-60s. Must be 0 errors.
-flutter test                         # ~6min. ~4200 pass / 9 skipped.
+flutter test                         # ~7min. ~4290 pass / 9 skipped.
 dart run tool/check_structure.dart   # layout rules (see docs/ARCHITECTURE.md)
 dart format <the files you touched>  # never all of lib/ or test/: see below
 tool/codegen.ps1                     # drift build_runner (or -Watch)

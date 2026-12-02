@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-01T22:30:00.000Z"
+last_updated: "2026-12-02T16:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,89 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-02 (P5 + P6 merged, PR #4 merged, every branch gone)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-02-NEXT-PROMPTS.md` (P5R, P7, P3, W1; P2 still
+blocked).
+
+- **Founder report, iPhone, 2026-12-02 (screenshots):**
+  - screens showed the one underneath through them while swiping;
+  - Exercise Library had no back button and no swipe-back;
+  - the email on Account wrapped as "…@gmail.c" / "om";
+  - there was no visible way to connect Apple Health or bring in workouts
+    from other apps.
+- **P5, account-switch isolation (CRITICAL), merged:** `db6f1aa5` .. `12871821`.
+  - One wipe routine, and a session coordinator that brings an account up in
+    a safe order.
+  - A pull in flight across an account change writes nothing.
+  - Ghost mode, and a provider-scope rebuild after any wipe.
+  - Security-reviewed in the session that wrote it.
+- **P6, opaque transitions:** `fd86d21d`. `HxPageTransitionsBuilder`
+  (`design_system/theme/page_transitions.dart`) paints the gradient under
+  every themed page while it slides. The P4 pixel reproduction
+  (`page_transition_overlap_test.dart`), red until now, passes.
+  - Left alone: `WorkoutFinishView` pushes with its own `PageRouteBuilder`
+    fade, so the workout shows through during that fade. It looks
+    deliberate.
+- **`7c6fd7bf`:** the six rail-tool screens (Exercise Library, Insights,
+  Labs, Measurements, Fasting, Supplements) used `NoTransitionPage` and
+  `showBack: false`, which were meant for the web rail.
+  - `railToolPage` (`app/router/rail_tool_page.dart`) keeps that on the web
+    and uses `MaterialPage` on phones.
+  - Back shows whenever the route can pop. On the web this means a tool
+    opened from Profile now has a back button.
+- **`f4c63074`:** Account and `ProfileAccountCard` read "Signed in as" with
+  the email as a one-line caption that shrinks to fit
+  (`HxSettingsTile.fitSubtitle`).
+  - Every `HxSettingsTile` now has a 12px gap before its trailing control.
+  - The profile card no longer says "syncing across devices" when signed in.
+- **`d6474650`:** an Apple Health / Health Connect row under Profile → Your
+  Data opens Health Integrations. Before, the only way in was Settings →
+  Permissions.
+  - Health workouts feed recovery and CNS only; they are never imported as
+    sessions.
+  - Founder decision 2026-12-02: entry point now, import designed later.
+  - No Workouts-tab entry until the import exists; it would promise
+    something the app doesn't do.
+- **PR #4 (Martin), founder's call 2026-12-02:** merged as `cae38293`
+  (DST-safe calendar math, workout re-edit flow, notification timezone,
+  scoped exercise swap).
+  - Conflicts were imports only, in `main.dart` and `CLAUDE.md`.
+  - The branch's regenerated Labs QA PDF was dropped (test-run churn).
+- **Branches, founder's call:** "no branches left, all onto main".
+  - Deleted locally, on GitHub and in the Mac copy: `fix/account-sign-out-flow`,
+    `fix/account-switch-isolation`, `fix/ios-sign-in`, `fix/screen-transitions`,
+    `investigate/account-switch`, `fix/code-review-2026-11-29`.
+  - The investigation branch's only unmerged commit, `06644efe`, held the
+    P4 report and overlap test (both identical on master) and an early
+    preferences test that P5 rewrote.
+- **Verified on `cae38293` (this session, Flutter 3.44.9):**
+  - `flutter test`: 4291 passed, 9 skipped, 0 failed.
+  - Scoped `dart analyze`: 0 errors.
+  - `check_structure`: 61 violations, down from 63. PR #4 fixed two and
+    added rules.
+  - Flutter reviewer on the P6/nav/email diff: no critical or high findings.
+- **OWED, founder device checks:**
+  - Swipe and back on the screens above.
+  - The email line.
+  - The Health row.
+  - PR #4's re-edit flow and notification times.
+  - P5 step e: switching between accounts A and B, then ghost mode in
+    airplane mode.
+- **OWED, P5:** deleting both 2026-12-01 test accounts from Supabase Auth
+  (founder decision 2). No record that it happened, so it is now prompt
+  P5R.
+- **Deferred, W1:** importing workouts into Sessions from Apple Health /
+  Health Connect, pre-existing history (Hevy/Strong CSV), and Garmin /
+  Strava / Hevy directly. It needs a schema bump (54 → 55), a Supabase
+  migration, and dedupe against Herculex's own Health exports and the
+  recovery engines.
+- **Mac disk:** full again (595 MB free).
+  - `~/.gradle` had refilled to 8.8 GB; deleted with the founder's OK, now
+    11 GB free.
+  - The other ~14 GB used since 2026-12-01 was not traced.
 
 ## Session update — 2026-12-01, evening (account sign-out flow, PR #6 merged)
 
