@@ -2,16 +2,17 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
+import 'package:herculex/app/account_scope_host.dart';
 import 'package:herculex/app/app.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/error/app_error_handler.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/env.dart';
+import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -121,9 +122,17 @@ Future<void> main() async {
     ),
   );
 
+  // Built once and handed to every provider scope: a different account
+  // signing in rebuilds the scope (see AccountScopeHost), and the database
+  // must not be reopened underneath the wipe.
+  final database = AppDatabase();
+
   runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    AccountScopeHost(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        appDatabaseProvider.overrideWithValue(database),
+      ],
       child: const HerculexApp(),
     ),
   );

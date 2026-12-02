@@ -187,4 +187,27 @@ void main() {
       expect(prefs.getKeys(), deviceKeys.keys.toSet());
     });
   });
+
+  group('keys written behind the cache', () {
+    test('a key another isolate wrote is still wiped', () async {
+      // Notification actions and the Wear bridge write preferences natively,
+      // after this isolate's cache was loaded. `getKeys()` alone would not
+      // see them, and they would survive into the next account.
+      final prefs = await prefsWith({'theme_mode': 'dark'});
+      SharedPreferences.setMockInitialValues({
+        'theme_mode': 'dark',
+        LocalProfileRepository.prefsKey: profileA.encode(),
+        'pending_fasting_actions': '[]',
+      });
+
+      await LocalAccountWiper(
+        database: db,
+        preferences: prefs,
+      ).wipe(keepDeviceScoped: true);
+
+      // What is really in the store, not this isolate's stale cache.
+      await prefs.reload();
+      expect(prefs.getKeys(), {'theme_mode'});
+    });
+  });
 }

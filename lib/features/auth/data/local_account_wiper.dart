@@ -54,6 +54,9 @@ class LocalAccountWiper {
       await prefs.clear();
       return;
     }
+    // Keys written natively or by another isolate (notification actions, the
+    // watch bridge) after this cache was loaded are not in `getKeys()` yet.
+    await prefs.reload();
     bool keep(String key) => DeviceScopedPreferenceKeys.isDeviceScoped(key);
     if (prefs is SyncingSharedPreferences) {
       // Removes without the write hook: a removal reported to the preferences

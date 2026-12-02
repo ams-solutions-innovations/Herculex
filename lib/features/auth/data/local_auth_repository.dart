@@ -65,12 +65,14 @@ class LocalAuthRepository {
   /// `idToken`, so no credential reaches SharedPreferences.
   Future<void> save(AuthSession session) async {
     await _prefs.setString(_kAuthKey, session.encode());
-    _controller.add(session);
+    // A sign-in call can finish after the provider scope was rebuilt for a
+    // different account (see AccountScopeHost); the stream is gone by then.
+    if (!_controller.isClosed) _controller.add(session);
   }
 
   Future<void> clear() async {
     await _prefs.remove(_kAuthKey);
-    _controller.add(null);
+    if (!_controller.isClosed) _controller.add(null);
   }
 
   void dispose() => _controller.close();

@@ -8,7 +8,6 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
-import 'package:herculex/app/synced_preferences.dart';
 import 'package:herculex/core/notifications/in_app_notification_overlay.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';

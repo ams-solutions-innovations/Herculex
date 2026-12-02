@@ -20,15 +20,24 @@ class AccountDeletionService {
     required AppDatabase database,
     required SharedPreferences preferences,
     LocalProfileRepository? localProfileRepository,
+    void Function()? restartScope,
   }) : _authRepository = authRepository,
        _database = database,
        _preferences = preferences,
-       _localProfileRepository = localProfileRepository;
+       _localProfileRepository = localProfileRepository,
+       _restartScope = restartScope;
 
   final AuthRepository _authRepository;
   final AppDatabase _database;
   final SharedPreferences _preferences;
   final LocalProfileRepository? _localProfileRepository;
+
+  /// Rebuilds the app's provider scope once the stores are wiped. The wipe also
+  /// erases the owner marker, so the next sign-in is "adopted" rather than
+  /// "switched", and nothing else would reset the providers that still hold
+  /// the previous account's preferences in memory (and would save them back
+  /// the first time the next person edits one field).
+  final void Function()? _restartScope;
 
   /// Throws if the backend refuses the deletion, leaving local data intact.
   Future<void> deleteAccountAndWipeDevice() async {
@@ -54,9 +63,12 @@ class AccountDeletionService {
 
   /// Signed out by the time this runs, so there is no session cache to keep:
   /// everything goes, device-scoped keys included.
-  Future<void> _wipeLocalStores() => LocalAccountWiper(
-    database: _database,
-    preferences: _preferences,
-    localProfileRepository: _localProfileRepository,
-  ).wipe(keepDeviceScoped: false);
+  Future<void> _wipeLocalStores() async {
+    await LocalAccountWiper(
+      database: _database,
+      preferences: _preferences,
+      localProfileRepository: _localProfileRepository,
+    ).wipe(keepDeviceScoped: false);
+    _restartScope?.call();
+  }
 }

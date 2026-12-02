@@ -254,8 +254,10 @@ void main() {
     late AuthRepository auth;
     late LocalProfileRepository profileRepo;
     late AccountDeletionService deletion;
+    late int restarts;
 
     setUp(() async {
+      restarts = 0;
       SharedPreferences.setMockInitialValues({});
       prefs = await SharedPreferences.getInstance();
       service = FakeAuthProviderService();
@@ -279,6 +281,7 @@ void main() {
         database: db,
         preferences: prefs,
         localProfileRepository: profileRepo,
+        restartScope: () => restarts++,
       );
     });
 
@@ -322,6 +325,37 @@ void main() {
         expect(profileRepo.currentProfile, isNull);
       },
     );
+
+    test('Clear All Data restarts the provider scope', () async {
+      // The wipe also erases the owner marker, so the next sign-in is "adopted",
+      // not "switched": without a restart here the previous account's values
+      // would stay in memory (and be saved back by the next person's edit).
+      await seed();
+
+      await deletion.clearAllLocalDataOnly();
+
+      expect(restarts, 1);
+    });
+
+    test('deleting the account restarts the provider scope', () async {
+      await seed();
+
+      await deletion.deleteAccountAndWipeDevice();
+
+      expect(restarts, 1);
+    });
+
+    test('a refused deletion restarts nothing', () async {
+      await seed();
+      service.throwOnDeleteAccount = Exception('network down');
+
+      await expectLater(
+        deletion.deleteAccountAndWipeDevice(),
+        throwsA(isA<Exception>()),
+      );
+
+      expect(restarts, 0);
+    });
 
     test('a backend failure leaves the device untouched', () async {
       await seed();
