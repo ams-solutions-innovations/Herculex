@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
-import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/sheets/device_calendar_picker_sheet.dart';
@@ -195,6 +194,7 @@ class _CalendarSettingsViewState extends ConsumerState<CalendarSettingsView> {
     final theme = Theme.of(context);
     final hx = context.hx;
     final caps = ref.watch(platformCapabilitiesProvider);
+    final googleReady = ref.watch(googleCalendarAuthProvider).isConfigured;
     final connection = ref.watch(calendarConnectionProvider);
     final sync = ref.watch(calendarSyncControllerProvider);
     final lastSync = _lastSynced(
@@ -240,17 +240,18 @@ class _CalendarSettingsViewState extends ConsumerState<CalendarSettingsView> {
             details: isGoogle
                 ? [('Calendar', herculexCalendarName), ('Last sync', lastSync)]
                 : const [],
-            warning: !Env.hasGoogleSignIn
-                ? "Google sign-in isn't set up in this build."
+            warning: !googleReady
+                ? (caps.isIOS
+                      ? "Google Calendar isn't set up on iPhone yet. Use the "
+                            'calendars on this phone below.'
+                      : "Google sign-in isn't set up in this build.")
                 : (isGoogle && needsReconnect
                       ? 'Google Calendar needs to be connected again.'
                       : null),
             actions: [
               if (!isGoogle || needsReconnect)
                 FilledButton.icon(
-                  onPressed: busy || !Env.hasGoogleSignIn
-                      ? null
-                      : _connectGoogle,
+                  onPressed: busy || !googleReady ? null : _connectGoogle,
                   icon: _running == _Action.google
                       ? const SizedBox(
                           width: 16,

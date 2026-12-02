@@ -128,7 +128,11 @@ final selectedCalendarIdProvider = Provider<String?>(
 );
 
 final googleCalendarAuthProvider = Provider<GoogleSignInCalendarAuth>(
-  (ref) => GoogleSignInCalendarAuth(),
+  (ref) => GoogleSignInCalendarAuth(
+    isConfigured: GoogleSignInCalendarAuth.isConfiguredFor(
+      ref.watch(platformCapabilitiesProvider),
+    ),
+  ),
 );
 
 final googleCalendarBackendProvider = Provider<GoogleCalendarBackend>((ref) {

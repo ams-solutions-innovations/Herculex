@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/features/workouts/data/google_calendar_backend.dart';
 
@@ -8,11 +9,28 @@ class GoogleSignInCalendarAuth implements GoogleCalendarAuth {
   GoogleSignInCalendarAuth({
     GoogleSignIn Function()? newClient,
     DateTime Function()? now,
+    this.isConfigured = true,
   }) : _newClient = newClient ?? _defaultClient,
        _now = now ?? DateTime.now;
 
   final GoogleSignIn Function() _newClient;
   final DateTime Function() _now;
+
+  /// False when this build cannot run Google sign-in on this platform. The
+  /// plugin is then never touched: on iOS, GoogleSignIn without an iOS
+  /// client id raises an Objective-C exception that aborts the whole app,
+  /// and no Dart `catch` can stop it.
+  final bool isConfigured;
+
+  /// Whether Google sign-in can run here. The web client id is needed
+  /// everywhere; an iPhone also needs the iOS one (and its reversed id as a
+  /// URL scheme in Info.plist). Same rule as the account sign-in in
+  /// `SupabaseAuthService`.
+  static bool isConfiguredFor(
+    PlatformCapabilities caps, {
+    String webClientId = Env.googleWebClientId,
+    String iosClientId = Env.googleIosClientId,
+  }) => webClientId.isNotEmpty && (!caps.isIOS || iosClientId.isNotEmpty);
 
   /// A sync makes one request per changed event; asking the plugin for a
   /// token each time is three platform calls apiece. Google's tokens live an
@@ -39,6 +57,7 @@ class GoogleSignInCalendarAuth implements GoogleCalendarAuth {
 
   @override
   Future<String?> accessToken({bool interactive = false}) async {
+    if (!isConfigured) return null;
     final cached = _token;
     final at = _tokenAt;
     if (!interactive &&
@@ -78,6 +97,7 @@ class GoogleSignInCalendarAuth implements GoogleCalendarAuth {
   @override
   Future<void> invalidate(String token) async {
     if (_token == token) _token = _tokenAt = null;
+    if (!isConfigured) return;
     try {
       final account = await _newClient().signInSilently(suppressErrors: true);
       await account?.clearAuthCache();
@@ -89,6 +109,7 @@ class GoogleSignInCalendarAuth implements GoogleCalendarAuth {
   /// session independently of Google.
   Future<void> disconnect() async {
     _token = _tokenAt = null;
+    if (!isConfigured) return;
     try {
       await _newClient().disconnect();
     } catch (_) {}
