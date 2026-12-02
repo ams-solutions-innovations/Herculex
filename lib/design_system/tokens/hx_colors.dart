@@ -341,10 +341,13 @@ class HxColors extends ThemeExtension<HxColors> {
     secondary: Color(0xFF047857),
     tertiary: Color(0xFF059669),
     surfaceContainer: Color(0xFFFFFFFF),
-    surfaceContainerLowest: Color(0xFFF0FDF4),
+    // Cards and their edges used to be the same pale mint as the background
+    // (F0FDF4 fill, BBF7D0 border), so they disappeared into it. Near-white
+    // cards and muted sage borders keep the green look with visible edges.
+    surfaceContainerLowest: Color(0xFFFBFEFC),
     surfaceVariant: Color(0xFFDCFCE7),
-    outline: Color(0xFF86EFAC),
-    outlineVariant: Color(0xFFBBF7D0),
+    outline: Color(0xFF5FAF87),
+    outlineVariant: Color(0xFFA3D9BC),
     domainTraining: Color(0xFF059669),
     domainNutrition: Color(0xFF15803D),
     domainFasting: Color(0xFF0F766E),
@@ -358,7 +361,7 @@ class HxColors extends ThemeExtension<HxColors> {
     warning: Color(0xFFD97706),
     danger: Color(0xFFDC2626),
     glassFill: Color(0xFFFFFFFF),
-    glassBorder: Color(0xFFBBF7D0),
+    glassBorder: Color(0xFFA3D9BC),
     quickAdd: Color(0xFF059669),
   );
 
