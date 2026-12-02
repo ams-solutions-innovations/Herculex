@@ -67,6 +67,10 @@ class HxSettingsTile extends StatelessWidget {
   final Color? labelColor;
   final VoidCallback? onTap;
 
+  /// Keeps [subtitle] on one line, shrinking it to fit, for a value that must
+  /// not break mid-word: an email address wrapped as "…@gmail.c" / "om".
+  final bool fitSubtitle;
+
   const HxSettingsTile({
     super.key,
     required this.icon,
@@ -77,6 +81,7 @@ class HxSettingsTile extends StatelessWidget {
     this.iconColor,
     this.labelColor,
     this.onTap,
+    this.fitSubtitle = false,
   }) : _danger = false;
 
   /// A destructive row (delete, wipe): danger-coloured icon and label.
@@ -90,6 +95,7 @@ class HxSettingsTile extends StatelessWidget {
     this.onTap,
   }) : iconColor = null,
        labelColor = null,
+       fitSubtitle = false,
        _danger = true;
 
   // Resolved against the theme in [build], so the constructors can stay const.
@@ -132,20 +138,32 @@ class HxSettingsTile extends StatelessWidget {
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: context.hx.onSurfaceVariant,
+                    _caption(
+                      Text(
+                        subtitle!,
+                        maxLines: fitSubtitle ? 1 : null,
+                        softWrap: !fitSubtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.hx.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            ?end,
+            if (end != null) ...[const SizedBox(width: 12), end],
           ],
         ),
       ),
     );
   }
+
+  Widget _caption(Text text) => fitSubtitle
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: text,
+        )
+      : text;
 }

@@ -135,7 +135,9 @@ class AccountSettingsView extends ConsumerWidget {
             else ...[
               HxSettingsTile(
                 icon: Icons.person_outline_rounded,
-                label: session.email ?? 'Signed in',
+                label: session.email == null ? 'Signed in' : 'Signed in as',
+                subtitle: session.email,
+                fitSubtitle: true,
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

@@ -35,8 +35,11 @@ class ProfileAccountCard extends ConsumerWidget {
       children: [
         HxSettingsTile(
           icon: Icons.person_outline_rounded,
-          label: session.email ?? 'Signed in',
-          subtitle: 'Signed in · syncing across devices',
+          label: session.email == null
+              ? 'Signed in · syncing across devices'
+              : 'Signed in as',
+          subtitle: session.email,
+          fitSubtitle: true,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
