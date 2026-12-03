@@ -21,10 +21,13 @@ class _BlockedView extends ConsumerWidget {
   Future<void> _pickDreamPhoto(BuildContext context, WidgetRef ref) async {
     final uuid = goal.syncUuid;
     if (uuid == null) return;
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 2048,
-      imageQuality: 85,
+    final picked = await pickOrExplain(
+      AppNotice.of(context),
+      () => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        imageQuality: 85,
+      ),
     );
     if (picked == null) return;
     final ok = await ref

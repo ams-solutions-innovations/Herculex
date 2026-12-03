@@ -246,13 +246,32 @@ class WorkoutNotificationService {
         onDidReceiveBackgroundNotificationResponse:
             workoutNotificationTapBackground,
       );
+    });
+  }
 
-      // Request permission on Android 13+.
+  bool _permissionAsked = false;
+
+  /// Asks for notification permission at the moment it is first needed, once
+  /// per run. Onboarding asks up front; this covers "Not now" there and a
+  /// phone that never saw onboarding (signing in to an existing account). The
+  /// system shows its prompt only while it still has one to show.
+  ///
+  /// Nothing asks at app start: that was a prompt with no context, and on
+  /// iPhone no code asked at all, so no notification ever arrived.
+  Future<void> ensurePermission() async {
+    if (_permissionAsked) return;
+    _permissionAsked = true;
+    await _guard(() async {
       await _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
     });
   }
 
@@ -314,6 +333,10 @@ class WorkoutNotificationService {
     _activeTargetSetId = targetSetId;
     _activeReps = reps;
 
+    await ensurePermission();
+    // The workout may have ended while the system prompt was up.
+    if (_activeSessionId != sessionId) return;
+
     await _post(
       startedAt: startedAt,
       sessionId: sessionId,
@@ -332,6 +355,7 @@ class WorkoutNotificationService {
     // Elapsed time is drawn by the notification chronometer (`when` +
     // `usesChronometer`), so reposting at 1 Hz bought nothing and Android
     // rate-limits it anyway.
+    _ticker?.cancel(); // an overlapping call may have started one meanwhile
     _ticker = Timer.periodic(const Duration(seconds: 5), (_) async {
       if (_activeStartedAt == null || _activeSessionId == null) return;
       await _post(
@@ -486,6 +510,10 @@ class WorkoutNotificationService {
     final scheduledDate = tz.TZDateTime.now(
       tz.local,
     ).add(Duration(seconds: seconds));
+    final request = ++_restRequest;
+    await ensurePermission();
+    // Skipped or rescheduled while the system prompt was up.
+    if (request != _restRequest) return;
     await _guard(() async {
       try {
         await _plugin.zonedSchedule(
@@ -553,7 +581,12 @@ class WorkoutNotificationService {
     await cancelRestTimer();
   }
 
+  /// Counts rest-alert schedules and cancels, so a schedule still waiting on
+  /// the permission prompt can tell it was overtaken.
+  int _restRequest = 0;
+
   Future<void> cancelRestTimer() async {
+    _restRequest++;
     await _guard(() => _plugin.cancel(_restNotifId));
   }
 

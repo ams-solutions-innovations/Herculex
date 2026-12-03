@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/features/notifications/data/daily_log_notification_scheduler.dart';
 import 'package:herculex/features/notifications/data/meal_notification_scheduler.dart';
 import 'package:herculex/features/notifications/data/notification_settings_repository.dart';
 import 'package:herculex/features/notifications/data/weekly_report_notification_scheduler.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
 import 'package:herculex/features/supplements/data/supplement_notification_scheduler.dart';
+import 'package:herculex/services/platform/workout_notification_service.dart';
 
 final notificationSettingsRepositoryProvider =
     Provider<NotificationSettingsRepository>((ref) {
@@ -20,11 +24,44 @@ final notificationSettingsRepositoryProvider =
 class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
   final NotificationSettingsRepository _repo;
 
-  NotificationSettingsNotifier(this._repo) : super(_repo.load());
+  NotificationSettingsNotifier(
+    this._repo, {
+    Future<void> Function()? requestPermission,
+  }) : _requestPermission = requestPermission,
+       super(_repo.load());
+
+  /// Asks the system for notification permission when a reminder is switched
+  /// on: the in-context fallback for "Not now" in onboarding.
+  final Future<void> Function()? _requestPermission;
 
   Future<void> update(NotificationSettings settings) async {
+    final switchedOn = _switchedSomethingOn(state, settings);
     state = settings;
     await _repo.save(settings);
+    // Not awaited: the switch is saved whatever the system prompt answers.
+    if (switchedOn) unawaited(_requestPermission?.call());
+  }
+
+  static bool _switchedSomethingOn(
+    NotificationSettings before,
+    NotificationSettings after,
+  ) {
+    List<bool> switches(NotificationSettings s) => [
+      s.mealRemindersEnabled,
+      s.fastingGoalReachedEnabled,
+      s.fastingScheduleRemindersEnabled,
+      s.supplementRemindersEnabled,
+      s.postWorkoutSupplementEnabled,
+      s.activeWorkoutBannerEnabled,
+      s.restTimerAlertsEnabled,
+      s.dailyLogReminderEnabled,
+      s.weeklyReportEnabled,
+    ];
+    final old = switches(before);
+    final now = switches(after);
+    return [
+      for (var i = 0; i < now.length; i++) now[i] && !old[i],
+    ].contains(true);
   }
 
   Future<void> setMealRemindersEnabled(bool enabled) async {
@@ -88,6 +125,9 @@ final notificationSettingsProvider =
     ) {
       return NotificationSettingsNotifier(
         ref.watch(notificationSettingsRepositoryProvider),
+        requestPermission: ref.watch(platformCapabilitiesProvider).isWeb
+            ? null
+            : WorkoutNotificationService.instance.ensurePermission,
       );
     });
 

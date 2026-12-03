@@ -9,6 +9,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/domain/goal_progress.dart';
 import 'package:herculex/features/physique/presentation/physique_text.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// The saved dream physique photo and a bar showing how much of the body-fat
@@ -21,10 +22,13 @@ class GoalProgressCard extends ConsumerWidget {
   static const double _photoHeight = 220;
 
   Future<void> _pick(BuildContext context, WidgetRef ref, String uuid) async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 2048,
-      imageQuality: 85,
+    final picked = await pickOrExplain(
+      AppNotice.of(context),
+      () => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        imageQuality: 85,
+      ),
     );
     if (picked == null) return;
     final ok = await ref

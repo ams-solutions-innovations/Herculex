@@ -29,6 +29,7 @@ import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
 import 'package:herculex/features/workouts/presentation/widgets/fullscreen_workout_kit.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -164,6 +165,7 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
+    final notices = AppNotice.of(context);
     try {
       await ref
           .read(pendingAiScanServiceProvider)
@@ -174,11 +176,14 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
             ),
           );
       final picker = ImagePicker();
-      final image = await picker.pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
+      final image = await pickOrExplain(
+        notices,
+        () => picker.pickImage(
+          source: source,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          imageQuality: 85,
+        ),
       );
       await ref.read(pendingAiScanServiceProvider).clearPendingContext();
       if (image == null) return;

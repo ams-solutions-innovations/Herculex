@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -11,6 +12,7 @@ import 'package:herculex/features/nutrition/data/product_catalogue_repository.da
 import 'package:herculex/features/nutrition/presentation/dialogs/barcode_product_review_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/custom_food_form_sheet.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 
 /// Resolves a scanned barcode the local catalogue doesn't have:
@@ -135,7 +137,8 @@ Future<File?> _pickProductPhoto(
       ),
     ),
   );
-  if (source == null) return null;
+  if (source == null || !context.mounted) return null;
+  final notices = AppNotice.of(context);
   await ref
       .read(pendingAiScanServiceProvider)
       .setPendingContext(
@@ -144,11 +147,14 @@ Future<File?> _pickProductPhoto(
           extra: {'barcode': barcode},
         ),
       );
-  final picked = await ImagePicker().pickImage(
-    source: source,
-    maxWidth: 1024,
-    maxHeight: 1024,
-    imageQuality: 85,
+  final picked = await pickOrExplain(
+    notices,
+    () => ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 85,
+    ),
   );
   await ref.read(pendingAiScanServiceProvider).clearPendingContext();
   if (picked == null) return null;

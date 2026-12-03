@@ -7,22 +7,27 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/onboarding/application/permission_providers.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_auth_flow.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_intro_page.dart';
+import 'package:herculex/features/onboarding/presentation/widgets/onboarding_permission_step.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_scaffold.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_slide_switcher.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_steps.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_summary_step.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
+import 'package:herculex/services/platform/app_permissions.dart';
 
 /// Where the person is in the flow: sign in, the four-page intro, then the
 /// numbered setup steps.
 enum _Stage { auth, intro, steps }
 
-/// The numbered setup steps. Steps from the design that need their own
-/// services (strength check, avatar, look, cycle, health, notifications) are
-/// not part of this build yet; the progress bar counts only what is shown.
-enum _Step { goal, details, activity, summary }
+/// The numbered setup steps. [permissions] is one screen per permission group
+/// on this platform. Steps from the design that need their own services
+/// (strength check, avatar, look, cycle) are not part of this build yet; the
+/// progress bar counts only what is shown.
+enum _Step { goal, details, activity, permissions, summary }
 
 class OnboardingView extends ConsumerStatefulWidget {
   const OnboardingView({super.key});
@@ -42,6 +47,13 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   int _introIndex = 0;
   _Step _step = _Step.goal;
   bool _stageChosen = false;
+
+  late final List<AppPermission> _permissions = ref
+      .read(appPermissionsProvider)
+      .onboardingPermissions;
+  int _permissionIndex = 0;
+  final _granted = <AppPermission, bool>{};
+  bool _requesting = false;
 
   /// Which way the last page change went; the slide follows it.
   SlideDirection _direction = SlideDirection.forward;
@@ -121,22 +133,37 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         }
       }
     }
-    if (_step == _Step.summary) {
-      _complete();
-      return;
+    switch (_step) {
+      case _Step.goal:
+        setState(() => _step = _Step.details);
+      case _Step.details:
+        setState(() => _step = _Step.activity);
+      case _Step.activity:
+        _showPermission(0);
+      case _Step.permissions:
+        _showPermission(_permissionIndex + 1);
+      case _Step.summary:
+        _complete();
     }
-    setState(() => _step = _Step.values[_step.index + 1]);
   }
 
   void _stepBack() {
-    if (_step.index > 0) {
-      setState(() => _step = _Step.values[_step.index - 1]);
-    } else {
-      setState(() {
-        _direction = SlideDirection.back;
-        _stage = _Stage.intro;
-        _introIndex = introPillars.length - 1;
-      });
+    switch (_step) {
+      case _Step.goal:
+        setState(() {
+          _direction = SlideDirection.back;
+          _stage = _Stage.intro;
+          _introIndex = introPillars.length - 1;
+        });
+      case _Step.details:
+        setState(() => _step = _Step.goal);
+      case _Step.activity:
+        setState(() => _step = _Step.details);
+      case _Step.permissions:
+        _showPermission(_permissionIndex - 1);
+      case _Step.summary:
+        // On iPhone the permission screens only lead forward.
+        _showPermission(_oneWayOn ? -1 : _permissions.length - 1);
     }
   }
 
@@ -145,6 +172,73 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     _Step.activity => _activity != null,
     _ => true,
   };
+
+  /// Position among the numbered steps, counting each permission screen.
+  int get _position => switch (_step) {
+    _Step.goal || _Step.details || _Step.activity => _step.index,
+    _Step.permissions => _Step.permissions.index + _permissionIndex,
+    _Step.summary => _Step.permissions.index + _permissions.length,
+  };
+
+  int get _positions => _Step.values.length - 1 + _permissions.length;
+
+  // ── Permissions ─────────────────────────────────────────────────────────
+
+  /// App Review 5.1.1(iv): on iPhone the screen in front of a system prompt
+  /// has one button, "Continue", and it leads to the prompt. No "Not now", no
+  /// Skip, no Back; the prompt itself is where the person says no. Android
+  /// keeps "Not now", which must then ask for nothing.
+  bool get _oneWayOn => ref.read(platformCapabilitiesProvider).isIOS;
+
+  /// Shows permission screen [index]; off either end it leaves for the step
+  /// on that side, which also covers a platform with nothing to ask.
+  void _showPermission(int index) {
+    if (index < 0 || index >= _permissions.length) {
+      setState(() => _step = index < 0 ? _Step.activity : _Step.summary);
+      return;
+    }
+    setState(() {
+      _step = _Step.permissions;
+      _permissionIndex = index;
+    });
+    _readGrant(_permissions[index]);
+  }
+
+  Future<void> _readGrant(AppPermission permission) async {
+    final granted = await ref
+        .read(appPermissionsProvider)
+        .isGranted(permission);
+    if (!mounted) return;
+    setState(() => _granted[permission] = granted);
+  }
+
+  OnboardingPermissionCopy _copyFor(AppPermission permission) =>
+      OnboardingPermissionCopy.of(
+        permission,
+        ref.read(platformCapabilitiesProvider),
+      );
+
+  /// Asks the system, then moves on whatever the answer: onboarding never
+  /// stops on a "no". A refusal says where it can be undone, without a
+  /// button that would push the person to reverse it there and then.
+  Future<void> _askPermission() async {
+    if (_requesting) return;
+    final index = _permissionIndex;
+    final permission = _permissions[index];
+    final permissions = ref.read(appPermissionsProvider);
+    final copy = _copyFor(permission);
+    final notices = AppNotice.of(context);
+
+    setState(() => _requesting = true);
+    final granted = await permissions.request(permission);
+    if (!granted) {
+      notices.show(copy.refused, title: 'Skipped', kind: AppNoticeKind.info);
+    }
+    if (!mounted) return;
+    setState(() => _requesting = false);
+    // The person may have gone back while the system prompt was up.
+    if (_step == _Step.permissions && _permissionIndex == index) _stepNext();
+  }
 
   // ── Profile ─────────────────────────────────────────────────────────────
 
@@ -270,6 +364,12 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     // Rebuild when the unit system flips so labels and hints follow.
     final imperial = ref.watch(unitsProvider) == MeasurementUnit.imperial;
     final isSummary = _step == _Step.summary;
+    final permission = _step == _Step.permissions
+        ? _permissions[_permissionIndex]
+        : null;
+    final alreadyGranted = _granted[permission] ?? false;
+    final asking = permission != null && !alreadyGranted;
+    final oneWayOn = permission != null && _oneWayOn;
 
     final body = switch (_step) {
       _Step.goal => OnboardingGoalStep(
@@ -291,6 +391,10 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         activity: _activity,
         onChanged: (a) => setState(() => _activity = a),
       ),
+      _Step.permissions => OnboardingPermissionStep(
+        copy: _copyFor(permission!),
+        alreadyGranted: alreadyGranted,
+      ),
       _Step.summary => OnboardingSummaryStep(
         profile: _draftProfile(),
         onPickProgram: _complete,
@@ -299,13 +403,30 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     };
 
     return OnboardingScaffold(
-      onBack: _stepBack,
-      onSkip: isSummary ? null : _stepNext,
-      progressStep: _step.index,
-      progressTotal: _Step.values.length,
+      onBack: oneWayOn ? null : _stepBack,
+      onSkip: isSummary || permission != null ? null : _stepNext,
+      progressStep: _position,
+      progressTotal: _positions,
       topPadding: 28,
-      ctaLabel: isSummary ? 'Start training' : 'Next',
-      onCta: _canAdvance ? _stepNext : null,
+      ctaLabel: switch (_step) {
+        _Step.summary => 'Start training',
+        _Step.permissions => 'Continue',
+        _ => 'Next',
+      },
+      onCta: asking
+          ? (_requesting ? null : _askPermission)
+          : (_canAdvance ? _stepNext : null),
+      footer: asking && !oneWayOn
+          ? TextButton(
+              onPressed: _requesting ? null : _stepNext,
+              child: Text(
+                'Not now',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: context.hx.onSurfaceVariant,
+                ),
+              ),
+            )
+          : null,
       child: body,
     );
   }

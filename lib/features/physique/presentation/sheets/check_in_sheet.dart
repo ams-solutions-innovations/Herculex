@@ -26,6 +26,7 @@ import 'package:herculex/features/physique/presentation/widgets/verdict_block.da
 import 'package:herculex/features/profile/data/dream_physique_service.dart';
 import 'package:herculex/services/ai/gemini_backend_service.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
