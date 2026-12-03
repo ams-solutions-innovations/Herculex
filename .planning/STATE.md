@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-02T23:00:00.000Z"
+last_updated: "2026-12-03T06:13:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,58 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-03 (iPhone permissions, failed-link notice, build)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-03-NEXT-PROMPTS.md`. It covers the work of the
+2026-12-02/03 night session.
+
+- **Permissions (P7), merged to `master` in `fbc7d8dc`.**
+  - `90a1ee3b`: the iPhone now asks for notification permission, at first real
+    use (a workout or rest-timer notification, or switching a reminder on).
+    Android no longer asks at app start. The Podfile enables MICROPHONE,
+    SPEECH_RECOGNIZER and NOTIFICATIONS (`87108c3f` is the lock checksum).
+  - `3d0b5297`: a refused camera or photo permission explains itself and
+    offers "Open Settings". All image_picker calls go through
+    `services/platform/image_pick_guard.dart`.
+  - `b7a96877`: onboarding has a permission step (notifications, camera,
+    voice, health, calendar, and the workout bubble on Android), behind
+    `AppPermissions` in `services/platform/app_permissions.dart`. Both
+    scanners show one button and no longer jump to Settings by themselves.
+- **Founder decision (2026-12-02, from Tremble's two App Store rejections):**
+  on iPhone a screen in front of a system prompt has one button, "Continue",
+  which always opens the prompt. This replaces decision 4's "Allow / Not now"
+  there. Android keeps "Not now", which asks for nothing. A refusal never
+  blocks. Guard: `test/permission_wording_guard_test.dart`.
+- **Failed emailed link (P3), `b4917b3c`:** an expired or foreign
+  confirmation link now shows "Link not accepted" instead of nothing. The
+  same text covers password-reset links.
+- **Verified on the merged tree (Flutter 3.44.9):**
+  - Full `flutter test`: 4371 passed, 9 skipped, 0 failed.
+  - `dart analyze lib test tool scripts docs`: 0 errors, 0 warnings.
+  - `check_structure`: 61 violations, the baseline.
+  - Secret scan of the added lines: no hits.
+- **Build:** release build of `fbc7d8dc` made in the Mac copy; backend
+  defines in, rejected button labels absent, link notice present. Installing
+  that artifact failed because the iPhone was unavailable (CoreDevice error
+  1011). The phone already runs the same code: the build installed the night
+  of 2026-12-02 came from a local merge (`38b6332a`) whose git tree is
+  identical to `fbc7d8dc`'s (`41143c5c`). Nothing was uploaded to Apple.
+- **OWED:** every device check of 2026-12-02 and 2026-12-03 (list in the
+  prompts file). Android was not built.
+- **Not done: the two aleksandar test accounts are NOT deleted (P5R).** This
+  Mac had no Supabase access: no CLI login, and the claude.ai connector
+  refused its saved sign-in. Founder 2026-12-03: access comes in the next
+  chat. Martin's account must not be touched.
+- **Blocked:** P2 (Google on iOS) on the iOS OAuth client id.
+- **W1b** (Health workout import): brainstorming started, no design yet. One
+  question is open: import automatically, or only on a button.
+- **Store readiness, checked 2026-12-03:** no privacy manifest, no photo
+  library usage string, a barcode-only camera string, iPad still enabled
+  (prompt S1), and no report or block in Gym Buddy (S2). An earlier chat
+  report that sign-up had no Terms or privacy link was **wrong**:
+  `LegalConsentNote` is on the sign-in page and both onboarding sign-up pages.
 
 ## Session update — 2026-12-02 evening (Hevy import, four iPhone fixes)
 

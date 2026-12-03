@@ -10,7 +10,7 @@ Flutter 3.44 · Dart 3.12 · Riverpod · go_router · drift
 
 ```bash
 flutter analyze                      # ~30-60s. Must be 0 errors.
-flutter test                         # ~7min. ~4290 pass / 9 skipped.
+flutter test                         # ~7min. ~4370 pass / 9 skipped.
 dart run tool/check_structure.dart   # layout rules (see docs/ARCHITECTURE.md)
 dart format <the files you touched>  # never all of lib/ or test/: see below
 tool/codegen.ps1                     # drift build_runner (or -Watch)
@@ -136,6 +136,11 @@ check `supabase migration list` before assuming anything else is outstanding.
   `PERMISSION_*=1` macro. Without it, `Permission.x.request()` silently
   returns permanentlyDenied and iOS never shows the dialog. A new
   `Permission.x` call means a new macro there.
+- **Screens in front of a system prompt.** On iPhone: one button, "Continue",
+  that always opens the prompt. No "Allow", "Grant", "Not now" or Skip (Apple
+  rejected AMS's other app for those). A refusal never blocks and never opens
+  Settings by itself. `test/permission_wording_guard_test.dart` fails on the
+  banned wording.
 - **HealthKit never says whether read access was granted** (`hasPermissions`
   answers null). `HealthGrantStore` remembers the user's grant instead; don't
   "fix" a null back into false.
