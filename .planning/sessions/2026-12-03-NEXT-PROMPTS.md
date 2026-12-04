@@ -9,12 +9,12 @@ merged.
 
 ## Execution order
 
-1. **P5R**: delete the two aleksandar test accounts. Founder, 2026-12-03:
-   will give Supabase access in the next chat, so start here.
+1. **P5R**: delete the two aleksandar test accounts, so start here. Founder,
+   2026-12-03: will delete them themselves. Open until confirmed.
 2. **Founder: device checks** of the 2026-12-03 build (below). Nothing merged
    on 2026-12-02 or 2026-12-03 has been confirmed on a phone.
 3. **W1b**: design the Apple Health / Health Connect workout import.
-   Brainstorming has started; one question is waiting for the founder.
+   Brainstorming has started. First question answered 2026-12-03: a button.
 4. **S1**: iOS store-readiness files. Must land before the first TestFlight
    upload. Needs founder approval (`Info.plist`).
 5. **S2**: report and block in Gym Buddy. Needs a founder decision first.
@@ -55,10 +55,9 @@ only because the phone was unavailable).
 
 ### Decisions and settings
 
-- **TestFlight:** "cut build" on 2026-12-03 was done as a release build
-  installed on the iPhone. Nothing was uploaded to Apple. Say whether "cut
-  build" should mean TestFlight for Herculex, as it does for Tremble. If yes,
-  do S1 first.
+- **TestFlight:** answered 2026-12-03: no. Herculex isn't on Play or the App
+  Store yet. "Cut build" means a release build installed on the iPhone. S1 is
+  still needed before a first upload.
 - Google Cloud iOS OAuth client (unblocks P2 and iPhone Google Calendar).
 - Supabase Site URL is still `http://localhost:3000` (before the web ships).
 - Tell Martin: PR #4 is merged and `fix/code-review-2026-11-29` is deleted.
@@ -84,6 +83,15 @@ account-switch bug. Founder, 2026-12-02, verbatim: "And delete both
 aleksandar accounts. Do not delete Martins account!" Not done on 2026-12-03:
 this Mac had no Supabase CLI login (no ~/.supabase, no keychain entry) and
 the claude.ai Supabase connector refused its saved sign-in.
+
+WHERE IT STANDS (2026-12-03, second chat)
+Founder: will delete the two accounts themselves. Nothing deleted by Claude.
+`supabase login` can't run from Claude's shell (needs a real Terminal) and
+there was still no CLI token. The delete-account Edge Function is deployed
+(unauthenticated probe: 401; an unknown function name: 404). Recommended
+route: on the iPhone, sign in to each account, Settings → Account → Delete
+Account. It can only delete the signed-in account, and wipes the device.
+Open: confirmation that both are gone and Martin's remains; device sequence.
 
 LOC
 - Supabase project ref ldzgyzigvbwofbswitrv (NOT jioesomepkauponjrena)
@@ -156,7 +164,9 @@ was put to the founder and not yet answered:
   you ask: an 'Import from Apple Health' button with a date range, logbook and
   Undo like the Hevy import. Could avoid a schema change, but workouts appear
   only when you remember to tap."
-Ask it again first; don't assume an answer.
+ANSWERED 2026-12-03: (B), a button. Founder: "button because user needs to
+confirm". Don't ask again. Continue from there: the user sees what will be
+imported and confirms before anything is written. HOW (c) is still open.
 
 LOC
 - lib/features/health/data/health_service.dart:187 readWorkouts
@@ -232,6 +242,11 @@ Herculex against it, verified on 2026-12-03:
   physique, food and exercise-scan photos and reads Gym Buddy QR codes.
 - The microphone string names "Rambler AI".
 - The Runner target is iPhone + iPad.
+- Account deletion doesn't revoke Sign in with Apple tokens (no revoke code in
+  supabase/functions or lib/features/auth, 2026-12-03). Apple's account
+  deletion page and TN3194 say apps offering it should. Server work with an
+  Apple key: ask the founder whether it joins S1 or gets its own prompt.
+  https://developer.apple.com/support/offering-account-deletion-in-your-app
 
 LOC
 - ios/Runner/Info.plist:7-8 NSCameraUsageDescription
