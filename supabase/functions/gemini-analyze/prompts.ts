@@ -396,6 +396,9 @@ export function physiqueCheckinPrompt(
     weeksInPhase?: number;
     weightTrendKgPerWeek?: number | null;
     baselineCount: number;
+    currentCount?: number;
+    baselinePoses?: string[];
+    currentPoses?: string[];
   },
   userNote?: string | null,
 ): string {
@@ -421,7 +424,13 @@ export function physiqueCheckinPrompt(
   return `
 You are Herculex AI, comparing two physique photo sets for a progress check-in.
 - The first ${baselineCount} image(s) are the BASELINE (where the user started this phase).
-- The final image is the CURRENT photo.
+- The final ${context.currentCount ?? 1} image(s) are the CURRENT photos.
+- Baseline poses in order: ${
+    context.baselinePoses?.join(", ") || "unspecified"
+  }.
+- Current poses in order: ${context.currentPoses?.join(", ") || "unspecified"}.
+- Pose labels come from the app and may be wrong; go by what each photo shows.
+- Compare matching poses where possible; combine all current photos into one overall verdict.
 
 Phase context:
 - Nutrition phase: ${phase}
@@ -429,7 +438,7 @@ Phase context:
 - Weight trend: ${trend}
 ${note}
 
-Judge whether the CURRENT photo shows the person moving toward or away from the goal of the stated phase, compared with the BASELINE.
+Judge whether the CURRENT photos show the person moving toward or away from the goal of the stated phase, compared with the BASELINE.
 
 Safety and product rules:
 - Never output a percentage or any body-fat number.

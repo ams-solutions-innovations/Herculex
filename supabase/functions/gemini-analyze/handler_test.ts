@@ -1,0 +1,344 @@
+// Request-level contract between the app and the proxy. `index.ts` reads the
+// server key when it loads, so the environment is set before the import.
+import { assert, assertEquals } from "jsr:@std/assert@1";
+
+Deno.env.set("GEMINI_API_KEY", "test-gemini-key");
+Deno.env.set("SUPABASE_URL", "https://example.supabase.co");
+Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key");
+
+const { handleRequest, limitForKind, validateRequestImages } = await import(
+  "./index.ts"
+);
+
+const jwt = `e30.${btoa(JSON.stringify({ sub: "user-1" }))}.sig`;
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+
+function reply(text: string): Response {
+  return new Response(
+    JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }),
+    { status: 200 },
+  );
+}
+
+/** A provider failure that tells the transport not to wait before retrying. */
+function failure(status: number, body = "{}"): Response {
+  return new Response(body, { status, headers: { "Retry-After": "0" } });
+}
+
+async function send(
+  payload: unknown,
+  { gemini = [], allowed = true }: {
+    gemini?: Response[];
+    allowed?: boolean;
+  } = {},
+) {
+  const original = globalThis.fetch;
+  const quotaCalls: Json[] = [];
+  const geminiCalls: Json[] = [];
+  const queue = [...gemini];
+  globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    if (String(url).includes("/rpc/ai_usage_bump")) {
+      quotaCalls.push(body);
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ allowed, used: 5, limit: body.p_daily_limit }),
+          { status: 200 },
+        ),
+      );
+    }
+    geminiCalls.push(body);
+    const next = queue.shift();
+    if (!next) throw new Error("Unexpected Gemini call");
+    return Promise.resolve(next);
+  }) as typeof fetch;
+  try {
+    const response = await handleRequest(
+      new Request("https://example.supabase.co/functions/v1/gemini-analyze", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${jwt}` },
+        body: JSON.stringify(payload),
+      }),
+    );
+    const body: Json = await response.json();
+    return { status: response.status, body, quotaCalls, geminiCalls };
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+const labsConsent = { version: "labs_summary_v1", granted: true };
+
+function labsRequest(overrides: Record<string, unknown> = {}) {
+  return {
+    kind: "labs_report",
+    privacyConsent: labsConsent,
+    facts: {
+      notes: "private note",
+      findings: [{
+        category: "sleep",
+        support: "Descriptive change",
+        observedDays: 12,
+        before: 6.5,
+        after: 7.2,
+        delta: 0.7,
+        q: null,
+        coverage: 0.8,
+      }],
+    },
+    ...overrides,
+  };
+}
+
+const labsAnswer = JSON.stringify({
+  summary: "Sleep was logged often enough to describe a change.",
+  suggestions: ["Keep logging sleep.", "Try one earlier night."],
+  extra: "dropped",
+});
+
+const photo = (data: string, pose?: string) => ({
+  mimeType: "image/jpeg",
+  data,
+  ...(pose ? { pose } : {}),
+});
+
+function checkinRequest(current: unknown[]) {
+  return {
+    kind: "physique_checkin",
+    privacyConsent: { version: "dream_physique_images_v1", granted: true },
+    baselineImages: [
+      photo("QmFzZUY=", "front"),
+      photo("QmFzZVM=", "side"),
+      photo("QmFzZUI=", "back"),
+    ],
+    currentImages: current,
+    checkinContext: { phase: "cut", weeksInPhase: 3 },
+  };
+}
+
+const barcodeRequest = {
+  kind: "barcode_product",
+  image: photo("AQID"),
+  barcode: "3830000000000",
+};
+
+Deno.test("labs_report is limited to five a day by default", () => {
+  if (Deno.env.get("GEMINI_LIMIT_LABS_REPORT") === undefined) {
+    assertEquals(limitForKind("labs_report"), 5);
+  }
+});
+
+Deno.test("labs_report without its own consent is refused before quota", async () => {
+  for (
+    const privacyConsent of [
+      undefined,
+      { version: "labs_summary_v1", granted: false },
+      { version: "dream_physique_images_v1", granted: true },
+    ]
+  ) {
+    const r = await send(labsRequest({ privacyConsent }));
+    assertEquals(r.status, 400);
+    assertEquals(r.body.code, "invalid_input");
+    assertEquals(r.quotaCalls.length, 0);
+  }
+});
+
+Deno.test("labs_report facts outside the closed contract are refused before quota", async () => {
+  for (
+    const facts of [
+      undefined,
+      { findings: [{ category: "medical", support: "Collecting data" }] },
+    ]
+  ) {
+    const r = await send(labsRequest({ facts }));
+    assertEquals(r.status, 400);
+    assertEquals(r.body.code, "invalid_input");
+    assertEquals(r.quotaCalls.length, 0);
+  }
+});
+
+Deno.test("labs_report sends only whitelisted aggregates and returns the explanation", async () => {
+  const r = await send(labsRequest(), { gemini: [reply(labsAnswer)] });
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls[0].p_kind, "labs_report");
+  assertEquals(r.quotaCalls[0].p_daily_limit, limitForKind("labs_report"));
+  const prompt = r.geminiCalls[0].contents[0].parts[0].text;
+  assert(prompt.includes("Descriptive change"));
+  assert(!prompt.includes("private note"));
+  assertEquals(
+    r.geminiCalls[0].generationConfig.thinkingConfig.thinkingLevel,
+    "low",
+  );
+  assertEquals(r.body.result, {
+    summary: "Sleep was logged often enough to describe a change.",
+    suggestions: ["Keep logging sleep.", "Try one earlier night."],
+  });
+  assertEquals(typeof r.body.provenance.modelVersion, "string");
+});
+
+Deno.test("labs_report refuses a model reply that quotes numbers", async () => {
+  const r = await send(labsRequest(), {
+    gemini: [
+      reply(JSON.stringify({
+        summary: "Sleep rose by 40 minutes.",
+        suggestions: ["Keep logging sleep.", "Try one earlier night."],
+      })),
+    ],
+  });
+  assertEquals(r.status, 502);
+  assertEquals(r.body.code, "invalid_response");
+  assertEquals(typeof r.body.requestId, "string");
+});
+
+Deno.test("a spent member quota is typed as quota and names the feature", async () => {
+  const r = await send(labsRequest(), { allowed: false });
+  assertEquals(r.status, 429);
+  assertEquals(r.body.code, "quota");
+  assertEquals(r.body.retryable, false);
+  assert(r.body.error.includes("Labs explanations"));
+  assertEquals(r.geminiCalls.length, 0);
+});
+
+Deno.test("provider capacity is typed apart from the member quota", async () => {
+  const r = await send(labsRequest(), {
+    gemini: [failure(429), failure(429)],
+  });
+  assertEquals(r.status, 503);
+  assertEquals(r.body.code, "provider_quota");
+  assertEquals(r.body.retryable, true);
+  assertEquals(typeof r.body.requestId, "string");
+  assertEquals(r.geminiCalls.length, 2);
+});
+
+Deno.test("a rejected server key is a configuration error, not repeated or echoed", async () => {
+  const r = await send(labsRequest(), {
+    gemini: [failure(401, '{"error":{"message":"provider-internal-detail"}}')],
+  });
+  assertEquals(r.status, 503);
+  assertEquals(r.body.code, "configuration");
+  assertEquals(r.geminiCalls.length, 1);
+  assert(!JSON.stringify(r.body).includes("provider-internal-detail"));
+});
+
+Deno.test("an unknown kind is refused before quota", async () => {
+  for (const payload of [{ kind: "mystery" }, { kind: ["food_photo"] }, null]) {
+    const r = await send(payload);
+    assertEquals(r.status, 400);
+    assertEquals(r.body.code, "invalid_input");
+    assertEquals(r.quotaCalls.length, 0);
+  }
+});
+
+Deno.test("a photo request without a usable photo does not spend quota", async () => {
+  for (
+    const payload of [
+      { kind: "food_photo" },
+      { kind: "barcode_product", image: { mimeType: "image/gif", data: "x" } },
+      { kind: "body_fat_estimate", images: [] },
+    ]
+  ) {
+    const r = await send(payload);
+    assertEquals(r.status, 400);
+    assertEquals(r.quotaCalls.length, 0);
+  }
+});
+
+Deno.test("legacy single-image fields still validate", () => {
+  assertEquals(
+    validateRequestImages({
+      kind: "dream_physique",
+      image: photo("AQID"),
+      targetImage: photo("AQID"),
+    }),
+    null,
+  );
+  assertEquals(
+    validateRequestImages({ kind: "body_fat_estimate", image: photo("AQID") }),
+    null,
+  );
+});
+
+Deno.test("check-in sends three baseline then three current poses to the model", async () => {
+  const r = await send(
+    checkinRequest([
+      photo("Tm93Rg==", "front"),
+      photo("Tm93Uw==", "side"),
+      photo("Tm93Qg==", "back"),
+    ]),
+    {
+      gemini: [
+        reply(JSON.stringify({
+          directionBand: { low: 0, high: 0.4 },
+          confidence: "medium",
+          reason: "Slightly leaner.",
+          limitations: [],
+        })),
+      ],
+    },
+  );
+  assertEquals(r.status, 200);
+  const [text, ...images] = r.geminiCalls[0].contents[0].parts;
+  assertEquals(
+    images.map((p: Json) => p.inline_data.data),
+    ["QmFzZUY=", "QmFzZVM=", "QmFzZUI=", "Tm93Rg==", "Tm93Uw==", "Tm93Qg=="],
+  );
+  assert(text.text.includes("The final 3 image(s) are the CURRENT photos."));
+  assert(text.text.includes("Current poses in order: front, side, back."));
+});
+
+Deno.test("check-in with a repeated pose is refused before quota", async () => {
+  const r = await send(
+    checkinRequest([photo("AQID", "front"), photo("AQID", "front")]),
+  );
+  assertEquals(r.status, 400);
+  assertEquals(r.body.code, "invalid_input");
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("barcode falls back to a structured answer when grounding is refused", async () => {
+  const r = await send(barcodeRequest, {
+    gemini: [failure(400), reply('{"found": false}')],
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.body.result, { found: false });
+  assertEquals(r.body.groundingSources, []);
+  assertEquals(r.geminiCalls[1].tools, undefined);
+});
+
+Deno.test("barcode that spends both attempts without JSON reports an incomplete reply", async () => {
+  const r = await send(barcodeRequest, {
+    gemini: [failure(503), reply("no product here")],
+  });
+  assertEquals(r.status, 502);
+  assertEquals(r.body.code, "invalid_response");
+  assertEquals(r.geminiCalls.length, 2);
+});
+
+Deno.test("barcode with a rejected server key does not try the fallback", async () => {
+  const r = await send(barcodeRequest, { gemini: [failure(403)] });
+  assertEquals(r.body.code, "configuration");
+  assertEquals(r.geminiCalls.length, 1);
+});
+
+Deno.test("baseline photos may share a pose label, as new goals store them", () => {
+  // PhysiqueGoalStarter saves every starting photo as "front".
+  const front = photo("AQID", "front");
+  assertEquals(
+    validateRequestImages({
+      kind: "physique_checkin",
+      baselineImages: [front, front, front],
+      currentImages: [front],
+    }),
+    null,
+  );
+  assertEquals(
+    typeof validateRequestImages({
+      kind: "physique_checkin",
+      baselineImages: [photo("AQID", "selfie")],
+      currentImages: [front],
+    }),
+    "string",
+  );
+});

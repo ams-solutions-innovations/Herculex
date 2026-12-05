@@ -1,4 +1,8 @@
-import { labsPrompt, sanitizeLabsFacts } from "./labs_guard.ts";
+import {
+  labsPrompt,
+  normalizeLabsResult,
+  sanitizeLabsFacts,
+} from "./labs_guard.ts";
 function assert(value: unknown): asserts value {
   if (!value) throw new Error("Assertion failed");
 }
@@ -47,4 +51,39 @@ Deno.test("Labs rejects unknown categories, support levels and nonfinite numbers
     sanitizeLabsFacts({ findings: Array.from({ length: 13 }, () => ({})) }) ===
       null,
   );
+});
+
+Deno.test("Labs reply keeps only a bounded, number-free explanation", () => {
+  const good = {
+    summary: "  Sleep logging is still sparse.  ",
+    suggestions: ["Keep logging.", "Change one thing."],
+    extra: true,
+  };
+  assert(
+    JSON.stringify(normalizeLabsResult(good)) ===
+      JSON.stringify({
+        summary: "Sleep logging is still sparse.",
+        suggestions: ["Keep logging.", "Change one thing."],
+      }),
+  );
+  for (
+    const bad of [
+      { ...good, summary: "" },
+      { ...good, summary: "x".repeat(701) },
+      { ...good, suggestions: ["One only."] },
+      { ...good, suggestions: ["a", "b", "c", "d"] },
+      { ...good, suggestions: ["a", "x".repeat(301)] },
+      { ...good, suggestions: ["a", 7] },
+      { ...good, summary: "Sleep rose by 40 minutes." },
+      { ...good, suggestions: ["Sleep 8 hours.", "Keep logging."] },
+    ]
+  ) {
+    let threw = false;
+    try {
+      normalizeLabsResult(bad);
+    } catch {
+      threw = true;
+    }
+    assert(threw);
+  }
 });
