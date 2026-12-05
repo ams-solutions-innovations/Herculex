@@ -8,7 +8,7 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.7-flash";
+const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
 const geminiFallbackModel = Deno.env.get("GEMINI_FALLBACK_MODEL") ??
   "gemini-3.5-flash-lite";
 

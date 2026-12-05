@@ -44,6 +44,16 @@ import {
   assertNumbersInFacts,
   sanitizeWeeklyReportFacts,
 } from "./weekly_report_guard.ts";
+import {
+  GeminiFailure,
+  GenerationBudget,
+  requestGemini,
+} from "./gemini_transport.ts";
+import {
+  labsPrompt,
+  normalizeLabsResult,
+  sanitizeLabsFacts,
+} from "./labs_guard.ts";
 
 type GeminiKind =
   | "food_photo"
@@ -56,12 +66,14 @@ type GeminiKind =
   | "rambler_food"
   | "program_brief"
   | "weekly_report"
-  | "physique_checkin";
+  | "physique_checkin"
+  | "labs_report";
 
 type GeminiImage = {
   mimeType?: string;
   data?: string;
   label?: string;
+  pose?: string;
 };
 
 type GeminiRequest = {
@@ -94,7 +106,7 @@ type GeminiRequest = {
 type ValidImage = { mimeType: string; data: string };
 
 const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
-const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.7-flash";
+const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
 
 /// Model, na katerega se zatecemo, ko primarni vrne 429 (kvota) ali 503
 /// (preobremenjen). Razlika med "AI ne dela" in "AI je malo slabsi".
@@ -147,6 +159,7 @@ const kindLimits: Record<GeminiKind, number> = {
   physique_checkin: Number(
     Deno.env.get("GEMINI_LIMIT_PHYSIQUE_CHECKIN") ?? "5",
   ),
+  labs_report: Number(Deno.env.get("GEMINI_LIMIT_LABS_REPORT") ?? "5"),
 };
 
 /// Vrne dnevno mejo za `kind`; neznan ali manjkajoc `kind` pade nazaj na
@@ -172,6 +185,7 @@ const kindDisplayNames: Record<GeminiKind, string> = {
   program_brief: "Program design briefs",
   weekly_report: "Weekly report summaries",
   physique_checkin: "Physique check-ins",
+  labs_report: "Labs explanations",
 };
 
 /// Najvecja base64 dolzina ene slike (~1,9 MB izvirnika, ker je base64
@@ -186,6 +200,11 @@ const maxImageBase64 = 2_600_000;
 const maxImages = 4;
 
 const dreamPhysiqueConsentVersion = "dream_physique_images_v1";
+const labsConsentVersion = "labs_summary_v1";
+
+/// Front, side and back: the poses a check-in set may hold, one of each.
+const checkinPoses = new Set(["front", "side", "back"]);
+const maxCheckinImagesPerSet = checkinPoses.size;
 
 const imageKinds = new Set<GeminiKind>(["dream_physique", "physique_checkin"]);
 
@@ -194,8 +213,8 @@ const imageKinds = new Set<GeminiKind>(["dream_physique", "physique_checkin"]);
 export function imageConsentError(payload: GeminiRequest): string | null {
   const isBodyFatWithImages =
     payload.kind === "body_fat_estimate" &&
-    Array.isArray(payload.images) &&
-    payload.images.length > 0;
+    ((Array.isArray(payload.images) && payload.images.length > 0) ||
+      Boolean(payload.image));
   if (!payload.kind || (!imageKinds.has(payload.kind) && !isBodyFatWithImages)) {
     return null;
   }
@@ -291,7 +310,9 @@ if (import.meta.main) {
   Deno.serve(withCors(handleRequest));
 }
 
-async function handleRequest(req: Request): Promise<Response> {
+export async function handleRequest(req: Request): Promise<Response> {
+  // Started before anything else, so quota and generation share one deadline.
+  const budget = new GenerationBudget();
   if (req.method !== "POST") {
     return json({ error: "Method not allowed." }, 405);
   }
@@ -320,6 +341,20 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ error: "Invalid JSON request." }, 400);
   }
 
+  // Everything that can be refused is refused before a quota unit is spent.
+  if (
+    typeof payload?.kind !== "string" ||
+    !Object.prototype.hasOwnProperty.call(kindLimits, payload.kind)
+  ) {
+    return invalidInput("Unsupported Herculex AI analysis kind.");
+  }
+  budget.kind = payload.kind;
+  // LabsAiService gives up after 45 s, so the server has to answer sooner.
+  if (payload.kind === "labs_report") budget.limit(40_000, 25_000);
+  const requestError = validateRequestImages(payload) ??
+    missingInputError(payload);
+  if (requestError) return invalidInput(requestError);
+
   const consentError = imageConsentError(payload);
   if (consentError) {
     return json({ error: consentError }, 400);
@@ -335,19 +370,26 @@ async function handleRequest(req: Request): Promise<Response> {
     }
     weeklyFacts = prepared.facts;
   }
+  let labsFacts: Record<string, unknown> | null = null;
+  if (payload.kind === "labs_report") {
+    const prepared = prepareLabsReportRequest(payload);
+    if ("error" in prepared) return invalidInput(prepared.error);
+    labsFacts = prepared.facts;
+  }
 
   const quota = await bumpUsage(
     userId,
-    payload.kind ?? "unknown",
+    payload.kind,
     limitForKind(payload.kind),
   );
   if ("error" in quota) {
-    return json({ error: quota.error }, 503);
+    return json(
+      { error: quota.error, code: "unavailable", retryable: true },
+      503,
+    );
   }
   if (!quota.allowed) {
-    const featureName = payload.kind
-      ? kindDisplayNames[payload.kind as GeminiKind] ?? "AI analyses"
-      : "AI analyses";
+    const featureName = kindDisplayNames[payload.kind];
     const manualFallback = payload.kind === "food_photo" ||
         payload.kind === "rambler_food"
       ? ", or log this meal manually"
@@ -356,6 +398,8 @@ async function handleRequest(req: Request): Promise<Response> {
       {
         error:
           `Today's ${featureName} (${quota.limit}/day) are used up — try again tomorrow${manualFallback}.`,
+        code: "quota",
+        retryable: false,
         used: quota.used,
         limit: quota.limit,
       },
@@ -369,6 +413,7 @@ async function handleRequest(req: Request): Promise<Response> {
         const image = validateImage(payload.image);
         if ("error" in image) return json({ error: image.error }, 400);
         const { result, modelVersion } = await generateJson({
+          budget,
           images: [image],
           promptText: foodPhotoPrompt(payload.userNote),
           temperature: 0.2,
@@ -380,6 +425,7 @@ async function handleRequest(req: Request): Promise<Response> {
         const image = validateImage(payload.image);
         if ("error" in image) return json({ error: image.error }, 400);
         const { result, modelVersion } = await generateJson({
+          budget,
           images: [image],
           promptText: nutritionLabelPrompt(payload.ocrText ?? ""),
           temperature: 0.1,
@@ -391,6 +437,7 @@ async function handleRequest(req: Request): Promise<Response> {
         const image = validateImage(payload.image);
         if ("error" in image) return json({ error: image.error }, 400);
         const { result, modelVersion } = await generateJson({
+          budget,
           images: [image],
           promptText: exerciseIdentificationPrompt(),
           temperature: 0.1,
@@ -409,6 +456,7 @@ async function handleRequest(req: Request): Promise<Response> {
         const image = validateImage(payload.image);
         if ("error" in image) return json({ error: image.error }, 400);
         const { result, modelVersion } = await generateJson({
+          budget,
           images: [image],
           promptText: supplementPhotoPrompt(payload.userNote),
           temperature: 0.1,
@@ -424,6 +472,7 @@ async function handleRequest(req: Request): Promise<Response> {
 
         const { result, groundingSources, modelVersion } =
           await generateGroundedJson({
+            budget,
             image,
             promptText: barcodeProductPrompt(barcode, payload.userNote),
           });
@@ -449,6 +498,7 @@ async function handleRequest(req: Request): Promise<Response> {
         if ("error" in validated) return json({ error: validated.error }, 400);
 
         const { result, modelVersion } = await generateJson({
+          budget,
           images: validated.images,
           promptText: bodyFatPrompt(payload.biometrics, payload.userNote),
           temperature: 0.2,
@@ -493,6 +543,7 @@ async function handleRequest(req: Request): Promise<Response> {
         ];
 
         const generated = await generateJson({
+          budget,
           images: allImages,
           promptText: dreamPhysiquePrompt(payload.biometrics, payload.userNote),
           temperature: 0.2,
@@ -512,39 +563,35 @@ async function handleRequest(req: Request): Promise<Response> {
       }
 
       case "physique_checkin": {
+        // Counts and poses were checked by validateRequestImages.
         const baselineRaw = payload.baselineImages ?? [];
         const currentRaw = payload.currentImages ?? [];
-        if (baselineRaw.length < 1 || baselineRaw.length > 3) {
-          return json(
-            { error: "Between 1 and 3 baseline images are required." },
-            400,
-          );
-        }
-        if (currentRaw.length !== 1) {
-          return json(
-            { error: "Exactly one current image is required." },
-            400,
-          );
-        }
-        const validatedBaseline = validateImages(baselineRaw, 3);
+        const validatedBaseline = validateImages(
+          baselineRaw,
+          maxCheckinImagesPerSet,
+        );
         if ("error" in validatedBaseline) {
           return json({ error: validatedBaseline.error }, 400);
         }
         const validatedCurrent = validateImages(
           currentRaw,
-          maxImages - validatedBaseline.images.length,
+          maxCheckinImagesPerSet,
         );
         if ("error" in validatedCurrent) {
           return json({ error: validatedCurrent.error }, 400);
         }
 
-        // Order matters: baseline first, then the single current photo.
+        // Order matters: baseline photos first, then the current ones.
         const generated = await generateJson({
+          budget,
           images: [...validatedBaseline.images, ...validatedCurrent.images],
           promptText: physiqueCheckinPrompt(
             {
               ...(payload.checkinContext ?? {}),
               baselineCount: validatedBaseline.images.length,
+              currentCount: validatedCurrent.images.length,
+              baselinePoses: baselineRaw.map((p) => p.pose ?? "unspecified"),
+              currentPoses: currentRaw.map((p) => p.pose ?? "unspecified"),
             },
             payload.userNote,
           ),
@@ -574,6 +621,7 @@ async function handleRequest(req: Request): Promise<Response> {
           return json({ error: "Text description of food is required." }, 400);
         }
         const { result, modelVersion } = await generateJson({
+          budget,
           images: [],
           promptText: ramblerFoodPrompt(text, payload.mealKey),
           temperature: 0.1,
@@ -589,6 +637,7 @@ async function handleRequest(req: Request): Promise<Response> {
         }
         const skills = selectProgrammingSkills(payload.profileInputs);
         const generated = await generateJson({
+          budget,
           images: [],
           promptText: programBriefPrompt(
             payload.profileInputs,
@@ -616,6 +665,7 @@ async function handleRequest(req: Request): Promise<Response> {
           return json({ error: "facts is required." }, 400);
         }
         const generated = await generateJson({
+          budget,
           images: [],
           promptText: weeklyReportPrompt(weeklyFacts),
           temperature: 0.3,
@@ -634,27 +684,160 @@ async function handleRequest(req: Request): Promise<Response> {
         });
       }
 
+      case "labs_report": {
+        if (!labsFacts) return invalidInput("facts is required.");
+        const generated = await generateJson({
+          budget,
+          images: [],
+          promptText: labsPrompt(labsFacts),
+          temperature: 0.2,
+        });
+        return json({
+          result: normalizeLabsResult(generated.result),
+          provenance: { modelVersion: generated.modelVersion },
+        });
+      }
+
       default:
-        return json(
-          { error: "Unsupported Herculex AI analysis kind." },
-          400,
-        );
+        return invalidInput("Unsupported Herculex AI analysis kind.");
     }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
+    // Anything that is not already typed failed while reading the model's
+    // reply (a normalizer refusing it).
+    const failure = error instanceof GeminiFailure
+      ? error
+      : incompleteResponse();
     console.error("gemini-analyze failed", {
+      requestId: budget.requestId,
       kind: payload.kind,
-      error: errorMessage,
+      code: failure.code,
+      attempts: budget.attempts,
+      durationMs: budget.now() - budget.startedAt,
+      ...(error instanceof GeminiFailure ? {} : { error: String(error) }),
     });
-    // Gemini's HTTP error message contains actionable, non-secret causes
-    // (invalid server key, exhausted quota, unavailable model). Returning it
-    // lets the app distinguish a configuration problem from a retryable one.
-    const safeMessage = errorMessage.startsWith("Gemini API request failed") ||
-        errorMessage.startsWith("Gemini server authorization failed")
-      ? errorMessage
-      : "Herculex AI analysis failed. Please try again.";
-    return json({ error: safeMessage }, 502);
+    return json({
+      error: failure.message,
+      code: failure.code,
+      retryable: failure.retryable,
+      requestId: budget.requestId,
+      retryAfterSeconds: failure.retryAfterSeconds,
+    }, failure.status);
   }
+}
+
+function invalidInput(message: string): Response {
+  return json(
+    { error: message, code: "invalid_input", retryable: false },
+    400,
+  );
+}
+
+function incompleteResponse(): GeminiFailure {
+  return new GeminiFailure(
+    "invalid_response",
+    "Herculex AI returned an incomplete response. Your input is kept; please try again.",
+    502,
+    true,
+  );
+}
+
+/** Inputs besides photos that a kind cannot work without. */
+function missingInputError(payload: GeminiRequest): string | null {
+  const filled = (value: unknown) =>
+    typeof value === "string" && value.trim().length > 0;
+  switch (payload.kind) {
+    case "barcode_product":
+      return filled(payload.barcode) ? null : "Barcode is required.";
+    case "rambler_food":
+      return filled(payload.text) || filled(payload.userNote)
+        ? null
+        : "Text description of food is required.";
+    case "program_brief":
+      return payload.profileInputs && typeof payload.profileInputs === "object"
+        ? null
+        : "profileInputs is required.";
+    default:
+      return null;
+  }
+}
+
+/** Validates image counts, types, sizes and poses before quota is spent. */
+export function validateRequestImages(payload: GeminiRequest): string | null {
+  const check = (images: unknown, limit: number): string | null => {
+    if (!Array.isArray(images)) return "Image is required.";
+    const result = validateImages(images, limit);
+    return "error" in result ? result.error : null;
+  };
+  const listOrSingle = (list?: GeminiImage[], single?: GeminiImage) =>
+    list && list.length > 0 ? list : single ? [single] : [];
+
+  switch (payload.kind) {
+    case "physique_checkin": {
+      for (const images of [payload.baselineImages, payload.currentImages]) {
+        if (!Array.isArray(images) || images.length < 1) {
+          return "Baseline and current photos are required.";
+        }
+        const error = check(images, maxCheckinImagesPerSet);
+        if (error) return error;
+      }
+      // Older app versions send no pose at all.
+      const poses = (images?: GeminiImage[]) =>
+        (images ?? []).flatMap((image) =>
+          image.pose === undefined ? [] : [image.pose]
+        );
+      const baseline = poses(payload.baselineImages);
+      const current = poses(payload.currentImages);
+      if ([...baseline, ...current].some((pose) => !checkinPoses.has(pose))) {
+        return "Each photo pose must be front, side or back.";
+      }
+      // Only the current set is one photo per pose: a new goal stores every
+      // starting photo as "front".
+      if (new Set(current).size !== current.length) {
+        return "Each current photo needs a different pose.";
+      }
+      return null;
+    }
+    case "dream_physique": {
+      const current = listOrSingle(payload.currentImages, payload.image);
+      const target = listOrSingle(payload.targetImages, payload.targetImage);
+      if (current.length === 0) return "Current physique image is required.";
+      if (target.length === 0) {
+        return "At least one target/dream physique image is required.";
+      }
+      return check([...current, ...target], maxImages);
+    }
+    case "body_fat_estimate": {
+      const images = listOrSingle(payload.images, payload.image);
+      if (images.length === 0) {
+        return "At least one image is required for body fat estimation.";
+      }
+      return check(images, maxImages);
+    }
+    case "food_photo":
+    case "nutrition_label":
+    case "exercise_identification":
+    case "supplement_photo":
+    case "barcode_product": {
+      const result = validateImage(payload.image);
+      return "error" in result ? result.error : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Consent and the closed aggregate contract, both checked before quota. */
+export function prepareLabsReportRequest(
+  payload: GeminiRequest,
+): { facts: Record<string, unknown> } | { error: string } {
+  if (
+    payload.privacyConsent?.granted !== true ||
+    payload.privacyConsent.version !== labsConsentVersion
+  ) {
+    return { error: "Confirm the current Labs AI privacy notice first." };
+  }
+  const facts = sanitizeLabsFacts(payload.facts);
+  return facts ? { facts } : { error: "Labs facts are missing or invalid." };
 }
 
 // Dream Physique is the only image workflow whose output can later influence
@@ -1213,26 +1396,34 @@ function validateImages(
 // ── Gemini ─────────────────────────────────────────────────────────────
 
 async function generateJson({
+  budget,
   images,
   promptText,
   temperature,
   systemInstruction,
 }: {
+  budget: GenerationBudget;
   images: ValidImage[];
   promptText: string;
   temperature: number;
   systemInstruction?: string;
 }): Promise<{ result: Record<string, unknown>; modelVersion: string }> {
   const { text, modelVersion } = await generate({
+    budget,
     images,
     promptText,
     temperature,
     responseMimeType: "application/json",
     systemInstruction,
   });
-  const parsed = JSON.parse(text);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw incompleteResponse();
+  }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Gemini returned non-object JSON.");
+    throw incompleteResponse();
   }
   return { result: parsed as Record<string, unknown>, modelVersion };
 }
@@ -1249,13 +1440,17 @@ export function buildSystemInstruction(
 }
 
 export async function generate({
+  budget = new GenerationBudget(),
   images,
   promptText,
   temperature,
   responseMimeType,
   tools,
   systemInstruction,
+  maxAttempts,
 }: {
+  budget?: GenerationBudget;
+  maxAttempts?: number;
   images: ValidImage[];
   promptText: string;
   temperature: number;
@@ -1272,76 +1467,56 @@ export async function generate({
     });
   }
 
-  const body = JSON.stringify({
-    contents: [{ parts }],
-    // `response_mime_type` (strukturirani JSON nacin) in search-grounding
-    // `tools` se na tem API-ju izkljucujeta — klicatelji podajo eno ali
-    // drugo, nikoli obojega (glej generateGroundedJson).
-    ...(tools ? { tools } : {}),
-    ...(systemInstruction
-      ? { system_instruction: buildSystemInstruction(systemInstruction) }
-      : {}),
-    generationConfig: {
-      temperature,
-      ...(responseMimeType ? { response_mime_type: responseMimeType } : {}),
-    },
+  // Retries, the backup model and the deadline live in gemini_transport.ts.
+  const { root: rawRoot, modelVersion } = await requestGemini({
+    primaryModel: geminiModel,
+    fallbackModel: geminiFallbackModel,
+    apiKey: geminiApiKey ?? "",
+    budget,
+    maxAttempts,
+    bodyForModel: (model) =>
+      JSON.stringify({
+        contents: [{ parts }],
+        // `response_mime_type` (strukturirani JSON nacin) in search-grounding
+        // `tools` se na tem API-ju izkljucujeta — klicatelji podajo eno ali
+        // drugo, nikoli obojega (glej generateGroundedJson).
+        ...(tools ? { tools } : {}),
+        ...(systemInstruction
+          ? { system_instruction: buildSystemInstruction(systemInstruction) }
+          : {}),
+        generationConfig: {
+          temperature,
+          // `low` is accepted by both default models; `minimal` is not.
+          ...(model.startsWith("gemini-3")
+            ? { thinkingConfig: { thinkingLevel: "low" } }
+            : {}),
+          ...(responseMimeType
+            ? { response_mime_type: responseMimeType }
+            : {}),
+        },
+      }),
   });
 
-  let usedModel = geminiModel;
-  let response = await callGemini(geminiModel, body);
-
-  // 429 = kvota, 503 = preobremenjen. Oboje je stanje primarnega modela,
-  // ne napaka zahtevka, zato en poskus na cenejsi varianti. Vsak drug
-  // status je prava napaka in gre naprej kot taka.
-  if (
-    !response.ok &&
-    (response.status === 429 || response.status === 503) &&
-    geminiFallbackModel &&
-    geminiFallbackModel !== geminiModel
-  ) {
-    console.warn(
-      `Gemini ${response.status} on ${geminiModel}, retrying on ${geminiFallbackModel}`,
-    );
-    usedModel = geminiFallbackModel;
-    response = await callGemini(geminiFallbackModel, body);
-  }
-
-  if (!response.ok) {
-    const bodyText = await response.text();
-    let detail = "No additional detail from Gemini.";
-    try {
-      const parsed = JSON.parse(bodyText);
-      const candidate = parsed?.error?.message;
-      if (typeof candidate === "string" && candidate.trim()) {
-        detail = candidate.trim();
-      }
-    } catch {
-      // Non-JSON error pages must not replace the stable public message.
-    }
-    if (
-      response.status === 401 &&
-      /expected oauth|authentication credentials/i.test(detail)
-    ) {
-      throw new Error(
-        "Gemini server authorization failed. Configure GEMINI_API_KEY with a valid Google AI Studio API key and redeploy the function.",
-      );
-    }
-    throw new Error(
-      `Gemini API request failed (${response.status}): ${detail}`,
-    );
-  }
-
-  const root = await response.json();
+  // The provider's JSON is checked field by field below.
+  // deno-lint-ignore no-explicit-any
+  const root = rawRoot as any;
   const candidate = root?.candidates?.[0];
-  const text = candidate?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || text.trim().length === 0) {
+  const answer = candidate?.content?.parts;
+  const text = Array.isArray(answer)
+    ? answer
+      .filter((part) => part?.thought !== true)
+      .filter((part) => typeof part?.text === "string")
+      .map((part) => part.text)
+      .join("")
+    : "";
+  if (text.trim().length === 0) {
     // Prazen odgovor je skoraj vedno varnostni filter, ne okvara. Razlog
     // je v `finishReason`, in brez njega v logu se ugiba.
-    throw new Error(
-      `Gemini returned an empty response (finishReason: ${
-        candidate?.finishReason ?? "unknown"
-      }).`,
-    );
+    console.warn("gemini empty response", {
+      requestId: budget.requestId,
+      finishReason: candidate?.finishReason ?? "unknown",
+    });
+    throw incompleteResponse();
   }
 
   // Poraba tokenov v log. `ai_usage` steje klice, ne tokenov, in dokler ne
@@ -1349,7 +1524,8 @@ export async function generate({
   const usage = root?.usageMetadata;
   if (usage) {
     console.log("gemini usage", {
-      model: usedModel,
+      requestId: budget.requestId,
+      model: modelVersion,
       prompt: usage.promptTokenCount,
       output: usage.candidatesTokenCount,
       total: usage.totalTokenCount,
@@ -1359,23 +1535,8 @@ export async function generate({
   return {
     text,
     groundingSources: extractGroundingSources(candidate),
-    modelVersion: usedModel,
+    modelVersion,
   };
-}
-
-function callGemini(model: string, body: string): Promise<Response> {
-  return fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": geminiApiKey!,
-      },
-      body,
-      signal: AbortSignal.timeout(35000),
-    },
-  );
 }
 
 /// Izlusci URL-je, ki jih je grounded iskanje dejansko prebralo.
@@ -1403,9 +1564,11 @@ function extractGroundingSources(candidate: unknown): string[] {
 /// ali besedilo ne vsebuje parsljivega JSON-a, pade nazaj na ungrounded
 /// strukturiran klic, ki raje vrne `{"found": false}` kot ugiba.
 async function generateGroundedJson({
+  budget,
   image,
   promptText,
 }: {
+  budget: GenerationBudget;
   image: ValidImage;
   promptText: string;
 }): Promise<
@@ -1417,6 +1580,9 @@ async function generateGroundedJson({
 > {
   try {
     const { text, groundingSources, modelVersion } = await generate({
+      budget,
+      // One try with search; the second is kept for the plain lookup.
+      maxAttempts: 1,
       images: [image],
       promptText,
       temperature: 0.1,
@@ -1426,11 +1592,19 @@ async function generateGroundedJson({
     if (parsed) return { result: parsed, groundingSources, modelVersion };
     throw new Error("Grounded response did not contain valid JSON.");
   } catch (error) {
+    // Both calls draw on the same two attempts. A rejected server key fails
+    // the same way twice, and a spent budget leaves nothing to fall back with.
+    if (error instanceof GeminiFailure) {
+      if (error.code === "configuration" || budget.attempts >= 2) throw error;
+    } else if (budget.attempts >= 2) {
+      throw incompleteResponse();
+    }
     console.error(
       "Grounded barcode lookup failed, falling back",
       String(error),
     );
     const { result, modelVersion } = await generateJson({
+      budget,
       images: [image],
       promptText:
         `${promptText}\n\nIf you cannot identify this product, return exactly {"found": false} instead of guessing.`,
