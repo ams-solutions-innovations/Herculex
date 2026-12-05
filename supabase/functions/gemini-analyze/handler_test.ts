@@ -279,6 +279,8 @@ Deno.test("check-in sends three baseline then three current poses to the model",
     },
   );
   assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls.length, 1);
+  assertEquals(r.quotaCalls[0].p_kind, "physique_checkin");
   const [text, ...images] = r.geminiCalls[0].contents[0].parts;
   assertEquals(
     images.map((p: Json) => p.inline_data.data),
@@ -304,6 +306,8 @@ Deno.test("barcode falls back to a structured answer when grounding is refused",
   assertEquals(r.status, 200);
   assertEquals(r.body.result, { found: false });
   assertEquals(r.body.groundingSources, []);
+  assertEquals(r.quotaCalls[0].p_kind, "barcode_product");
+  assertEquals(r.geminiCalls[0].tools, [{ google_search: {} }]);
   assertEquals(r.geminiCalls[1].tools, undefined);
 });
 
@@ -341,4 +345,106 @@ Deno.test("baseline photos may share a pose label, as new goals store them", () 
     }),
     "string",
   );
+});
+
+const dreamRequest = {
+  kind: "dream_physique",
+  currentImages: [photo("AQID"), photo("AQID")],
+  targetImages: [photo("AQID")],
+};
+const bodyFatRequest = {
+  kind: "body_fat_estimate",
+  images: [photo("AQID"), photo("AQID")],
+};
+const imageConsent = { version: "dream_physique_images_v1", granted: true };
+
+Deno.test("body photos without consent are refused before quota", async () => {
+  const { privacyConsent: _, ...checkin } = checkinRequest([photo("AQID")]);
+  for (
+    const payload of [
+      checkin,
+      dreamRequest,
+      bodyFatRequest,
+      { kind: "body_fat_estimate", image: photo("AQID") },
+    ]
+  ) {
+    const r = await send(payload);
+    assertEquals(r.status, 400);
+    assertEquals(r.quotaCalls.length, 0);
+    assertEquals(r.geminiCalls.length, 0);
+  }
+});
+
+Deno.test("the app's dream physique and body fat requests reach the model", async () => {
+  for (
+    const [payload, photos] of [[dreamRequest, 3], [bodyFatRequest, 2]] as const
+  ) {
+    const r = await send(
+      { ...payload, privacyConsent: imageConsent },
+      { gemini: [reply("{}")] },
+    );
+    assertEquals(r.quotaCalls[0].p_kind, payload.kind);
+    assertEquals(r.geminiCalls[0].contents[0].parts.length, photos + 1);
+  }
+});
+
+Deno.test("a request missing its text input does not spend quota", async () => {
+  for (
+    const payload of [
+      { kind: "barcode_product", image: photo("AQID"), barcode: "  " },
+      { kind: "barcode_product", image: photo("AQID"), barcode: 7 },
+      { kind: "rambler_food", text: "" },
+      { kind: "program_brief" },
+    ]
+  ) {
+    const r = await send(payload);
+    assertEquals(r.status, 400);
+    assertEquals(r.body.code, "invalid_input");
+    assertEquals(r.quotaCalls.length, 0);
+  }
+});
+
+Deno.test("barcode still gets a plain lookup when grounding is out of capacity", async () => {
+  const r = await send(barcodeRequest, {
+    gemini: [failure(429), reply('{"found": false}')],
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.geminiCalls.length, 2);
+  assertEquals(r.geminiCalls[1].tools, undefined);
+});
+
+/** The abort timers handed to Gemini calls, in order. */
+async function modelTimeouts(payload: unknown, gemini: Response[]) {
+  const original = AbortSignal.timeout;
+  const timeouts: number[] = [];
+  AbortSignal.timeout = (ms: number) => {
+    timeouts.push(ms);
+    return original.call(AbortSignal, ms);
+  };
+  try {
+    await send(payload, { gemini });
+  } finally {
+    AbortSignal.timeout = original;
+  }
+  // The quota call carries its own five second timer.
+  return timeouts.filter((ms) => ms !== 5000);
+}
+
+Deno.test("a photo scan gets 45 s, then 20 s on the backup model", async () => {
+  const [first, second] = await modelTimeouts(
+    { kind: "food_photo", image: photo("AQID") },
+    [failure(503), reply("{}")],
+  );
+  assertEquals(first, 45_000);
+  assertEquals(second, 20_000);
+});
+
+Deno.test("labs gives the model less time than the app waits", async () => {
+  // LabsAiService gives up after 45 s, including the trip to the function.
+  const [first, second] = await modelTimeouts(labsRequest(), [
+    failure(503),
+    reply(labsAnswer),
+  ]);
+  assertEquals(first, 25_000);
+  assert(second <= 20_000 && first + second <= 45_000);
 });

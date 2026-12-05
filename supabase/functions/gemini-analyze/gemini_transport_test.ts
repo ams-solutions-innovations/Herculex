@@ -108,3 +108,45 @@ Deno.test("provider quota is distinct from a member's daily AI quota", async () 
     if (calls !== 2) throw new Error("Expected exactly two attempts");
   }
 });
+
+Deno.test("a 400 about the key or project is configuration, and the reason is logged", async () => {
+  const bodies = [
+    { status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] },
+    { status: "FAILED_PRECONDITION", message: "billing is not enabled" },
+  ];
+  for (const error of bodies) {
+    const original = console.warn;
+    const logged: string[] = [];
+    console.warn = (...args: unknown[]) => logged.push(JSON.stringify(args));
+    try {
+      const failure = await assertRejects(
+        () => requestGemini({ ...config, fetcher: (() =>
+          Promise.resolve(new Response(JSON.stringify({ error }), { status: 400 }))) as typeof fetch }),
+        GeminiFailure,
+      );
+      assertEquals(failure.code, "configuration");
+      assertEquals(logged.join().includes(error.status), true);
+    } finally { console.warn = original; }
+  }
+});
+
+Deno.test("a long Retry-After from one model does not stop the backup", async () => {
+  const delays: number[] = [];
+  let calls = 0;
+  const result = await requestGemini({ ...config,
+    wait: (ms) => { delays.push(ms); return Promise.resolve(); }, fetcher: (() => {
+      if (++calls === 1) return Promise.resolve(new Response("busy", { status: 429, headers: { "Retry-After": "120" } }));
+      return Promise.resolve(ok());
+    }) as typeof fetch });
+  assertEquals(result.modelVersion, "backup");
+  assertEquals(delays.length === 1 && delays[0] <= 1000, true);
+});
+
+Deno.test("a long Retry-After is respected when there is no other model", async () => {
+  let calls = 0;
+  await assertRejects(() => requestGemini({ ...config, fallbackModel: "", fetcher: (() => {
+    calls++;
+    return Promise.resolve(new Response("busy", { status: 503, headers: { "Retry-After": "120" } }));
+  }) as typeof fetch }), GeminiFailure);
+  assertEquals(calls, 1);
+});

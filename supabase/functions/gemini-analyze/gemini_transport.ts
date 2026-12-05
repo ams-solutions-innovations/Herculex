@@ -25,7 +25,8 @@ export class GeminiFailure extends Error {
 export class GenerationBudget {
   attempts = 0;
   readonly startedAt: number;
-  readonly deadline: number;
+  deadline: number;
+  firstAttemptMs = 45_000;
   constructor(
     public kind = "unknown",
     readonly requestId: string = crypto.randomUUID(),
@@ -37,6 +38,11 @@ export class GenerationBudget {
   }
   remaining() {
     return this.deadline - this.now();
+  }
+  /** Tightens the budget for a caller that gives up sooner than usual. */
+  limit(totalMs: number, firstAttemptMs: number) {
+    this.deadline = this.startedAt + totalMs;
+    this.firstAttemptMs = firstAttemptMs;
   }
 }
 
@@ -61,12 +67,41 @@ function transportFailure(error: unknown): GeminiFailure {
   );
 }
 
+type ProviderError = { status?: string; reasons: string[]; message?: string };
+
+/** What Google says went wrong. Logged for the operator, never sent on. */
+async function providerError(response: Response): Promise<ProviderError> {
+  try {
+    const error = JSON.parse(await response.text())?.error;
+    const details = Array.isArray(error?.details) ? error.details : [];
+    return {
+      status: typeof error?.status === "string" ? error.status : undefined,
+      reasons: details.map((detail: { reason?: unknown }) => detail?.reason)
+        .filter((reason: unknown) => typeof reason === "string"),
+      message: typeof error?.message === "string"
+        ? error.message.slice(0, 200)
+        : undefined,
+    };
+  } catch {
+    return { reasons: [] };
+  }
+}
+
+/** A bad key or project is ours to fix, whatever status Google picks. */
+function isSetupFault(status: number, error: ProviderError): boolean {
+  if ([401, 403, 404].includes(status)) return true;
+  return status === 400 &&
+    (error.status === "FAILED_PRECONDITION" ||
+      error.reasons.some((reason) => reason.startsWith("API_KEY")));
+}
+
 export async function requestGemini({
   primaryModel,
   fallbackModel,
   bodyForModel,
   apiKey,
   budget = new GenerationBudget(),
+  maxAttempts = 2,
   fetcher = fetch,
   wait = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms)),
@@ -76,6 +111,8 @@ export async function requestGemini({
   apiKey: string;
   bodyForModel: (model: string) => string;
   budget?: GenerationBudget;
+  /** How many of the budget's two attempts this call may use. */
+  maxAttempts?: number;
   fetcher?: typeof fetch;
   wait?: (ms: number) => Promise<void>;
 }): Promise<{ root: Record<string, unknown>; modelVersion: string }> {
@@ -85,13 +122,14 @@ export async function requestGemini({
     504,
     true,
   );
-  while (budget.attempts < 2 && budget.remaining() > 0) {
-    const model = budget.attempts === 0
-      ? primaryModel
-      : fallbackModel || primaryModel;
+  const backupModel = fallbackModel || primaryModel;
+  const lastAttempt = Math.min(2, budget.attempts + maxAttempts);
+  while (budget.attempts < lastAttempt && budget.remaining() > 0) {
+    const model = budget.attempts === 0 ? primaryModel : backupModel;
     const attempt = ++budget.attempts;
     const started = budget.now();
     let status: number | undefined;
+    let refusal: ProviderError | undefined;
     try {
       const response = await fetcher(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -105,7 +143,10 @@ export async function requestGemini({
           signal: AbortSignal.timeout(
             Math.max(
               1,
-              Math.min(attempt === 1 ? 45_000 : 20_000, budget.remaining()),
+              Math.min(
+                attempt === 1 ? budget.firstAttemptMs : 20_000,
+                budget.remaining(),
+              ),
             ),
           ),
         },
@@ -125,8 +166,8 @@ export async function requestGemini({
           : Number.isFinite(dateSeconds)
           ? Math.max(0, dateSeconds)
           : undefined;
-        await response.body?.cancel();
-        if ([401, 403, 404].includes(response.status)) {
+        refusal = await providerError(response);
+        if (isSetupFault(response.status, refusal)) {
           throw new GeminiFailure(
             "configuration",
             "Herculex AI is temporarily unavailable. Please try again later.",
@@ -191,14 +232,19 @@ export async function requestGemini({
         status,
         durationMs: budget.now() - started,
         outcome: failure.code,
+        provider: refusal,
       });
       if (
         !failure.retryable || failure.code === "invalid_response" ||
-        budget.attempts >= 2
+        budget.attempts >= lastAttempt
       ) throw failure;
-      const delay = failure.retryAfterSeconds == null
-        ? 500 + Math.floor(Math.random() * 500)
+      const asked = failure.retryAfterSeconds == null
+        ? undefined
         : Math.ceil(failure.retryAfterSeconds * 1000);
+      // A long wait asked for by one model says nothing about another.
+      const delay = asked == null || (backupModel !== model && asked > 5000)
+        ? 500 + Math.floor(Math.random() * 500)
+        : asked;
       if (delay >= budget.remaining()) throw failure;
       await wait(delay);
     }

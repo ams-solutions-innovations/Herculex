@@ -213,8 +213,8 @@ const imageKinds = new Set<GeminiKind>(["dream_physique", "physique_checkin"]);
 export function imageConsentError(payload: GeminiRequest): string | null {
   const isBodyFatWithImages =
     payload.kind === "body_fat_estimate" &&
-    Array.isArray(payload.images) &&
-    payload.images.length > 0;
+    ((Array.isArray(payload.images) && payload.images.length > 0) ||
+      Boolean(payload.image));
   if (!payload.kind || (!imageKinds.has(payload.kind) && !isBodyFatWithImages)) {
     return null;
   }
@@ -349,8 +349,11 @@ export async function handleRequest(req: Request): Promise<Response> {
     return invalidInput("Unsupported Herculex AI analysis kind.");
   }
   budget.kind = payload.kind;
-  const imageError = validateRequestImages(payload);
-  if (imageError) return invalidInput(imageError);
+  // LabsAiService gives up after 45 s, so the server has to answer sooner.
+  if (payload.kind === "labs_report") budget.limit(40_000, 25_000);
+  const requestError = validateRequestImages(payload) ??
+    missingInputError(payload);
+  if (requestError) return invalidInput(requestError);
 
   const consentError = imageConsentError(payload);
   if (consentError) {
@@ -736,6 +739,26 @@ function incompleteResponse(): GeminiFailure {
     502,
     true,
   );
+}
+
+/** Inputs besides photos that a kind cannot work without. */
+function missingInputError(payload: GeminiRequest): string | null {
+  const filled = (value: unknown) =>
+    typeof value === "string" && value.trim().length > 0;
+  switch (payload.kind) {
+    case "barcode_product":
+      return filled(payload.barcode) ? null : "Barcode is required.";
+    case "rambler_food":
+      return filled(payload.text) || filled(payload.userNote)
+        ? null
+        : "Text description of food is required.";
+    case "program_brief":
+      return payload.profileInputs && typeof payload.profileInputs === "object"
+        ? null
+        : "profileInputs is required.";
+    default:
+      return null;
+  }
 }
 
 /** Validates image counts, types, sizes and poses before quota is spent. */
@@ -1424,8 +1447,10 @@ export async function generate({
   responseMimeType,
   tools,
   systemInstruction,
+  maxAttempts,
 }: {
   budget?: GenerationBudget;
+  maxAttempts?: number;
   images: ValidImage[];
   promptText: string;
   temperature: number;
@@ -1448,6 +1473,7 @@ export async function generate({
     fallbackModel: geminiFallbackModel,
     apiKey: geminiApiKey ?? "",
     budget,
+    maxAttempts,
     bodyForModel: (model) =>
       JSON.stringify({
         contents: [{ parts }],
@@ -1555,6 +1581,8 @@ async function generateGroundedJson({
   try {
     const { text, groundingSources, modelVersion } = await generate({
       budget,
+      // One try with search; the second is kept for the plain lookup.
+      maxAttempts: 1,
       images: [image],
       promptText,
       temperature: 0.1,
