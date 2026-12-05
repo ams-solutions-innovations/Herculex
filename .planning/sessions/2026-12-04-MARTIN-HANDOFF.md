@@ -26,15 +26,21 @@ flutter pub get
    and preferences, including anything not yet synced. Signing back in with the
    same account keeps the data. Don't switch accounts on a phone whose data you
    care about without checking sync first.
-2. **Is `gemini-analyze` deployed?** Your `bca28fa6` says to deploy it before
-   the note field has any effect. The repo has no record of a deploy after
-   2026-10-04, so the changes of 10-29, 11-09 and 11-13 may not be live.
-   `delete-account` also changed on 10-29. If you haven't deployed them, agree
-   it with Aleksandar first (production):
-   ```bash
-   npx supabase functions deploy gemini-analyze --use-api --project-ref ldzgyzigvbwofbswitrv
-   npx supabase functions deploy delete-account --use-api --project-ref ldzgyzigvbwofbswitrv
-   ```
+2. **Do not deploy `gemini-analyze` from `master` yet** (found 2026-12-05).
+   `440af273` committed the app side of two features without the function side:
+   - the app sends `kind: "labs_report"`; `index.ts` answers "Unsupported
+     Herculex AI analysis kind";
+   - the app sends 1–3 current check-in photos; `index.ts` demands exactly one;
+   - `labs_guard.ts` and `gemini_transport.ts` are never imported, and the
+     transport test expects a `validateRequestImages` export that doesn't exist.
+
+   Whether production has that code is unknown until its source is downloaded.
+   If it does, deploying `master` removes it. If you have an `index.ts` on your
+   machine with `labs_report` in it, push it on a branch.
+
+   Production today: `gemini-analyze` has the 10-29 origin check or newer;
+   `delete-account` does not (it still answers any browser origin, which the
+   phone app doesn't depend on).
 
 ## What changed, 2026-12-01 to 12-03
 
@@ -63,6 +69,8 @@ flutter pub get
 | `flutter build apk --debug` | built |
 | `:wear:assembleDebug`, `:wear:testDebugUnitTest` | build successful |
 | Production tables from the October migrations | respond (read-only check) |
+| `deno test` in `gemini-analyze` (12-05) | **fails**: `gemini_transport_test.ts`, see above; the other 61 tests pass with `--no-check` |
+| `deno check` on both function entry points (12-05) | passes |
 
 Not covered: a Windows build, a release (R8) build, and any run on an Android
 phone or watch. `20261021115928_restrict_friendship_lookup` and
@@ -87,7 +95,8 @@ people don't edit the same files.
 
 | Item | State |
 | --- | --- |
-| P5R: delete Aleksandar's two test accounts | Aleksandar. Never delete yours |
+| `gemini-analyze` server side (above) | Aleksandar's session; don't edit `supabase/functions/` meanwhile |
+| P5R: account switching | both test accounts deleted (Aleksandar, 12-05); the two-account device run is not reported yet |
 | W1b: import Apple Health / Health Connect workouts | design in progress; a button, user confirms |
 | S1: iOS store-readiness files | needs approval; needs a Mac to verify |
 | S2: report and block in Gym Buddy | needs a decision first |
