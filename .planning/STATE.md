@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-03T06:13:00.000Z"
+last_updated: "2026-12-06T01:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,50 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-06 (handover to Martin, AI function server half)
+
+Outside the GSD phases: no ROADMAP phase changed. Next-session prompts:
+`.planning/sessions/2026-12-06-NEXT-PROMPTS.md`. Note for Martin:
+`.planning/sessions/2026-12-04-MARTIN-HANDOFF.md`. Covers 12-04 to 12-06.
+
+- **Decision (founder, 2026-12-06):** wrap everything up so Martin can carry
+  on; work resumes on the founder's greenlight. Both do everything, each
+  integrating their own ideas now, polishing later. Martin gets no tasks from
+  the founder's leftovers.
+- **Found 12-05:** `440af273` had committed the app side of Labs
+  explanations and multi-photo check-ins without the `gemini-analyze` side.
+- **Fixed, merged in `83db5a60`:**
+  - `3ac04ba5`: `labs_report`, one to three current check-in photos,
+    `gemini_transport.ts` wired in, typed errors, default model
+    `gemini-3.8-flash`. Mostly the 10-21 production patch
+    (`outputs/maintenance-2026-10-21/gemini-v29.patch`). That patch also
+    refused check-ins whose starting photos share a pose, and
+    `physique_goal_starter.dart:98` saves them all as "front": fixed.
+  - `369dd675`: review findings (3 medium, 4 low, none critical or high), all
+    fixed.
+- **Verified:**
+  - `deno test` in `supabase/functions` on the merged tree: 102 passed, 0
+    failed. `deno check` on both entry points passes.
+  - `flutter test` for weekly report, Labs, physique and services against
+    `3ac04ba5`'s function source: 1119 passed. Weekly report (holds the one
+    test that reads the function source) against `369dd675`'s: 492 passed.
+  - 12-04 on `3decf222`: `flutter test` 4371 passed, 9 skipped, 0 failed;
+    scoped analyze 0 errors, 0 warnings; `check_structure` 61, the baseline;
+    Android debug phone and watch builds, wear tests; October production
+    tables respond. 12-05: Android release and wear release builds
+    (debug-signed). No app code has changed since.
+- **OWED:** deploying `gemini-analyze` and `delete-account` (D1: no Supabase
+  access here, founder had no laptop); any live call to the new function
+  code; the Gemini billing status (closed on 10-21); P5R's two-account
+  device run; the iPhone checks of 12-02/03; any Android device run.
+- **Accounts:** both aleksandar test accounts deleted (founder, 12-05).
+- **Noticed, no task made:** Google ignores `temperature` on Gemini 3.6 and
+  later and says future models will reject it; the function still sends it.
+- **Left on disk:** `/Volumes/PortableSSD/hx-verify-temp.sparsebundle`
+  (14 GB), for the founder to delete.
+
+---
 
 ## Session update — 2026-12-03 (iPhone permissions, failed-link notice, build)
 

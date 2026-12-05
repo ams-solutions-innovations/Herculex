@@ -131,6 +131,11 @@ check `supabase migration list` before assuming anything else is outstanding.
   `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
 - **Gradle:** direct `gradlew` calls need Android Studio's bundled JBR, not the
   system JDK 26. `flutter build` handles this itself.
+- **Edge Functions** are tested from `supabase/functions` with
+  `deno test --no-lock --allow-read --allow-env --ignore='**/._*'` (the SSD's
+  `._*` files break it otherwise). They are deployed by hand, merging to git
+  changes nothing in production, and production has held code git didn't:
+  download the live source and compare before deploying.
 - **iOS permissions need a Podfile flag.** permission_handler compiles every
   iOS permission out unless `ios/Podfile` post_install lists its
   `PERMISSION_*=1` macro. Without it, `Permission.x.request()` silently

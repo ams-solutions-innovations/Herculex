@@ -1,7 +1,7 @@
-# Handoff to Martin — 2026-12-04
+# For Martin — where `master` stands, 2026-12-06
 
-You can pick the app up from `master`. Read the two warnings under "Before you
-start" first.
+`master` is ready to build on. Nothing in this note is a task for you: carry on
+with your own ideas. It tells you what changed and what could catch you out.
 
 ## Get set up (Windows)
 
@@ -10,6 +10,7 @@ git fetch --prune
 git checkout master
 git pull --ff-only
 flutter pub get
+npm install
 ```
 
 - Your PR #4 is merged (`cae38293`) and `fix/code-review-2026-11-29` is deleted
@@ -20,27 +21,34 @@ flutter pub get
   `--dart-define`s the app has no backend and every sign-in fails with "This
   build has no backend configured".
 
-## Before you start
+## Good to know
 
-1. **Signing in with a different account wipes the phone**: database, photos
-   and preferences, including anything not yet synced. Signing back in with the
-   same account keeps the data. Don't switch accounts on a phone whose data you
-   care about without checking sync first.
-2. **Do not deploy `gemini-analyze` from `master` yet** (found 2026-12-05).
-   `440af273` committed the app side of two features without the function side:
-   - the app sends `kind: "labs_report"`; `index.ts` answers "Unsupported
-     Herculex AI analysis kind";
-   - the app sends 1–3 current check-in photos; `index.ts` demands exactly one;
-   - `labs_guard.ts` and `gemini_transport.ts` are never imported, and the
-     transport test expects a `validateRequestImages` export that doesn't exist.
+**Signing in with a different account wipes the phone**: database, photos and
+preferences, including anything not yet synced. Signing back in with the same
+account keeps the data.
 
-   Whether production has that code is unknown until its source is downloaded.
-   If it does, deploying `master` removes it. If you have an `index.ts` on your
-   machine with `labs_report` in it, push it on a branch.
+**The AI function is fixed in git but not deployed.** `440af273` had the app
+side of Labs "Explain with AI" and of multi-photo check-ins without the
+function side. `gemini-analyze` on `master` now has both, and
+`gemini_transport.ts` is wired in (your 10-21 production patch applied to
+current code; it no longer refuses check-ins whose starting photos are all
+"front"). Default model is `gemini-3.8-flash`. No database migration.
+Aleksandar deploys it later. Until then those two features may fail against
+production.
 
-   Production today: `gemini-analyze` has the 10-29 origin check or newer;
-   `delete-account` does not (it still answers any browser origin, which the
-   phone app doesn't depend on).
+Only if your own work needs you to deploy `gemini-analyze` before that: save
+the live copy first and check that nothing live is missing from `master`.
+
+```bash
+npm install
+npx supabase login
+git worktree add --detach ../herculex-live master
+npx supabase functions download gemini-analyze --project-ref ldzgyzigvbwofbswitrv --use-api --workdir ../herculex-live
+git grep --no-index -n -E "case \"|validateScanImages|labs_report" -- ../herculex-live/supabase/functions/gemini-analyze/index.ts
+```
+
+On 10-21 production also had a label scan with several photos
+(`validateScanImages`) that was never in git. The app on `master` sends one.
 
 ## What changed, 2026-12-01 to 12-03
 
@@ -57,28 +65,28 @@ flutter pub get
 - **Fixes:** opaque screen transitions; back button and swipe-back on the
   rail-tool screens; Apple Health stays connected across launches; no more
   crash on Connect Google Calendar (iPhone); card edges in Vivid Green light.
-- **Schema** stays at 54. No `supabase/` changes in this period.
+- **Schema** stays at 54.
 
-## Verified on 2026-12-04 (`3decf222`, on macOS)
+## Verified on macOS
 
 | Check | Result |
 | --- | --- |
-| `flutter test` | 4371 passed, 9 skipped, 0 failed |
-| `dart analyze lib test tool scripts docs` | 0 errors, 0 warnings (infos only) |
-| `check_structure` | 61 violations, the existing baseline |
-| `flutter build apk --debug` | built |
-| `:wear:assembleDebug`, `:wear:testDebugUnitTest` | build successful |
-| Production tables from the October migrations | respond (read-only check) |
-| `flutter build apk --release` (R8) and `:wear:assembleRelease` (12-05) | both built; debug-signed (no `key.properties`), not run on a device |
-| `deno test` in `gemini-analyze` (12-05) | **fails**: `gemini_transport_test.ts`, see above; the other 61 tests pass with `--no-check` |
-| `deno check` on both function entry points (12-05) | passes |
+| `flutter test`, whole suite (12-04, `3decf222`) | 4371 passed, 9 skipped, 0 failed |
+| `dart analyze lib test tool scripts docs` (12-04) | 0 errors, 0 warnings (infos only) |
+| `check_structure` (12-04) | 61 violations, the existing baseline |
+| `flutter build apk --debug`, `:wear:assembleDebug`, `:wear:testDebugUnitTest` (12-04) | built; wear tests pass |
+| `flutter build apk --release` (R8), `:wear:assembleRelease` (12-05) | both built; debug-signed (no `key.properties`), not run on a device |
+| Production tables from the October migrations (12-04) | respond (read-only check) |
+| `deno test` in `supabase/functions` (12-06, with the AI fix) | 102 passed, 0 failed |
+| `deno check` on both function entry points (12-06) | passes |
+| `flutter test test/features/weekly_report`, which reads the function source (12-06) | 492 passed |
 
-Not covered: a Windows build and any run on an Android phone or watch,
-debug or release. `20261021115928_restrict_friendship_lookup` and
-`20261027140000_v39_planner_sync_wiring` add no table or column, so they were
-not checked one by one.
+Not covered: a Windows build; any run on an Android phone or watch, debug or
+release; any live call to the new function code.
 
-## Your device checks (Android)
+## Never confirmed on an Android device
+
+For when we polish:
 
 - Android 13+: onboarding shows "Continue" and "Not now"; "Not now" asks for
   nothing; no notification prompt at app start.
@@ -89,17 +97,17 @@ not checked one by one.
 - Gym Buddy hub on an install that had demo data: the demo buddies are gone and
   the hub says friends are not live yet.
 
-## Open work
+## Still on Aleksandar's side
 
-Full prompts: `2026-12-03-NEXT-PROMPTS.md`. Say which one you take, so two
-people don't edit the same files.
+Not yours; listed so we don't both end up in the same files. Details:
+`2026-12-06-NEXT-PROMPTS.md`.
 
 | Item | State |
 | --- | --- |
-| `gemini-analyze` server side (above) | Aleksandar's session; don't edit `supabase/functions/` meanwhile |
-| P5R: account switching | both test accounts deleted (Aleksandar, 12-05); the two-account device run is not reported yet |
+| Deploy the AI function | waits for Aleksandar at a laptop with Supabase access |
+| P5R: account switching | both test accounts deleted (12-05); the two-account device run is not reported |
 | W1b: import Apple Health / Health Connect workouts | design in progress; a button, user confirms |
-| S1: iOS store-readiness files | needs approval; needs a Mac to verify |
+| S1: iOS store-readiness files | needs approval and a Mac |
 | S2: report and block in Gym Buddy | needs a decision first |
 | P2: Google sign-in on iOS | blocked on the iOS OAuth client id |
 
