@@ -69,11 +69,12 @@ flutter pub get
 | `flutter build apk --debug` | built |
 | `:wear:assembleDebug`, `:wear:testDebugUnitTest` | build successful |
 | Production tables from the October migrations | respond (read-only check) |
+| `flutter build apk --release` (R8) and `:wear:assembleRelease` (12-05) | both built; debug-signed (no `key.properties`), not run on a device |
 | `deno test` in `gemini-analyze` (12-05) | **fails**: `gemini_transport_test.ts`, see above; the other 61 tests pass with `--no-check` |
 | `deno check` on both function entry points (12-05) | passes |
 
-Not covered: a Windows build, a release (R8) build, and any run on an Android
-phone or watch. `20261021115928_restrict_friendship_lookup` and
+Not covered: a Windows build and any run on an Android phone or watch,
+debug or release. `20261021115928_restrict_friendship_lookup` and
 `20261027140000_v39_planner_sync_wiring` add no table or column, so they were
 not checked one by one.
 
