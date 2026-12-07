@@ -226,7 +226,8 @@ trained still needs the screenshot way (B2).
 
 ### Wave C results (2026-12-07, no code changed)
 
-**C1, waiting for the founder's ok on the strings.** iPhone only (founder).
+**C1, deferred by the founder (2026-12-07): not needed until Herculex goes to
+the App Store. Do not ask again before then.** iPhone only (founder).
 `TARGETED_DEVICE_FAMILY` "1,2" becomes "1", add `PrivacyInfo.xcprivacy` (verify
 Apple's current reasons first). Speech, HealthUpdate and Calendars strings stay.
 
