@@ -165,9 +165,10 @@ needs the AI function deployed first (D1, risk HIGH).
 
 Todoist `6j7PV8gv6vC6PqMP`.
 
-- [ ] Ask: from which app, and into templates or programs? Agree with Martin
-      before touching templates or programs
-- [ ] Design only, unless the founder then says build
+- [x] Ask: from which app, and into templates or programs? Hevy, templates.
+      Agree with Martin before touching templates or programs: built on the
+      existing `saveSessionAsTemplate`, no template or program code changed
+- [x] Design only, unless the founder then says build: the founder chose A
 
 Design put to the founder 2026-12-07 (source: Hevy, their answer):
 
@@ -186,6 +187,11 @@ page holds only the title, author, exercise count and a muscle picture, not the
 exercises or sets, so the link alone cannot be imported. Put to the founder:
 **A** as above, or a screenshot of the routine read by AI (with B2).
 
+The founder chose **A** (2026-12-07). Built and merged `04a6d8dd`: under the
+Hevy import, "Routines" lists each imported title without a template, nothing
+ticked; "Create templates" copies the last session of each. A routine never
+trained still needs the screenshot way (B2).
+
 ### Founder's phone check (2026-12-07 evening)
 
 - [x] Sleep was never imported on iPhone: the read asked for `SLEEP_SESSION`
@@ -195,9 +201,12 @@ exercises or sets, so the link alone cannot be imported. Put to the founder:
       "Add all" and "See all"; minimum length 10 → 5 minutes. Merged `94b7d5de`
 - [x] Build `94b7d5de` installed on the iPhone (4507 tests pass, 9 skipped)
 - [ ] Founder confirms sleep shows and the card is right
-- [ ] Calendar (new, waiting for "ok"): swipe weeks on the Home card with a
-      back-to-today button; tap the title for a full-screen month, tap a day
-      for its workouts
+- [x] Calendar (founder's "ok"): swipe or arrows move weeks (days in day
+      view) with a Today button; the title opens a full-screen month, a tapped
+      day lists its workouts. Merged `2effac16`
+- [x] Build `04a6d8dd` (calendar and Hevy templates) installed on the iPhone;
+      4516 tests pass, 9 skipped
+- [ ] Founder confirms the calendar and the Hevy templates
 
 ---
 
