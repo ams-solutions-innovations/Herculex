@@ -131,9 +131,13 @@ class PluginHealthAdapter implements HealthAdapter {
     required List<HealthDataType> types,
     required DateTime startTime,
     required DateTime endTime,
-  }) {
+  }) async {
+    // The plugin fails the whole read over one type the platform lacks
+    // (iOS has no SLEEP_SESSION), so only ask for the ones it has.
+    final available = types.where(_health.isDataTypeAvailable).toList();
+    if (available.isEmpty) return const [];
     return _health.getHealthDataFromTypes(
-      types: types,
+      types: available,
       startTime: startTime,
       endTime: endTime,
     );
