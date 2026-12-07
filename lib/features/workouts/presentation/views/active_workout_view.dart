@@ -25,6 +25,7 @@ import 'package:herculex/features/workouts/application/finish_workout_action.dar
 import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/circuit_stats.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
 import 'package:herculex/features/workouts/presentation/sheets/equipment_variant_sheet.dart';
@@ -35,11 +36,17 @@ import 'package:herculex/features/workouts/presentation/views/dynamic_workout_vi
 import 'package:herculex/features/workouts/presentation/views/workout_finish_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/active_exercise_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/rest_timer_banner.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 class ActiveWorkoutView extends ConsumerStatefulWidget {
   final WorkoutSessionData session;
-  const ActiveWorkoutView({super.key, required this.session});
+  final bool isEditMode;
+  const ActiveWorkoutView({
+    super.key,
+    required this.session,
+    this.isEditMode = false,
+  });
 
   @override
   ConsumerState<ActiveWorkoutView> createState() => _ActiveWorkoutViewState();
@@ -79,7 +86,9 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // Enable wakelock if the user preference is on (default: true).
-    _applyWakelock();
+    if (!widget.isEditMode) {
+      _applyWakelock();
+    }
   }
 
   void _applyWakelock() {
@@ -114,7 +123,9 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     // Always release the wakelock when leaving the workout screen.
-    WakelockPlus.disable();
+    if (!widget.isEditMode) {
+      WakelockPlus.disable();
+    }
     for (final node in _firstSetFocusNodes.values) {
       node.dispose();
     }
@@ -143,11 +154,17 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
 
   @override
   Widget build(BuildContext context) {
-    final session = widget.session;
+    final session = widget.isEditMode
+        ? (ref.watch(workoutSessionProvider(widget.session.id)).valueOrNull ??
+              widget.session)
+        : widget.session;
     final theme = Theme.of(context);
-    final fixedEndedAt = ref.watch(
+    final editFixedEndedAt = ref.watch(
       workoutEditControllerProvider.select((s) => s.fixedEndOf(session.id)),
     );
+    final fixedEndedAt = widget.isEditMode
+        ? (editFixedEndedAt ?? session.endedAt)
+        : editFixedEndedAt;
     final sessionExercises = ref.watch(sessionExercisesProvider(session.id));
     final liveStats =
         ref.watch(activeSessionStatsProvider(session.id)).valueOrNull ??
@@ -168,7 +185,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
         : null;
 
     // One-tap switch between Classic and Dynamic full-screen mode (§14).
-    if (ref.watch(dynamicWorkoutModeProvider)) {
+    if (!widget.isEditMode && ref.watch(dynamicWorkoutModeProvider)) {
       return DynamicWorkoutView(session: session);
     }
     final inputFocused = ref.watch(workoutInputFocusedProvider);
@@ -223,70 +240,116 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                             },
                           ),
                           const SizedBox(width: 2),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () =>
-                                  _editWorkoutName(context, ref, session),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      (session.name != null &&
-                                              session.name!.isNotEmpty)
-                                          ? session.name!
-                                          : 'Workout in progress',
-                                      style: theme.textTheme.displayMedium
-                                          ?.copyWith(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                          Builder(
+                            builder: (context) {
+                              final headerExercises =
+                                  ref
+                                      .watch(
+                                        sessionExercisesProvider(session.id),
+                                      )
+                                      .asData
+                                      ?.value ??
+                                  const [];
+                              final headerCatalog = ref
+                                  .watch(exerciseCatalogSnapshotProvider)
+                                  .asData
+                                  ?.value;
+                              final headerCatalogs = headerCatalog == null
+                                  ? const <ExerciseCatalogData>[]
+                                  : [
+                                      for (final we in headerExercises)
+                                        ?headerCatalog.find(we.exerciseId),
+                                    ];
+                              final headerIcon =
+                                  WorkoutIconGenerator.resolveSessionIcon(
+                                    storedIcon: session.icon,
+                                    sessionName: session.name,
+                                    exercises: headerCatalogs,
+                                  );
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () => _editWorkoutName(
+                                    context,
+                                    ref,
+                                    session,
+                                    resolvedIcon: headerIcon,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    Icons.edit_outlined,
-                                    size: 16,
-                                    color: AppColors.primary,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      WorkoutIconBadge(
+                                        icon: headerIcon,
+                                        size: 32,
+                                        fontSize: 17,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          (session.name != null &&
+                                                  session.name!.isNotEmpty)
+                                              ? session.name!
+                                              : (widget.isEditMode
+                                                    ? 'Edit Workout'
+                                                    : 'Workout in progress'),
+                                          style: theme.textTheme.displayMedium
+                                              ?.copyWith(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(
+                                        Icons.edit_outlined,
+                                        size: 16,
+                                        color: AppColors.primary,
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
+                              );
+                            },
+                          ),
+                          if (!widget.isEditMode) ...[
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.group_add_outlined,
+                                size: 20,
                               ),
+                              tooltip: 'Gym Buddy',
+                              onPressed: () => BuddyShareSheet.show(context),
                             ),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.group_add_outlined,
-                              size: 20,
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.settings_outlined,
+                                size: 20,
+                              ),
+                              tooltip: 'Workout settings',
+                              onPressed: () =>
+                                  WorkoutSettingsSheet.show(context),
                             ),
-                            tooltip: 'Gym Buddy',
-                            onPressed: () => BuddyShareSheet.show(context),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.settings_outlined, size: 20),
-                            tooltip: 'Workout settings',
-                            onPressed: () => WorkoutSettingsSheet.show(context),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.fullscreen, size: 20),
-                            tooltip: 'Dynamic mode',
-                            onPressed: () =>
-                                ref
-                                        .read(
-                                          dynamicWorkoutModeProvider.notifier,
-                                        )
-                                        .state =
-                                    true,
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.close, size: 20),
-                            tooltip: 'Cancel workout',
-                            onPressed: () => _confirmCancel(context, ref),
-                          ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.fullscreen, size: 20),
+                              tooltip: 'Dynamic mode',
+                              onPressed: () =>
+                                  ref
+                                          .read(
+                                            dynamicWorkoutModeProvider.notifier,
+                                          )
+                                          .state =
+                                      true,
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close, size: 20),
+                              tooltip: 'Cancel workout',
+                              onPressed: () => _confirmCancel(context, ref),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -318,9 +381,16 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                             final newEndedAt = session.startedAt.add(
                               Duration(minutes: newMins),
                             );
-                            ref
-                                .read(workoutEditControllerProvider.notifier)
-                                .setEndOverride(session.id, newEndedAt);
+                            if (widget.isEditMode) {
+                              await repo.closeReopenedSession(
+                                session.id,
+                                newEndedAt,
+                              );
+                            } else {
+                              ref
+                                  .read(workoutEditControllerProvider.notifier)
+                                  .setEndOverride(session.id, newEndedAt);
+                            }
                           }
                         },
                       ),
@@ -328,11 +398,13 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                   ),
                 ),
               ),
-              const BuddyPresenceBar(),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 4),
-                child: RestTimerBanner(),
-              ),
+              if (!widget.isEditMode) ...[
+                const BuddyPresenceBar(),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: RestTimerBanner(),
+                ),
+              ],
               Expanded(
                 child: sessionExercises.when(
                   data: (rows) {
@@ -453,7 +525,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                 16,
                 8,
                 16,
-                HxNavBar.clearanceOf(context) - 18,
+                widget.isEditMode ? 16 : HxNavBar.clearanceOf(context) - 18,
               ),
               child: Row(
                 children: [
@@ -525,10 +597,14 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                   const SizedBox(width: 16),
                   Expanded(
                     child: _FloatyButton(
-                      text: 'Finish',
+                      text: widget.isEditMode ? 'Done' : 'Finish',
                       icon: Icons.check,
                       isPrimary: true,
                       onTap: () async {
+                        if (widget.isEditMode) {
+                          Navigator.of(context).pop();
+                          return;
+                        }
                         await _showFinishSummary(session);
                       },
                     ),
@@ -709,26 +785,46 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
         .read(workoutEditControllerProvider)
         .fixedEndOf(session.id);
     final repo = ref.read(workoutsRepositoryProvider);
+    final scheduledContext = await repo.getScheduledSessionContext(session.id);
+    final isPreparedProgram = scheduledContext?.isPreparedProgram ?? false;
+
+    final sessionExercises =
+        ref.read(sessionExercisesProvider(session.id)).asData?.value ?? [];
+    final catalogSnapshot = ref
+        .read(exerciseCatalogSnapshotProvider)
+        .asData
+        ?.value;
+    final exercises = (sessionExercises.isNotEmpty && catalogSnapshot != null)
+        ? sessionExercises
+              .map((we) => catalogSnapshot.find(we.exerciseId))
+              .whereType<ExerciseCatalogData>()
+              .toList()
+        : await repo.getExercisesForSession(session.id);
 
     String defaultWorkoutName = session.name?.trim() ?? '';
-    if (defaultWorkoutName.isEmpty || defaultWorkoutName == 'Awesome Workout') {
-      final sessionExercises =
-          ref.read(sessionExercisesProvider(session.id)).asData?.value ?? [];
-      final catalogSnapshot = ref
-          .read(exerciseCatalogSnapshotProvider)
-          .asData
-          ?.value;
-      if (sessionExercises.isNotEmpty && catalogSnapshot != null) {
-        final exercises = sessionExercises
-            .map((we) => catalogSnapshot.find(we.exerciseId))
-            .whereType<ExerciseCatalogData>()
-            .toList();
-        defaultWorkoutName = WorkoutNameGenerator.generate(exercises);
-      } else {
-        final exercises = await repo.getExercisesForSession(session.id);
-        defaultWorkoutName = WorkoutNameGenerator.generate(exercises);
+    final hasGenericName =
+        defaultWorkoutName.isEmpty ||
+        defaultWorkoutName == 'Awesome Workout' ||
+        defaultWorkoutName == 'Workout';
+    if (isPreparedProgram) {
+      if (hasGenericName) {
+        defaultWorkoutName =
+            scheduledContext?.canonicalName?.trim().isNotEmpty == true
+            ? scheduledContext!.canonicalName!.trim()
+            : (defaultWorkoutName.isNotEmpty ? defaultWorkoutName : 'Workout');
       }
+    } else if (defaultWorkoutName.isEmpty ||
+        defaultWorkoutName == 'Awesome Workout') {
+      defaultWorkoutName = WorkoutNameGenerator.generate(exercises);
     }
+
+    var selectedIcon =
+        WorkoutIconGenerator.normalizeIcon(session.icon) ??
+        WorkoutIconGenerator.normalizeIcon(scheduledContext?.icon) ??
+        WorkoutIconGenerator.fromExercises(
+          exercises,
+          fallbackName: defaultWorkoutName,
+        );
 
     // After the `getExercisesForSession` await above — creating the controller
     // before the bail-out leaked one on every early return.
@@ -763,20 +859,23 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
       setStateDialog(() => isFinishing = true);
 
       final name = nameCtrl.text.trim();
-      final finalName = name.isEmpty ? defaultWorkoutName : name;
+      final finalName = isPreparedProgram
+          ? defaultWorkoutName
+          : (name.isEmpty ? defaultWorkoutName : name);
       final finalEndedAt = currentEndedAt;
 
       try {
         if (saveTemplate) {
           await ref
               .read(templatesRepositoryProvider)
-              .saveSessionAsTemplate(session.id, finalName);
+              .saveSessionAsTemplate(session.id, finalName, icon: selectedIcon);
         }
         if (!ctx.mounted) return;
         await askReasonForSkippedProgramSets(ctx, ref, session.id);
         await finish.run(
           session: session,
-          name: finalName,
+          name: isPreparedProgram ? null : finalName,
+          icon: selectedIcon,
           endedAt: finalEndedAt,
         );
       } catch (error, stack) {
@@ -825,15 +924,46 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Name this workout:'),
+                  const Text('Workout icon:'),
                   const SizedBox(height: 8),
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                  WorkoutIconQuickStrip(
+                    selectedIcon: selectedIcon,
+                    onSelected: (icon) =>
+                        setStateDialog(() => selectedIcon = icon),
                   ),
+                  const SizedBox(height: 16),
+                  if (isPreparedProgram) ...[
+                    Text(
+                      'Program workout:',
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      defaultWorkoutName,
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Prepared program names stay unchanged.',
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ] else ...[
+                    const Text('Name this workout:'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -926,39 +1056,54 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
   void _editWorkoutName(
     BuildContext context,
     WidgetRef ref,
-    WorkoutSessionData session,
-  ) {
+    WorkoutSessionData session, {
+    required String resolvedIcon,
+  }) {
     final controller = TextEditingController(text: session.name ?? '');
+    var selectedIcon = resolvedIcon;
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit Workout Name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Workout name (e.g. Chest & Triceps)',
-            border: OutlineInputBorder(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setStateDialog) => AlertDialog(
+          title: const Text('Edit Workout'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              WorkoutIconQuickStrip(
+                selectedIcon: selectedIcon,
+                onSelected: (icon) => setStateDialog(() => selectedIcon = icon),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Workout name (e.g. Chest & Triceps)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final repo = ref.read(workoutsRepositoryProvider);
+                final newName = controller.text.trim();
+                if (newName.isNotEmpty) {
+                  await repo.updateSessionName(session.id, newName);
+                }
+                await repo.updateSessionIcon(session.id, selectedIcon);
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final newName = controller.text.trim();
-              if (newName.isNotEmpty) {
-                await ref
-                    .read(workoutsRepositoryProvider)
-                    .updateSessionName(session.id, newName);
-              }
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }

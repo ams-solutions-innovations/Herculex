@@ -261,6 +261,203 @@ void main() {
         expect(volPr.badgeText.contains('EXERCISE VOLUME PR'), isTrue);
       },
     );
+
+    test(
+      'does not re-fire 1RM or Rep PR on subsequent identical sets in the same session',
+      () {
+        final benchEx = _ex(1, name: 'Bench Press', primaryMuscle: 'Chest');
+        final session1 = _session(1, DateTime(2026, 6, 1));
+        final we1 = _we(1, 1, sessionId: 1);
+        final pastSet = _set(1, 1, weightKg: 100, reps: 5);
+
+        final session2 = _session(2, DateTime(2026, 6, 8));
+        final we2 = _we(2, 1, sessionId: 2);
+        // Set 1 of current session already hit 105kg x 5 (new PR)
+        final set1Today = _set(2, 2, weightKg: 105, reps: 5);
+
+        final snapshot = TrainingSnapshot(
+          sets: [
+            _resolved(set: pastSet, we: we1, ex: benchEx, session: session1),
+            _resolved(set: set1Today, we: we2, ex: benchEx, session: session2),
+          ],
+          exerciseMuscles: [],
+        );
+
+        // Set 2 of current session is another 105kg x 5 -> should NOT spam PR
+        final repeatNotifications = evaluator.evaluateCompletedSet(
+          snapshot: snapshot,
+          currentSessionId: 2,
+          currentSetId: 3,
+          exerciseId: 1,
+          exerciseName: 'Bench Press',
+          primaryMuscle: 'Chest',
+          effectiveKg: 105,
+          weightKg: 105,
+          reps: 5,
+          accessoryNames: const [],
+          equipmentVariant: 'barbell',
+          setType: SetType.standard,
+          weightFormat: weightFormat,
+        );
+        expect(
+          repeatNotifications.any((n) => n.type == AchievementType.weightPr),
+          isFalse,
+        );
+
+        // Set 3 beats Set 1 with 110kg x 5 -> SHOULD fire a new 1RM PR
+        final higherNotifications = evaluator.evaluateCompletedSet(
+          snapshot: snapshot,
+          currentSessionId: 2,
+          currentSetId: 4,
+          exerciseId: 1,
+          exerciseName: 'Bench Press',
+          primaryMuscle: 'Chest',
+          effectiveKg: 110,
+          weightKg: 110,
+          reps: 5,
+          accessoryNames: const [],
+          equipmentVariant: 'barbell',
+          setType: SetType.standard,
+          weightFormat: weightFormat,
+        );
+        expect(
+          higherNotifications.any((n) => n.type == AchievementType.weightPr),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'does not fire Raw (No Belt) PR when exercise has no belted history',
+      () {
+        final curlEx = _ex(4, name: 'Bicep Curl', primaryMuscle: 'Biceps');
+        final session1 = _session(1, DateTime(2026, 6, 1));
+        final we1 = _we(4, 4, sessionId: 1);
+        final pastSet = _set(1, 4, weightKg: 12, reps: 10);
+
+        final snapshot = TrainingSnapshot(
+          sets: [
+            _resolved(set: pastSet, we: we1, ex: curlEx, session: session1),
+          ],
+          exerciseMuscles: [],
+        );
+
+        final notifications = evaluator.evaluateCompletedSet(
+          snapshot: snapshot,
+          currentSessionId: 2,
+          exerciseId: 4,
+          exerciseName: 'Bicep Curl',
+          primaryMuscle: 'Biceps',
+          effectiveKg: 14,
+          weightKg: 14,
+          reps: 10,
+          accessoryNames: const [],
+          equipmentVariant: 'dumbbell',
+          setType: SetType.standard,
+          weightFormat: weightFormat,
+        );
+
+        expect(
+          notifications.any((n) => n.type == AchievementType.weightPr),
+          isTrue,
+        );
+        expect(
+          notifications.any((n) => n.type == AchievementType.accessoryPr),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'detects heaviest weight PR for high-rep sets (>12 reps) where 1RM is null',
+      () {
+        final lateralEx = _ex(
+          5,
+          name: 'Lateral Raise',
+          primaryMuscle: 'Shoulders',
+        );
+        final session1 = _session(1, DateTime(2026, 6, 1));
+        final we1 = _we(5, 5, sessionId: 1);
+        final pastSet = _set(1, 5, weightKg: 10, reps: 15);
+
+        final snapshot = TrainingSnapshot(
+          sets: [
+            _resolved(set: pastSet, we: we1, ex: lateralEx, session: session1),
+          ],
+          exerciseMuscles: [],
+        );
+
+        final notifications = evaluator.evaluateCompletedSet(
+          snapshot: snapshot,
+          currentSessionId: 2,
+          exerciseId: 5,
+          exerciseName: 'Lateral Raise',
+          primaryMuscle: 'Shoulders',
+          effectiveKg: 12,
+          weightKg: 12,
+          reps: 15,
+          accessoryNames: const [],
+          equipmentVariant: 'dumbbell',
+          setType: SetType.standard,
+          weightFormat: weightFormat,
+        );
+
+        expect(
+          notifications.any((n) => n.type == AchievementType.weightPr),
+          isTrue,
+        );
+        final pr = notifications.firstWhere(
+          (n) => n.type == AchievementType.weightPr,
+        );
+        expect(pr.badgeText, contains('WEIGHT'));
+      },
+    );
+
+    test(
+      'excludes currentSetId from currentSessionPriorSets to avoid double-counting',
+      () {
+        final benchEx = _ex(1, name: 'Bench Press', primaryMuscle: 'Chest');
+        final session1 = _session(1, DateTime(2026, 6, 1));
+        final we1 = _we(1, 1, sessionId: 1);
+        final pastSet = _set(1, 1, weightKg: 100, reps: 10); // 1,000kg
+
+        final session2 = _session(2, DateTime(2026, 6, 8));
+        final we2 = _we(2, 1, sessionId: 2);
+        final set2 = _set(2, 2, weightKg: 100, reps: 6); // 600kg
+        final set3 = _set(3, 2, weightKg: 100, reps: 5); // 500kg (current set)
+
+        // Snapshot already includes set3 as completed
+        final snapshot = TrainingSnapshot(
+          sets: [
+            _resolved(set: pastSet, we: we1, ex: benchEx, session: session1),
+            _resolved(set: set2, we: we2, ex: benchEx, session: session2),
+            _resolved(set: set3, we: we2, ex: benchEx, session: session2),
+          ],
+          exerciseMuscles: [],
+        );
+
+        final notifications = evaluator.evaluateCompletedSet(
+          snapshot: snapshot,
+          currentSessionId: 2,
+          currentSetId: 3,
+          exerciseId: 1,
+          exerciseName: 'Bench Press',
+          primaryMuscle: 'Chest',
+          effectiveKg: 100,
+          weightKg: 100,
+          reps: 5,
+          accessoryNames: const [],
+          equipmentVariant: 'barbell',
+          setType: SetType.standard,
+          weightFormat: weightFormat,
+        );
+
+        expect(
+          notifications.any((n) => n.type == AchievementType.exerciseTonnagePr),
+          isTrue,
+        );
+      },
+    );
   });
 
   group('AchievementEvaluator - Finished Workout', () {

@@ -28,6 +28,13 @@ class _DayRow extends ConsumerWidget {
     final slot = day.cycleDayIndex != null
         ? 'Day ${day.cycleDayIndex! + 1}'
         : _weekdays[(day.dayOfWeek - 1).clamp(0, 6)];
+    final dayTitle = day.slotLabel?.isNotEmpty == true
+        ? day.slotLabel!
+        : day.name;
+    final dayIcon = WorkoutIconGenerator.resolveProgramDayIcon(
+      storedIcon: day.icon ?? templates?.icon,
+      dayName: dayTitle,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -46,14 +53,32 @@ class _DayRow extends ConsumerWidget {
                   ),
                 ),
               ),
+              WorkoutIconBadge(
+                icon: dayIcon,
+                size: 32,
+                fontSize: 16,
+                tooltip: 'Change day icon',
+                onTap: () async {
+                  final picked = await WorkoutIconPickerSheet.show(
+                    context,
+                    currentIcon: dayIcon,
+                    title: 'Day Icon',
+                    subtitle: '$slot · $dayTitle',
+                  );
+                  if (picked != null) {
+                    await ref
+                        .read(programsRepositoryProvider)
+                        .updateProgramDayIcon(day.id, picked);
+                  }
+                },
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      day.slotLabel?.isNotEmpty == true
-                          ? day.slotLabel!
-                          : day.name,
+                      dayTitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

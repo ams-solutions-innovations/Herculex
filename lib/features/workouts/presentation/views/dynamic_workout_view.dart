@@ -45,13 +45,8 @@ part 'dynamic_workout_view/_progression.part.dart';
 part 'dynamic_workout_view/_set_headline.part.dart';
 part 'dynamic_workout_view/_set_extras.part.dart';
 
-/// Dynamic workout mode (§14): full-screen, distraction-free view with
-/// horizontal exercise swipe, automated active set & exercise tracking,
-/// clean bold typography, and continuous watch-style digital crown drag wheels.
-///
-/// One set at a time: complete it, rate it, rest, and the next set (or the
-/// next exercise) is already on screen. Finishing an exercise, and the whole
-/// workout, gets its own short "done" step before moving on.
+/// Dynamic workout mode (§14): full-screen distraction-free logging with
+/// horizontal exercise swipe and automated set/exercise tracking.
 class DynamicWorkoutView extends ConsumerStatefulWidget {
   final WorkoutSessionData session;
   const DynamicWorkoutView({super.key, required this.session});
@@ -138,11 +133,16 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     await WorkoutFinishView.show(rootNavigator.context, session.id);
   }
 
+  void _syncFocused(List<WorkoutExerciseData> exercises, int idx) {
+    if (idx < 0 || idx >= exercises.length) return;
+    ref.read(activeWorkoutFocusedExerciseIdProvider.notifier).state =
+        exercises[idx].id;
+  }
+
   void _goToExercise(int newIndex, List<WorkoutExerciseData> exercises) {
     if (newIndex < 0 || newIndex >= exercises.length) return;
-    setState(() {
-      _exerciseIndex = newIndex;
-    });
+    setState(() => _exerciseIndex = newIndex);
+    _syncFocused(exercises, newIndex);
     if (_pageController.hasClients &&
         _pageController.page?.round() != newIndex) {
       _pageController.animateToPage(
@@ -316,9 +316,8 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
                 child: PageView.builder(
                   controller: _pageController,
                   onPageChanged: (idx) {
-                    setState(() {
-                      _exerciseIndex = idx;
-                    });
+                    setState(() => _exerciseIndex = idx);
+                    _syncFocused(exercises, idx);
                   },
                   itemCount: exercises.length,
                   itemBuilder: (context, exIdx) {
@@ -545,26 +544,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     );
 
     if (ex != null && !targetSet.isWarmup) {
-      final effectiveKg =
-          (isMachineAssistedPullup(ex.slug)
-              ? -targetSet.weightKg
-              : targetSet.weightKg) +
-          (targetSet.bodyweightKg ?? 0.0) +
-          (targetSet.chainsKg ?? 0.0);
-      ref
-          .read(gamificationServiceProvider)
-          .onSetCompleted(
-            sessionId: widget.session.id,
-            exerciseId: ex.id,
-            exerciseName: ex.name,
-            primaryMuscle: ex.primaryMuscle,
-            effectiveKg: effectiveKg,
-            weightKg: targetSet.weightKg,
-            reps: targetSet.reps,
-            accessoryNames: const [],
-            equipmentVariant: currentWe.equipmentVariant ?? ex.modality,
-            setType: SetType.fromId(targetSet.setType),
-          );
+      ref.read(gamificationServiceProvider).onSetCompletedById(targetSet.id);
     }
 
     // Clear any manual set override for this exercise so it moves forward

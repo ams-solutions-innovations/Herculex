@@ -10,6 +10,7 @@ import 'package:herculex/features/dashboard/presentation/widgets/dashboard_share
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:intl/intl.dart';
 
 /// Colour of a session that was trained but not to the end.
@@ -403,15 +404,23 @@ class _DayDetails extends ConsumerWidget {
             ),
           for (final entry in summary.scheduled) _ScheduleRow(entry: entry),
           for (final session in looseSessions)
-            _SessionRow(
-              title: (session.name?.trim().isNotEmpty ?? false)
+            () {
+              final title = (session.name?.trim().isNotEmpty ?? false)
                   ? session.name!.trim()
                   : (session.notes?.trim().isNotEmpty ?? false)
                   ? session.notes!.trim()
-                  : 'Workout',
-              time: DateFormat('HH:mm').format(session.startedAt),
-              onTap: () => context.push(AppPaths.workoutHistory(session.id)),
-            ),
+                  : 'Workout';
+              final icon = WorkoutIconGenerator.resolveSessionIcon(
+                storedIcon: session.icon,
+                sessionName: title,
+              );
+              return _SessionRow(
+                title: title,
+                icon: icon,
+                time: DateFormat('HH:mm').format(session.startedAt),
+                onTap: () => context.push(AppPaths.workoutHistory(session.id)),
+              );
+            }(),
         ],
       ),
     );
@@ -453,6 +462,9 @@ class _ScheduleRow extends ConsumerWidget {
         ? 'Done · ${SessionCompletion.label(completion!)}'
         : ScheduleStatus.label(entry.status);
     final sessionId = entry.schedule.completedSessionId;
+    final entryIcon =
+        WorkoutIconGenerator.normalizeIcon(entry.icon) ??
+        WorkoutIconGenerator.resolveProgramDayIcon(dayName: entry.title);
 
     return InkWell(
       borderRadius: BorderRadius.circular(8),
@@ -472,7 +484,7 @@ class _ScheduleRow extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                entry.title,
+                '$entryIcon ${entry.title}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -504,11 +516,13 @@ class _ScheduleRow extends ConsumerWidget {
 class _SessionRow extends StatelessWidget {
   const _SessionRow({
     required this.title,
+    required this.icon,
     required this.time,
     required this.onTap,
   });
 
   final String title;
+  final String icon;
   final String time;
   final VoidCallback onTap;
 
@@ -527,7 +541,7 @@ class _SessionRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                title,
+                '$icon $title',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(

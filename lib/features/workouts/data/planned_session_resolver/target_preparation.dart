@@ -135,6 +135,7 @@ extension _TargetPreparation on PlannedSessionResolver {
       name: plan.name,
       exercises: prepared,
       templateId: plan.templateId,
+      icon: plan.icon,
     );
   }
 

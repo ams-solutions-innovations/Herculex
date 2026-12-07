@@ -5,6 +5,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/domain/periodization.dart';
 import 'package:herculex/features/programs/domain/program_csv.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 /// Database glue for program CSV import/export (V2 §12). The pure codec is
 /// [ProgramCsv]; this resolves exercise names against the catalog (alias-
@@ -173,9 +174,31 @@ class ProgramCsvIo {
     String csv, {
     bool createdByUser = true,
     String? description,
+    String? icon,
+    String? presetId,
+    Set<String>? enabledGear,
+  }) {
+    final doc = ProgramCsv.decode(csv);
+    return importProgramDocument(
+      doc,
+      createdByUser: createdByUser,
+      description: description,
+      icon: icon,
+      presetId: presetId,
+      enabledGear: enabledGear,
+    );
+  }
+
+  /// Imports an already-decoded (and optionally personalized)
+  /// [ProgramCsvDocument] as a new program.
+  Future<int> importProgramDocument(
+    ProgramCsvDocument doc, {
+    bool createdByUser = true,
+    String? description,
+    String? icon,
+    String? presetId,
     Set<String>? enabledGear,
   }) async {
-    final doc = ProgramCsv.decode(csv);
     final model = PeriodizationModel.fromId(doc.periodizationModel);
     final plan = Periodization.plan(model, doc.weeks);
 
@@ -213,12 +236,18 @@ class ProgramCsvIo {
     }
 
     return _db.transaction(() async {
+      final programIcon = WorkoutIconGenerator.resolveProgramIcon(
+        storedIcon: icon,
+        presetId: presetId,
+        programName: doc.name,
+      );
       final programId = await _db
           .into(_db.programs)
           .insert(
             ProgramsCompanion.insert(
               name: doc.name,
               description: Value(description),
+              icon: Value(programIcon),
               weeks: Value(doc.weeks),
               periodizationModel: Value(model.id),
               createdByUser: Value(createdByUser),
@@ -246,6 +275,16 @@ class ProgramCsvIo {
           final key = (row.dayOfWeek, row.dayName);
           var dayId = dayKeys[key];
           if (dayId == null) {
+            final dayCatalogs = [
+              for (final r in weekRows)
+                if ((r.dayOfWeek, r.dayName) == key &&
+                    resolved[r.exerciseName.toLowerCase()] != null)
+                  resolved[r.exerciseName.toLowerCase()]!,
+            ];
+            final dayIcon = WorkoutIconGenerator.resolveProgramDayIcon(
+              dayName: row.dayName,
+              exercises: dayCatalogs,
+            );
             dayId = await _db
                 .into(_db.programDays)
                 .insert(
@@ -253,6 +292,7 @@ class ProgramCsvIo {
                     programWeekId: weekId,
                     dayOfWeek: row.dayOfWeek,
                     name: row.dayName,
+                    icon: Value(dayIcon),
                   ),
                 );
             dayKeys[key] = dayId;

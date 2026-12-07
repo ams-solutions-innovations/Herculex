@@ -36,12 +36,23 @@ class ActiveWorkoutNotificationTarget {
 ///
 /// With no completed set yet it is the first exercise with open (or no) sets.
 /// When everything is done it is the last exercise.
-int currentExerciseIndexFor(List<List<SetEntryData>> setsPerExercise) {
+int currentExerciseIndexFor(
+  List<List<SetEntryData>> setsPerExercise, {
+  List<int?>? supersetGroups,
+  int? focusedExerciseIndex,
+}) {
   final n = setsPerExercise.length;
   if (n == 0) return 0;
 
   bool hasWork(List<SetEntryData> sets) =>
       sets.isEmpty || sets.any((s) => !s.isCompleted);
+
+  if (focusedExerciseIndex != null &&
+      focusedExerciseIndex >= 0 &&
+      focusedExerciseIndex < n &&
+      hasWork(setsPerExercise[focusedExerciseIndex])) {
+    return focusedExerciseIndex;
+  }
 
   var anchor = 0;
   DateTime? latest;
@@ -57,6 +68,35 @@ int currentExerciseIndexFor(List<List<SetEntryData>> setsPerExercise) {
     }
   }
 
+  // Superset alternation: after completing a set on one exercise in a
+  // superset group, advance to the next partner in that group (preferring a
+  // partner with fewer completed sets, then wrapping back for the next round)
+  // before staying on the same exercise.
+  if (latest != null &&
+      supersetGroups != null &&
+      supersetGroups.length == n &&
+      supersetGroups[anchor] != null) {
+    final group = supersetGroups[anchor]!;
+    int completedCount(int idx) =>
+        setsPerExercise[idx].where((s) => s.isCompleted).length;
+    final anchorCompleted = completedCount(anchor);
+
+    for (var step = 1; step < n; step++) {
+      final i = (anchor + step) % n;
+      if (supersetGroups[i] == group &&
+          hasWork(setsPerExercise[i]) &&
+          completedCount(i) < anchorCompleted) {
+        return i;
+      }
+    }
+    for (var step = 1; step < n; step++) {
+      final i = (anchor + step) % n;
+      if (supersetGroups[i] == group && hasWork(setsPerExercise[i])) {
+        return i;
+      }
+    }
+  }
+
   for (var step = 0; step < n; step++) {
     final i = (anchor + step) % n;
     if (hasWork(setsPerExercise[i])) return i;
@@ -68,13 +108,23 @@ ActiveWorkoutNotificationTarget? selectActiveWorkoutNotificationTarget({
   required List<WorkoutExerciseData> exercises,
   required Map<int, List<SetEntryData>> setsByWorkoutExerciseId,
   required List<ExerciseCatalogData> catalog,
+  int? focusedWorkoutExerciseId,
 }) {
   if (exercises.isEmpty) return null;
 
-  final index = currentExerciseIndexFor([
-    for (final e in exercises)
-      setsByWorkoutExerciseId[e.id] ?? const <SetEntryData>[],
-  ]);
+  final focusedIndex = focusedWorkoutExerciseId == null
+      ? null
+      : exercises.indexWhere((e) => e.id == focusedWorkoutExerciseId);
+  final index = currentExerciseIndexFor(
+    [
+      for (final e in exercises)
+        setsByWorkoutExerciseId[e.id] ?? const <SetEntryData>[],
+    ],
+    supersetGroups: [for (final e in exercises) e.supersetGroup],
+    focusedExerciseIndex: focusedIndex != null && focusedIndex >= 0
+        ? focusedIndex
+        : null,
+  );
   final exercise = exercises[index];
   final sets = setsByWorkoutExerciseId[exercise.id] ?? const <SetEntryData>[];
 

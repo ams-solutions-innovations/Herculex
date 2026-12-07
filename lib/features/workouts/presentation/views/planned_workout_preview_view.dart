@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/hx_back_button.dart';
@@ -17,8 +19,10 @@ import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 /// A standalone pushed route (FLOW-02, D-09) rendering a scheduled workout's
 /// full plan from a `scheduleId` alone, via [plannedWorkoutPreviewProvider].
@@ -187,7 +191,13 @@ class _PlanBody extends StatelessWidget {
           .read(scheduledWorkoutServiceProvider)
           .startScheduledWorkoutById(scheduleId);
       ref.read(mainTabIndexProvider.notifier).state = 2;
-      if (context.mounted) Navigator.of(context).pop();
+      if (context.mounted) {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          context.go(AppRoutes.app);
+        }
+      }
     } on StateError catch (error) {
       if (!context.mounted) return;
       AppNotice.show(
@@ -202,14 +212,25 @@ class _PlanBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final plan = data.plan;
+    final sessionIcon =
+        WorkoutIconGenerator.normalizeIcon(plan.icon) ?? data.scheduled.icon;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '${plan.name} · ${plan.exercises.length} exercises',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.secondary,
-          ),
+        Row(
+          children: [
+            WorkoutIconBadge(icon: sessionIcon, size: 36, fontSize: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${plan.name} · ${plan.exercises.length} exercises',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.secondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
         if (data.adaptationReason != null) ...[
           const SizedBox(height: 10),

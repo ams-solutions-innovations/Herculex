@@ -43,6 +43,7 @@ class PortableWorkoutPlan {
   Future<String> encode(PlannedSessionSnapshot plan) async => jsonEncode({
     'version': 1,
     'name': plan.name,
+    if (plan.icon != null) 'icon': plan.icon,
     'exercises': [
       for (final e in plan.exercises)
         {
@@ -91,6 +92,7 @@ class PortableWorkoutPlan {
       throw const FormatException('Unknown plan version');
     return PlannedSessionSnapshot(
       name: json['name'] as String,
+      icon: json['icon'] as String?,
       exercises: [
         for (final e in (json['exercises'] as List).cast<Map>())
           PlannedExerciseSnapshot(

@@ -68,76 +68,76 @@ void main() {
     ),
   ];
 
-  testWidgets('ExerciseLibraryView renders search, filters and exercise list', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'ExerciseLibraryView renders search bar, filter trigger and exercise list without training techniques or horizontal filter pills',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          exerciseSearchProvider.overrideWith((ref, filter) {
-            var list = sampleExercises;
-            if (filter.query != null && filter.query!.isNotEmpty) {
-              list = list
-                  .where(
-                    (e) => e.name.toLowerCase().contains(
-                      filter.query!.toLowerCase(),
-                    ),
-                  )
-                  .toList();
-            }
-            if (filter.category != null) {
-              list = list
-                  .where(
-                    (e) =>
-                        e.primaryMuscle.toLowerCase() ==
-                        filter.category!.toLowerCase(),
-                  )
-                  .toList();
-            }
-            return AsyncValue.data(list);
-          }),
-          exerciseAffinityProvider.overrideWith(
-            (ref, exerciseId) => Stream.value(ExerciseAffinity.okay),
-          ),
-        ],
-        child: const MaterialApp(home: ExerciseLibraryView()),
-      ),
-    );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exerciseSearchProvider.overrideWith((ref, filter) {
+              var list = sampleExercises;
+              if (filter.query != null && filter.query!.isNotEmpty) {
+                list = list
+                    .where(
+                      (e) => e.name.toLowerCase().contains(
+                        filter.query!.toLowerCase(),
+                      ),
+                    )
+                    .toList();
+              }
+              if (filter.category != null) {
+                list = list
+                    .where(
+                      (e) =>
+                          e.primaryMuscle.toLowerCase() ==
+                          filter.category!.toLowerCase(),
+                    )
+                    .toList();
+              }
+              return AsyncValue.data(list);
+            }),
+            exerciseAffinityProvider.overrideWith(
+              (ref, exerciseId) => Stream.value(ExerciseAffinity.okay),
+            ),
+          ],
+          child: const MaterialApp(home: ExerciseLibraryView()),
+        ),
+      );
 
-    await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-    // Verify title and search bar
-    expect(find.text('Exercise Library'), findsOneWidget);
-    expect(
-      find.widgetWithText(
-        TextField,
-        'Search exercises by name, muscle, equipment…',
-      ),
-      findsOneWidget,
-    );
+      // Verify title and full-width search bar without Training techniques link
+      expect(find.text('Exercise Library'), findsOneWidget);
+      expect(find.text('Training techniques'), findsNothing);
+      expect(
+        find.widgetWithText(
+          TextField,
+          'Search exercises by name, muscle, equipment…',
+        ),
+        findsOneWidget,
+      );
 
-    // Verify filter chips exist
-    expect(find.widgetWithText(FilterChip, 'All'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Custom'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Chest'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Biceps'), findsOneWidget);
+      // Horizontal filter chips should not be rendered inline
+      expect(find.byType(FilterChip), findsNothing);
+      expect(find.text('Filters'), findsOneWidget);
 
-    // Verify exercise items
-    expect(find.text('Barbell Bench Press'), findsOneWidget);
-    expect(find.text('Incline Dumbbell Curl'), findsOneWidget);
-    expect(find.text('Custom Cable Fly'), findsOneWidget);
-    expect(find.text('Custom'), findsNWidgets(2)); // Chip + item 3 badge
-    expect(find.text('3 exercises'), findsOneWidget);
-    expect(find.text('Okay'), findsNWidgets(3));
-  });
+      // Verify exercise items
+      expect(find.text('Barbell Bench Press'), findsOneWidget);
+      expect(find.text('Incline Dumbbell Curl'), findsOneWidget);
+      expect(find.text('Custom Cable Fly'), findsOneWidget);
+      expect(find.text('Custom'), findsOneWidget); // item 3 badge only
+      expect(find.text('3 exercises'), findsOneWidget);
+      expect(find.text('Okay'), findsNWidgets(3));
+    },
+  );
 
   testWidgets(
-    'ExerciseLibraryView filters custom exercises when chip selected',
+    'ExerciseLibraryView opens bottom filter sheet and filters custom exercises',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -160,8 +160,19 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap the "Custom" filter chip
-      await tester.tap(find.widgetWithText(FilterChip, 'Custom'));
+      // Open the bottom filter sheet
+      await tester.tap(find.text('Filters'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Filter Exercises'), findsOneWidget);
+      expect(find.text('Most Frequent'), findsOneWidget);
+
+      // Select "Custom" inside the bottom sheet and apply
+      await tester.tap(find.text('Custom').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Show 1 exercise'), findsOneWidget);
+      await tester.tap(find.text('Show 1 exercise'));
       await tester.pumpAndSettle();
 
       // Now only custom exercise should appear in the list
@@ -169,6 +180,92 @@ void main() {
       expect(find.text('Barbell Bench Press'), findsNothing);
       expect(find.text('Incline Dumbbell Curl'), findsNothing);
       expect(find.text('1 exercise'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Most Frequent filter shows only logged exercises sorted by usage count descending',
+    (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exerciseSearchProvider.overrideWith((ref, filter) {
+              var list = sampleExercises;
+              if (filter.category != null) {
+                list = list
+                    .where(
+                      (e) =>
+                          e.primaryMuscle.toLowerCase() ==
+                          filter.category!.toLowerCase(),
+                    )
+                    .toList();
+              }
+              return AsyncValue.data(list);
+            }),
+            exerciseUsageCountsProvider.overrideWith(
+              (ref) async => const {
+                2: 12, // Incline Dumbbell Curl: 12 workouts
+                1: 5, // Barbell Bench Press: 5 workouts
+                // id 3 has 0 workouts
+              },
+            ),
+            exerciseAffinityProvider.overrideWith(
+              (ref, exerciseId) => Stream.value(ExerciseAffinity.okay),
+            ),
+          ],
+          child: const MaterialApp(home: ExerciseLibraryView()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Open the bottom filter sheet and tap Most Frequent
+      await tester.tap(find.text('Filters'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Most Frequent'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Show 2 exercises'), findsOneWidget);
+      await tester.tap(find.text('Show 2 exercises'));
+      await tester.pumpAndSettle();
+
+      // Only exercises with > 0 workouts appear, sorted by frequency desc
+      expect(find.text('Incline Dumbbell Curl'), findsOneWidget);
+      expect(find.text('Barbell Bench Press'), findsOneWidget);
+      expect(find.text('Custom Cable Fly'), findsNothing);
+      expect(find.text('12 workouts'), findsOneWidget);
+      expect(find.text('5 workouts'), findsOneWidget);
+      expect(find.text('2 exercises'), findsOneWidget);
+
+      final curlTop = tester.getTopLeft(find.text('Incline Dumbbell Curl')).dy;
+      final benchTop = tester.getTopLeft(find.text('Barbell Bench Press')).dy;
+      expect(curlTop, lessThan(benchTop));
+
+      // Combine Most Frequent with Chest inside the bottom sheet
+      await tester.tap(find.text('Most Frequent'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chest'));
+      await tester.pumpAndSettle();
+      expect(find.text('Show 1 exercise'), findsOneWidget);
+      await tester.tap(find.text('Show 1 exercise'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Barbell Bench Press'), findsOneWidget);
+      expect(find.text('Incline Dumbbell Curl'), findsNothing);
+      expect(find.text('Most Frequent · Chest'), findsOneWidget);
+
+      // Clear filters via the inline close icon
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 exercises'), findsOneWidget);
+      expect(find.text('Custom Cable Fly'), findsOneWidget);
     },
   );
 

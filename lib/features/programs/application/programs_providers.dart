@@ -71,6 +71,13 @@ final exerciseAffinityProvider = StreamProvider.family<ExerciseAffinity, int>((
       .watchGlobalAffinity(exerciseId);
 });
 
+final allGlobalExerciseAffinitiesProvider =
+    StreamProvider<Map<int, ExerciseAffinity>>((ref) {
+      return ref
+          .watch(exercisePreferencesRepositoryProvider)
+          .watchAllGlobalAffinities();
+    });
+
 /// Every non-archived block, active one first.
 final programsListProvider = StreamProvider<List<ProgramData>>((ref) {
   return ref.watch(programsRepositoryProvider).watchPrograms();

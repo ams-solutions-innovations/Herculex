@@ -7,6 +7,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/programs/application/marketplace_providers.dart';
 import 'package:herculex/features/programs/domain/preset_program.dart';
 import 'package:herculex/features/programs/presentation/views/program_preview_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 const _levelChips = <String>['Beginner', 'Intermediate', 'Advanced'];
 const _goalChips = <String>['Strength', 'Hypertrophy', 'General'];
@@ -213,13 +214,21 @@ class _ProgramCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              meta.name,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                WorkoutIconBadge(icon: meta.icon, size: 38, fontSize: 19),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    meta.name,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               meta.description,
               style: theme.textTheme.bodyMedium?.copyWith(

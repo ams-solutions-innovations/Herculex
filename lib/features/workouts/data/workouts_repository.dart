@@ -16,8 +16,27 @@ import 'package:herculex/features/workouts/domain/active_workout_notification_ta
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/exercise_search.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
 import 'package:uuid/uuid.dart';
+
+class ScheduledProgramSessionInfo {
+  final String? canonicalName;
+  final String? icon;
+  final int? programId;
+  final int? programDayId;
+  final int? templateId;
+
+  const ScheduledProgramSessionInfo({
+    this.canonicalName,
+    this.icon,
+    this.programId,
+    this.programDayId,
+    this.templateId,
+  });
+
+  bool get isPreparedProgram => programId != null || programDayId != null;
+}
 
 class LastPerformanceSnapshot {
   final String? equipmentVariant;
@@ -591,6 +610,7 @@ class WorkoutsRepository {
     String? notes,
     int? gymId,
     String? sessionUuid,
+    String? icon,
   }) async {
     return _db
         .into(_db.workoutSessions)
@@ -600,6 +620,7 @@ class WorkoutsRepository {
             notes: Value(notes),
             gymId: Value(gymId),
             sessionUuid: Value(sessionUuid ?? const Uuid().v4()),
+            icon: Value(WorkoutIconGenerator.normalizeIcon(icon)),
           ),
         );
   }
@@ -710,15 +731,55 @@ class WorkoutsRepository {
     final session = await (_db.select(
       _db.workoutSessions,
     )..where((t) => t.id.equals(sessionId))).getSingleOrNull();
-    if (session != null &&
-        (session.name == null ||
-            session.name!.trim().isEmpty ||
-            session.name == 'Awesome Workout')) {
-      final exercises = await getExercisesForSession(sessionId);
-      final autoName = WorkoutNameGenerator.generate(exercises);
-      await (_db.update(_db.workoutSessions)
-            ..where((t) => t.id.equals(sessionId)))
-          .write(WorkoutSessionsCompanion(name: Value(autoName)));
+    final scheduledContext = await getScheduledSessionContext(sessionId);
+    if (session != null) {
+      final currentName = session.name?.trim() ?? '';
+      final needsGeneratedName =
+          currentName.isEmpty || currentName == 'Awesome Workout';
+      final isPlaceholder = needsGeneratedName || currentName == 'Workout';
+      final needsIcon =
+          WorkoutIconGenerator.normalizeIcon(session.icon) == null;
+
+      List<ExerciseCatalogData>? loadedExercises;
+      Future<List<ExerciseCatalogData>> ensureExercises() async =>
+          loadedExercises ??= await getExercisesForSession(sessionId);
+
+      String? updatedName;
+      if (scheduledContext?.isPreparedProgram == true) {
+        if (isPlaceholder &&
+            scheduledContext?.canonicalName != null &&
+            scheduledContext!.canonicalName!.trim().isNotEmpty) {
+          updatedName = scheduledContext.canonicalName!.trim();
+        }
+      } else if (needsGeneratedName) {
+        updatedName = WorkoutNameGenerator.generate(await ensureExercises());
+      }
+
+      String? updatedIcon;
+      if (needsIcon) {
+        final effectiveName = updatedName ?? session.name;
+        updatedIcon =
+            WorkoutIconGenerator.normalizeIcon(scheduledContext?.icon) ??
+            WorkoutIconGenerator.fromExercises(
+              await ensureExercises(),
+              fallbackName: effectiveName,
+            );
+      }
+
+      if (updatedName != null || updatedIcon != null) {
+        await (_db.update(
+          _db.workoutSessions,
+        )..where((t) => t.id.equals(sessionId))).write(
+          WorkoutSessionsCompanion(
+            name: updatedName != null
+                ? Value(updatedName)
+                : const Value.absent(),
+            icon: updatedIcon != null
+                ? Value(updatedIcon)
+                : const Value.absent(),
+          ),
+        );
+      }
     }
 
     final resolvedEnd = endedAt ?? _clock.now();
@@ -898,6 +959,89 @@ class WorkoutsRepository {
         .write(WorkoutSessionsCompanion(name: Value(name)));
   }
 
+  Future<void> updateSessionIcon(int sessionId, String? icon) async {
+    await (_db.update(
+      _db.workoutSessions,
+    )..where((t) => t.id.equals(sessionId))).write(
+      WorkoutSessionsCompanion(
+        icon: Value(WorkoutIconGenerator.normalizeIcon(icon)),
+      ),
+    );
+  }
+
+  /// Resolves owning scheduled-program metadata for [sessionId], if started
+  /// from a scheduled program day or one-off scheduled workout.
+  Future<ScheduledProgramSessionInfo?> getScheduledSessionContext(
+    int sessionId,
+  ) async {
+    final schedule =
+        await (_db.select(_db.scheduledWorkouts)
+              ..where(
+                (t) =>
+                    t.completedSessionId.equals(sessionId) &
+                    t.deletedAt.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (schedule == null) return null;
+
+    final day = schedule.programDayId == null
+        ? null
+        : await (_db.select(_db.programDays)
+                ..where((t) => t.id.equals(schedule.programDayId!)))
+              .getSingleOrNull();
+    final templateId = schedule.templateIdOverride ?? day?.templateId;
+    final template = templateId == null
+        ? null
+        : await (_db.select(
+            _db.workoutTemplates,
+          )..where((t) => t.id.equals(templateId))).getSingleOrNull();
+
+    String? oneOffName;
+    String? oneOffIcon;
+    if (schedule.oneOffPlanJson != null &&
+        schedule.templateIdOverride == null) {
+      try {
+        final decoded = jsonDecode(schedule.oneOffPlanJson!);
+        if (decoded is Map) {
+          oneOffName = (decoded['name'] as String?)?.trim();
+          oneOffIcon = WorkoutIconGenerator.normalizeIcon(
+            decoded['icon'] as String?,
+          );
+        }
+      } catch (_) {}
+    }
+
+    final canonicalName = (oneOffName != null && oneOffName.isNotEmpty)
+        ? oneOffName
+        : (day?.name.trim().isNotEmpty ?? false)
+        ? day!.name.trim()
+        : (day?.slotLabel?.trim().isNotEmpty ?? false)
+        ? day!.slotLabel!.trim()
+        : (template?.name.trim().isNotEmpty ?? false)
+        ? template!.name.trim()
+        : null;
+
+    final storedIcon = schedule.templateIdOverride != null
+        ? (WorkoutIconGenerator.normalizeIcon(template?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(day?.icon))
+        : (oneOffIcon ??
+              WorkoutIconGenerator.normalizeIcon(day?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(template?.icon));
+
+    final resolvedIcon =
+        storedIcon ??
+        WorkoutIconGenerator.resolveProgramDayIcon(dayName: canonicalName);
+
+    return ScheduledProgramSessionInfo(
+      canonicalName: canonicalName,
+      icon: resolvedIcon,
+      programId: schedule.programId,
+      programDayId: schedule.programDayId,
+      templateId: templateId,
+    );
+  }
+
   // ── Session exercises + sets ───────────────────────────────────────────
 
   Stream<List<WorkoutExerciseData>> watchSessionExercises(int sessionId) {
@@ -917,8 +1061,9 @@ class WorkoutsRepository {
   }
 
   Future<ActiveWorkoutNotificationTarget?> activeNotificationTargetForSession(
-    int sessionId,
-  ) async {
+    int sessionId, {
+    int? focusedWorkoutExerciseId,
+  }) async {
     // Reads run inside a transaction so a concurrent write landing between the
     // exercises/catalog/sets queries below can't be observed as a transient
     // "exercise with no sets yet" state, which previously fell back to a
@@ -945,12 +1090,16 @@ class WorkoutsRepository {
         exercises: exercises,
         setsByWorkoutExerciseId: setsByWorkoutExerciseId,
         catalog: catalog,
+        focusedWorkoutExerciseId: focusedWorkoutExerciseId,
       );
     });
   }
 
   Stream<ActiveWorkoutNotificationTarget?>
-  watchActiveNotificationTargetForSession(int sessionId) {
+  watchActiveNotificationTargetForSession(
+    int sessionId, {
+    int? focusedWorkoutExerciseId,
+  }) {
     return _db
         .customSelect(
           'SELECT 1',
@@ -961,7 +1110,12 @@ class WorkoutsRepository {
           },
         )
         .watch()
-        .asyncMap((_) => activeNotificationTargetForSession(sessionId));
+        .asyncMap(
+          (_) => activeNotificationTargetForSession(
+            sessionId,
+            focusedWorkoutExerciseId: focusedWorkoutExerciseId,
+          ),
+        );
   }
 
   Future<int> addExerciseToSession({

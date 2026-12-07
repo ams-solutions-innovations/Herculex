@@ -3,12 +3,17 @@ import 'package:herculex/features/programs/domain/schedule_status.dart';
 
 /// One scheduled session on a calendar day, with the name it is shown by.
 class CalendarScheduleEntry {
-  const CalendarScheduleEntry({required this.schedule, required this.title});
+  const CalendarScheduleEntry({
+    required this.schedule,
+    required this.title,
+    this.icon,
+  });
 
   final ScheduledWorkoutData schedule;
 
   /// The program day's slot label or name, or a one-off plan's name.
   final String title;
+  final String? icon;
 
   int get id => schedule.id;
   String get status => schedule.status;

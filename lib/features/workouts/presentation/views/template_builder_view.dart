@@ -7,10 +7,12 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/smart_substitution_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/set_type_menu.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 class TemplateBuilderView extends ConsumerStatefulWidget {
   final WorkoutTemplateData? existing;
@@ -55,6 +57,7 @@ class TemplateBuilderView extends ConsumerStatefulWidget {
 class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
   late final TextEditingController _name;
   late final TextEditingController _notes;
+  late String _icon;
   bool _saving = false;
 
   @override
@@ -62,6 +65,10 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
     super.initState();
     _name = TextEditingController(text: widget.existing?.name ?? '');
     _notes = TextEditingController(text: widget.existing?.notes ?? '');
+    _icon = WorkoutIconGenerator.resolveTemplateIcon(
+      storedIcon: widget.existing?.icon,
+      templateName: widget.existing?.name,
+    );
   }
 
   @override
@@ -80,6 +87,7 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
       template.id,
       name: name,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      icon: _icon,
     );
     if (mounted) setState(() => _saving = false);
   }
@@ -119,6 +127,8 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
                 template: widget.existing!,
                 nameCtrl: _name,
                 notesCtrl: _notes,
+                selectedIcon: _icon,
+                onIconChanged: (icon) => setState(() => _icon = icon),
               ),
       ],
     );
@@ -145,6 +155,7 @@ class _CreateForm extends ConsumerStatefulWidget {
 
 class _CreateFormState extends ConsumerState<_CreateForm> {
   int? _selectedFolder;
+  String? _selectedIcon;
   bool _saving = false;
 
   @override
@@ -157,10 +168,18 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final foldersAsync = ref.watch(workoutFoldersProvider);
+    final resolvedIcon =
+        _selectedIcon ?? WorkoutIconGenerator.fromName(widget.nameCtrl.text);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        WorkoutIconQuickStrip(
+          selectedIcon: resolvedIcon,
+          pickerTitle: 'Template Icon',
+          onSelected: (icon) => setState(() => _selectedIcon = icon),
+        ),
+        const SizedBox(height: 14),
         _PillField(
           label: 'Name *',
           controller: widget.nameCtrl,
@@ -226,6 +245,7 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
                     notes: widget.notesCtrl.text.trim().isEmpty
                         ? null
                         : widget.notesCtrl.text.trim(),
+                    icon: _selectedIcon,
                     folderId: _selectedFolder,
                   );
                   if (!mounted) return;
@@ -252,11 +272,15 @@ class _EditBody extends ConsumerStatefulWidget {
   final WorkoutTemplateData template;
   final TextEditingController nameCtrl;
   final TextEditingController notesCtrl;
+  final String selectedIcon;
+  final ValueChanged<String> onIconChanged;
 
   const _EditBody({
     required this.template,
     required this.nameCtrl,
     required this.notesCtrl,
+    required this.selectedIcon,
+    required this.onIconChanged,
   });
 
   @override
@@ -284,6 +308,15 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        WorkoutIconQuickStrip(
+          selectedIcon: widget.selectedIcon,
+          pickerTitle: 'Template Icon',
+          onSelected: (icon) {
+            widget.onIconChanged(icon);
+            repo.updateTemplate(template.id, icon: icon);
+          },
+        ),
+        const SizedBox(height: 14),
         _PillField(label: 'Name', controller: nameCtrl, hint: 'Template name'),
         const SizedBox(height: 14),
         _PillField(

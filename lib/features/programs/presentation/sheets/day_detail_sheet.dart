@@ -516,7 +516,9 @@ class _SessionCard extends ConsumerWidget {
       await service.startScheduledWorkoutById(row.id);
       // Transition directly to the active workout screen on the Workouts tab.
       ref.read(mainTabIndexProvider.notifier).state = 2;
-      navigator.pop();
+      if (context.mounted && navigator.canPop()) {
+        navigator.pop();
+      }
     } on StateError catch (error) {
       if (!context.mounted) return;
       AppNotice.show(

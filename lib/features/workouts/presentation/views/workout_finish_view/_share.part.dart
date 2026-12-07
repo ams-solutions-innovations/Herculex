@@ -219,7 +219,7 @@ class _ShareCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            summary.name,
+            '${summary.icon} ${summary.name}',
             textAlign: TextAlign.center,
             style: _display(22).copyWith(fontWeight: FontWeight.w700),
           ),

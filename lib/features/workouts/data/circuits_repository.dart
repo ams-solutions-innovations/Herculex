@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 class CircuitExerciseInput {
   final int exerciseId;
@@ -292,6 +293,7 @@ class CircuitsRepository {
           .insert(
             WorkoutSessionsCompanion.insert(
               name: Value(circuit.name),
+              icon: Value(WorkoutIconGenerator.fromName(circuit.name)),
               startedAt: startedAt ?? DateTime.now(),
               gymId: Value(gymId),
               notes: Value(notes ?? circuit.notes),

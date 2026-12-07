@@ -301,6 +301,118 @@ void main() {
       expect(target!.exerciseName, 'Incline Press');
       expect(target.totalSets, 1);
     });
+
+    test('alternates between superset partners after each completed set', () {
+      final t1 = DateTime(2026, 12, 6, 10, 0);
+      final t2 = DateTime(2026, 12, 6, 10, 2);
+      final exercises = [
+        _exercise(id: 10, exerciseId: 1, orderIndex: 0, supersetGroup: 1),
+        _exercise(id: 20, exerciseId: 2, orderIndex: 1, supersetGroup: 1),
+      ];
+      final catalog = [
+        _catalog(id: 1, name: 'Incline Dumbbell Press'),
+        _catalog(id: 2, name: 'Pull-Up'),
+      ];
+
+      // After completing set 1 of exercise A, target advances to partner B.
+      final afterA1 = selectActiveWorkoutNotificationTarget(
+        exercises: exercises,
+        setsByWorkoutExerciseId: {
+          10: [
+            _set(
+              id: 100,
+              workoutExerciseId: 10,
+              setIndex: 0,
+              completed: true,
+              completedAt: t1,
+            ),
+            _set(id: 101, workoutExerciseId: 10, setIndex: 1, completed: false),
+          ],
+          20: [
+            _set(id: 200, workoutExerciseId: 20, setIndex: 0, completed: false),
+            _set(id: 201, workoutExerciseId: 20, setIndex: 1, completed: false),
+          ],
+        },
+        catalog: catalog,
+      );
+      expect(afterA1?.exerciseName, 'Pull-Up');
+      expect(afterA1?.set.id, 200);
+
+      // After completing set 1 of partner B, target wraps back to A for set 2.
+      final afterB1 = selectActiveWorkoutNotificationTarget(
+        exercises: exercises,
+        setsByWorkoutExerciseId: {
+          10: [
+            _set(
+              id: 100,
+              workoutExerciseId: 10,
+              setIndex: 0,
+              completed: true,
+              completedAt: t1,
+            ),
+            _set(id: 101, workoutExerciseId: 10, setIndex: 1, completed: false),
+          ],
+          20: [
+            _set(
+              id: 200,
+              workoutExerciseId: 20,
+              setIndex: 0,
+              completed: true,
+              completedAt: t2,
+            ),
+            _set(id: 201, workoutExerciseId: 20, setIndex: 1, completed: false),
+          ],
+        },
+        catalog: catalog,
+      );
+      expect(afterB1?.exerciseName, 'Incline Dumbbell Press');
+      expect(afterB1?.set.id, 101);
+    });
+
+    test(
+      'honors focusedWorkoutExerciseId while that exercise has open work',
+      () {
+        final exercises = [
+          _exercise(id: 10, exerciseId: 1, orderIndex: 0),
+          _exercise(id: 20, exerciseId: 2, orderIndex: 1),
+        ];
+        final catalog = [
+          _catalog(id: 1, name: 'Bench Press'),
+          _catalog(id: 2, name: 'Cable Fly'),
+        ];
+
+        final focusedOpen = selectActiveWorkoutNotificationTarget(
+          exercises: exercises,
+          setsByWorkoutExerciseId: {
+            10: [_set(id: 100, workoutExerciseId: 10, setIndex: 0)],
+            20: [_set(id: 200, workoutExerciseId: 20, setIndex: 0)],
+          },
+          catalog: catalog,
+          focusedWorkoutExerciseId: 20,
+        );
+        expect(focusedOpen?.exerciseName, 'Cable Fly');
+
+        // Once focused exercise is finished, falls back to the open exercise.
+        final focusedDone = selectActiveWorkoutNotificationTarget(
+          exercises: exercises,
+          setsByWorkoutExerciseId: {
+            10: [_set(id: 100, workoutExerciseId: 10, setIndex: 0)],
+            20: [
+              _set(
+                id: 200,
+                workoutExerciseId: 20,
+                setIndex: 0,
+                completed: true,
+                completedAt: DateTime(2026, 12, 6, 10, 5),
+              ),
+            ],
+          },
+          catalog: catalog,
+          focusedWorkoutExerciseId: 20,
+        );
+        expect(focusedDone?.exerciseName, 'Bench Press');
+      },
+    );
   });
 }
 
@@ -309,6 +421,7 @@ WorkoutExerciseData _exercise({
   required int exerciseId,
   required int orderIndex,
   String? equipmentVariant,
+  int? supersetGroup,
 }) {
   return WorkoutExerciseData(
     id: id,
@@ -316,6 +429,7 @@ WorkoutExerciseData _exercise({
     exerciseId: exerciseId,
     orderIndex: orderIndex,
     equipmentVariant: equipmentVariant,
+    supersetGroup: supersetGroup,
     plannedAllowsAdvancedTechniques: false,
   );
 }

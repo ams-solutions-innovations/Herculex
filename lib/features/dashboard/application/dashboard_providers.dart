@@ -315,15 +315,19 @@ final _weekScheduledWorkoutsProvider =
         (rows) => [
           for (final row in rows)
             if (_isLiveSchedule(row.readTable(sw), row.readTableOrNull(pd)))
-              CalendarScheduleEntry(
-                schedule: row.readTable(sw),
-                title: ScheduledWorkoutRow(
+              () {
+                final scheduledRow = ScheduledWorkoutRow(
                   schedule: row.readTable(sw),
                   day: row.readTableOrNull(pd),
                   week: null,
                   program: null,
-                ).title,
-              ),
+                );
+                return CalendarScheduleEntry(
+                  schedule: row.readTable(sw),
+                  title: scheduledRow.title,
+                  icon: scheduledRow.icon,
+                );
+              }(),
         ],
       );
     });

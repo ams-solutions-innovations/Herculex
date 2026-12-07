@@ -1,5 +1,52 @@
 part of '../workout_finish_view.dart';
 
+class _FinishHeader extends StatelessWidget {
+  final SessionSummary summary;
+  final AnimationController intro;
+  final VoidCallback onPickIcon;
+
+  const _FinishHeader({
+    required this.summary,
+    required this.intro,
+    required this.onPickIcon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        _Burst(controller: intro),
+        const SizedBox(height: 14),
+        Text(
+          'Workout complete',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.displayLarge?.copyWith(letterSpacing: -0.8),
+        ),
+        const SizedBox(height: 10),
+        WorkoutIconBadge(
+          icon: summary.icon,
+          size: 48,
+          fontSize: 24,
+          showEditHint: true,
+          tooltip: 'Change workout icon',
+          onTap: onPickIcon,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '${summary.name} · ${DateFormat('EEEE, d MMMM').format(summary.startedAt)}',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: context.hx.secondary,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Expanding ring + check mark that plays once when the screen opens.
 class _Burst extends StatelessWidget {
   final AnimationController controller;
@@ -16,59 +63,61 @@ class _Burst extends StatelessWidget {
       curve: const Interval(0.05, 0.65, curve: Curves.easeOutCubic),
     );
 
-    return SizedBox(
-      width: 104,
-      height: 104,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (_, _) => Stack(
-          alignment: Alignment.center,
-          children: [
-            for (final delay in const [0.0, 0.15])
-              Opacity(
-                opacity:
-                    (1 - ((ripple.value - delay).clamp(0.0, 1.0))).clamp(
-                      0.0,
-                      1.0,
-                    ) *
-                    0.35,
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 104,
+        height: 104,
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              for (final delay in const [0.0, 0.15])
+                Opacity(
+                  opacity:
+                      (1 - ((ripple.value - delay).clamp(0.0, 1.0))).clamp(
+                        0.0,
+                        1.0,
+                      ) *
+                      0.35,
+                  child: Container(
+                    width: 72 + 32 * (ripple.value - delay).clamp(0.0, 1.0),
+                    height: 72 + 32 * (ripple.value - delay).clamp(0.0, 1.0),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.hx.primary, width: 2),
+                    ),
+                  ),
+                ),
+              Transform.scale(
+                scale: pop.value.clamp(0.0, 1.4),
                 child: Container(
-                  width: 72 + 32 * (ripple.value - delay).clamp(0.0, 1.0),
-                  height: 72 + 32 * (ripple.value - delay).clamp(0.0, 1.0),
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: context.hx.primary, width: 2),
-                  ),
-                ),
-              ),
-            Transform.scale(
-              scale: pop.value.clamp(0.0, 1.4),
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [context.hx.primary, context.hx.success],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.hx.primary.withValues(alpha: 0.45),
-                      blurRadius: 40,
-                      offset: const Offset(0, 12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [context.hx.primary, context.hx.success],
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                  size: 40,
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.hx.primary.withValues(alpha: 0.45),
+                        blurRadius: 40,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 40,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

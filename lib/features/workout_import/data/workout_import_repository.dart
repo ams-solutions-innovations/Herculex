@@ -6,6 +6,7 @@ import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
     show ResolvableExercise;
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
 /// What [WorkoutImportRepository.importWorkouts] did.
@@ -138,11 +139,26 @@ class WorkoutImportRepository {
     String uuid,
     Map<String, MatchedExercise> resolved,
   ) async {
+    final matchedIds = {
+      for (final ex in workout.exercises)
+        if (resolved[ex.title.trim().toLowerCase()] != null)
+          resolved[ex.title.trim().toLowerCase()]!.exerciseId,
+    };
+    final matchedCatalogs = matchedIds.isEmpty
+        ? const <ExerciseCatalogData>[]
+        : await (_db.select(
+            _db.exerciseCatalog,
+          )..where((t) => t.id.isIn(matchedIds))).get();
+    final sessionIcon = WorkoutIconGenerator.resolveSessionIcon(
+      sessionName: workout.title,
+      exercises: matchedCatalogs,
+    );
     final sessionId = await _db
         .into(_db.workoutSessions)
         .insert(
           WorkoutSessionsCompanion.insert(
             name: Value(workout.title),
+            icon: Value(sessionIcon),
             startedAt: workout.startedAt,
             endedAt: Value(workout.endedAt),
             notes: Value(_notesFor(source, workout)),

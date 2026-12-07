@@ -27,6 +27,7 @@ import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_action_queue.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/domain/fasting_schedule_occurrence.dart';
+import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/gyms/presentation/gym_picker_sheet.dart';
 import 'package:herculex/features/health/application/health_auto_sync.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
@@ -222,6 +223,9 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         try {
           await ref.read(profileProvider.future);
         } catch (_) {}
+        // Allow GoRouter's refreshListenable redirect from /splash -> /app to
+        // settle before callers open modal sheets on rootNavigatorKey.
+        await WidgetsBinding.instance.endOfFrame;
       }
       final ctx = rootNavigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
@@ -600,6 +604,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final notifSettings = ref.read(notificationSettingsProvider);
     if (shouldClearOngoingWorkoutSurface(sessionAsync) ||
         !notifSettings.activeWorkoutBannerEnabled) {
+      if (shouldClearOngoingWorkoutSurface(sessionAsync) &&
+          ref.read(activeWorkoutFocusedExerciseIdProvider) != null) {
+        ref.read(activeWorkoutFocusedExerciseIdProvider.notifier).state = null;
+      }
       _stopPendingWorkoutActionDrain();
       WorkoutNotificationService.instance.cancel();
       // The bubble has its own setting and must not inherit the banner's;
@@ -622,7 +630,11 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     WorkoutSessionData session,
   ) async {
     final repo = ref.read(workoutsRepositoryProvider);
-    final target = await repo.activeNotificationTargetForSession(session.id);
+    final focusedId = ref.read(activeWorkoutFocusedExerciseIdProvider);
+    final target = await repo.activeNotificationTargetForSession(
+      session.id,
+      focusedWorkoutExerciseId: focusedId,
+    );
     final weightFormat = ref.read(weightFormatProvider);
     return buildOngoingWorkoutSurfaceSnapshot(
       target: target,
@@ -779,6 +791,12 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       isCompleted: patch.isCompleted,
     );
 
+    if (patch.isCompleted == true) {
+      unawaited(
+        ref.read(gamificationServiceProvider).onSetCompletedById(targetSet.id),
+      );
+    }
+
     await _syncWorkoutNotificationFor(session);
     return true;
   }
@@ -915,26 +933,40 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       case 'resumeWorkout':
         showTab(2);
       case 'startPlan':
-        // Same flow as the dashboard's Today's Plan card.
+        // Wait until the router has finished cold-start /splash redirection
+        // before switching tabs or presenting the gym picker, otherwise a
+        // mid-redirect sheet can leave the navigator on a blank screen.
+        final navContext =
+            await (waitForNavContext?.call() ??
+                Future.value(rootNavigatorKey.currentContext));
+        if (!mounted) {
+          return;
+        }
         showTab(2);
+        await WidgetsBinding.instance.endOfFrame;
         final workout = await ref.read(todaysScheduledWorkoutProvider.future);
         if (workout == null || workout.isStarted || !mounted) {
           return;
         }
-        final navContext =
-            await (waitForNavContext?.call() ??
-                Future.value(rootNavigatorKey.currentContext));
-        if (navContext == null || !navContext.mounted) {
+        final sheetContext = (navContext != null && navContext.mounted)
+            ? navContext
+            : rootNavigatorKey.currentContext;
+        if (sheetContext == null || !sheetContext.mounted) {
           return;
         }
-        final gym = await GymPickerSheet.resolve(navContext, ref);
-        if (gym.cancelled) {
+        final gym = await GymPickerSheet.resolve(sheetContext, ref);
+        if (gym.cancelled || !mounted) {
           return;
         }
-        await ref
-            .read(scheduledWorkoutServiceProvider)
-            .startScheduledWorkout(workout, gymId: gym.gymId);
+        try {
+          await ref
+              .read(scheduledWorkoutServiceProvider)
+              .startScheduledWorkout(workout, gymId: gym.gymId);
+        } on StateError {
+          return;
+        }
         ref.invalidate(todaysScheduledWorkoutProvider);
+        ref.invalidate(nextScheduledWorkoutProvider);
       case 'logWeight':
         showTab(0);
         final navContext =
@@ -1149,6 +1181,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     ref.listen(unitsProvider, (_, _) => _syncNotification());
     ref.listen(quickLoadStepProvider, (_, _) => _syncNotification());
     ref.listen(notificationSettingsProvider, (_, _) => _syncNotification());
+    ref.listen(
+      activeWorkoutFocusedExerciseIdProvider,
+      (_, _) => _syncNotification(),
+    );
     ref.listen(
       workoutBubbleEnabledProvider,
       (_, _) => unawaited(_syncBubble()),

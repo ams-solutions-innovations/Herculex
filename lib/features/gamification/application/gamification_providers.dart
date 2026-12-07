@@ -6,6 +6,7 @@ import 'package:herculex/core/notifications/in_app_notification_controller.dart'
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/gamification/data/level_band_repository.dart';
 import 'package:herculex/features/gamification/data/xp_ledger_repository.dart';
 import 'package:herculex/features/gamification/domain/achievement_evaluator.dart';
@@ -130,7 +131,80 @@ final xpLedgerEntriesProvider = Provider<List<XpLedgerEntry>>((ref) {
 class GamificationService {
   final Ref _ref;
 
+  /// Semantic dedupe keys already announced in an active session so unchecking
+  /// and re-checking the same set does not replay the same PR pill.
+  final Map<int, Set<String>> _announcedKeysBySession = {};
+
   GamificationService(this._ref);
+
+  /// Loads the freshly saved set and current session from the database,
+  /// evaluates PRs against historical + earlier in-session sets, and dispatches
+  /// any newly earned in-app / watch notifications.
+  Future<void> onSetCompletedById(int setId) async {
+    try {
+      final db = _ref.read(appDatabaseProvider);
+      final setRow = await (db.select(
+        db.setEntries,
+      )..where((t) => t.id.equals(setId))).getSingleOrNull();
+      if (setRow == null || !setRow.isCompleted || setRow.isWarmup) return;
+
+      final weRow = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(setRow.workoutExerciseId))).getSingleOrNull();
+      if (weRow == null) return;
+
+      final sessionId = weRow.sessionId;
+      final currentSessionSnapshot = await TrainingSnapshot.load(
+        db,
+        sessionId: sessionId,
+      );
+      ResolvedSet? currentSet;
+      for (final rs in currentSessionSnapshot.sets) {
+        if (rs.set.id == setId) {
+          currentSet = rs;
+          break;
+        }
+      }
+      if (currentSet == null || !currentSet.metric.isRepBased) return;
+
+      final historicalSnapshot =
+          _ref.read(trainingSnapshotProvider).valueOrNull ??
+          await TrainingSnapshot.load(db);
+      final mergedSnapshot = TrainingSnapshot(
+        sets: [
+          ...historicalSnapshot.sets.where((rs) => rs.session.id != sessionId),
+          ...currentSessionSnapshot.sets.where((rs) => rs.set.id != setId),
+        ],
+        exerciseMuscles: historicalSnapshot.exerciseMuscles,
+      );
+
+      final weightFormat = _ref.read(weightFormatProvider);
+      final evaluator = _ref.read(achievementEvaluatorProvider);
+      final items = evaluator.evaluateCompletedSet(
+        snapshot: mergedSnapshot,
+        currentSessionId: sessionId,
+        currentSetId: setId,
+        exerciseId: currentSet.exercise.id,
+        exerciseName: currentSet.exercise.name,
+        primaryMuscle: currentSet.exercise.primaryMuscle,
+        effectiveKg: currentSet.effectiveKg,
+        weightKg: currentSet.set.weightKg,
+        reps: currentSet.countedReps,
+        accessoryNames: currentSet.accessoryNames,
+        equipmentVariant: currentSet.equipmentVariant,
+        setType: currentSet.setType,
+        weightFormat: weightFormat,
+      );
+
+      _dispatchNewAchievements(
+        sessionId: sessionId,
+        exerciseId: currentSet.exercise.id,
+        items: items,
+      );
+    } catch (_) {
+      // Non-critical background gamification evaluation — silently ignore errors.
+    }
+  }
 
   /// Check a completed set and dispatch any earned in-app achievement notifications.
   Future<void> onSetCompleted({
@@ -165,15 +239,50 @@ class GamificationService {
         weightFormat: weightFormat,
       );
 
-      final notifier = _ref.read(inAppNotificationControllerProvider.notifier);
-      final wearSync = _ref.read(wearSyncServiceProvider);
-      for (final item in items) {
-        notifier.show(item);
-        wearSync.sendAchievementNotification(item);
-      }
+      _dispatchNewAchievements(
+        sessionId: sessionId,
+        exerciseId: exerciseId,
+        items: items,
+      );
     } catch (_) {
       // Non-critical background gamification evaluation — silently ignore errors.
     }
+  }
+
+  void _dispatchNewAchievements({
+    required int sessionId,
+    required int exerciseId,
+    required List<InAppNotificationItem> items,
+  }) {
+    if (items.isEmpty) return;
+    if (_announcedKeysBySession.length > 4 &&
+        !_announcedKeysBySession.containsKey(sessionId)) {
+      _announcedKeysBySession.clear();
+    }
+    final announced = _announcedKeysBySession.putIfAbsent(
+      sessionId,
+      () => <String>{},
+    );
+    final notifier = _ref.read(inAppNotificationControllerProvider.notifier);
+    final wearSync = _ref.read(wearSyncServiceProvider);
+    for (final item in items) {
+      final key = _dedupeKey(exerciseId, item);
+      if (!announced.add(key)) continue;
+      notifier.show(item);
+      wearSync.sendAchievementNotification(item);
+    }
+  }
+
+  String _dedupeKey(int exerciseId, InAppNotificationItem item) {
+    return switch (item.type) {
+      AchievementType.exerciseTonnagePr => 'tonnage:$exerciseId',
+      AchievementType.weightPr =>
+        'weight:$exerciseId:${item.badgeText}:${item.value}',
+      AchievementType.repPr => 'rep:$exerciseId:${item.valueText}',
+      AchievementType.accessoryPr =>
+        'acc:$exerciseId:${item.badgeText}:${item.value}',
+      _ => '${item.type.name}:$exerciseId:${item.valueText}',
+    };
   }
 
   /// Check a finished workout session and return unlocked achievements (for share card / summary).

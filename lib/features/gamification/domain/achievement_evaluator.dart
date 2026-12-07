@@ -15,9 +15,14 @@ class AchievementEvaluator {
 
   /// Evaluates a completed set against historical training data and returns
   /// any unlocked achievement notifications (ordered by prestige).
+  ///
+  /// When [currentSetId] is supplied, any entry with that ID in [snapshot] is
+  /// excluded from prior-set calculations so the just-completed set is never
+  /// double-counted against itself.
   List<InAppNotificationItem> evaluateCompletedSet({
     required TrainingSnapshot snapshot,
     required int currentSessionId,
+    int? currentSetId,
     required int exerciseId,
     required String exerciseName,
     required String primaryMuscle,
@@ -33,7 +38,7 @@ class AchievementEvaluator {
 
     final notifications = <InAppNotificationItem>[];
 
-    // Filter past completed sets for this exercise from previous workouts
+    // Filter past completed sets for this exercise from previous workouts.
     final pastSets = snapshot.sets
         .where(
           (rs) =>
@@ -46,26 +51,36 @@ class AchievementEvaluator {
         )
         .toList();
 
-    // 1. Estimated 1RM & Weight PR
+    if (pastSets.isEmpty) return const [];
+
+    // Earlier completed working sets for this exercise in the current session
+    // (excluding the set being evaluated right now).
+    final currentSessionPriorSets = snapshot.sets
+        .where(
+          (rs) =>
+              rs.exercise.id == exerciseId &&
+              rs.session.id == currentSessionId &&
+              (currentSetId == null || rs.set.id != currentSetId) &&
+              rs.set.isCompleted &&
+              !rs.set.isWarmup &&
+              rs.set.reps > 0 &&
+              rs.effectiveKg > 0,
+        )
+        .toList();
+
+    // 1. Estimated 1RM & Heaviest Weight PR
+    final (pastBestE1Rm, pastBestWeight) = _bestE1RmAndWeight(pastSets);
+    final (sessionPriorBestE1Rm, sessionPriorBestWeight) = _bestE1RmAndWeight(
+      currentSessionPriorSets,
+    );
+
+    var firedWeightPr = false;
     final currentE1Rm = OneRepMax.estimate(weightKg: effectiveKg, reps: reps);
-    if (currentE1Rm != null) {
-      double? pastBestE1Rm;
-      double? pastBestWeight;
-
-      for (final rs in pastSets) {
-        final est = OneRepMax.estimate(
-          weightKg: rs.effectiveKg,
-          reps: rs.set.reps,
-        );
-        if (est != null && (pastBestE1Rm == null || est > pastBestE1Rm)) {
-          pastBestE1Rm = est;
-        }
-        if (pastBestWeight == null || rs.effectiveKg > pastBestWeight) {
-          pastBestWeight = rs.effectiveKg;
-        }
-      }
-
-      if (pastBestE1Rm != null && currentE1Rm > pastBestE1Rm + 0.4) {
+    if (currentE1Rm != null && pastBestE1Rm != null) {
+      final e1RmBaseline = sessionPriorBestE1Rm == null
+          ? pastBestE1Rm
+          : math.max(pastBestE1Rm, sessionPriorBestE1Rm);
+      if (currentE1Rm > e1RmBaseline + 0.4) {
         final diffKg = currentE1Rm - pastBestE1Rm;
         final diffStr = weightFormat.format(diffKg, decimals: 1);
         final currentStr = weightFormat.format(currentE1Rm, decimals: 0);
@@ -75,6 +90,24 @@ class AchievementEvaluator {
             exerciseName: exerciseName,
             weightFormatted: currentStr,
             diffFormatted: diffStr,
+          ),
+        );
+        firedWeightPr = true;
+      }
+    }
+
+    if (!firedWeightPr && pastBestWeight != null) {
+      final weightBaseline = sessionPriorBestWeight == null
+          ? pastBestWeight
+          : math.max(pastBestWeight, sessionPriorBestWeight);
+      if (effectiveKg > weightBaseline + 0.4) {
+        final diffKg = effectiveKg - pastBestWeight;
+        notifications.add(
+          InAppNotificationItem.weightPr(
+            exerciseName: exerciseName,
+            weightFormatted: weightFormat.format(effectiveKg, decimals: 0),
+            diffFormatted: weightFormat.format(diffKg, decimals: 1),
+            accessoryTag: 'Weight',
           ),
         );
       }
@@ -89,7 +122,17 @@ class AchievementEvaluator {
       final maxPastRepsAtWeight = sameWeightPastSets
           .map((rs) => rs.set.reps)
           .reduce(math.max);
-      if (reps > maxPastRepsAtWeight) {
+      final sameWeightPriorSessionSets = currentSessionPriorSets.where(
+        (rs) => (rs.effectiveKg - effectiveKg).abs() < 0.6,
+      );
+      final maxSessionPriorReps = sameWeightPriorSessionSets.isEmpty
+          ? 0
+          : sameWeightPriorSessionSets
+                .map((rs) => rs.set.reps)
+                .reduce(math.max);
+      final repBaseline = math.max(maxPastRepsAtWeight, maxSessionPriorReps);
+
+      if (reps > repBaseline) {
         notifications.add(
           InAppNotificationItem.repPr(
             exerciseName: exerciseName,
@@ -101,21 +144,31 @@ class AchievementEvaluator {
       }
     }
 
-    // 3. Accessory PR: Raw / No-Belt Record or specific accessory combo
-    final isRawNoBelt = !accessoryNames.any(
-      (a) => a.toLowerCase().contains('belt'),
-    );
+    // 3. Accessory PR: Raw / No-Belt Record (only meaningful when the athlete
+    // actually has belted history on this exercise; otherwise every weight PR
+    // on curls/raises would redundantly announce "Raw (No Belt)").
+    bool hasBelt(List<String> names) =>
+        names.any((a) => a.toLowerCase().contains('belt'));
 
-    if (isRawNoBelt && pastSets.isNotEmpty) {
-      final pastRawSets = pastSets.where(
-        (rs) => !rs.accessoryNames.any((a) => a.toLowerCase().contains('belt')),
-      );
+    final isRawNoBelt = !hasBelt(accessoryNames);
+    final hasBeltedHistory = pastSets.any((rs) => hasBelt(rs.accessoryNames));
+
+    if (isRawNoBelt && hasBeltedHistory) {
+      final pastRawSets = pastSets.where((rs) => !hasBelt(rs.accessoryNames));
 
       if (pastRawSets.isNotEmpty) {
         final pastBestRawKg = pastRawSets
             .map((rs) => rs.effectiveKg)
             .reduce(math.max);
-        if (effectiveKg > pastBestRawKg + 0.4) {
+        final priorSessionRawSets = currentSessionPriorSets.where(
+          (rs) => !hasBelt(rs.accessoryNames),
+        );
+        final sessionPriorBestRawKg = priorSessionRawSets.isEmpty
+            ? 0.0
+            : priorSessionRawSets.map((rs) => rs.effectiveKg).reduce(math.max);
+        final rawBaseline = math.max(pastBestRawKg, sessionPriorBestRawKg);
+
+        if (effectiveKg > rawBaseline + 0.4) {
           notifications.add(
             InAppNotificationItem.accessoryPr(
               exerciseName: exerciseName,
@@ -128,51 +181,32 @@ class AchievementEvaluator {
     }
 
     // 4. Single-Exercise Session Tonnage/Volume PR
-    if (pastSets.isNotEmpty) {
-      final pastSetsBySession = <int, double>{};
-      for (final rs in pastSets) {
-        pastSetsBySession[rs.session.id] =
-            (pastSetsBySession[rs.session.id] ?? 0.0) + rs.tonnageKg;
-      }
-      final pastBestExTonnage = pastSetsBySession.values.isEmpty
-          ? 0.0
-          : pastSetsBySession.values.reduce(math.max);
+    final pastSetsBySession = <int, double>{};
+    for (final rs in pastSets) {
+      pastSetsBySession[rs.session.id] =
+          (pastSetsBySession[rs.session.id] ?? 0.0) + rs.tonnageKg;
+    }
+    final pastBestExTonnage = pastSetsBySession.values.isEmpty
+        ? 0.0
+        : pastSetsBySession.values.reduce(math.max);
 
-      if (pastBestExTonnage > 0) {
-        final currentExSets = snapshot.sets
-            .where(
-              (rs) =>
-                  rs.exercise.id == exerciseId &&
-                  rs.session.id == currentSessionId &&
-                  rs.set.isCompleted &&
-                  !rs.set.isWarmup,
-            )
-            .toList();
+    if (pastBestExTonnage > 0) {
+      final currentPriorVol = currentSessionPriorSets.fold<double>(
+        0.0,
+        (sum, rs) => sum + rs.tonnageKg,
+      );
+      final currentTotalVol = currentPriorVol + (effectiveKg * reps);
 
-        final currentPriorVol = currentExSets.fold<double>(
-          0.0,
-          (sum, rs) => sum + rs.tonnageKg,
+      if (currentTotalVol > pastBestExTonnage + 20.0 &&
+          currentPriorVol <= pastBestExTonnage) {
+        final diff = currentTotalVol - pastBestExTonnage;
+        notifications.add(
+          InAppNotificationItem.exerciseTonnagePr(
+            exerciseName: exerciseName,
+            volumeFormatted: _formatVolumeKg(currentTotalVol),
+            diffFormatted: _formatVolumeKg(diff),
+          ),
         );
-        final currentTotalVol = currentPriorVol + (effectiveKg * reps);
-
-        if (currentTotalVol > pastBestExTonnage + 20.0 &&
-            currentPriorVol <= pastBestExTonnage) {
-          final diff = currentTotalVol - pastBestExTonnage;
-          final currentStr = currentTotalVol >= 1000
-              ? '${(currentTotalVol / 1000).toStringAsFixed(1)} t'
-              : '${currentTotalVol.round()} kg';
-          final diffStr = diff >= 1000
-              ? '${(diff / 1000).toStringAsFixed(1)} t'
-              : '${diff.round()} kg';
-
-          notifications.add(
-            InAppNotificationItem.exerciseTonnagePr(
-              exerciseName: exerciseName,
-              volumeFormatted: currentStr,
-              diffFormatted: diffStr,
-            ),
-          );
-        }
       }
     }
 
@@ -531,4 +565,25 @@ class AchievementEvaluator {
 
     return achievements;
   }
+
+  static (double?, double?) _bestE1RmAndWeight(List<ResolvedSet> sets) {
+    double? bestE1Rm;
+    double? bestWeight;
+    for (final rs in sets) {
+      final est = OneRepMax.estimate(
+        weightKg: rs.effectiveKg,
+        reps: rs.set.reps,
+      );
+      if (est != null && (bestE1Rm == null || est > bestE1Rm)) {
+        bestE1Rm = est;
+      }
+      if (bestWeight == null || rs.effectiveKg > bestWeight) {
+        bestWeight = rs.effectiveKg;
+      }
+    }
+    return (bestE1Rm, bestWeight);
+  }
+
+  static String _formatVolumeKg(double kg) =>
+      kg >= 1000 ? '${(kg / 1000).toStringAsFixed(1)} t' : '${kg.round()} kg';
 }

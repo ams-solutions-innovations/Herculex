@@ -17,6 +17,7 @@ import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/programs/domain/split_template.dart';
 import 'package:herculex/features/programs/domain/wave_label.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 part 'programs_repository/_slot_replacement.part.dart';
 part 'programs_repository/_block_update.part.dart';
@@ -535,6 +536,7 @@ class ProgramsRepository {
     ScheduleMode scheduleMode = ScheduleMode.weekly,
     int? cycleLength,
     int? daysPerWeek,
+    String? icon,
   }) async {
     return _db.transaction(() async {
       final model = PeriodizationModel.fromId(periodizationModel);
@@ -544,6 +546,12 @@ class ProgramsRepository {
             ProgramsCompanion.insert(
               name: name,
               description: Value(description),
+              icon: Value(
+                WorkoutIconGenerator.resolveProgramIcon(
+                  storedIcon: icon,
+                  programName: name,
+                ),
+              ),
               weeks: Value(weeks),
               type: Value(type),
               progressionStrategy: Value(progressionStrategy),
@@ -588,15 +596,23 @@ class ProgramsRepository {
     TrainingGoal trainingGoal = TrainingGoal.hypertrophy,
     ExperienceLevel experienceLevel = ExperienceLevel.intermediate,
     AdaptationMode adaptationMode = AdaptationMode.reviewStructural,
+    String? icon,
   }) async {
     final programId = await _db.transaction(() async {
       final model = PeriodizationModel.fromId(periodizationModel);
+      final explicitOrSplitIcon =
+          WorkoutIconGenerator.normalizeIcon(icon) ??
+          WorkoutIconGenerator.resolveProgramIcon(
+            programName: '$name ${plan.type.id}',
+            goal: trainingGoal.id,
+          );
       final id = await _db
           .into(_db.programs)
           .insert(
             ProgramsCompanion.insert(
               name: name,
               description: Value(description),
+              icon: Value(explicitOrSplitIcon),
               weeks: Value(weeks),
               type: const Value('block'),
               progressionStrategy: Value(progressionStrategy),
@@ -630,6 +646,9 @@ class ProgramsRepository {
             dayOfWeek: spec.dayOfWeek,
             name: spec.label,
             slotLabel: spec.label,
+            icon: WorkoutIconGenerator.resolveProgramDayIcon(
+              dayName: spec.label,
+            ),
             orderIndex: order++,
             templateId: templateIdsBySlot[spec.slotIndex],
             cycleDayIndex: plan.mode == ScheduleMode.cycle ? spec.index : null,
@@ -852,11 +871,30 @@ class ProgramsRepository {
 
   /// The one write path for program days, so the `dayOfWeek` filler convention
   /// for cycle programs is applied in exactly one place.
+  Future<void> updateProgramIcon(int programId, String? icon) async {
+    await (_db.update(
+      _db.programs,
+    )..where((t) => t.id.equals(programId))).write(
+      ProgramsCompanion(icon: Value(WorkoutIconGenerator.normalizeIcon(icon))),
+    );
+  }
+
+  Future<void> updateProgramDayIcon(int programDayId, String? icon) async {
+    await (_db.update(
+      _db.programDays,
+    )..where((t) => t.id.equals(programDayId))).write(
+      ProgramDaysCompanion(
+        icon: Value(WorkoutIconGenerator.normalizeIcon(icon)),
+      ),
+    );
+  }
+
   Future<int> addProgramDay({
     required int programWeekId,
     required int dayOfWeek,
     required String name,
     String? slotLabel,
+    String? icon,
     int? templateId,
     int? cycleDayIndex,
     bool isRest = false,
@@ -871,6 +909,7 @@ class ProgramsRepository {
       dayOfWeek: dayOfWeek,
       name: name,
       slotLabel: slotLabel,
+      icon: icon,
       templateId: templateId,
       cycleDayIndex: cycleDayIndex,
       isRest: isRest,
@@ -884,6 +923,7 @@ class ProgramsRepository {
     required int dayOfWeek,
     required String name,
     String? slotLabel,
+    String? icon,
     int? templateId,
     int? cycleDayIndex,
     bool isRest = false,
@@ -895,6 +935,11 @@ class ProgramsRepository {
     final storedDayOfWeek = cycleDayIndex != null
         ? (cycleDayIndex % 7) + 1
         : dayOfWeek;
+    final resolvedIcon =
+        WorkoutIconGenerator.normalizeIcon(icon) ??
+        (isRest
+            ? '🔋'
+            : WorkoutIconGenerator.resolveProgramDayIcon(dayName: name));
     return _db
         .into(_db.programDays)
         .insert(
@@ -903,6 +948,7 @@ class ProgramsRepository {
             dayOfWeek: storedDayOfWeek,
             name: name,
             slotLabel: Value(slotLabel ?? name),
+            icon: Value(resolvedIcon),
             templateId: Value(templateId),
             cycleDayIndex: Value(cycleDayIndex),
             isRest: Value(isRest),

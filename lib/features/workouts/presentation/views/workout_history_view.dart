@@ -10,12 +10,14 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
-import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/set_metric_format.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
+import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
@@ -110,9 +112,26 @@ class WorkoutHistoryView extends ConsumerWidget {
       exerciseCatalogProvider(const ExerciseCatalogFilter()),
     );
     final sessionAsync = ref.watch(workoutSessionProvider(sessionId));
+    final session = sessionAsync.asData?.value;
+    final catalogById = {
+      for (final e in catalog.asData?.value ?? const <ExerciseCatalogData>[])
+        e.id: e,
+    };
+    final sessionCatalogs = [
+      for (final we in exercises.asData?.value ?? const <WorkoutExerciseData>[])
+        ?catalogById[we.exerciseId],
+    ];
+    final sessionTitle = _titleFor(session);
+    final sessionIcon = session == null
+        ? null
+        : WorkoutIconGenerator.resolveSessionIcon(
+            storedIcon: session.icon,
+            sessionName: sessionTitle,
+            exercises: sessionCatalogs,
+          );
 
     return HxScreenShell(
-      title: _titleFor(sessionAsync.asData?.value),
+      title: sessionIcon == null ? sessionTitle : '$sessionIcon $sessionTitle',
       actions: [
         IconButton(
           icon: const Icon(Icons.sync_rounded),
@@ -125,32 +144,16 @@ class WorkoutHistoryView extends ConsumerWidget {
         IconButton(
           icon: const Icon(Icons.edit),
           tooltip: 'Edit Workout',
-          onPressed: () async {
-            final originalEndedAt = sessionAsync.valueOrNull?.endedAt;
-            if (originalEndedAt == null) return;
-            // Read before the await: reopening the session swaps the
-            // workouts tab to the active screen and can unmount this one.
-            final edits = ref.read(workoutEditControllerProvider.notifier);
-            final repo = ref.read(workoutsRepositoryProvider);
-            // Marked first, so the active screen opens straight into edit
-            // mode instead of rendering a days-long live workout.
-            edits.markReopened(sessionId, originalEndedAt);
-            final reopened = await repo.reopenForEdit(sessionId);
-            if (!reopened) {
-              edits.clear(sessionId);
-              if (context.mounted) {
-                AppNotice.show(
-                  context,
-                  'Finish or discard the workout in progress before editing '
-                  'another one.',
-                  kind: AppNoticeKind.info,
-                );
-              }
-              return;
-            }
-            if (context.mounted) {
-              Navigator.of(context).pop();
-            }
+          onPressed: () {
+            final session = sessionAsync.valueOrNull;
+            if (session == null) return;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  body: ActiveWorkoutView(session: session, isEditMode: true),
+                ),
+              ),
+            );
           },
         ),
         IconButton(
@@ -255,6 +258,58 @@ class WorkoutHistoryView extends ConsumerWidget {
                           runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            if (sessionIcon != null)
+                              InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () async {
+                                  final picked =
+                                      await WorkoutIconPickerSheet.show(
+                                        context,
+                                        currentIcon: sessionIcon,
+                                        title: 'Workout Icon',
+                                        subtitle: sessionTitle,
+                                      );
+                                  if (picked != null) {
+                                    await ref
+                                        .read(workoutsRepositoryProvider)
+                                        .updateSessionIcon(session.id, picked);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: AppColors.outlineVariant
+                                          .withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        sessionIcon,
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Icon',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,

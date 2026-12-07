@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/programs/domain/program_csv.dart';
 import 'package:herculex/features/programs/domain/wave_label.dart';
 
 void main() {
@@ -318,6 +319,141 @@ void main() {
         WaveSegments.compute(totalWeeks: 0, exerciseIdByWeekBySlot: const {}),
         isEmpty,
       );
+    });
+  });
+
+  group('WaveSegments.fromCsvDocument', () {
+    ProgramCsvRow row(int week, String exercise) => ProgramCsvRow(
+      weekIndex: week,
+      dayOfWeek: 1,
+      dayName: 'Upper',
+      exerciseName: exercise,
+      sets: 3,
+      repsMin: 8,
+      repsMax: 12,
+    );
+
+    test('groups identical weeks into a single wave and rotations into waves', () {
+      final doc = ProgramCsvDocument(
+        name: 'Rotating Block',
+        weeks: 6,
+        periodizationModel: 'concurrent',
+        rows: [
+          for (var w = 0; w < 3; w++) row(w, 'Larsen Press'),
+          for (var w = 3; w < 6; w++) row(w, 'Paused Bench Press'),
+        ],
+      );
+
+      final waves = WaveSegments.fromCsvDocument(doc);
+      expect(waves, const [
+        WaveSegment(index: 1, startWeek: 0, endWeek: 2),
+        WaveSegment(index: 2, startWeek: 3, endWeek: 5),
+      ]);
+      expect(waves.first.weeksLabel, 'Weeks 1–3');
+      expect(waves.last.weeksLabel, 'Weeks 4–6');
+    });
+
+    test('linear program without rotations yields a single wave', () {
+      final doc = ProgramCsvDocument(
+        name: 'Linear 4-Week',
+        weeks: 4,
+        periodizationModel: 'linear',
+        rows: [for (var w = 0; w < 4; w++) row(w, 'Barbell Bench Press')],
+      );
+
+      final waves = WaveSegments.fromCsvDocument(doc);
+      expect(waves, const [WaveSegment(index: 1, startWeek: 0, endWeek: 3)]);
+      expect(waves.single.weeksLabel, 'Weeks 1–4');
+    });
+  });
+
+  group('WaveSegments.previewSegmentsForCsv', () {
+    ProgramCsvRow row(int week, String exercise) => ProgramCsvRow(
+      weekIndex: week,
+      dayOfWeek: 1,
+      dayName: 'Lower',
+      exerciseName: exercise,
+      sets: 4,
+      repsMin: 8,
+      repsMax: 12,
+    );
+
+    test('linear program produces 1 Sample Week segment without Wave label', () {
+      final doc = ProgramCsvDocument(
+        name: 'Linear 4-Week',
+        weeks: 4,
+        periodizationModel: 'linear',
+        rows: [for (var w = 0; w < 4; w++) row(w, 'Barbell Bench Press')],
+      );
+      final segs = WaveSegments.previewSegmentsForCsv(doc);
+      expect(segs, hasLength(1));
+      expect(segs.single.title, 'Sample Week');
+      expect(segs.single.subtitle, 'Weeks 1–4');
+      expect(segs.single.isWave, isFalse);
+    });
+
+    test('multi-week rotations produce Wave 1, Wave 2 segments', () {
+      final doc = ProgramCsvDocument(
+        name: '3-Week Waves',
+        weeks: 6,
+        periodizationModel: 'concurrent',
+        rows: [
+          for (var w = 0; w < 3; w++) row(w, 'High-Bar Back Squat'),
+          for (var w = 3; w < 6; w++) row(w, 'Safety Bar Squat'),
+        ],
+      );
+      final segs = WaveSegments.previewSegmentsForCsv(doc);
+      expect(segs, hasLength(2));
+      expect(segs[0].title, 'Wave 1');
+      expect(segs[0].subtitle, 'Weeks 1–3');
+      expect(segs[0].isWave, isTrue);
+      expect(segs[1].title, 'Wave 2');
+      expect(segs[1].subtitle, 'Weeks 4–6');
+      expect(segs[1].isWave, isTrue);
+    });
+
+    test('alternating A/B weeks deduplicate to Week A and Week B', () {
+      final doc = ProgramCsvDocument(
+        name: 'Alternating A/B',
+        weeks: 12,
+        periodizationModel: 'concurrent',
+        rows: [
+          for (var w = 0; w < 12; w++)
+            row(w, w.isEven ? 'Romanian Deadlift' : 'Block Pull'),
+        ],
+      );
+      final segs = WaveSegments.previewSegmentsForCsv(doc);
+      expect(segs, hasLength(2));
+      expect(segs[0].title, 'Week A');
+      expect(segs[0].weekIndices, [0, 2, 4, 6, 8, 10]);
+      expect(segs[0].isWave, isFalse);
+      expect(segs[1].title, 'Week B');
+      expect(segs[1].weekIndices, [1, 3, 5, 7, 9, 11]);
+      expect(segs[1].isWave, isFalse);
+    });
+
+    test('weekly unique variations use Week N instead of Wave N', () {
+      final doc = ProgramCsvDocument(
+        name: 'Weekly Conjugate',
+        weeks: 5,
+        periodizationModel: 'concurrent',
+        rows: [
+          row(0, 'Paused Bench Press'),
+          row(1, 'Larsen Press'),
+          row(2, 'Close Grip Bench Press'),
+          row(3, 'Floor Press'),
+          row(4, 'Board Press'),
+        ],
+      );
+      final segs = WaveSegments.previewSegmentsForCsv(doc);
+      expect(segs.map((s) => s.title), [
+        'Week 1',
+        'Week 2',
+        'Week 3',
+        'Week 4',
+        'Week 5',
+      ]);
+      expect(segs.every((s) => !s.isWave), isTrue);
     });
   });
 }

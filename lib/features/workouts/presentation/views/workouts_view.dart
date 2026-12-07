@@ -16,12 +16,14 @@ import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/day_detail_sheet.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
-import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_import/presentation/import_workouts_button.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/templates_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:intl/intl.dart';
 
 /// Widest the live workout grows in a wide window.
@@ -76,80 +78,156 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
         canStart && (!isWide || _segment != 0 || hasSessions);
 
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Workout',
-                      style: theme.textTheme.displayMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      canStart
-                          ? 'Log sets, supersets, and RPE. Rest timer starts when you check a set.'
-                          : 'Review your sessions, build templates and plan your programs.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.secondary,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Workout',
+                        style: theme.textTheme.displayMedium,
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 18),
-                    if (showHeaderStart) ...[
-                      Center(
-                        child: PremiumButton(
-                          text: 'Start Empty Workout',
-                          icon: Icons.play_arrow,
-                          onTap: () => _startEmptyWorkout(context, ref),
+                      const SizedBox(height: 8),
+                      Text(
+                        canStart
+                            ? 'Log sets, supersets, and RPE. Rest timer starts when you check a set.'
+                            : 'Review your sessions, build templates and plan your programs.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.secondary,
                         ),
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 18),
+                      if (showHeaderStart) ...[
+                        Center(
+                          child: PremiumButton(
+                            text: 'Start Empty Workout',
+                            icon: Icons.play_arrow,
+                            onTap: () => _startEmptyWorkout(context, ref),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
                     ],
-                    // Three labels centered cleanly within max width.
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: HxTopTabs(
-                        labels: _segments,
-                        index: _segment,
-                        onChanged: (i) => setState(() => _segment = i),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-          Expanded(
-            child: IndexedStack(
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedTabsDelegate(
+              labels: _segments,
               index: _segment,
-              children: [
-                HxContentWidth(
-                  maxWidth: _kListMaxWidth,
-                  child: _RecentTab(
-                    onSelectTab: (i) => setState(() => _segment = i),
-                  ),
-                ),
-                const HxContentWidth(
-                  maxWidth: _kListMaxWidth,
-                  child: TemplatesView(),
-                ),
-                // The calendar has a side panel, so it takes the whole tab.
-                const TrainingBlocksView(),
-              ],
+              onChanged: (i) => setState(() => _segment = i),
+              backgroundColor: theme.scaffoldBackgroundColor,
+              height: _pinnedTabsHeight(context, theme),
             ),
           ),
         ],
+        body: IndexedStack(
+          index: _segment,
+          children: [
+            _tabChild(
+              active: _segment == 0,
+              child: HxContentWidth(
+                maxWidth: _kListMaxWidth,
+                child: _RecentTab(
+                  onSelectTab: (i) => setState(() => _segment = i),
+                ),
+              ),
+            ),
+            _tabChild(
+              active: _segment == 1,
+              child: const HxContentWidth(
+                maxWidth: _kListMaxWidth,
+                child: TemplatesView(),
+              ),
+            ),
+            // The calendar has a side panel, so it takes the whole tab.
+            _tabChild(
+              active: _segment == 2,
+              child: const TrainingBlocksView(),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _tabChild({required bool active, required Widget child}) {
+    return active ? child : PrimaryScrollController.none(child: child);
+  }
+
+  double _pinnedTabsHeight(BuildContext context, ThemeData theme) {
+    final labelStyle = theme.textTheme.labelMedium;
+    final fontSize = labelStyle?.fontSize ?? 12;
+    final lineHeight = labelStyle?.height ?? 1.33;
+    final scaledText = MediaQuery.textScalerOf(context).scale(
+      fontSize * lineHeight,
+    );
+    // HxTopTabs inner padding (8 + 20) + outer vertical padding (6 + 14) + safety margin.
+    return 52 + scaledText.ceilToDouble();
+  }
+}
+
+class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final Color backgroundColor;
+  final double height;
+
+  const _PinnedTabsDelegate({
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+    required this.backgroundColor,
+    required this.height,
+  });
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: shrinkOffset > 0 || overlapsContent
+          ? backgroundColor
+          : Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(24, 6, 24, 14),
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: HxTopTabs(
+          labels: labels,
+          index: index,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedTabsDelegate oldDelegate) {
+    return oldDelegate.index != index ||
+        oldDelegate.height != height ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.labels != labels;
   }
 }
 
@@ -270,7 +348,7 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                 crossAxisCount: crossAxisCount,
                                 crossAxisSpacing: 16,
                                 mainAxisSpacing: 12,
-                                mainAxisExtent: 104,
+                                mainAxisExtent: 84,
                               ),
                           delegate: SliverChildBuilderDelegate(
                             (_, i) => tile(i),
@@ -563,7 +641,7 @@ class _DesktopStarterDashboard extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            Icon(routine.icon, color: AppColors.primary),
+            WorkoutIconBadge(icon: routine.emoji, size: 32, fontSize: 17),
             const SizedBox(width: 10),
             Expanded(child: Text(routine.title)),
           ],
@@ -1014,13 +1092,13 @@ class _PresetStarterRoutine {
   final String title;
   final String focus;
   final String tag;
-  final IconData icon;
+  final String emoji;
 
   const _PresetStarterRoutine({
     required this.title,
     required this.focus,
     required this.tag,
-    required this.icon,
+    required this.emoji,
   });
 }
 
@@ -1029,25 +1107,25 @@ const _kPresetStarterRoutines = [
     title: 'Upper Body Power',
     focus: 'Chest, Back, Shoulders & Arms',
     tag: 'Hypertrophy',
-    icon: Icons.fitness_center_rounded,
+    emoji: '💪',
   ),
   _PresetStarterRoutine(
     title: 'Lower Body Strength',
     focus: 'Quads, Hamstrings & Glutes',
     tag: 'Strength',
-    icon: Icons.directions_run_rounded,
+    emoji: '🦵',
   ),
   _PresetStarterRoutine(
     title: 'Push Focus',
     focus: 'Chest, Front Delts & Triceps',
     tag: 'PPL Split',
-    icon: Icons.accessibility_new_rounded,
+    emoji: '🔥',
   ),
   _PresetStarterRoutine(
     title: 'Pull Focus',
     focus: 'Lats, Rhomboids & Biceps',
     tag: 'PPL Split',
-    icon: Icons.sports_gymnastics_rounded,
+    emoji: '🧲',
   ),
 ];
 
@@ -1067,6 +1145,10 @@ class _SavedTemplateCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final countAsync = ref.watch(templateExercisesProvider(template.id));
     final count = countAsync.asData?.value.length ?? 0;
+    final templateIcon = WorkoutIconGenerator.resolveTemplateIcon(
+      storedIcon: template.icon,
+      templateName: template.name,
+    );
 
     return Material(
       color: AppColors.surfaceContainerLowest,
@@ -1084,19 +1166,7 @@ class _SavedTemplateCard extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.fitness_center_rounded,
-                  size: 18,
-                  color: AppColors.primary,
-                ),
-              ),
+              WorkoutIconBadge(icon: templateIcon, size: 36, fontSize: 18),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1165,15 +1235,7 @@ class _PresetRoutineCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(routine.icon, size: 20, color: AppColors.primary),
-              ),
+              WorkoutIconBadge(icon: routine.emoji, size: 38, fontSize: 19),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1347,6 +1409,7 @@ class _SessionTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final duration = session.endedAt?.difference(session.startedAt);
     final durationStr = duration == null
         ? ''
@@ -1361,95 +1424,106 @@ class _SessionTile extends ConsumerWidget {
       exerciseCatalogProvider(const ExerciseCatalogFilter()),
     );
 
-    String? exerciseSummary;
+    final sessionCatalogs = <ExerciseCatalogData>[];
     if (sessionExercisesAsync.asData?.value != null &&
         catalogAsync.asData?.value != null) {
       final rows = sessionExercisesAsync.asData!.value;
       final catalog = catalogAsync.asData!.value;
-      final catalogMap = {for (final e in catalog) e.id: e.name};
-      final names = rows
-          .map((r) => catalogMap[r.exerciseId] ?? '')
-          .where((n) => n.isNotEmpty)
-          .toList();
-      if (names.isNotEmpty) {
-        if (names.length <= 3) {
-          exerciseSummary = names.join(' • ');
-        } else {
-          exerciseSummary =
-              '${names.take(3).join(' • ')} +${names.length - 3} more';
+      final catalogById = {for (final e in catalog) e.id: e};
+      for (final r in rows) {
+        final ex = catalogById[r.exerciseId];
+        if (ex != null) {
+          sessionCatalogs.add(ex);
         }
       }
     }
 
+    final displayName = _displayName(session);
+    final sessionIcon = WorkoutIconGenerator.resolveSessionIcon(
+      storedIcon: session.icon,
+      sessionName: displayName,
+      exercises: sessionCatalogs,
+    );
+
     return Container(
-      margin: EdgeInsets.only(bottom: isGrid ? 0 : 8),
+      margin: EdgeInsets.only(bottom: isGrid ? 0 : 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
+        color: hx.surfaceContainerLowest,
+        borderRadius: HxRadius.pillAll,
         border: Border.all(
+          width: 1.25,
           color: deleteMode
-              ? Colors.redAccent.withValues(alpha: 0.5)
-              : AppColors.outlineVariant.withValues(alpha: 0.3),
+              ? Colors.redAccent.withValues(alpha: 0.65)
+              : hx.primary.withValues(alpha: hx.isDark ? 0.28 : 0.18),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withValues(
+              alpha: hx.isDark ? 0.22 : 0.06,
+            ),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: HxRadius.pillAll,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(12, 4, 20, 4),
           onTap: deleteMode
               ? onDelete
               : () => context.push(AppPaths.workoutHistory(session.id)),
           onLongPress: onLongPress,
+          leading: WorkoutIconBadge(
+            icon: sessionIcon,
+            size: 44,
+            circular: true,
+            tooltip: deleteMode ? null : 'Change icon',
+            onTap: deleteMode
+                ? null
+                : () async {
+                    final picked = await WorkoutIconPickerSheet.show(
+                      context,
+                      currentIcon: sessionIcon,
+                      title: 'Workout Icon',
+                      subtitle: displayName,
+                    );
+                    if (picked != null) {
+                      await ref
+                          .read(workoutsRepositoryProvider)
+                          .updateSessionIcon(session.id, picked);
+                    }
+                  },
+          ),
           title: Text(
-            _displayName(session),
+            displayName,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                [
-                  DateFormat('EEE, MMM d').format(session.startedAt),
-                  DateFormat('HH:mm').format(session.startedAt),
-                  if (durationStr.isNotEmpty) durationStr,
-                  if (session.sessionRpe != null) 'RPE ${session.sessionRpe}',
-                  if (importSourceOf(session.notes) case final source?)
-                    importedNotePrefix(source),
-                ].join(' • '),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.secondary,
-                ),
-              ),
-              if (exerciseSummary != null && exerciseSummary.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  exerciseSummary,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
-          trailing: IconButton(
-            icon: Icon(
-              deleteMode ? Icons.close : Icons.chevron_right,
-              color: deleteMode ? Colors.redAccent : null,
+          subtitle: Text(
+            [
+              DateFormat('EEE, MMM d').format(session.startedAt),
+              DateFormat('HH:mm').format(session.startedAt),
+              if (durationStr.isNotEmpty) durationStr,
+            ].join(' • '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.secondary,
             ),
-            tooltip: deleteMode ? 'Delete workout' : null,
-            onPressed: deleteMode
-                ? onDelete
-                : () => context.push(AppPaths.workoutHistory(session.id)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          trailing: deleteMode
+              ? IconButton(
+                  icon: const Icon(Icons.close, color: Colors.redAccent),
+                  tooltip: 'Delete workout',
+                  onPressed: onDelete,
+                )
+              : null,
         ),
       ),
     );

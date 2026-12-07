@@ -16,9 +16,8 @@ import 'package:herculex/features/workouts/presentation/sheets/exercise_affinity
 import 'package:herculex/features/workouts/presentation/views/custom_exercise_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 
-const _exerciseLibraryFilterChips = <String>[
+const _muscleFilterOptions = <String>[
   'All',
-  'Custom',
   'Chest',
   'Back',
   'Shoulders',
@@ -32,6 +31,9 @@ const _exerciseLibraryFilterChips = <String>[
   'Core',
   'Abs',
   'Forearms',
+];
+
+const _movementFilterOptions = <String>[
   'Compound',
   'Isolation',
   'Push',
@@ -39,6 +41,91 @@ const _exerciseLibraryFilterChips = <String>[
   'Cardio',
   'Calisthenics',
 ];
+
+@immutable
+class _ExerciseLibraryFilterState {
+  const _ExerciseLibraryFilterState({
+    this.onlyFrequent = false,
+    this.onlyCustom = false,
+    this.category,
+  });
+
+  final bool onlyFrequent;
+  final bool onlyCustom;
+  final String? category;
+
+  bool get hasActiveFilters => onlyFrequent || onlyCustom || category != null;
+
+  String get activeLabel {
+    final parts = <String>[
+      if (onlyFrequent) 'Most Frequent',
+      if (onlyCustom) 'Custom',
+      ?category,
+    ];
+    return parts.isEmpty ? 'Filters' : parts.join(' · ');
+  }
+
+  _ExerciseLibraryFilterState copyWith({
+    bool? onlyFrequent,
+    bool? onlyCustom,
+    String? category,
+    bool clearCategory = false,
+  }) {
+    return _ExerciseLibraryFilterState(
+      onlyFrequent: onlyFrequent ?? this.onlyFrequent,
+      onlyCustom: onlyCustom ?? this.onlyCustom,
+      category: clearCategory ? null : (category ?? this.category),
+    );
+  }
+}
+
+List<ExerciseCatalogData> _filterAndSortExercises({
+  required List<ExerciseCatalogData> list,
+  required _ExerciseLibraryFilterState filters,
+  required String query,
+  required Map<int, int> usageCounts,
+  required ExerciseCatalogSnapshot? snapshot,
+}) {
+  var filtered = [...list];
+  if (filters.onlyCustom) {
+    filtered = filtered.where((e) => e.isCustom).toList();
+  }
+  if (filters.onlyFrequent) {
+    filtered = filtered.where((e) => (usageCounts[e.id] ?? 0) > 0).toList();
+  }
+
+  if (query.isEmpty) {
+    final isMuscle = ExerciseCatalogSnapshot.isMuscleCategory(filters.category);
+    filtered.sort((a, b) {
+      if (filters.onlyFrequent) {
+        final countA = usageCounts[a.id] ?? 0;
+        final countB = usageCounts[b.id] ?? 0;
+        if (countA != countB) {
+          return countB.compareTo(countA);
+        }
+      }
+      if (isMuscle && snapshot != null) {
+        final byFocus = snapshot
+            .muscleFocusRank(a, filters.category)
+            .compareTo(snapshot.muscleFocusRank(b, filters.category));
+        if (byFocus != 0) return byFocus;
+      }
+      final countA = usageCounts[a.id] ?? 0;
+      final countB = usageCounts[b.id] ?? 0;
+      if (countA != countB) {
+        return countB.compareTo(countA);
+      }
+      final tierA = _exercisePopularityTier(a);
+      final tierB = _exercisePopularityTier(b);
+      if (tierA != tierB) {
+        return tierA.compareTo(tierB);
+      }
+      return a.name.compareTo(b.name);
+    });
+  }
+
+  return filtered;
+}
 
 class ExerciseLibraryView extends ConsumerStatefulWidget {
   const ExerciseLibraryView({super.key});
@@ -51,7 +138,7 @@ class ExerciseLibraryView extends ConsumerStatefulWidget {
 class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
   final _searchCtrl = TextEditingController();
   String _query = '';
-  String? _category;
+  var _filters = const _ExerciseLibraryFilterState();
   Timer? _debounce;
 
   static const _debounceDelay = Duration(milliseconds: 180);
@@ -82,15 +169,24 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
     });
   }
 
+  Future<void> _openFilterSheet() async {
+    final result = await _ExerciseLibraryFilterSheet.show(
+      context,
+      initialFilters: _filters,
+      query: _query,
+    );
+    if (result != null && mounted) {
+      setState(() => _filters = result);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
 
-    // When "Custom" is selected, we query without a facet category and filter in-memory.
-    final effectiveCategory = _category == 'Custom' ? null : _category;
     final exercisesAsync = ref.watch(
       exerciseSearchProvider(
-        ExerciseCatalogFilter(query: _query, category: effectiveCategory),
+        ExerciseCatalogFilter(query: _query, category: _filters.category),
       ),
     );
 
@@ -98,6 +194,16 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
     final usageCounts =
         ref.watch(exerciseUsageCountsProvider).asData?.value ??
         const <int, int>{};
+
+    final filteredList = exercisesAsync.whenData(
+      (list) => _filterAndSortExercises(
+        list: list,
+        filters: _filters,
+        query: _query,
+        usageCounts: usageCounts,
+        snapshot: snapshot,
+      ),
+    );
 
     return HxScreenShell(
       title: 'Exercise Library',
@@ -117,8 +223,10 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
         ),
       ],
       slivers: [
-        SliverToBoxAdapter(child: _buildFilters(context)),
-        ...exercisesAsync.when(
+        SliverToBoxAdapter(
+          child: _buildHeaderControls(context, filteredList.asData?.value.length),
+        ),
+        ...filteredList.when(
           loading: () => const [
             SliverToBoxAdapter(
               child: Padding(
@@ -135,162 +243,139 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
               ),
             ),
           ],
-          data: (list) => _buildResults(
-            context,
-            list,
-            usageCounts,
-            snapshot,
-            effectiveCategory,
-          ),
+          data: (filtered) => _buildResults(context, filtered, usageCounts),
         ),
       ],
     );
   }
 
-  /// Search, the guide shortcut and the category chips.
-  Widget _buildFilters(BuildContext context) {
+  /// Full-width search bar and the count + bottom-sheet filter trigger row.
+  Widget _buildHeaderControls(BuildContext context, int? resultCount) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final hasFilters = _filters.hasActiveFilters;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Search field & Training techniques in the same row ──────────
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isNarrow = constraints.maxWidth < 620;
-            return Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchCtrl,
-                    decoration: InputDecoration(
-                      hintText: 'Search exercises by name, muscle, equipment…',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                      suffixIcon: _searchCtrl.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 18),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _query = '');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: AppColors.surfaceVariant,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                _TechniquesGuideLink(
-                  onTap: () => context.push(AppRoutes.setTypesGuide),
-                  compact: isNarrow,
-                ),
-              ],
-            );
-          },
+        TextField(
+          controller: _searchCtrl,
+          decoration: InputDecoration(
+            hintText: 'Search exercises by name, muscle, equipment…',
+            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            suffixIcon: _searchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      setState(() => _query = '');
+                    },
+                  )
+                : null,
+            filled: true,
+            fillColor: hx.surfaceVariant,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 12,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
-
-        // ── Category / Filter Chips ──────────────────────────────────────
-        // A phone scrolls them sideways; a wide window wraps them, because a
-        // mouse has no sideways swipe and 21 chips do not fit in one row.
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final chips = [
-              for (final c in _exerciseLibraryFilterChips) _categoryChip(c),
-            ];
-            if (constraints.maxWidth >= HxBreakpoints.twoColumns) {
-              return Wrap(spacing: 8, runSpacing: 8, children: chips);
-            }
-            return SizedBox(
-              height: 36,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: chips.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, index) => chips[index],
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                resultCount == null
+                    ? ''
+                    : '$resultCount ${resultCount == 1 ? 'exercise' : 'exercises'}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: hx.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            );
-          },
+            ),
+            if (hasFilters) ...[
+              IconButton(
+                tooltip: 'Clear filters',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: hx.onSurfaceVariant,
+                ),
+                onPressed: () => setState(
+                  () => _filters = const _ExerciseLibraryFilterState(),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              flex: 0,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 230),
+                child: HxPill(
+                  onTap: _openFilterSheet,
+                  selected: hasFilters,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: HxSpace.x3,
+                    vertical: HxSpace.x2 - 1,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 16,
+                        color: hasFilters ? hx.primary : hx.secondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          _filters.activeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: hasFilters ? hx.primary : hx.secondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                        color: hasFilters ? hx.primary : hx.secondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
       ],
     );
   }
 
-  Widget _categoryChip(String c) {
-    final isSelected = (c == 'All' && _category == null) || _category == c;
-    return FilterChip(
-      label: Text(
-        c,
-        style: TextStyle(
-          color: isSelected ? Colors.white : AppColors.secondary,
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-          fontSize: 13,
-        ),
-      ),
-      selected: isSelected,
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.surfaceContainer,
-      side: BorderSide.none,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      onSelected: (_) {
-        setState(() {
-          _category = c == 'All' ? null : c;
-        });
-      },
-    );
-  }
-
-  /// The count line and the exercises: one lazy column on a phone, a lazy grid
-  /// of two or three columns in a wide window.
+  /// The exercises list: one lazy column on a phone, a lazy grid of two or
+  /// three columns in a wide window.
   List<Widget> _buildResults(
     BuildContext context,
-    List<ExerciseCatalogData> list,
+    List<ExerciseCatalogData> filtered,
     Map<int, int> usageCounts,
-    ExerciseCatalogSnapshot? snapshot,
-    String? effectiveCategory,
   ) {
     final theme = Theme.of(context);
     final hx = context.hx;
 
-    var filtered = [...list];
-    if (_category == 'Custom') {
-      filtered = filtered.where((e) => e.isCustom).toList();
-    }
-
-    if (_query.isEmpty) {
-      final isMuscle = ExerciseCatalogSnapshot.isMuscleCategory(
-        effectiveCategory,
-      );
-      filtered.sort((a, b) {
-        if (isMuscle && snapshot != null) {
-          final byFocus = snapshot
-              .muscleFocusRank(a, effectiveCategory)
-              .compareTo(snapshot.muscleFocusRank(b, effectiveCategory));
-          if (byFocus != 0) return byFocus;
-        }
-        final countA = usageCounts[a.id] ?? 0;
-        final countB = usageCounts[b.id] ?? 0;
-        if (countA != countB) {
-          return countB.compareTo(countA);
-        }
-        final tierA = _exercisePopularityTier(a);
-        final tierB = _exercisePopularityTier(b);
-        if (tierA != tierB) {
-          return tierA.compareTo(tierB);
-        }
-        return a.name.compareTo(b.name);
-      });
-    }
-
     if (filtered.isEmpty) {
+      final (emptyTitle, emptyBody) = _emptyCopy();
       return [
         SliverToBoxAdapter(
           child: Padding(
@@ -300,29 +385,36 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.fitness_center_rounded,
+                    _filters.onlyFrequent
+                        ? Icons.history_rounded
+                        : Icons.fitness_center_rounded,
                     size: 48,
                     color: hx.onSurfaceVariant.withValues(alpha: 0.4),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    _category == 'Custom'
-                        ? 'No custom exercises yet'
-                        : 'No exercises found',
+                    emptyTitle,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: hx.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _category == 'Custom'
-                        ? 'Tap the + button to create your own custom exercise.'
-                        : 'Try adjusting your search query or filter chips.',
+                    emptyBody,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: hx.onSurfaceVariant,
                     ),
                     textAlign: TextAlign.center,
                   ),
+                  if (_filters.hasActiveFilters) ...[
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => setState(
+                        () => _filters = const _ExerciseLibraryFilterState(),
+                      ),
+                      child: const Text('Clear filters'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -333,25 +425,15 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
 
     Widget tile(int index) {
       final exercise = filtered[index];
+      final count = usageCounts[exercise.id] ?? 0;
       return _ExerciseLibraryTile(
         exercise: exercise,
+        usageCount: _filters.onlyFrequent ? count : null,
         onTap: () => context.push(AppPaths.exercise(exercise.id)),
       );
     }
 
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 10, left: 4),
-          child: Text(
-            '${filtered.length} ${filtered.length == 1 ? 'exercise' : 'exercises'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: hx.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
       SliverLayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.crossAxisExtent;
@@ -379,49 +461,256 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
       ),
     ];
   }
+
+  (String, String) _emptyCopy() {
+    if (_filters.onlyFrequent &&
+        !_filters.onlyCustom &&
+        _filters.category == null &&
+        _query.isEmpty) {
+      return (
+        'No frequent exercises yet',
+        'Complete a workout to see your most frequently logged exercises here.',
+      );
+    }
+    if (_filters.onlyCustom &&
+        !_filters.onlyFrequent &&
+        _filters.category == null &&
+        _query.isEmpty) {
+      return (
+        'No custom exercises yet',
+        'Tap the + button to create your own custom exercise.',
+      );
+    }
+    return ('No exercises found', 'Try adjusting your search query or filters.');
+  }
 }
 
-/// Shortcut to the set-type guide: the one place in the library that answers
-/// "what is a drop set?" without starting a workout first.
-class _TechniquesGuideLink extends StatelessWidget {
-  const _TechniquesGuideLink({required this.onTap, this.compact = false});
+class _ExerciseLibraryFilterSheet extends ConsumerStatefulWidget {
+  const _ExerciseLibraryFilterSheet({
+    required this.initialFilters,
+    required this.query,
+  });
 
-  final VoidCallback onTap;
-  final bool compact;
+  final _ExerciseLibraryFilterState initialFilters;
+  final String query;
+
+  static Future<_ExerciseLibraryFilterState?> show(
+    BuildContext context, {
+    required _ExerciseLibraryFilterState initialFilters,
+    required String query,
+  }) {
+    return HxSheet.show<_ExerciseLibraryFilterState>(
+      context,
+      builder: (_) => _ExerciseLibraryFilterSheet(
+        initialFilters: initialFilters,
+        query: query,
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<_ExerciseLibraryFilterSheet> createState() =>
+      _ExerciseLibraryFilterSheetState();
+}
+
+class _ExerciseLibraryFilterSheetState
+    extends ConsumerState<_ExerciseLibraryFilterSheet> {
+  late _ExerciseLibraryFilterState _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = widget.initialFilters;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    return Material(
-      color: hx.primary.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          height: 48,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.menu_book_rounded, color: hx.primary, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'Training techniques',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: hx.primary,
-                ),
+
+    final exercisesAsync = ref.watch(
+      exerciseSearchProvider(
+        ExerciseCatalogFilter(query: widget.query, category: _draft.category),
+      ),
+    );
+    final snapshot = ref.watch(exerciseCatalogSnapshotProvider).asData?.value;
+    final usageCounts =
+        ref.watch(exerciseUsageCountsProvider).asData?.value ??
+        const <int, int>{};
+
+    final previewCount = exercisesAsync.whenData(
+      (list) => _filterAndSortExercises(
+        list: list,
+        filters: _draft,
+        query: widget.query,
+        usageCounts: usageCounts,
+        snapshot: snapshot,
+      ).length,
+    ).asData?.value;
+
+    return HxSheet(
+      title: 'Filter Exercises',
+      initialSize: 0.72,
+      minSize: 0.45,
+      maxSize: 0.92,
+      trailing: _draft.hasActiveFilters
+          ? TextButton(
+              onPressed: () => setState(
+                () => _draft = const _ExerciseLibraryFilterState(),
               ),
-              if (!compact) ...[
-                const SizedBox(width: 4),
-                Icon(Icons.arrow_forward_rounded, color: hx.primary, size: 16),
-              ],
-            ],
+              child: const Text('Reset'),
+            )
+          : null,
+      pinnedBottom: SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: () => Navigator.of(context).pop(_draft),
+          style: FilledButton.styleFrom(
+            backgroundColor: hx.primary,
+            foregroundColor: hx.onPrimary,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: Text(
+            previewCount == null
+                ? 'Apply Filters'
+                : 'Show $previewCount ${previewCount == 1 ? 'exercise' : 'exercises'}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionLabel(theme, hx, 'QUICK FILTERS'),
+          const SizedBox(height: HxSpace.x2),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _SheetFilterPill(
+                label: 'Most Frequent',
+                icon: Icons.trending_up_rounded,
+                selected: _draft.onlyFrequent,
+                onTap: () => setState(
+                  () => _draft = _draft.copyWith(
+                    onlyFrequent: !_draft.onlyFrequent,
+                  ),
+                ),
+              ),
+              _SheetFilterPill(
+                label: 'Custom',
+                icon: Icons.person_outline_rounded,
+                selected: _draft.onlyCustom,
+                onTap: () => setState(
+                  () => _draft = _draft.copyWith(onlyCustom: !_draft.onlyCustom),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: HxSpace.x5),
+          _sectionLabel(theme, hx, 'MUSCLE GROUP'),
+          const SizedBox(height: HxSpace.x2),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final muscle in _muscleFilterOptions)
+                _SheetFilterPill(
+                  label: muscle,
+                  selected:
+                      (muscle == 'All' && _draft.category == null) ||
+                      _draft.category == muscle,
+                  onTap: () => _toggleCategory(muscle),
+                ),
+            ],
+          ),
+          const SizedBox(height: HxSpace.x5),
+          _sectionLabel(theme, hx, 'MOVEMENT & STYLE'),
+          const SizedBox(height: HxSpace.x2),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final movement in _movementFilterOptions)
+                _SheetFilterPill(
+                  label: movement,
+                  selected: _draft.category == movement,
+                  onTap: () => _toggleCategory(movement),
+                ),
+            ],
+          ),
+          const SizedBox(height: HxSpace.x2),
+        ],
+      ),
+    );
+  }
+
+  void _toggleCategory(String value) {
+    setState(() {
+      if (value == 'All' || _draft.category == value) {
+        _draft = _draft.copyWith(clearCategory: true);
+      } else {
+        _draft = _draft.copyWith(category: value);
+      }
+    });
+  }
+
+  Widget _sectionLabel(ThemeData theme, HxColors hx, String text) {
+    return Text(
+      text,
+      style: theme.textTheme.labelSmall?.copyWith(
+        color: hx.onSurfaceVariant,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+      ),
+    );
+  }
+}
+
+class _SheetFilterPill extends StatelessWidget {
+  const _SheetFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final foreground = selected ? hx.primary : hx.secondary;
+
+    return HxPill(
+      selected: selected,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: HxSpace.x3 + 2,
+        vertical: HxSpace.x2,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 15, color: foreground),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -429,9 +718,14 @@ class _TechniquesGuideLink extends StatelessWidget {
 
 class _ExerciseLibraryTile extends ConsumerWidget {
   final ExerciseCatalogData exercise;
+  final int? usageCount;
   final VoidCallback onTap;
 
-  const _ExerciseLibraryTile({required this.exercise, required this.onTap});
+  const _ExerciseLibraryTile({
+    required this.exercise,
+    this.usageCount,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -492,6 +786,7 @@ class _ExerciseLibraryTile extends ConsumerWidget {
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
+                        runSpacing: 4,
                         children: [
                           _AffinityBadge(
                             affinity: affinity,
@@ -501,6 +796,11 @@ class _ExerciseLibraryTile extends ConsumerWidget {
                               currentAffinity: affinity,
                             ),
                           ),
+                          if (usageCount != null && usageCount! > 0)
+                            _SmallBadge(
+                              label:
+                                  '$usageCount ${usageCount == 1 ? 'workout' : 'workouts'}',
+                            ),
                           if (exercise.isCustom)
                             const _SmallBadge(label: 'Custom'),
                         ],

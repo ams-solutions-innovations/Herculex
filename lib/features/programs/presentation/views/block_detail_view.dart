@@ -18,7 +18,10 @@ import 'package:herculex/features/programs/presentation/sheets/update_block_shee
 import 'package:herculex/features/programs/presentation/widgets/program_muscle_volume_card.dart';
 import 'package:herculex/features/programs/presentation/widgets/set_structure_line.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 part 'block_detail_view/_week_card.part.dart';
 part 'block_detail_view/_day_row.part.dart';
@@ -66,8 +69,14 @@ class _BlockDetailViewState extends ConsumerState<BlockDetailView> {
       _selectedWeekIndex = currentWeekIndex;
     }
 
+    final programIcon = program == null
+        ? null
+        : WorkoutIconGenerator.resolveProgramIcon(
+            storedIcon: program.icon,
+            programName: program.name,
+          );
     return HxScreenShell(
-      title: program?.name ?? 'Block',
+      title: program == null ? 'Block' : '$programIcon ${program.name}',
       actions: [
         if (program != null)
           PopupMenuButton<String>(
@@ -368,16 +377,20 @@ class _ProgramTrackingCard extends StatelessWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
+class _Summary extends ConsumerWidget {
   const _Summary({required this.program});
 
   final ProgramData program;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final split = SplitType.fromId(program.splitType);
     final mode = ScheduleMode.fromId(program.scheduleMode);
+    final programIcon = WorkoutIconGenerator.resolveProgramIcon(
+      storedIcon: program.icon,
+      programName: program.name,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -387,6 +400,27 @@ class _Summary extends StatelessWidget {
       ),
       child: Row(
         children: [
+          WorkoutIconBadge(
+            icon: programIcon,
+            size: 44,
+            fontSize: 22,
+            showEditHint: true,
+            tooltip: 'Change block icon',
+            onTap: () async {
+              final picked = await WorkoutIconPickerSheet.show(
+                context,
+                currentIcon: programIcon,
+                title: 'Block Icon',
+                subtitle: program.name,
+              );
+              if (picked != null) {
+                await ref
+                    .read(programsRepositoryProvider)
+                    .updateProgramIcon(program.id, picked);
+              }
+            },
+          ),
+          const SizedBox(width: 12),
           for (final item in [
             (label: 'Split', value: split.label),
             (

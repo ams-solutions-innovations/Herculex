@@ -74,7 +74,9 @@ mixin _StepSchedulePreviewMixin on _BuilderStateBase {
               ),
             Expanded(
               child: Text(
-                isRest ? 'Rest day' : label,
+                isRest
+                    ? 'Rest day'
+                    : '${WorkoutIconGenerator.resolveProgramDayIcon(dayName: label)} $label',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: isRest ? FontWeight.w400 : FontWeight.w600,
                   color: isRest ? AppColors.outlineVariant : null,

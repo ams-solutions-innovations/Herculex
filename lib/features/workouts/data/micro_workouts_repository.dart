@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
 /// A micro workout with today's completion count and optional exercise metadata resolved.
@@ -168,6 +169,8 @@ class MicroWorkoutsRepository {
           .into(_db.workoutSessions)
           .insert(
             WorkoutSessionsCompanion.insert(
+              name: Value(micro.name),
+              icon: Value(WorkoutIconGenerator.fromName(micro.name)),
               startedAt: now,
               endedAt: Value(now),
               notes: Value('Micro: ${micro.name}'),

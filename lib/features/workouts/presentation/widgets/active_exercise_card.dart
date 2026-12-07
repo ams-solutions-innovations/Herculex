@@ -342,43 +342,9 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                         );
                         if (completed) {
                           if (!rows[i].isWarmup) {
-                            final attachedIds =
-                                ref
-                                    .read(setAccessoriesProvider(rows[i].id))
-                                    .asData
-                                    ?.value
-                                    .map((a) => a.accessoryId)
-                                    .toSet() ??
-                                const <int>{};
-                            final allAcc =
-                                ref.read(accessoriesProvider).asData?.value ??
-                                const [];
-                            final accNames = allAcc
-                                .where((a) => attachedIds.contains(a.id))
-                                .map((a) => a.name)
-                                .toList();
-                            final effectiveKg =
-                                (isMachineAssistedPullup(exercise.slug)
-                                    ? -rows[i].weightKg
-                                    : rows[i].weightKg) +
-                                (rows[i].bodyweightKg ?? 0.0) +
-                                (rows[i].chainsKg ?? 0.0);
                             ref
                                 .read(gamificationServiceProvider)
-                                .onSetCompleted(
-                                  sessionId: workoutExercise.sessionId,
-                                  exerciseId: exercise.id,
-                                  exerciseName: exercise.name,
-                                  primaryMuscle: exercise.primaryMuscle,
-                                  effectiveKg: effectiveKg,
-                                  weightKg: rows[i].weightKg,
-                                  reps: rows[i].reps,
-                                  accessoryNames: accNames,
-                                  equipmentVariant:
-                                      workoutExercise.equipmentVariant ??
-                                      exercise.modality,
-                                  setType: SetType.fromId(rows[i].setType),
-                                );
+                                .onSetCompletedById(rows[i].id);
                           }
                           if (workoutExercise.supersetGroup != null) {
                             widget.onCompletedSet?.call(

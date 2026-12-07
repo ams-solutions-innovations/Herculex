@@ -1,28 +1,6 @@
 {
   "programs": [
     {
-      "id": "531_beginner",
-      "name": "5/3/1 for Beginners",
-      "file": "assets/programs/531_beginner.csv",
-      "description": "Wendler's classic strength template. Three days a week, one main lift per day working up to a heavy top set, plus light accessory work.",
-      "weeks": 4,
-      "daysPerWeek": 3,
-      "level": "beginner",
-      "goal": "strength",
-      "periodization": "max_effort"
-    },
-    {
-      "id": "fullbody_beginner_3day",
-      "name": "Full Body Beginner",
-      "file": "assets/programs/fullbody_beginner_3day.csv",
-      "description": "A simple StrongLifts-style full body split for your first months of lifting. Squat every session, alternate upper body pushing and pulling.",
-      "weeks": 4,
-      "daysPerWeek": 3,
-      "level": "beginner",
-      "goal": "general",
-      "periodization": "linear"
-    },
-    {
       "id": "upper_lower_4day",
       "name": "Upper/Lower 4-Day",
       "file": "assets/programs/upper_lower_4day.csv",
@@ -31,7 +9,8 @@
       "daysPerWeek": 4,
       "level": "intermediate",
       "goal": "strength",
-      "periodization": "linear"
+      "periodization": "linear",
+      "icon": "⚡"
     },
     {
       "id": "ppl_6day",
@@ -42,18 +21,8 @@
       "daysPerWeek": 6,
       "level": "intermediate",
       "goal": "hypertrophy",
-      "periodization": "linear"
-    },
-    {
-      "id": "gzclp_4day",
-      "name": "GZCLP",
-      "file": "assets/programs/gzclp_4day.csv",
-      "description": "Cody LeFever's linear progression program. Four days a week pairing a heavy Tier 1 lift with moderate Tier 2 and light Tier 3 accessory work.",
-      "weeks": 4,
-      "daysPerWeek": 4,
-      "level": "beginner",
-      "goal": "strength",
-      "periodization": "linear"
+      "periodization": "linear",
+      "icon": "🔥"
     },
     {
       "id": "bear_mode_conjugate",
@@ -64,7 +33,8 @@
       "daysPerWeek": 4,
       "level": "intermediate",
       "goal": "hypertrophy",
-      "periodization": "concurrent"
+      "periodization": "concurrent",
+      "icon": "🐻"
     },
     {
       "id": "powerbuilding_aba",
@@ -75,7 +45,8 @@
       "daysPerWeek": 3,
       "level": "intermediate",
       "goal": "strength",
-      "periodization": "concurrent"
+      "periodization": "concurrent",
+      "icon": "⚖️"
     },
     {
       "id": "hybrid_fatloss",
@@ -86,7 +57,44 @@
       "daysPerWeek": 4,
       "level": "intermediate",
       "goal": "general",
-      "periodization": "concurrent"
+      "periodization": "concurrent",
+      "icon": "⏱️"
+    },
+    {
+      "id": "upper_lower_upper_3day",
+      "name": "Upper / Lower / Upper 3-Day",
+      "file": "assets/programs/upper_lower_upper_3day.csv",
+      "description": "Time-efficient 3-day split (Mon Upper A / Wed Lower / Fri Upper B) built on the two-set method and antagonist supersets. Pairs deep-stretch Monday upper work (96 h recovery) with joint-friendly Friday mid-range work (72 h recovery) and one complete 12-set leg day, with a 6-week variation rotation and reactive deload.",
+      "weeks": 12,
+      "daysPerWeek": 3,
+      "level": "intermediate",
+      "goal": "hypertrophy",
+      "periodization": "concurrent",
+      "icon": "💪"
+    },
+    {
+      "id": "superman_aesthetics",
+      "name": "Superman Aesthetics",
+      "file": "assets/programs/superman_aesthetics.csv",
+      "description": "Superman-inspired 3-day Upper / Lower / Full Body program for intermediate lifters. Built around Bear Mode hypertrophy with high priority on chest, delts, traps, biceps and abs, wide rep ranges, supersets/giant sets, and reactive deloads.",
+      "weeks": 12,
+      "daysPerWeek": 3,
+      "level": "intermediate",
+      "goal": "hypertrophy",
+      "periodization": "concurrent",
+      "icon": "🦸"
+    },
+    {
+      "id": "v_taper_3stage",
+      "name": "V-Taper 3-Stage",
+      "file": "assets/programs/v_taper_3stage.csv",
+      "description": "Anime-inspired 3-stage V-Taper progression from bodyweight & basics (Stage 1) to weighted calisthenics & weights (Stage 2) and 4-day V-Taper & neck specialization (Stage 3). Prioritizes delts, lats, traps, abs and neck with minimal leg volume and antagonist supersets.",
+      "weeks": 12,
+      "daysPerWeek": 4,
+      "level": "intermediate",
+      "goal": "hypertrophy",
+      "periodization": "concurrent",
+      "icon": "🔺"
     }
   ]
 }

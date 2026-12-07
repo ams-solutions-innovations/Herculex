@@ -41,6 +41,7 @@ import 'package:herculex/features/programs/presentation/widgets/specialization_v
 import 'package:herculex/features/recovery/application/recovery_providers.dart';
 import 'package:herculex/features/recovery/domain/joint_model.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:intl/intl.dart';
 
 part 'block_builder_view/standalone_widgets.part.dart';

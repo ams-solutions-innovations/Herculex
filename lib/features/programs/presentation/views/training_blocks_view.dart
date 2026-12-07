@@ -24,6 +24,9 @@ import 'package:herculex/features/programs/presentation/views/program_marketplac
 import 'package:herculex/features/programs/presentation/widgets/month_calendar.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
 import 'package:herculex/features/programs/presentation/widgets/week_board.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:intl/intl.dart';
 
@@ -119,6 +122,7 @@ class TrainingBlocksView extends ConsumerWidget {
                       SizedBox(
                         width: 360,
                         child: ListView(
+                          primary: false,
                           padding: EdgeInsets.only(
                             bottom: 120 + MediaQuery.paddingOf(context).bottom,
                           ),
@@ -176,9 +180,33 @@ class _BlockHeader extends ConsumerWidget {
     final weekOf = _currentWeek(ref);
     final split = SplitType.fromId(program.splitType);
     final mode = ScheduleMode.fromId(program.scheduleMode);
+    final programIcon = WorkoutIconGenerator.resolveProgramIcon(
+      storedIcon: program.icon,
+      programName: program.name,
+    );
 
     return Row(
       children: [
+        WorkoutIconBadge(
+          icon: programIcon,
+          size: 42,
+          fontSize: 21,
+          tooltip: 'Change block icon',
+          onTap: () async {
+            final picked = await WorkoutIconPickerSheet.show(
+              context,
+              currentIcon: programIcon,
+              title: 'Block Icon',
+              subtitle: program.name,
+            );
+            if (picked != null) {
+              await ref
+                  .read(programsRepositoryProvider)
+                  .updateProgramIcon(program.id, picked);
+            }
+          },
+        ),
+        const SizedBox(width: 12),
         Expanded(
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -230,65 +258,7 @@ class _BlockHeader extends ConsumerWidget {
             ),
           ),
         ),
-        if (ref.watch(platformCapabilitiesProvider).hasDeviceCalendar)
-          IconButton(
-            tooltip: ref.watch(calendarSyncEnabledProvider)
-                ? 'Sync calendar'
-                : 'Connect a calendar',
-            icon: ref.watch(calendarSyncControllerProvider).isSyncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(
-                    ref.watch(calendarSyncEnabledProvider)
-                        ? Icons.event_repeat_rounded
-                        : Icons.event_rounded,
-                    color: ref.watch(calendarSyncEnabledProvider)
-                        ? context.hx.primary
-                        : AppColors.onSurfaceVariant,
-                  ),
-            onPressed: () async {
-              // Not connected yet: Google Calendar is set up in Settings.
-              if (!ref.read(calendarSyncEnabledProvider)) {
-                context.push(AppRoutes.settingsCalendar);
-                return;
-              }
-              final res = await ref
-                  .read(calendarSyncControllerProvider.notifier)
-                  .syncNow();
-              if (context.mounted) {
-                AppNotice.show(
-                  context,
-                  res.success
-                      ? 'Calendar synced (${res.pushedCount} sent, ${res.pulledCount} updated here)'
-                      : 'Sync failed: ${res.error}',
-                  kind: res.success
-                      ? AppNoticeKind.success
-                      : AppNoticeKind.error,
-                );
-              }
-            },
-          ),
-        IconButton(
-          tooltip: 'Edit block',
-          icon: Icon(Icons.tune_rounded, color: AppColors.onSurfaceVariant),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => BlockDetailView(programId: program.id),
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: 'New block',
-          icon: Icon(Icons.add_circle, color: AppColors.primary, size: 28),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const BlockBuilderView()),
-          ),
-        ),
+        _BlockMenuButton(program: program),
       ],
     );
   }
@@ -308,6 +278,103 @@ class _BlockHeader extends ConsumerWidget {
   void _showSwitcher(BuildContext context, WidgetRef ref) {
     Haptics.selection();
     AppBottomSheet.show(context, builder: (_) => const _BlockSwitcherSheet());
+  }
+}
+
+enum _BlockMenuAction { calendar, edit, create }
+
+/// One 3-dot button replacing the calendar, edit and add icons so the block
+/// name keeps the whole header width.
+class _BlockMenuButton extends ConsumerWidget {
+  const _BlockMenuButton({required this.program});
+
+  final ProgramData program;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasCalendar = ref.watch(platformCapabilitiesProvider).hasDeviceCalendar;
+    final calendarOn = ref.watch(calendarSyncEnabledProvider);
+    final syncing = ref.watch(calendarSyncControllerProvider).isSyncing;
+
+    return PopupMenuButton<_BlockMenuAction>(
+      tooltip: 'Block options',
+      icon: syncing
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(Icons.more_vert, color: AppColors.onSurfaceVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      onSelected: (action) async {
+        switch (action) {
+          case _BlockMenuAction.calendar:
+            // Not connected yet: Google Calendar is set up in Settings.
+            if (!calendarOn) {
+              context.push(AppRoutes.settingsCalendar);
+              return;
+            }
+            final res = await ref
+                .read(calendarSyncControllerProvider.notifier)
+                .syncNow();
+            if (context.mounted) {
+              AppNotice.show(
+                context,
+                res.success
+                    ? 'Calendar synced (${res.pushedCount} sent, ${res.pulledCount} updated here)'
+                    : 'Sync failed: ${res.error}',
+                kind: res.success
+                    ? AppNoticeKind.success
+                    : AppNoticeKind.error,
+              );
+            }
+          case _BlockMenuAction.edit:
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BlockDetailView(programId: program.id),
+              ),
+            );
+          case _BlockMenuAction.create:
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BlockBuilderView()),
+            );
+        }
+      },
+      itemBuilder: (_) => [
+        if (hasCalendar)
+          PopupMenuItem(
+            value: _BlockMenuAction.calendar,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                calendarOn ? Icons.event_repeat_rounded : Icons.event_rounded,
+              ),
+              title: Text(calendarOn ? 'Sync calendar' : 'Connect a calendar'),
+            ),
+          ),
+        const PopupMenuItem(
+          value: _BlockMenuAction.edit,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.tune_rounded),
+            title: Text('Edit block'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: _BlockMenuAction.create,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.add_circle_outline_rounded),
+            title: Text('New block'),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -356,6 +423,15 @@ class _BlockSwitcherSheet extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
+                        WorkoutIconBadge(
+                          icon: WorkoutIconGenerator.resolveProgramIcon(
+                            storedIcon: p.icon,
+                            programName: p.name,
+                          ),
+                          size: 36,
+                          fontSize: 18,
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

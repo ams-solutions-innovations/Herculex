@@ -1,4 +1,5 @@
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/programs/domain/program_csv.dart';
 import 'package:herculex/features/programs/domain/slot_role.dart';
 
 /// The "Exercise wave X of Y · Weeks A–B" indicator shown alongside "Week N
@@ -103,6 +104,182 @@ abstract final class WaveSegments {
         ),
     ];
   }
+
+  /// Splits a preset or imported [ProgramCsvDocument] into contiguous waves
+  /// where every day and exercise assignment stays constant. A new wave
+  /// begins whenever any exercise or day lineup changes from the prior week.
+  static List<WaveSegment> fromCsvDocument(ProgramCsvDocument doc) {
+    if (doc.weeks <= 0 || doc.rows.isEmpty) return const [];
+
+    final byWeek = <int, List<(int, String, String)>>{};
+    for (final row in doc.rows) {
+      byWeek.putIfAbsent(row.weekIndex, () => []).add((
+        row.dayOfWeek,
+        row.dayName.trim().toLowerCase(),
+        row.exerciseName.trim().toLowerCase(),
+      ));
+    }
+
+    bool sameWeek(List<(int, String, String)> a, List<(int, String, String)> b) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) return false;
+      }
+      return true;
+    }
+
+    final starts = <int>[0];
+    for (var week = 1; week < doc.weeks; week++) {
+      final prev = byWeek[week - 1] ?? const [];
+      final curr = byWeek[week] ?? const [];
+      if (!sameWeek(prev, curr)) starts.add(week);
+    }
+
+    return [
+      for (var i = 0; i < starts.length; i++)
+        WaveSegment(
+          index: i + 1,
+          startWeek: starts[i],
+          endWeek: i + 1 < starts.length ? starts[i + 1] - 1 : doc.weeks - 1,
+        ),
+    ];
+  }
+
+  /// Builds preview filter segments for [ProgramPreviewView] without confusing
+  /// weekly rotations or A/B alternating weeks with multi-week waves:
+  ///
+  /// - **No rotation** (all weeks share the same exercises): returns 1 segment
+  ///   so the preview shows a single sample week with no filter chips.
+  /// - **Multi-week waves** (contiguous blocks of 2+ identical weeks, e.g.
+  ///   3-week or 6-week rotations): labels segments `Wave 1`, `Wave 2`, …
+  /// - **Repeating A/B (or A/B/C) cycle** (e.g. odd/even week alternation like
+  ///   RDL / Block Pull): deduplicates into `Week A`, `Week B`, … instead of
+  ///   emitting 12 redundant chips.
+  /// - **Per-week changes** (each week differs): labels them `Week 1`,
+  ///   `Week 2`, … (or `Weeks 7–9` for multi-week runs) without calling
+  ///   single weeks "Wave".
+  static List<PreviewWeekSegment> previewSegmentsForCsv(ProgramCsvDocument doc) {
+    if (doc.weeks <= 0 || doc.rows.isEmpty) return const [];
+
+    String signatureForWeek(int weekIndex) {
+      final entries = [
+        for (final r in doc.rows)
+          if (r.weekIndex == weekIndex)
+            '${r.dayOfWeek}|${r.dayName.trim().toLowerCase()}|${r.exerciseName.trim().toLowerCase()}',
+      ];
+      return entries.join(';;');
+    }
+
+    final signatures = [
+      for (var w = 0; w < doc.weeks; w++) signatureForWeek(w),
+    ];
+
+    // Group contiguous identical weeks first.
+    final contiguous = <({int start, int end, String sig})>[];
+    var runStart = 0;
+    for (var w = 1; w < doc.weeks; w++) {
+      if (signatures[w] != signatures[w - 1]) {
+        contiguous.add((
+          start: runStart,
+          end: w - 1,
+          sig: signatures[runStart],
+        ));
+        runStart = w;
+      }
+    }
+    contiguous.add((
+      start: runStart,
+      end: doc.weeks - 1,
+      sig: signatures[runStart],
+    ));
+
+    // 1. Linear / no exercise rotation at all.
+    if (contiguous.length == 1) {
+      return [
+        PreviewWeekSegment(
+          title: 'Sample Week',
+          subtitle: contiguous.first.end == 0
+              ? 'Week 1'
+              : 'Weeks 1–${contiguous.first.end + 1}',
+          weekIndices: [for (var w = 0; w < doc.weeks; w++) w],
+          isWave: false,
+        ),
+      ];
+    }
+
+    // 2. Pure multi-week waves (every contiguous block spans 2+ weeks).
+    final allMultiWeek = contiguous.every((c) => c.end > c.start);
+    if (allMultiWeek) {
+      return [
+        for (var i = 0; i < contiguous.length; i++)
+          PreviewWeekSegment(
+            title: 'Wave ${i + 1}',
+            subtitle: 'Weeks ${contiguous[i].start + 1}–${contiguous[i].end + 1}',
+            weekIndices: [
+              for (var w = contiguous[i].start; w <= contiguous[i].end; w++) w,
+            ],
+            isWave: true,
+          ),
+      ];
+    }
+
+    // 3. Repeating cycle across non-contiguous weeks (e.g. A/B/A/B...):
+    // deduplicate by week signature when there are clearly fewer unique
+    // templates than contiguous runs.
+    final bySig = <String, List<int>>{};
+    for (var w = 0; w < doc.weeks; w++) {
+      bySig.putIfAbsent(signatures[w], () => []).add(w);
+    }
+    if (bySig.length <= 4 && bySig.length < contiguous.length) {
+      final entries = bySig.entries.toList();
+      return [
+        for (var i = 0; i < entries.length; i++)
+          PreviewWeekSegment(
+            title: 'Week ${String.fromCharCode(65 + i)}',
+            subtitle: _formatWeekList(entries[i].value),
+            weekIndices: entries[i].value,
+            isWave: false,
+          ),
+      ];
+    }
+
+    // 4. Per-week variations (optionally mixed with multi-week stretches).
+    return [
+      for (final seg in contiguous)
+        PreviewWeekSegment(
+          title: seg.start == seg.end
+              ? 'Week ${seg.start + 1}'
+              : 'Weeks ${seg.start + 1}–${seg.end + 1}',
+          subtitle: seg.start == seg.end ? null : 'Sample week',
+          weekIndices: [for (var w = seg.start; w <= seg.end; w++) w],
+          isWave: false,
+        ),
+    ];
+  }
+
+  static String _formatWeekList(List<int> weeks) {
+    final labels = [for (final w in weeks) '${w + 1}'];
+    if (labels.length <= 3) return 'Weeks ${labels.join(', ')}';
+    return 'Weeks ${labels.take(3).join(', ')}…';
+  }
+}
+
+/// One selectable week or wave slice shown in [ProgramPreviewView].
+class PreviewWeekSegment {
+  final String title;
+  final String? subtitle;
+  final List<int> weekIndices;
+  final bool isWave;
+
+  const PreviewWeekSegment({
+    required this.title,
+    required this.subtitle,
+    required this.weekIndices,
+    required this.isWave,
+  });
+
+  int get representativeWeekIndex => weekIndices.first;
+  bool contains(int weekIndex) => weekIndices.contains(weekIndex);
 }
 
 /// Pure, in-memory domain functions for D-05's wave indicator. Neither

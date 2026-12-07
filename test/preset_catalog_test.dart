@@ -82,6 +82,11 @@ void main() {
         isTrue,
         reason: '${meta.id}: unexpected goal "${meta.goal}"',
       );
+      expect(
+        meta.icon.trim(),
+        isNotEmpty,
+        reason: '${meta.id}: missing icon in catalog.json',
+      );
     }
   });
 }

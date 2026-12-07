@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
@@ -12,6 +13,8 @@ import 'package:herculex/features/dashboard/application/dashboard_providers.dart
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/gyms/presentation/gym_picker_sheet.dart';
 import 'package:herculex/features/programs/presentation/sheets/start_workout_adaptation.dart';
+import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:intl/intl.dart';
 
 /// Smart workout launcher (§18): reads the day's scheduled workout or the
@@ -127,24 +130,43 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '${workout.title} complete',
-                      style: theme.textTheme.titleSmall,
+                    Expanded(
+                      child: Text(
+                        '${workout.icon} ${workout.title} complete',
+                        style: theme.textTheme.titleSmall,
+                      ),
                     ),
                   ],
                 )
               else ...[
-                Text(
-                  workout.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  '${workout.exerciseCount} exercises planned',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.secondary,
-                  ),
+                Row(
+                  children: [
+                    WorkoutIconBadge(
+                      icon: workout.icon,
+                      size: 40,
+                      fontSize: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            workout.title,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            '${workout.exerciseCount} exercises planned',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -226,14 +248,26 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                             if (!context.mounted) {
                               return;
                             }
-                            await ref
-                                .read(scheduledWorkoutServiceProvider)
-                                .startScheduledWorkout(
-                                  workout,
-                                  gymId: gym.gymId,
+                            try {
+                              await ref
+                                  .read(scheduledWorkoutServiceProvider)
+                                  .startScheduledWorkout(
+                                    workout,
+                                    gymId: gym.gymId,
+                                  );
+                            } on StateError catch (error) {
+                              if (context.mounted) {
+                                AppNotice.show(
+                                  context,
+                                  error.message.toString(),
+                                  kind: AppNoticeKind.error,
                                 );
+                              }
+                              return;
+                            }
                             ref.invalidate(nextScheduledWorkoutProvider);
                             ref.invalidate(todaysScheduledWorkoutProvider);
+                            ref.read(mainTabIndexProvider.notifier).state = 2;
                           },
                         ),
                       ),

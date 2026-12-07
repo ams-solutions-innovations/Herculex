@@ -3,9 +3,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 final liveWorkoutBannerAtTopProvider = StateProvider<bool>((ref) => false);
 
@@ -54,14 +56,33 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
     final catalog = ref.watch(
       exerciseCatalogProvider(const ExerciseCatalogFilter()),
     );
+    final activeTarget = ref
+        .watch(activeWorkoutNotificationTargetProvider(session.id))
+        .asData
+        ?.value;
 
     final exercises = exercisesAsync.asData?.value ?? [];
+    final catalogById = {
+      for (final e in catalog.asData?.value ?? const <ExerciseCatalogData>[])
+        e.id: e,
+    };
+    final liveCatalogs = [
+      for (final ex in exercises) ?catalogById[ex.exerciseId],
+    ];
+    final bannerIcon = WorkoutIconGenerator.resolveSessionIcon(
+      storedIcon: session.icon,
+      sessionName: session.name,
+      exercises: liveCatalogs,
+    );
     String exerciseName = 'Workout in progress';
-    if (exercises.isNotEmpty) {
+    if (activeTarget != null && activeTarget.exerciseName.trim().isNotEmpty) {
+      final setNum = activeTarget.setNumber;
+      exerciseName = setNum != null
+          ? '${activeTarget.exerciseName} · ${setNum.isWarmup ? setNum.withTotal : 'Set ${setNum.withTotal}'}'
+          : activeTarget.exerciseName;
+    } else if (exercises.isNotEmpty) {
       final firstId = exercises.first.exerciseId;
-      final match = catalog.asData?.value
-          .where((e) => e.id == firstId)
-          .firstOrNull;
+      final match = catalogById[firstId];
       if (match != null) exerciseName = match.name;
     }
 
@@ -117,16 +138,19 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              (session.name != null && session.name!.isNotEmpty)
-                                  ? session.name!
-                                  : 'Workout in Progress',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                            Flexible(
+                              child: Text(
+                                (session.name != null &&
+                                        session.name!.isNotEmpty)
+                                    ? '$bannerIcon ${session.name!}'
+                                    : '$bannerIcon Workout in Progress',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),

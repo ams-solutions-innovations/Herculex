@@ -112,6 +112,7 @@ class FinishWorkoutAction {
   Future<void> run({
     required WorkoutSessionData session,
     String? name,
+    String? icon,
     DateTime? endedAt,
   }) async {
     if (session.endedAt != null && endedAt == null) return;
@@ -127,6 +128,11 @@ class FinishWorkoutAction {
     final finalName = name?.trim();
     if (finalName != null && finalName.isNotEmpty) {
       await _repository.updateSessionName(session.id, finalName);
+    }
+
+    final finalIcon = icon?.trim();
+    if (finalIcon != null && finalIcon.isNotEmpty) {
+      await _repository.updateSessionIcon(session.id, finalIcon);
     }
 
     await _repository.endSession(

@@ -18,6 +18,7 @@ import 'package:herculex/features/programs/domain/weekly_adaptation_engine.dart'
 import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workouts/data/calisthenics_progression_repository.dart';
 import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
@@ -155,11 +156,13 @@ class PlannedSessionSnapshot {
     required this.name,
     required this.exercises,
     this.templateId,
+    this.icon,
   });
 
   final String name;
   final List<PlannedExerciseSnapshot> exercises;
   final int? templateId;
+  final String? icon;
 }
 
 /// Single source of truth for Program/Template -> active workout.
@@ -273,6 +276,7 @@ class PlannedSessionResolver {
   PlannedSessionSnapshot _fromAdapted(AdaptedSessionPlan plan) =>
       PlannedSessionSnapshot(
         name: plan.name,
+        icon: WorkoutIconGenerator.fromName(plan.name),
         exercises: [
           for (final exercise in plan.exercises)
             PlannedExerciseSnapshot(
@@ -390,8 +394,20 @@ class PlannedSessionResolver {
         ),
       );
     }
+    final templateExerciseIds = {for (final te in exercises) te.exerciseId};
+    final templateCatalogs = templateExerciseIds.isEmpty
+        ? const <ExerciseCatalogData>[]
+        : await (_db.select(
+            _db.exerciseCatalog,
+          )..where((t) => t.id.isIn(templateExerciseIds))).get();
+    final templateName = template?.name ?? 'Workout';
     return PlannedSessionSnapshot(
-      name: template?.name ?? 'Workout',
+      name: templateName,
+      icon: WorkoutIconGenerator.resolveTemplateIcon(
+        storedIcon: template?.icon,
+        templateName: templateName,
+        exercises: templateCatalogs,
+      ),
       exercises: resolved,
       templateId: templateId,
     );
@@ -406,7 +422,18 @@ class PlannedSessionResolver {
     )..where((t) => t.id.equals(programDayId))).getSingle();
     final templateId = templateOverride ?? day.templateId;
     if (templateId != null) {
-      return resolveTemplate(templateId);
+      final snap = await resolveTemplate(templateId);
+      final canonicalName = templateOverride != null || day.name.trim().isEmpty
+          ? snap.name
+          : day.name.trim();
+      final resolvedIcon =
+          WorkoutIconGenerator.normalizeIcon(day.icon) ?? snap.icon;
+      return PlannedSessionSnapshot(
+        name: canonicalName,
+        icon: resolvedIcon,
+        exercises: snap.exercises,
+        templateId: snap.templateId,
+      );
     }
 
     final week = await (_db.select(
@@ -433,6 +460,7 @@ class PlannedSessionResolver {
             .get();
 
     final exercises = <PlannedExerciseSnapshot>[];
+    final catalogs = <ExerciseCatalogData>[];
     var sawHeavyLiftInSession = false;
     for (final pde in rows) {
       ProgramExerciseSlotData? slot;
@@ -456,6 +484,7 @@ class PlannedSessionResolver {
       final catalog = await (_db.select(
         _db.exerciseCatalog,
       )..where((t) => t.id.equals(exerciseId))).getSingle();
+      catalogs.add(catalog);
       final role = SlotRole.fromId(slot?.role ?? pde.slotRole);
       final rawMethod = _methodFrom(slot?.trainingMethod ?? pde.trainingMethod);
       final model = PeriodizationModel.fromId(program.periodizationModel);
@@ -565,7 +594,15 @@ class PlannedSessionResolver {
         ),
       );
     }
-    return PlannedSessionSnapshot(name: day.name, exercises: exercises);
+    return PlannedSessionSnapshot(
+      name: day.name,
+      icon: WorkoutIconGenerator.resolveProgramDayIcon(
+        storedIcon: day.icon,
+        dayName: day.name,
+        exercises: catalogs,
+      ),
+      exercises: exercises,
+    );
   }
 
   /// Read-only preparation used by previews, phone starts and watch libraries.
@@ -589,6 +626,7 @@ class PlannedSessionResolver {
           .insert(
             WorkoutSessionsCompanion.insert(
               name: Value(plan.name),
+              icon: Value(WorkoutIconGenerator.normalizeIcon(plan.icon)),
               startedAt: startedAt ?? DateTime.now(),
               gymId: Value(gymId),
               notes: Value(notes),

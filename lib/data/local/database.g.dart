@@ -4353,6 +4353,15 @@ class $WorkoutSessionsTable extends WorkoutSessions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     syncUuid,
@@ -4371,6 +4380,7 @@ class $WorkoutSessionsTable extends WorkoutSessions
     buddySessionId,
     photoPath,
     caloriesBurned,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4491,6 +4501,12 @@ class $WorkoutSessionsTable extends WorkoutSessions
         ),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -4564,6 +4580,10 @@ class $WorkoutSessionsTable extends WorkoutSessions
         DriftSqlType.int,
         data['${effectivePrefix}calories_burned'],
       ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -4612,6 +4632,9 @@ class WorkoutSessionData extends DataClass
 
   /// Total calories burned for this session in kcal (v33).
   final int? caloriesBurned;
+
+  /// Custom or auto-generated emoji icon for this workout session (v55).
+  final String? icon;
   const WorkoutSessionData({
     this.syncUuid,
     this.updatedAt,
@@ -4629,6 +4652,7 @@ class WorkoutSessionData extends DataClass
     this.buddySessionId,
     this.photoPath,
     this.caloriesBurned,
+    this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4677,6 +4701,9 @@ class WorkoutSessionData extends DataClass
     if (!nullToAbsent || caloriesBurned != null) {
       map['calories_burned'] = Variable<int>(caloriesBurned);
     }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     return map;
   }
 
@@ -4724,6 +4751,7 @@ class WorkoutSessionData extends DataClass
       caloriesBurned: caloriesBurned == null && nullToAbsent
           ? const Value.absent()
           : Value(caloriesBurned),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
     );
   }
 
@@ -4749,6 +4777,7 @@ class WorkoutSessionData extends DataClass
       buddySessionId: serializer.fromJson<String?>(json['buddySessionId']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       caloriesBurned: serializer.fromJson<int?>(json['caloriesBurned']),
+      icon: serializer.fromJson<String?>(json['icon']),
     );
   }
   @override
@@ -4771,6 +4800,7 @@ class WorkoutSessionData extends DataClass
       'buddySessionId': serializer.toJson<String?>(buddySessionId),
       'photoPath': serializer.toJson<String?>(photoPath),
       'caloriesBurned': serializer.toJson<int?>(caloriesBurned),
+      'icon': serializer.toJson<String?>(icon),
     };
   }
 
@@ -4791,6 +4821,7 @@ class WorkoutSessionData extends DataClass
     Value<String?> buddySessionId = const Value.absent(),
     Value<String?> photoPath = const Value.absent(),
     Value<int?> caloriesBurned = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
   }) => WorkoutSessionData(
     syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
@@ -4814,6 +4845,7 @@ class WorkoutSessionData extends DataClass
     caloriesBurned: caloriesBurned.present
         ? caloriesBurned.value
         : this.caloriesBurned,
+    icon: icon.present ? icon.value : this.icon,
   );
   WorkoutSessionData copyWithCompanion(WorkoutSessionsCompanion data) {
     return WorkoutSessionData(
@@ -4843,6 +4875,7 @@ class WorkoutSessionData extends DataClass
       caloriesBurned: data.caloriesBurned.present
           ? data.caloriesBurned.value
           : this.caloriesBurned,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -4864,7 +4897,8 @@ class WorkoutSessionData extends DataClass
           ..write('sessionUuid: $sessionUuid, ')
           ..write('buddySessionId: $buddySessionId, ')
           ..write('photoPath: $photoPath, ')
-          ..write('caloriesBurned: $caloriesBurned')
+          ..write('caloriesBurned: $caloriesBurned, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -4887,6 +4921,7 @@ class WorkoutSessionData extends DataClass
     buddySessionId,
     photoPath,
     caloriesBurned,
+    icon,
   );
   @override
   bool operator ==(Object other) =>
@@ -4907,7 +4942,8 @@ class WorkoutSessionData extends DataClass
           other.sessionUuid == this.sessionUuid &&
           other.buddySessionId == this.buddySessionId &&
           other.photoPath == this.photoPath &&
-          other.caloriesBurned == this.caloriesBurned);
+          other.caloriesBurned == this.caloriesBurned &&
+          other.icon == this.icon);
 }
 
 class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
@@ -4927,6 +4963,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
   final Value<String?> buddySessionId;
   final Value<String?> photoPath;
   final Value<int?> caloriesBurned;
+  final Value<String?> icon;
   const WorkoutSessionsCompanion({
     this.syncUuid = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -4944,6 +4981,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
     this.buddySessionId = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.caloriesBurned = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   WorkoutSessionsCompanion.insert({
     this.syncUuid = const Value.absent(),
@@ -4962,6 +5000,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
     this.buddySessionId = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.caloriesBurned = const Value.absent(),
+    this.icon = const Value.absent(),
   }) : startedAt = Value(startedAt);
   static Insertable<WorkoutSessionData> custom({
     Expression<String>? syncUuid,
@@ -4980,6 +5019,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
     Expression<String>? buddySessionId,
     Expression<String>? photoPath,
     Expression<int>? caloriesBurned,
+    Expression<String>? icon,
   }) {
     return RawValuesInsertable({
       if (syncUuid != null) 'sync_uuid': syncUuid,
@@ -4998,6 +5038,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
       if (buddySessionId != null) 'buddy_session_id': buddySessionId,
       if (photoPath != null) 'photo_path': photoPath,
       if (caloriesBurned != null) 'calories_burned': caloriesBurned,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -5018,6 +5059,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
     Value<String?>? buddySessionId,
     Value<String?>? photoPath,
     Value<int?>? caloriesBurned,
+    Value<String?>? icon,
   }) {
     return WorkoutSessionsCompanion(
       syncUuid: syncUuid ?? this.syncUuid,
@@ -5036,6 +5078,7 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
       buddySessionId: buddySessionId ?? this.buddySessionId,
       photoPath: photoPath ?? this.photoPath,
       caloriesBurned: caloriesBurned ?? this.caloriesBurned,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -5090,6 +5133,9 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
     if (caloriesBurned.present) {
       map['calories_burned'] = Variable<int>(caloriesBurned.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     return map;
   }
 
@@ -5111,7 +5157,8 @@ class WorkoutSessionsCompanion extends UpdateCompanion<WorkoutSessionData> {
           ..write('sessionUuid: $sessionUuid, ')
           ..write('buddySessionId: $buddySessionId, ')
           ..write('photoPath: $photoPath, ')
-          ..write('caloriesBurned: $caloriesBurned')
+          ..write('caloriesBurned: $caloriesBurned, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -5411,6 +5458,15 @@ class $ProgramsTable extends Programs
         ),
         defaultValue: const Constant(false),
       );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     syncUuid,
@@ -5437,6 +5493,7 @@ class $ProgramsTable extends Programs
     experienceLevel,
     adaptationMode,
     allowTimeSavingSetTechniques,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5629,6 +5686,12 @@ class $ProgramsTable extends Programs
         ),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -5734,6 +5797,10 @@ class $ProgramsTable extends Programs
         DriftSqlType.bool,
         data['${effectivePrefix}allow_time_saving_set_techniques'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -5785,6 +5852,9 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
   final String experienceLevel;
   final String adaptationMode;
   final bool allowTimeSavingSetTechniques;
+
+  /// Custom or catalog emoji icon for this training program (v55).
+  final String? icon;
   const ProgramData({
     this.syncUuid,
     this.updatedAt,
@@ -5810,6 +5880,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
     required this.experienceLevel,
     required this.adaptationMode,
     required this.allowTimeSavingSetTechniques,
+    this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5856,6 +5927,9 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
     map['allow_time_saving_set_techniques'] = Variable<bool>(
       allowTimeSavingSetTechniques,
     );
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     return map;
   }
 
@@ -5901,6 +5975,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
       experienceLevel: Value(experienceLevel),
       adaptationMode: Value(adaptationMode),
       allowTimeSavingSetTechniques: Value(allowTimeSavingSetTechniques),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
     );
   }
 
@@ -5940,6 +6015,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
       allowTimeSavingSetTechniques: serializer.fromJson<bool>(
         json['allowTimeSavingSetTechniques'],
       ),
+      icon: serializer.fromJson<String?>(json['icon']),
     );
   }
   @override
@@ -5972,6 +6048,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
       'allowTimeSavingSetTechniques': serializer.toJson<bool>(
         allowTimeSavingSetTechniques,
       ),
+      'icon': serializer.toJson<String?>(icon),
     };
   }
 
@@ -6000,6 +6077,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
     String? experienceLevel,
     String? adaptationMode,
     bool? allowTimeSavingSetTechniques,
+    Value<String?> icon = const Value.absent(),
   }) => ProgramData(
     syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
@@ -6026,6 +6104,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
     adaptationMode: adaptationMode ?? this.adaptationMode,
     allowTimeSavingSetTechniques:
         allowTimeSavingSetTechniques ?? this.allowTimeSavingSetTechniques,
+    icon: icon.present ? icon.value : this.icon,
   );
   ProgramData copyWithCompanion(ProgramsCompanion data) {
     return ProgramData(
@@ -6077,6 +6156,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
       allowTimeSavingSetTechniques: data.allowTimeSavingSetTechniques.present
           ? data.allowTimeSavingSetTechniques.value
           : this.allowTimeSavingSetTechniques,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -6106,7 +6186,10 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
           ..write('trainingGoal: $trainingGoal, ')
           ..write('experienceLevel: $experienceLevel, ')
           ..write('adaptationMode: $adaptationMode, ')
-          ..write('allowTimeSavingSetTechniques: $allowTimeSavingSetTechniques')
+          ..write(
+            'allowTimeSavingSetTechniques: $allowTimeSavingSetTechniques, ',
+          )
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -6137,6 +6220,7 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
     experienceLevel,
     adaptationMode,
     allowTimeSavingSetTechniques,
+    icon,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -6166,7 +6250,8 @@ class ProgramData extends DataClass implements Insertable<ProgramData> {
           other.experienceLevel == this.experienceLevel &&
           other.adaptationMode == this.adaptationMode &&
           other.allowTimeSavingSetTechniques ==
-              this.allowTimeSavingSetTechniques);
+              this.allowTimeSavingSetTechniques &&
+          other.icon == this.icon);
 }
 
 class ProgramsCompanion extends UpdateCompanion<ProgramData> {
@@ -6194,6 +6279,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
   final Value<String> experienceLevel;
   final Value<String> adaptationMode;
   final Value<bool> allowTimeSavingSetTechniques;
+  final Value<String?> icon;
   const ProgramsCompanion({
     this.syncUuid = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -6219,6 +6305,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
     this.experienceLevel = const Value.absent(),
     this.adaptationMode = const Value.absent(),
     this.allowTimeSavingSetTechniques = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   ProgramsCompanion.insert({
     this.syncUuid = const Value.absent(),
@@ -6245,6 +6332,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
     this.experienceLevel = const Value.absent(),
     this.adaptationMode = const Value.absent(),
     this.allowTimeSavingSetTechniques = const Value.absent(),
+    this.icon = const Value.absent(),
   }) : name = Value(name);
   static Insertable<ProgramData> custom({
     Expression<String>? syncUuid,
@@ -6271,6 +6359,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
     Expression<String>? experienceLevel,
     Expression<String>? adaptationMode,
     Expression<bool>? allowTimeSavingSetTechniques,
+    Expression<String>? icon,
   }) {
     return RawValuesInsertable({
       if (syncUuid != null) 'sync_uuid': syncUuid,
@@ -6299,6 +6388,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
       if (adaptationMode != null) 'adaptation_mode': adaptationMode,
       if (allowTimeSavingSetTechniques != null)
         'allow_time_saving_set_techniques': allowTimeSavingSetTechniques,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -6327,6 +6417,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
     Value<String>? experienceLevel,
     Value<String>? adaptationMode,
     Value<bool>? allowTimeSavingSetTechniques,
+    Value<String?>? icon,
   }) {
     return ProgramsCompanion(
       syncUuid: syncUuid ?? this.syncUuid,
@@ -6354,6 +6445,7 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
       adaptationMode: adaptationMode ?? this.adaptationMode,
       allowTimeSavingSetTechniques:
           allowTimeSavingSetTechniques ?? this.allowTimeSavingSetTechniques,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -6434,6 +6526,9 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
         allowTimeSavingSetTechniques.value,
       );
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     return map;
   }
 
@@ -6463,7 +6558,10 @@ class ProgramsCompanion extends UpdateCompanion<ProgramData> {
           ..write('trainingGoal: $trainingGoal, ')
           ..write('experienceLevel: $experienceLevel, ')
           ..write('adaptationMode: $adaptationMode, ')
-          ..write('allowTimeSavingSetTechniques: $allowTimeSavingSetTechniques')
+          ..write(
+            'allowTimeSavingSetTechniques: $allowTimeSavingSetTechniques, ',
+          )
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -17768,6 +17866,15 @@ class $WorkoutTemplatesTable extends WorkoutTemplates
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _folderIdMeta = const VerificationMeta(
     'folderId',
   );
@@ -17814,6 +17921,7 @@ class $WorkoutTemplatesTable extends WorkoutTemplates
     id,
     name,
     notes,
+    icon,
     folderId,
     createdAt,
     lastUsedAt,
@@ -17869,6 +17977,12 @@ class $WorkoutTemplatesTable extends WorkoutTemplates
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
     if (data.containsKey('folder_id')) {
@@ -17929,6 +18043,10 @@ class $WorkoutTemplatesTable extends WorkoutTemplates
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
       folderId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}folder_id'],
@@ -17959,6 +18077,7 @@ class WorkoutTemplateData extends DataClass
   final int id;
   final String name;
   final String? notes;
+  final String? icon;
   final int? folderId;
   final DateTime createdAt;
   final DateTime? lastUsedAt;
@@ -17970,6 +18089,7 @@ class WorkoutTemplateData extends DataClass
     required this.id,
     required this.name,
     this.notes,
+    this.icon,
     this.folderId,
     required this.createdAt,
     this.lastUsedAt,
@@ -17993,6 +18113,9 @@ class WorkoutTemplateData extends DataClass
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
     }
     if (!nullToAbsent || folderId != null) {
       map['folder_id'] = Variable<int>(folderId);
@@ -18023,6 +18146,7 @@ class WorkoutTemplateData extends DataClass
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       folderId: folderId == null && nullToAbsent
           ? const Value.absent()
           : Value(folderId),
@@ -18046,6 +18170,7 @@ class WorkoutTemplateData extends DataClass
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       notes: serializer.fromJson<String?>(json['notes']),
+      icon: serializer.fromJson<String?>(json['icon']),
       folderId: serializer.fromJson<int?>(json['folderId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       lastUsedAt: serializer.fromJson<DateTime?>(json['lastUsedAt']),
@@ -18062,6 +18187,7 @@ class WorkoutTemplateData extends DataClass
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'notes': serializer.toJson<String?>(notes),
+      'icon': serializer.toJson<String?>(icon),
       'folderId': serializer.toJson<int?>(folderId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'lastUsedAt': serializer.toJson<DateTime?>(lastUsedAt),
@@ -18076,6 +18202,7 @@ class WorkoutTemplateData extends DataClass
     int? id,
     String? name,
     Value<String?> notes = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
     Value<int?> folderId = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -18087,6 +18214,7 @@ class WorkoutTemplateData extends DataClass
     id: id ?? this.id,
     name: name ?? this.name,
     notes: notes.present ? notes.value : this.notes,
+    icon: icon.present ? icon.value : this.icon,
     folderId: folderId.present ? folderId.value : this.folderId,
     createdAt: createdAt ?? this.createdAt,
     lastUsedAt: lastUsedAt.present ? lastUsedAt.value : this.lastUsedAt,
@@ -18100,6 +18228,7 @@ class WorkoutTemplateData extends DataClass
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       notes: data.notes.present ? data.notes.value : this.notes,
+      icon: data.icon.present ? data.icon.value : this.icon,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       lastUsedAt: data.lastUsedAt.present
@@ -18118,6 +18247,7 @@ class WorkoutTemplateData extends DataClass
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
+          ..write('icon: $icon, ')
           ..write('folderId: $folderId, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastUsedAt: $lastUsedAt')
@@ -18134,6 +18264,7 @@ class WorkoutTemplateData extends DataClass
     id,
     name,
     notes,
+    icon,
     folderId,
     createdAt,
     lastUsedAt,
@@ -18149,6 +18280,7 @@ class WorkoutTemplateData extends DataClass
           other.id == this.id &&
           other.name == this.name &&
           other.notes == this.notes &&
+          other.icon == this.icon &&
           other.folderId == this.folderId &&
           other.createdAt == this.createdAt &&
           other.lastUsedAt == this.lastUsedAt);
@@ -18162,6 +18294,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
   final Value<int> id;
   final Value<String> name;
   final Value<String?> notes;
+  final Value<String?> icon;
   final Value<int?> folderId;
   final Value<DateTime> createdAt;
   final Value<DateTime?> lastUsedAt;
@@ -18173,6 +18306,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.notes = const Value.absent(),
+    this.icon = const Value.absent(),
     this.folderId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
@@ -18185,6 +18319,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
     this.id = const Value.absent(),
     required String name,
     this.notes = const Value.absent(),
+    this.icon = const Value.absent(),
     this.folderId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
@@ -18197,6 +18332,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? notes,
+    Expression<String>? icon,
     Expression<int>? folderId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? lastUsedAt,
@@ -18209,6 +18345,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (notes != null) 'notes': notes,
+      if (icon != null) 'icon': icon,
       if (folderId != null) 'folder_id': folderId,
       if (createdAt != null) 'created_at': createdAt,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
@@ -18223,6 +18360,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
     Value<int>? id,
     Value<String>? name,
     Value<String?>? notes,
+    Value<String?>? icon,
     Value<int?>? folderId,
     Value<DateTime>? createdAt,
     Value<DateTime?>? lastUsedAt,
@@ -18235,6 +18373,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
       id: id ?? this.id,
       name: name ?? this.name,
       notes: notes ?? this.notes,
+      icon: icon ?? this.icon,
       folderId: folderId ?? this.folderId,
       createdAt: createdAt ?? this.createdAt,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
@@ -18265,6 +18404,9 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     if (folderId.present) {
       map['folder_id'] = Variable<int>(folderId.value);
     }
@@ -18287,6 +18429,7 @@ class WorkoutTemplatesCompanion extends UpdateCompanion<WorkoutTemplateData> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
+          ..write('icon: $icon, ')
           ..write('folderId: $folderId, ')
           ..write('createdAt: $createdAt, ')
           ..write('lastUsedAt: $lastUsedAt')
@@ -18478,6 +18621,15 @@ class $ProgramDaysTable extends ProgramDays
     requiredDuringInsert: false,
     defaultValue: const Constant('mixed'),
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     syncUuid,
@@ -18495,6 +18647,7 @@ class $ProgramDaysTable extends ProgramDays
     isRest,
     startTimeMinutes,
     stressRole,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -18610,6 +18763,12 @@ class $ProgramDaysTable extends ProgramDays
         stressRole.isAcceptableOrUnknown(data['stress_role']!, _stressRoleMeta),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -18679,6 +18838,10 @@ class $ProgramDaysTable extends ProgramDays
         DriftSqlType.string,
         data['${effectivePrefix}stress_role'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -18733,6 +18896,9 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
 
   /// intensity | volume | dynamic_technique | mixed
   final String stressRole;
+
+  /// Custom or auto-resolved emoji icon for this program day (v55).
+  final String? icon;
   const ProgramDayData({
     this.syncUuid,
     this.updatedAt,
@@ -18749,6 +18915,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
     required this.isRest,
     this.startTimeMinutes,
     required this.stressRole,
+    this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -18784,6 +18951,9 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
       map['start_time_minutes'] = Variable<int>(startTimeMinutes);
     }
     map['stress_role'] = Variable<String>(stressRole);
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     return map;
   }
 
@@ -18820,6 +18990,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
           ? const Value.absent()
           : Value(startTimeMinutes),
       stressRole: Value(stressRole),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
     );
   }
 
@@ -18844,6 +19015,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
       isRest: serializer.fromJson<bool>(json['isRest']),
       startTimeMinutes: serializer.fromJson<int?>(json['startTimeMinutes']),
       stressRole: serializer.fromJson<String>(json['stressRole']),
+      icon: serializer.fromJson<String?>(json['icon']),
     );
   }
   @override
@@ -18865,6 +19037,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
       'isRest': serializer.toJson<bool>(isRest),
       'startTimeMinutes': serializer.toJson<int?>(startTimeMinutes),
       'stressRole': serializer.toJson<String>(stressRole),
+      'icon': serializer.toJson<String?>(icon),
     };
   }
 
@@ -18884,6 +19057,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
     bool? isRest,
     Value<int?> startTimeMinutes = const Value.absent(),
     String? stressRole,
+    Value<String?> icon = const Value.absent(),
   }) => ProgramDayData(
     syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
@@ -18904,6 +19078,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
         ? startTimeMinutes.value
         : this.startTimeMinutes,
     stressRole: stressRole ?? this.stressRole,
+    icon: icon.present ? icon.value : this.icon,
   );
   ProgramDayData copyWithCompanion(ProgramDaysCompanion data) {
     return ProgramDayData(
@@ -18934,6 +19109,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
       stressRole: data.stressRole.present
           ? data.stressRole.value
           : this.stressRole,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -18954,7 +19130,8 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
           ..write('cycleDayIndex: $cycleDayIndex, ')
           ..write('isRest: $isRest, ')
           ..write('startTimeMinutes: $startTimeMinutes, ')
-          ..write('stressRole: $stressRole')
+          ..write('stressRole: $stressRole, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -18976,6 +19153,7 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
     isRest,
     startTimeMinutes,
     stressRole,
+    icon,
   );
   @override
   bool operator ==(Object other) =>
@@ -18995,7 +19173,8 @@ class ProgramDayData extends DataClass implements Insertable<ProgramDayData> {
           other.cycleDayIndex == this.cycleDayIndex &&
           other.isRest == this.isRest &&
           other.startTimeMinutes == this.startTimeMinutes &&
-          other.stressRole == this.stressRole);
+          other.stressRole == this.stressRole &&
+          other.icon == this.icon);
 }
 
 class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
@@ -19014,6 +19193,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
   final Value<bool> isRest;
   final Value<int?> startTimeMinutes;
   final Value<String> stressRole;
+  final Value<String?> icon;
   const ProgramDaysCompanion({
     this.syncUuid = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -19030,6 +19210,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
     this.isRest = const Value.absent(),
     this.startTimeMinutes = const Value.absent(),
     this.stressRole = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   ProgramDaysCompanion.insert({
     this.syncUuid = const Value.absent(),
@@ -19047,6 +19228,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
     this.isRest = const Value.absent(),
     this.startTimeMinutes = const Value.absent(),
     this.stressRole = const Value.absent(),
+    this.icon = const Value.absent(),
   }) : programWeekId = Value(programWeekId),
        dayOfWeek = Value(dayOfWeek),
        name = Value(name);
@@ -19066,6 +19248,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
     Expression<bool>? isRest,
     Expression<int>? startTimeMinutes,
     Expression<String>? stressRole,
+    Expression<String>? icon,
   }) {
     return RawValuesInsertable({
       if (syncUuid != null) 'sync_uuid': syncUuid,
@@ -19083,6 +19266,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
       if (isRest != null) 'is_rest': isRest,
       if (startTimeMinutes != null) 'start_time_minutes': startTimeMinutes,
       if (stressRole != null) 'stress_role': stressRole,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -19102,6 +19286,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
     Value<bool>? isRest,
     Value<int?>? startTimeMinutes,
     Value<String>? stressRole,
+    Value<String?>? icon,
   }) {
     return ProgramDaysCompanion(
       syncUuid: syncUuid ?? this.syncUuid,
@@ -19119,6 +19304,7 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
       isRest: isRest ?? this.isRest,
       startTimeMinutes: startTimeMinutes ?? this.startTimeMinutes,
       stressRole: stressRole ?? this.stressRole,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -19170,6 +19356,9 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
     if (stressRole.present) {
       map['stress_role'] = Variable<String>(stressRole.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     return map;
   }
 
@@ -19190,7 +19379,8 @@ class ProgramDaysCompanion extends UpdateCompanion<ProgramDayData> {
           ..write('cycleDayIndex: $cycleDayIndex, ')
           ..write('isRest: $isRest, ')
           ..write('startTimeMinutes: $startTimeMinutes, ')
-          ..write('stressRole: $stressRole')
+          ..write('stressRole: $stressRole, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -59451,6 +59641,7 @@ typedef $$WorkoutSessionsTableCreateCompanionBuilder =
       Value<String?> buddySessionId,
       Value<String?> photoPath,
       Value<int?> caloriesBurned,
+      Value<String?> icon,
     });
 typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
     WorkoutSessionsCompanion Function({
@@ -59470,6 +59661,7 @@ typedef $$WorkoutSessionsTableUpdateCompanionBuilder =
       Value<String?> buddySessionId,
       Value<String?> photoPath,
       Value<int?> caloriesBurned,
+      Value<String?> icon,
     });
 
 final class $$WorkoutSessionsTableReferences
@@ -59843,6 +60035,11 @@ class $$WorkoutSessionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$GymsTableFilterComposer get gymId {
     final $$GymsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -60198,6 +60395,11 @@ class $$WorkoutSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GymsTableOrderingComposer get gymId {
     final $$GymsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -60303,6 +60505,9 @@ class $$WorkoutSessionsTableAnnotationComposer
     column: $table.caloriesBurned,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   $$GymsTableAnnotationComposer get gymId {
     final $$GymsTableAnnotationComposer composer = $composerBuilder(
@@ -60643,6 +60848,7 @@ class $$WorkoutSessionsTableTableManager
                 Value<String?> buddySessionId = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<int?> caloriesBurned = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => WorkoutSessionsCompanion(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -60660,6 +60866,7 @@ class $$WorkoutSessionsTableTableManager
                 buddySessionId: buddySessionId,
                 photoPath: photoPath,
                 caloriesBurned: caloriesBurned,
+                icon: icon,
               ),
           createCompanionCallback:
               ({
@@ -60679,6 +60886,7 @@ class $$WorkoutSessionsTableTableManager
                 Value<String?> buddySessionId = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<int?> caloriesBurned = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => WorkoutSessionsCompanion.insert(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -60696,6 +60904,7 @@ class $$WorkoutSessionsTableTableManager
                 buddySessionId: buddySessionId,
                 photoPath: photoPath,
                 caloriesBurned: caloriesBurned,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -61034,6 +61243,7 @@ typedef $$ProgramsTableCreateCompanionBuilder =
       Value<String> experienceLevel,
       Value<String> adaptationMode,
       Value<bool> allowTimeSavingSetTechniques,
+      Value<String?> icon,
     });
 typedef $$ProgramsTableUpdateCompanionBuilder =
     ProgramsCompanion Function({
@@ -61061,6 +61271,7 @@ typedef $$ProgramsTableUpdateCompanionBuilder =
       Value<String> experienceLevel,
       Value<String> adaptationMode,
       Value<bool> allowTimeSavingSetTechniques,
+      Value<String?> icon,
     });
 
 final class $$ProgramsTableReferences
@@ -61380,6 +61591,11 @@ class $$ProgramsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> programExerciseSlotsRefs(
     Expression<bool> Function($$ProgramExerciseSlotsTableFilterComposer f) f,
   ) {
@@ -61687,6 +61903,11 @@ class $$ProgramsTableOrderingComposer
     column: $table.allowTimeSavingSetTechniques,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProgramsTableAnnotationComposer
@@ -61793,6 +62014,9 @@ class $$ProgramsTableAnnotationComposer
     column: $table.allowTimeSavingSetTechniques,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   Expression<T> programExerciseSlotsRefs<T extends Object>(
     Expression<T> Function($$ProgramExerciseSlotsTableAnnotationComposer a) f,
@@ -62038,6 +62262,7 @@ class $$ProgramsTableTableManager
                 Value<String> experienceLevel = const Value.absent(),
                 Value<String> adaptationMode = const Value.absent(),
                 Value<bool> allowTimeSavingSetTechniques = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => ProgramsCompanion(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -62063,6 +62288,7 @@ class $$ProgramsTableTableManager
                 experienceLevel: experienceLevel,
                 adaptationMode: adaptationMode,
                 allowTimeSavingSetTechniques: allowTimeSavingSetTechniques,
+                icon: icon,
               ),
           createCompanionCallback:
               ({
@@ -62090,6 +62316,7 @@ class $$ProgramsTableTableManager
                 Value<String> experienceLevel = const Value.absent(),
                 Value<String> adaptationMode = const Value.absent(),
                 Value<bool> allowTimeSavingSetTechniques = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => ProgramsCompanion.insert(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -62115,6 +62342,7 @@ class $$ProgramsTableTableManager
                 experienceLevel: experienceLevel,
                 adaptationMode: adaptationMode,
                 allowTimeSavingSetTechniques: allowTimeSavingSetTechniques,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -70520,6 +70748,7 @@ typedef $$WorkoutTemplatesTableCreateCompanionBuilder =
       Value<int> id,
       required String name,
       Value<String?> notes,
+      Value<String?> icon,
       Value<int?> folderId,
       Value<DateTime> createdAt,
       Value<DateTime?> lastUsedAt,
@@ -70533,6 +70762,7 @@ typedef $$WorkoutTemplatesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> name,
       Value<String?> notes,
+      Value<String?> icon,
       Value<int?> folderId,
       Value<DateTime> createdAt,
       Value<DateTime?> lastUsedAt,
@@ -70696,6 +70926,11 @@ class $$WorkoutTemplatesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -70849,6 +71084,11 @@ class $$WorkoutTemplatesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -70912,6 +71152,9 @@ class $$WorkoutTemplatesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -71064,6 +71307,7 @@ class $$WorkoutTemplatesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<int?> folderId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -71075,6 +71319,7 @@ class $$WorkoutTemplatesTableTableManager
                 id: id,
                 name: name,
                 notes: notes,
+                icon: icon,
                 folderId: folderId,
                 createdAt: createdAt,
                 lastUsedAt: lastUsedAt,
@@ -71088,6 +71333,7 @@ class $$WorkoutTemplatesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 Value<String?> notes = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<int?> folderId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -71099,6 +71345,7 @@ class $$WorkoutTemplatesTableTableManager
                 id: id,
                 name: name,
                 notes: notes,
+                icon: icon,
                 folderId: folderId,
                 createdAt: createdAt,
                 lastUsedAt: lastUsedAt,
@@ -71268,6 +71515,7 @@ typedef $$ProgramDaysTableCreateCompanionBuilder =
       Value<bool> isRest,
       Value<int?> startTimeMinutes,
       Value<String> stressRole,
+      Value<String?> icon,
     });
 typedef $$ProgramDaysTableUpdateCompanionBuilder =
     ProgramDaysCompanion Function({
@@ -71286,6 +71534,7 @@ typedef $$ProgramDaysTableUpdateCompanionBuilder =
       Value<bool> isRest,
       Value<int?> startTimeMinutes,
       Value<String> stressRole,
+      Value<String?> icon,
     });
 
 final class $$ProgramDaysTableReferences
@@ -71456,6 +71705,11 @@ class $$ProgramDaysTableFilterComposer
 
   ColumnFilters<String> get stressRole => $composableBuilder(
     column: $table.stressRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -71630,6 +71884,11 @@ class $$ProgramDaysTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProgramWeeksTableOrderingComposer get programWeekId {
     final $$ProgramWeeksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -71732,6 +71991,9 @@ class $$ProgramDaysTableAnnotationComposer
     column: $table.stressRole,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   $$ProgramWeeksTableAnnotationComposer get programWeekId {
     final $$ProgramWeeksTableAnnotationComposer composer = $composerBuilder(
@@ -71880,6 +72142,7 @@ class $$ProgramDaysTableTableManager
                 Value<bool> isRest = const Value.absent(),
                 Value<int?> startTimeMinutes = const Value.absent(),
                 Value<String> stressRole = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => ProgramDaysCompanion(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -71896,6 +72159,7 @@ class $$ProgramDaysTableTableManager
                 isRest: isRest,
                 startTimeMinutes: startTimeMinutes,
                 stressRole: stressRole,
+                icon: icon,
               ),
           createCompanionCallback:
               ({
@@ -71914,6 +72178,7 @@ class $$ProgramDaysTableTableManager
                 Value<bool> isRest = const Value.absent(),
                 Value<int?> startTimeMinutes = const Value.absent(),
                 Value<String> stressRole = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => ProgramDaysCompanion.insert(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -71930,6 +72195,7 @@ class $$ProgramDaysTableTableManager
                 isRest: isRest,
                 startTimeMinutes: startTimeMinutes,
                 stressRole: stressRole,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -6,6 +6,7 @@ import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 /// Colour of a session that was trained but not to the end.
 const partialSessionColor = Color(0xFFFFCC00);
@@ -91,7 +92,13 @@ class SessionTile extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
+                WorkoutIconBadge(
+                  icon: row.icon,
+                  size: compact ? 28 : 36,
+                  fontSize: compact ? 15 : 18,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

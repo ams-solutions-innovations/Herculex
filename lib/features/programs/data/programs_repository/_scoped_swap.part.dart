@@ -346,6 +346,7 @@ Future<int> _copyTemplate(AppDatabase db, int templateId) async {
         WorkoutTemplatesCompanion.insert(
           name: source.name,
           notes: Value(source.notes),
+          icon: Value(source.icon),
           folderId: Value(source.folderId),
         ),
       );

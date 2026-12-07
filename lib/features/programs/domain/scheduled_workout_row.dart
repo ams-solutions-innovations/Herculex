@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/periodization.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 /// One scheduled session with everything the UI needs to render it, resolved in
 /// a single join rather than a query per row.
@@ -85,6 +86,32 @@ class ScheduledWorkoutRow {
     final name = day?.name.trim() ?? '';
     return name.isEmpty ? 'Training session' : name;
   }
+
+  String get icon {
+    if (schedule.oneOffPlanJson != null &&
+        schedule.templateIdOverride == null) {
+      try {
+        final decoded = jsonDecode(schedule.oneOffPlanJson!);
+        if (decoded is Map) {
+          final oneOffIcon = WorkoutIconGenerator.normalizeIcon(
+            decoded['icon'] as String?,
+          );
+          if (oneOffIcon != null) return oneOffIcon;
+        }
+      } catch (_) {}
+    }
+    final stored = schedule.templateIdOverride != null
+        ? (WorkoutIconGenerator.normalizeIcon(template?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(day?.icon))
+        : (WorkoutIconGenerator.normalizeIcon(day?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(template?.icon));
+    return stored ?? WorkoutIconGenerator.resolveProgramDayIcon(dayName: title);
+  }
+
+  String get programIcon => WorkoutIconGenerator.resolveProgramIcon(
+    storedIcon: program?.icon,
+    programName: program?.name,
+  );
 
   String get statusLabel => ScheduleStatus.label(schedule.status);
 

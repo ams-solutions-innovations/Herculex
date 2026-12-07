@@ -1,13 +1,16 @@
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
+import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 /// Headline numbers for one finished session, shown on the finish screen and
 /// in the shareable card.
 class SessionSummary {
   final int sessionId;
   final String name;
+  final String icon;
   final DateTime startedAt;
   final Duration duration;
 
@@ -38,6 +41,7 @@ class SessionSummary {
   const SessionSummary({
     required this.sessionId,
     required this.name,
+    this.icon = WorkoutIconGenerator.defaultWorkoutIcon,
     required this.startedAt,
     required this.duration,
     required this.totalSets,
@@ -56,6 +60,7 @@ class SessionSummary {
     required TrainingSnapshot snapshot,
     required int sessionId,
     required String name,
+    String? icon,
     required DateTime startedAt,
     required DateTime? endedAt,
     List<InAppNotificationItem> achievements = const [],
@@ -80,12 +85,14 @@ class SessionSummary {
     var reps = 0;
     var tonnage = 0.0;
     final exerciseIds = <int>{};
+    final exercisesById = <int, ExerciseCatalogData>{};
     final muscleSets = <String, int>{};
 
     for (final rs in sets) {
       reps += rs.countedReps;
       tonnage += rs.tonnageKg;
       exerciseIds.add(rs.exercise.id);
+      exercisesById.putIfAbsent(rs.exercise.id, () => rs.exercise);
 
       final muscles =
           musclesByExercise[rs.exercise.id] ??
@@ -141,6 +148,11 @@ class SessionSummary {
     return SessionSummary(
       sessionId: sessionId,
       name: name,
+      icon: WorkoutIconGenerator.resolveSessionIcon(
+        storedIcon: icon,
+        sessionName: name,
+        exercises: exercisesById.values.toList(),
+      ),
       startedAt: startedAt,
       duration: duration,
       totalSets: sets.length,

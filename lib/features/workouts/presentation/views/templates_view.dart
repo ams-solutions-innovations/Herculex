@@ -1,13 +1,116 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/circuit_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
+
+final _folderColorsProvider =
+    NotifierProvider<_FolderColorsNotifier, Map<int, int>>(
+      _FolderColorsNotifier.new,
+    );
+
+class _FolderColorsNotifier extends Notifier<Map<int, int>> {
+  static const _prefsKey = 'herculex.workouts.folder_colors_v1';
+
+  @override
+  Map<int, int> build() {
+    final raw = ref.watch(sharedPreferencesProvider).getString(_prefsKey);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          if (int.tryParse(entry.key) case final id?)
+            if (entry.value is int) id: entry.value as int,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  void setColor(int folderId, int? argb) {
+    final next = Map<int, int>.from(state);
+    if (argb == null) {
+      next.remove(folderId);
+    } else {
+      next[folderId] = argb;
+    }
+    state = next;
+    final encoded = jsonEncode({
+      for (final entry in next.entries) entry.key.toString(): entry.value,
+    });
+    ref.read(sharedPreferencesProvider).setString(_prefsKey, encoded);
+  }
+}
+
+final _templateOrderProvider =
+    NotifierProvider<_TemplateOrderNotifier, Map<String, List<int>>>(
+      _TemplateOrderNotifier.new,
+    );
+
+class _TemplateOrderNotifier extends Notifier<Map<String, List<int>>> {
+  static const _prefsKey = 'herculex.workouts.template_order_v1';
+
+  @override
+  Map<String, List<int>> build() {
+    final raw = ref.watch(sharedPreferencesProvider).getString(_prefsKey);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          if (entry.value is List)
+            entry.key: [
+              for (final item in entry.value as List)
+                if (item is int) item,
+            ],
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  void setOrder(String scopeKey, List<int> ids) {
+    final next = Map<String, List<int>>.from(state)..[scopeKey] = ids;
+    state = next;
+    ref.read(sharedPreferencesProvider).setString(_prefsKey, jsonEncode(next));
+  }
+}
+
+List<WorkoutTemplateData> _applyTemplateOrder(
+  List<WorkoutTemplateData> templates,
+  List<int>? order,
+) {
+  if (order == null || order.isEmpty) return templates;
+  final indexById = {
+    for (var i = 0; i < order.length; i++) order[i]: i,
+  };
+  final sorted = List<WorkoutTemplateData>.from(templates);
+  sorted.sort((a, b) {
+    final ia = indexById[a.id];
+    final ib = indexById[b.id];
+    if (ia != null && ib != null) return ia.compareTo(ib);
+    if (ia != null) return -1;
+    if (ib != null) return 1;
+    return a.name.compareTo(b.name);
+  });
+  return sorted;
+}
 
 class TemplatesView extends ConsumerWidget {
   const TemplatesView({super.key});
@@ -79,30 +182,35 @@ class TemplatesView extends ConsumerWidget {
 
         // Folders
         foldersAsync.when(
-          data: (folders) => folders.isEmpty
-              ? const SizedBox.shrink()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          data: (folders) {
+            if (folders.isEmpty) return const SizedBox.shrink();
+            final sortedFolders = [
+              ...folders.where((f) => !TemplatesRepository.isArchiveFolder(f)),
+              ...folders.where(TemplatesRepository.isArchiveFolder),
+            ];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'FOLDERS',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.secondary,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                HxMasonry(
+                  minColumnWidth: 150,
+                  maxColumns: 4,
+                  gap: 12,
                   children: [
-                    Text(
-                      'FOLDERS',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppColors.secondary,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    HxMasonry(
-                      minColumnWidth: 420,
-                      maxColumns: 2,
-                      gap: 16,
-                      children: [
-                        for (final f in folders) _FolderTile(folder: f),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                    for (final f in sortedFolders) _FolderTile(folder: f),
                   ],
                 ),
+                const SizedBox(height: 24),
+              ],
+            );
+          },
           loading: () => const SizedBox.shrink(),
           error: (e, _) => const SizedBox.shrink(),
         ),
@@ -111,6 +219,11 @@ class TemplatesView extends ConsumerWidget {
         unfiledAsync.when(
           data: (templates) {
             if (templates.isEmpty) return const SizedBox.shrink();
+            final order = ref.watch(
+              _templateOrderProvider.select((m) => m['unfiled']),
+            );
+            final ordered = _applyTemplateOrder(templates, order);
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -122,14 +235,7 @@ class TemplatesView extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                HxMasonry(
-                  minColumnWidth: 420,
-                  maxColumns: 2,
-                  gap: 16,
-                  children: [
-                    for (final t in templates) _TemplateTile(template: t),
-                  ],
-                ),
+                _AnimatedTemplateList(templates: ordered, scopeKey: 'unfiled'),
               ],
             );
           },
@@ -167,68 +273,110 @@ class _FolderTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final templatesAsync = ref.watch(workoutTemplatesProvider(folder.id));
     final count = templatesAsync.asData?.value.length ?? 0;
+    final customColor = ref.watch(
+      _folderColorsProvider.select((m) => m[folder.id]),
+    );
+    final accent = customColor != null ? Color(customColor) : hx.primary;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => _FolderDetailView(folder: folder)),
-        ),
-        onLongPress: () => _showFolderMenu(context, ref),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryContainer.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(12),
+    return DragTarget<WorkoutTemplateData>(
+      onWillAcceptWithDetails: (details) => details.data.folderId != folder.id,
+      onAcceptWithDetails: (details) async {
+        Haptics.selection();
+        await ref
+            .read(templatesRepositoryProvider)
+            .updateTemplate(details.data.id, folderId: folder.id);
+        if (context.mounted) {
+          AppNotice.show(
+            context,
+            'Moved "${details.data.name}" to ${folder.name}',
+            kind: AppNoticeKind.info,
+          );
+        }
+      },
+      builder: (context, candidateData, _) {
+        final isDropTarget = candidateData.isNotEmpty;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: AnimatedScale(
+            scale: isDropTarget ? 1.03 : 1.0,
+            duration: const Duration(milliseconds: 140),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => _FolderDetailView(folder: folder),
+                  ),
                 ),
-                child: Center(
-                  child: Text(
-                    folder.emoji,
-                    style: const TextStyle(fontSize: 22),
+                onLongPress: () => _showFolderMenu(context, ref),
+                child: CustomPaint(
+                  painter: _MacOsFolderPainter.solid(
+                    accent,
+                    highlighted: isDropTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 20, 12, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.24),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              folder.emoji,
+                              style: const TextStyle(fontSize: 17),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                folder.name,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: Colors.white,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                count == 1 ? '1 template' : '$count templates',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                  fontSize: 11.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      folder.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      count == 1 ? '1 template' : '$count templates',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: AppColors.secondary),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -241,98 +389,422 @@ class _FolderTile extends ConsumerWidget {
   }
 }
 
+class _MacOsFolderPainter extends CustomPainter {
+  final Color tabColor;
+  final Color sheetColor;
+  final Color bodyTopColor;
+  final Color bodyBottomColor;
+  final Color borderColor;
+  final Color highlightColor;
+  final Color shadowColor;
+
+  /// Fully colored folder in the given [accent], like a macOS folder icon:
+  /// darker back panel and tab, lighter front flap.
+  factory _MacOsFolderPainter.solid(Color accent, {bool highlighted = false}) {
+    final hsl = HSLColor.fromColor(accent);
+    Color shade(double dl) =>
+        hsl.withLightness((hsl.lightness + dl).clamp(0.0, 1.0)).toColor();
+    return _MacOsFolderPainter(
+      tabColor: shade(highlighted ? -0.04 : -0.10),
+      sheetColor: Colors.white.withValues(alpha: 0.88),
+      bodyTopColor: shade(highlighted ? 0.14 : 0.09),
+      bodyBottomColor: shade(highlighted ? 0.04 : 0.0),
+      borderColor: highlighted
+          ? Colors.white.withValues(alpha: 0.9)
+          : shade(-0.16).withValues(alpha: 0.7),
+      highlightColor: Colors.white.withValues(alpha: 0.38),
+      shadowColor: accent.withValues(alpha: 0.30),
+    );
+  }
+
+  const _MacOsFolderPainter({
+    required this.tabColor,
+    required this.sheetColor,
+    required this.bodyTopColor,
+    required this.bodyBottomColor,
+    required this.borderColor,
+    required this.highlightColor,
+    required this.shadowColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const tabHeight = 10.0;
+    const radius = 14.0;
+    final w = size.width;
+    final h = size.height;
+    final tabWidth = (w * 0.42).clamp(56.0, 96.0);
+
+    final backPath = Path()
+      ..moveTo(0, radius)
+      ..arcToPoint(
+        const Offset(radius, 0),
+        radius: const Radius.circular(radius),
+      )
+      ..lineTo(tabWidth - 14, 0)
+      ..cubicTo(
+        tabWidth - 3,
+        0,
+        tabWidth - 1,
+        tabHeight,
+        tabWidth + 8,
+        tabHeight,
+      )
+      ..lineTo(w - radius, tabHeight)
+      ..arcToPoint(
+        Offset(w, tabHeight + radius),
+        radius: const Radius.circular(radius),
+      )
+      ..lineTo(w, h - radius)
+      ..arcToPoint(
+        Offset(w - radius, h),
+        radius: const Radius.circular(radius),
+      )
+      ..lineTo(radius, h)
+      ..arcToPoint(
+        Offset(0, h - radius),
+        radius: const Radius.circular(radius),
+      )
+      ..close();
+
+    // Soft ambient shadow behind the folder silhouette.
+    final shadowPaint = Paint()
+      ..color = shadowColor
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.save();
+    canvas.translate(0, 3);
+    canvas.drawPath(backPath, shadowPaint);
+    canvas.restore();
+
+    // Back folder flap + tab.
+    canvas.drawPath(backPath, Paint()..color = tabColor);
+
+    // Subtle document sheet peeking out below the tab.
+    final sheetRect = RRect.fromLTRBR(
+      10,
+      tabHeight + 2,
+      w - 10,
+      tabHeight + 10,
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(sheetRect, Paint()..color = sheetColor);
+
+    // Front folder body with subtle vertical gradient.
+    final frontTop = tabHeight + 5;
+    final frontRect = RRect.fromLTRBR(
+      0,
+      frontTop,
+      w,
+      h,
+      const Radius.circular(radius),
+    );
+    final frontPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [bodyTopColor, bodyBottomColor],
+      ).createShader(Rect.fromLTRB(0, frontTop, w, h));
+    canvas.drawRRect(frontRect, frontPaint);
+
+    // Top inner sheen on the front flap.
+    canvas.drawLine(
+      Offset(radius, frontTop + 0.75),
+      Offset(w - radius, frontTop + 0.75),
+      Paint()
+        ..color = highlightColor
+        ..strokeWidth = 1.0,
+    );
+
+    // Crisp outer border around the folder silhouette.
+    canvas.drawPath(
+      backPath,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MacOsFolderPainter oldDelegate) {
+    return oldDelegate.tabColor != tabColor ||
+        oldDelegate.sheetColor != sheetColor ||
+        oldDelegate.bodyTopColor != bodyTopColor ||
+        oldDelegate.bodyBottomColor != bodyBottomColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.highlightColor != highlightColor ||
+        oldDelegate.shadowColor != shadowColor;
+  }
+}
+
 // ── Template tile ────────────────────────────────────────────────────────────
+
+/// Single- or two-column list of template pills on fixed-height rows. While one
+/// pill is dragged over another, the others glide into their new slots.
+class _AnimatedTemplateList extends ConsumerStatefulWidget {
+  final List<WorkoutTemplateData> templates;
+  final String scopeKey;
+  const _AnimatedTemplateList({
+    required this.templates,
+    required this.scopeKey,
+  });
+
+  @override
+  ConsumerState<_AnimatedTemplateList> createState() =>
+      _AnimatedTemplateListState();
+}
+
+class _AnimatedTemplateListState extends ConsumerState<_AnimatedTemplateList> {
+  static const _rowExtent = 76.0;
+  static const _columnGap = 16.0;
+
+  /// Order while a drag is in progress; null otherwise.
+  List<int>? _live;
+
+  void _hover(WorkoutTemplateData dragged, WorkoutTemplateData target) {
+    final live = _live;
+    if (live == null) return;
+    final from = live.indexOf(dragged.id);
+    final to = live.indexOf(target.id);
+    if (from == -1 || to == -1 || from == to) return;
+    Haptics.selection();
+    setState(() {
+      final next = List<int>.of(live)
+        ..removeAt(from)
+        ..insert(to, dragged.id);
+      _live = next;
+    });
+  }
+
+  void _finishDrag() {
+    final live = _live;
+    if (live == null) return;
+    ref.read(_templateOrderProvider.notifier).setOrder(widget.scopeKey, live);
+    setState(() => _live = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final byId = {for (final t in widget.templates) t.id: t};
+    final ids = _live != null
+        ? [
+            for (final id in _live!)
+              if (byId.containsKey(id)) id,
+          ]
+        : [for (final t in widget.templates) t.id];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth >= 860 ? 2 : 1;
+        final itemWidth =
+            (constraints.maxWidth - (cols - 1) * _columnGap) / cols;
+        final rows = (ids.length + cols - 1) ~/ cols;
+        return SizedBox(
+          height: rows * _rowExtent,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < ids.length; i++)
+                AnimatedPositioned(
+                  key: ValueKey(ids[i]),
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  left: (i % cols) * (itemWidth + _columnGap),
+                  top: (i ~/ cols) * _rowExtent,
+                  width: itemWidth,
+                  height: _rowExtent,
+                  child: _TemplateTile(
+                    template: byId[ids[i]]!,
+                    onDragStarted: () =>
+                        setState(() => _live = List<int>.of(ids)),
+                    onDragEnded: _finishDrag,
+                    onHoverOver: _hover,
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
 
 class _TemplateTile extends ConsumerWidget {
   final WorkoutTemplateData template;
-  const _TemplateTile({required this.template});
+  final VoidCallback? onDragStarted;
+  final VoidCallback? onDragEnded;
+  final void Function(WorkoutTemplateData dragged, WorkoutTemplateData target)?
+      onHoverOver;
+  const _TemplateTile({
+    required this.template,
+    this.onDragStarted,
+    this.onDragEnded,
+    this.onHoverOver,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final exercisesAsync = ref.watch(templateExercisesProvider(template.id));
     final count = exercisesAsync.asData?.value.length ?? 0;
+    final templateIcon = WorkoutIconGenerator.resolveTemplateIcon(
+      storedIcon: template.icon,
+      templateName: template.name,
+    );
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _startOrEdit(context, ref),
-        onLongPress: () => _showMenu(context, ref),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.4),
+    Widget buildPill({bool highlighted = false, bool isDragging = false}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: HxRadius.pillAll,
+          onTap: isDragging ? null : () => _startOrEdit(context, ref),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: hx.surfaceContainerLowest,
+              borderRadius: HxRadius.pillAll,
+              border: Border.all(
+                width: highlighted ? 2 : 1.25,
+                color: highlighted
+                    ? hx.primary
+                    : hx.primary.withValues(alpha: hx.isDark ? 0.28 : 0.18),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.colorScheme.shadow.withValues(
+                    alpha: isDragging
+                        ? 0.18
+                        : (hx.isDark ? 0.22 : 0.06),
+                  ),
+                  blurRadius: isDragging ? 20 : 14,
+                  offset: Offset(0, isDragging ? 8 : 4),
+                ),
+              ],
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+            child: Row(
+              children: [
+                WorkoutIconBadge(
+                  icon: templateIcon,
+                  size: 44,
+                  fontSize: 22,
+                  circular: true,
+                  tooltip: 'Change template icon',
+                  onTap: isDragging
+                      ? null
+                      : () async {
+                          final picked = await WorkoutIconPickerSheet.show(
+                            context,
+                            currentIcon: templateIcon,
+                            title: 'Template Icon',
+                            subtitle: template.name,
+                          );
+                          if (picked != null) {
+                            await ref
+                                .read(templatesRepositoryProvider)
+                                .updateTemplate(template.id, icon: picked);
+                          }
+                        },
                 ),
-                child: Icon(
-                  Icons.fitness_center,
-                  size: 22,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      template.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        template.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Text(
-                      count == 1 ? '1 exercise' : '$count exercises',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.secondary,
+                      Text(
+                        count == 1 ? '1 exercise' : '$count exercises',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.secondary,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'Start',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Start',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                IconButton(
+                  icon: Icon(Icons.more_vert, size: 20, color: hx.secondary),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Template options',
+                  onPressed: isDragging ? null : () => _showMenu(context, ref),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final draggable = LongPressDraggable<WorkoutTemplateData>(
+          data: template,
+          hapticFeedbackOnStart: true,
+          onDragStarted: onDragStarted,
+          onDragEnd: (_) => onDragEnded?.call(),
+          feedback: Material(
+            color: Colors.transparent,
+            child: SizedBox(
+              width: constraints.maxWidth,
+              child: Opacity(
+                opacity: 0.94,
+                child: buildPill(isDragging: true),
+              ),
+            ),
+          ),
+          childWhenDragging: Opacity(
+            opacity: 0.35,
+            child: buildPill(),
+          ),
+          child: buildPill(),
+        );
+
+        if (onHoverOver == null) return draggable;
+
+        return DragTarget<WorkoutTemplateData>(
+          onWillAcceptWithDetails: (details) {
+            if (details.data.id == template.id) return false;
+            onHoverOver!(details.data, template);
+            return true;
+          },
+          onMove: (details) => onHoverOver!(details.data, template),
+          builder: (context, candidateData, _) => draggable,
+        );
+      },
     );
   }
 
   void _startOrEdit(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _TemplateActionSheet(template: template, ref: ref),
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => _TemplateDetailView(template: template),
+      ),
     );
   }
 
@@ -354,6 +826,7 @@ class _CircuitTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final exercisesAsync = ref.watch(circuitExercisesProvider(circuit.id));
     final count = exercisesAsync.asData?.value.length ?? 0;
 
@@ -362,19 +835,29 @@ class _CircuitTile extends ConsumerWidget {
         : '${circuit.restSeconds}s';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: HxRadius.pillAll,
         onTap: () => _startOrEdit(context, ref),
         onLongPress: () => _showMenu(context, ref),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
+            color: hx.surfaceContainerLowest,
+            borderRadius: HxRadius.pillAll,
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.25),
+              width: 1.25,
+              color: hx.primary.withValues(alpha: hx.isDark ? 0.30 : 0.22),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: theme.colorScheme.shadow.withValues(
+                  alpha: hx.isDark ? 0.22 : 0.06,
+                ),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -382,13 +865,13 @@ class _CircuitTile extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(12),
+                  color: hx.primaryContainer.withValues(alpha: 0.4),
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.repeat_rounded,
                   size: 22,
-                  color: AppColors.primary,
+                  color: hx.primary,
                 ),
               ),
               const SizedBox(width: 14),
@@ -649,13 +1132,18 @@ class _FolderDetailView extends ConsumerWidget {
                     ],
                   ),
                 )
-              : Column(
-                  children: [
-                    for (var i = 0; i < templates.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 10),
-                      _TemplateTile(template: templates[i]),
-                    ],
-                  ],
+              : Builder(
+                  builder: (context) {
+                    final scopeKey = 'folder_${folder.id}';
+                    final order = ref.watch(
+                      _templateOrderProvider.select((m) => m[scopeKey]),
+                    );
+                    final ordered = _applyTemplateOrder(templates, order);
+                    return _AnimatedTemplateList(
+                      templates: ordered,
+                      scopeKey: scopeKey,
+                    );
+                  },
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: HxLoadError(e)),
@@ -666,66 +1154,6 @@ class _FolderDetailView extends ConsumerWidget {
 }
 
 // ── Action / menu sheets ─────────────────────────────────────────────────────
-
-class _TemplateActionSheet extends StatelessWidget {
-  final WorkoutTemplateData template;
-  final WidgetRef ref;
-  const _TemplateActionSheet({required this.template, required this.ref});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.bottomSheetTheme.backgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.outlineVariant.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            template.name,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (ref.read(platformCapabilitiesProvider).hasLiveWorkout) ...[
-            _SheetAction(
-              icon: Icons.play_arrow_rounded,
-              label: 'Start Workout',
-              color: AppColors.primary,
-              onTap: () async {
-                Navigator.pop(context);
-                final repo = ref.read(templatesRepositoryProvider);
-                await repo.startSessionFromTemplate(template.id);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-          _SheetAction(
-            icon: Icons.edit_outlined,
-            label: 'Edit Template',
-            onTap: () {
-              Navigator.pop(context);
-              TemplateBuilderView.show(context, existing: template);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _TemplateMenuSheet extends StatelessWidget {
   final WorkoutTemplateData template;
@@ -763,6 +1191,21 @@ class _TemplateMenuSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _SheetAction(
+            icon: Icons.drive_file_move_outline,
+            label: 'Move',
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop();
+              showModalBottomSheet(
+                context: nav.context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => _MoveTemplateSheet(template: template, ref: ref),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          _SheetAction(
             icon: Icons.delete_outline,
             label: 'Delete',
             color: Colors.redAccent,
@@ -774,6 +1217,106 @@ class _TemplateMenuSheet extends StatelessWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lets a template be moved into any folder, or back out to "No folder".
+class _MoveTemplateSheet extends StatelessWidget {
+  final WorkoutTemplateData template;
+  final WidgetRef ref;
+  const _MoveTemplateSheet({required this.template, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final folders = ref.read(workoutFoldersProvider).valueOrNull ?? const [];
+    final targets = <({int? id, String emoji, String name})>[
+      if (template.folderId != null)
+        (id: null, emoji: '📂', name: 'No folder'),
+      for (final f in folders)
+        if (f.id != template.folderId) (id: f.id, emoji: f.emoji, name: f.name),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.bottomSheetTheme.backgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        16,
+        24,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Move "${template.name}" to',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (targets.isEmpty)
+              Text(
+                'No other folders yet.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.secondary,
+                ),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final t in targets) ...[
+                      _SheetAction(
+                        icon: t.id == null
+                            ? Icons.folder_off_outlined
+                            : Icons.folder_outlined,
+                        label: t.id == null ? t.name : '${t.emoji}  ${t.name}',
+                        onTap: () async {
+                          Navigator.pop(context);
+                          final repo = ref.read(templatesRepositoryProvider);
+                          if (t.id == null) {
+                            await repo.updateTemplate(
+                              template.id,
+                              clearFolder: true,
+                            );
+                          } else {
+                            await repo.updateTemplate(
+                              template.id,
+                              folderId: t.id,
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -813,15 +1356,292 @@ class _FolderMenuSheet extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _SheetAction(
-            icon: Icons.delete_outline,
-            label: 'Delete folder',
-            color: Colors.redAccent,
-            onTap: () async {
-              Navigator.pop(context);
-              await ref
-                  .read(templatesRepositoryProvider)
-                  .deleteFolder(folder.id);
+            icon: Icons.palette_outlined,
+            label: 'Customize icon & color',
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop();
+              showModalBottomSheet(
+                context: nav.context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => _CustomizeFolderSheet(folder: folder, ref: ref),
+              );
             },
+          ),
+          if (!TemplatesRepository.isArchiveFolder(folder)) ...[
+            const SizedBox(height: 8),
+            _SheetAction(
+              icon: Icons.delete_outline,
+              label: 'Delete folder',
+              color: Colors.redAccent,
+              onTap: () async {
+                Navigator.pop(context);
+                await ref
+                    .read(templatesRepositoryProvider)
+                    .deleteFolder(folder.id);
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomizeFolderSheet extends StatefulWidget {
+  final WorkoutFolderData folder;
+  final WidgetRef ref;
+  const _CustomizeFolderSheet({required this.folder, required this.ref});
+
+  @override
+  State<_CustomizeFolderSheet> createState() => _CustomizeFolderSheetState();
+}
+
+class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
+  late String _emoji = widget.folder.emoji;
+  late int? _colorValue = widget.ref.read(_folderColorsProvider)[widget.folder.id];
+
+  static const _emojis = [
+    '📦',
+    '🗄️',
+    '📁',
+    '💪',
+    '🏋️',
+    '🔥',
+    '⚡',
+    '🦵',
+    '🏃',
+    '🧘',
+    '🎯',
+    '🥇',
+    '📋',
+  ];
+
+  static const _palette = <int?>[
+    null, // Default theme color
+    0xFF3E9CFA, // macOS Blue
+    0xFF5E5CE6, // Indigo
+    0xFFAF52DE, // Purple
+    0xFFFF2D55, // Pink
+    0xFFFF453A, // Red
+    0xFFFF9F0A, // Orange
+    0xFF30D158, // Emerald
+    0xFF40CBE0, // Teal
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final accent = _colorValue != null ? Color(_colorValue!) : hx.primary;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.bottomSheetTheme.backgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        16,
+        24,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Customize Folder',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Live macOS folder preview
+          Center(
+            child: SizedBox(
+              width: 190,
+              child: CustomPaint(
+                painter: _MacOsFolderPainter.solid(accent),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 20, 12, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.24),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            _emoji,
+                            style: const TextStyle(fontSize: 17),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          widget.folder.name,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'ICON',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: hx.secondary,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in _emojis)
+                GestureDetector(
+                  onTap: () => setState(() => _emoji = e),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: _emoji == e
+                          ? accent.withValues(alpha: 0.2)
+                          : hx.surfaceContainer,
+                      shape: BoxShape.circle,
+                      border: _emoji == e
+                          ? Border.all(color: accent, width: 2)
+                          : null,
+                    ),
+                    child: Center(
+                      child: Text(e, style: const TextStyle(fontSize: 19)),
+                    ),
+                  ),
+                ),
+              GestureDetector(
+                onTap: () async {
+                  final picked = await WorkoutIconPickerSheet.show(
+                    context,
+                    currentIcon: _emoji,
+                    title: 'Folder Icon',
+                    subtitle: widget.folder.name,
+                  );
+                  if (picked != null && mounted) {
+                    setState(() => _emoji = picked);
+                  }
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: hx.surfaceContainer,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: hx.outlineVariant.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Icon(Icons.add, size: 18, color: hx.secondary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'COLOR',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: hx.secondary,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final argb in _palette)
+                GestureDetector(
+                  onTap: () => setState(() => _colorValue = argb),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: argb != null ? Color(argb) : hx.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _colorValue == argb
+                            ? hx.onSurface
+                            : Colors.transparent,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: _colorValue == argb
+                        ? const Icon(
+                            Icons.check,
+                            size: 16,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await widget.ref
+                    .read(templatesRepositoryProvider)
+                    .renameFolder(
+                      widget.folder.id,
+                      name: widget.folder.name,
+                      emoji: _emoji,
+                    );
+                widget.ref
+                    .read(_folderColorsProvider.notifier)
+                    .setColor(widget.folder.id, _colorValue);
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: const StadiumBorder(),
+              ),
+              child: const Text(
+                'Save',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
           ),
         ],
       ),
@@ -1122,6 +1942,167 @@ class _SheetAction extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── Template detail ──────────────────────────────────────────────────────────
+
+/// Read-only overview of a template with an edit button and a start button.
+class _TemplateDetailView extends ConsumerWidget {
+  final WorkoutTemplateData template;
+  const _TemplateDetailView({required this.template});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    // Keep the header fresh after the user edits the template.
+    final current = ref
+            .watch(templatesRepositoryProvider)
+            .watchTemplates(folderId: -1);
+    return StreamBuilder<List<WorkoutTemplateData>>(
+      stream: current,
+      builder: (context, snap) {
+        final t = snap.data?.where((e) => e.id == template.id).firstOrNull ??
+            template;
+        final exercises =
+            ref.watch(templateExercisesProvider(t.id)).asData?.value ?? [];
+        final catalog = ref
+                .watch(exerciseCatalogProvider(const ExerciseCatalogFilter()))
+                .asData
+                ?.value ??
+            [];
+        final icon = WorkoutIconGenerator.resolveTemplateIcon(
+          storedIcon: t.icon,
+          templateName: t.name,
+        );
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('$icon  ${t.name}'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Edit template',
+                onPressed: () =>
+                    TemplateBuilderView.show(context, existing: t),
+              ),
+            ],
+          ),
+          body: exercises.isEmpty
+              ? Center(
+                  child: Text(
+                    'No exercises yet',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondary),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  children: [
+                    if ((t.notes ?? '').trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(t.notes!, style: theme.textTheme.bodyMedium),
+                      ),
+                    for (final te in exercises)
+                      _TemplateDetailExercise(
+                        te: te,
+                        name: catalog
+                                .where((c) => c.id == te.exerciseId)
+                                .firstOrNull
+                                ?.name ??
+                            '…',
+                        muscle: catalog
+                                .where((c) => c.id == te.exerciseId)
+                                .firstOrNull
+                                ?.primaryMuscle ??
+                            '',
+                      ),
+                  ],
+                ),
+          floatingActionButton:
+              ref.read(platformCapabilitiesProvider).hasLiveWorkout
+                  ? FloatingActionButton.extended(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        await ref
+                            .read(templatesRepositoryProvider)
+                            .startSessionFromTemplate(t.id);
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Start Workout'),
+                    )
+                  : null,
+        );
+      },
+    );
+  }
+}
+
+class _TemplateDetailExercise extends ConsumerWidget {
+  final TemplateExerciseData te;
+  final String name;
+  final String muscle;
+  const _TemplateDetailExercise({
+    required this.te,
+    required this.name,
+    required this.muscle,
+  });
+
+  String _setLine(TemplateSetData s, int i) {
+    final reps = s.targetReps != null
+        ? '${s.targetReps}'
+        : (s.targetRepsMin != null && s.targetRepsMax != null)
+            ? '${s.targetRepsMin}-${s.targetRepsMax}'
+            : '–';
+    final w = s.targetWeightKg;
+    final weight = w == null
+        ? ''
+        : ' × ${w == w.roundToDouble() ? w.toInt() : w} kg';
+    final tag = s.isWarmup ? ' (warm-up)' : '';
+    return '${i + 1}.  $reps reps$weight$tag';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final sets = ref.watch(templateExerciseSetsProvider(te.id)).asData?.value;
+    final lines = (sets != null && sets.isNotEmpty)
+        ? [for (var i = 0; i < sets.length; i++) _setLine(sets[i], i)]
+        : [
+            '${te.targetSets} sets'
+                '${te.targetRepsMin != null ? ' × ${te.targetRepsMin}${te.targetRepsMax != null && te.targetRepsMax != te.targetRepsMin ? '-${te.targetRepsMax}' : ''} reps' : ''}',
+          ];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.hx.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: context.hx.primary.withValues(alpha: 0.18),
+          width: 1.25,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          if (muscle.isNotEmpty)
+            Text(
+              muscle,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: AppColors.secondary),
+            ),
+          const SizedBox(height: 8),
+          for (final l in lines)
+            Text(l, style: theme.textTheme.bodyMedium),
+        ],
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -27,7 +28,9 @@ import 'package:herculex/features/workout_report/presentation/workout_report_car
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
+import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/fullscreen_workout_kit.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
@@ -86,8 +89,10 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
     with TickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  )..forward();
+    duration: const Duration(milliseconds: 1100),
+  );
+  bool _introStarted = false;
+  Timer? _xpTimer;
 
   // A light card is the calm default and matches what is most useful in a
   // social share. The other treatments are offered in the share preview.
@@ -100,10 +105,11 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
   void initState() {
     super.initState();
     Haptics.success();
-    // The finish screen is mounted after `endSession` commits, so this is the
-    // safe point to award the idempotent workout XP event. It also covers both
-    // classic and dynamic workout flows without touching a disposed editor.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _awardWorkoutXp());
+    // Defer XP write until after the entrance animation settles so SQLite /
+    // Riverpod invalidations do not contend with the opening transition.
+    _xpTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) _awardWorkoutXp();
+    });
   }
 
   Future<void> _awardWorkoutXp() async {
@@ -113,9 +119,13 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
       );
       if (!mounted) return;
       final db = ref.read(appDatabaseProvider);
-      final completed = await (db.select(
-        db.workoutSessions,
-      )..where((row) => row.endedAt.isNotNull())).get();
+      final countRow = await db
+          .customSelect(
+            'SELECT COUNT(*) AS c FROM workout_sessions '
+            'WHERE ended_at IS NOT NULL AND deleted_at IS NULL',
+          )
+          .getSingle();
+      final totalCompleted = countRow.read<int>('c');
       if (!mounted) return;
       await ref
           .read(gamificationServiceProvider)
@@ -124,9 +134,7 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
             workoutName: session.name ?? 'Workout',
             startedAt: session.startedAt,
             endedAt: session.endedAt ?? session.startedAt,
-            totalCompletedWorkouts: completed
-                .where((row) => row.deletedAt == null)
-                .length,
+            totalCompletedWorkouts: totalCompleted,
           );
     } catch (_) {
       // XP is a non-critical local enhancement; the finish screen remains
@@ -136,6 +144,7 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
 
   @override
   void dispose() {
+    _xpTimer?.cancel();
     _intro.dispose();
     super.dispose();
   }
@@ -278,80 +287,103 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
     return Scaffold(
       backgroundColor: hx.background,
       body: summaryAsync.when(
+        skipLoadingOnReload: true,
+        skipLoadingOnRefresh: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: HxLoadError(e)),
-        data: (s) => Stack(
-          children: [
-            Positioned(
-              left: -60,
-              right: -60,
-              top: 0,
-              height: 420,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(0, -0.4),
-                      colors: [
-                        hx.primary.withValues(alpha: 0.22),
-                        hx.primary.withValues(alpha: 0),
-                      ],
+        data: (s) {
+          if (!_introStarted) {
+            _introStarted = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _intro.forward();
+            });
+          }
+          return Stack(
+            children: [
+              Positioned(
+                left: -60,
+                right: -60,
+                top: 0,
+                height: 420,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, -0.4),
+                        colors: [
+                          hx.primary.withValues(alpha: 0.22),
+                          hx.primary.withValues(alpha: 0),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _staggered(0, _finishHeader(s, theme)),
-                              const SizedBox(height: 22),
-                              _staggered(
-                                1,
-                                _VolumeCard(
-                                  summary: s,
-                                  sessionId: widget.sessionId,
-                                  weightFormat: ref.watch(weightFormatProvider),
-                                ),
-                              ),
-                              if (s.achievements.isNotEmpty) ...[
-                                const SizedBox(height: 26),
+              SafeArea(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                                 _staggered(
-                                  2,
-                                  _RecordsSection(achievements: s.achievements),
+                                  0,
+                                  _FinishHeader(
+                                    summary: s,
+                                    intro: _intro,
+                                    onPickIcon: () => _pickSessionIcon(s),
+                                  ),
                                 ),
+                                const SizedBox(height: 22),
+                                _staggered(
+                                  1,
+                                  _VolumeCard(
+                                    summary: s,
+                                    sessionId: widget.sessionId,
+                                    weightFormat: ref.watch(
+                                      weightFormatProvider,
+                                    ),
+                                  ),
+                                ),
+                                if (s.achievements.isNotEmpty) ...[
+                                  const SizedBox(height: 26),
+                                  _staggered(
+                                    2,
+                                    _RecordsSection(
+                                      achievements: s.achievements,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+                                _staggered(
+                                  3,
+                                  WorkoutReportCard(
+                                    sessionId: widget.sessionId,
+                                  ),
+                                ),
+                                TrainingCoachingPanel(
+                                  sessionId: widget.sessionId,
+                                ),
+                                const SizedBox(height: 16),
+                                _staggered(4, _detailsSection(s, theme)),
                               ],
-                              const SizedBox(height: 16),
-                              _staggered(
-                                3,
-                                WorkoutReportCard(sessionId: widget.sessionId),
-                              ),
-                              TrainingCoachingPanel(
-                                sessionId: widget.sessionId,
-                              ),
-                              const SizedBox(height: 16),
-                              _staggered(4, _detailsSection(s, theme)),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  _staggered(5, _bottomBar(s)),
-                ],
+                    _staggered(5, _bottomBar(s)),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -375,32 +407,40 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
         child: Row(
           children: [
             Expanded(
+              flex: 2,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   foregroundColor: hx.onSurface,
                   side: BorderSide(color: hx.outline),
                   shape: shape,
                   textStyle: label,
                 ),
                 onPressed: _sharing ? null : () => _openSharePreview(s),
-                icon: const Icon(Icons.ios_share_rounded),
-                label: const Text('Share'),
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const Text(
+                  'Share',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              flex: 2,
+              flex: 3,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   backgroundColor: hx.primary,
                   foregroundColor: hx.onPrimary,
                   shape: shape,
                   textStyle: label,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
+                child: const Text('Done', maxLines: 1, softWrap: false),
               ),
             ),
           ],
@@ -409,27 +449,19 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
     );
   }
 
-  Widget _finishHeader(SessionSummary summary, ThemeData theme) => Column(
-    children: [
-      _Burst(controller: _intro),
-      const SizedBox(height: 14),
-      Text(
-        'Workout complete',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.displayLarge?.copyWith(letterSpacing: -0.8),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        '${summary.name} · ${DateFormat('EEEE, d MMMM').format(summary.startedAt)}',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: context.hx.secondary,
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ],
-  );
+  Future<void> _pickSessionIcon(SessionSummary summary) async {
+    final picked = await WorkoutIconPickerSheet.show(
+      context,
+      currentIcon: summary.icon,
+      title: 'Workout Icon',
+      subtitle: summary.name,
+    );
+    if (picked != null) {
+      await ref
+          .read(workoutsRepositoryProvider)
+          .updateSessionIcon(summary.sessionId, picked);
+    }
+  }
 
   Widget _detailsSection(SessionSummary summary, ThemeData theme) => Container(
     decoration: BoxDecoration(

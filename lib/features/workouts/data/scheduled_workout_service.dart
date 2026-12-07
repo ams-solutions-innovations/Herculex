@@ -7,6 +7,7 @@ import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
 /// Today's scheduled workout resolved with its program-day name and exercise
 /// count, for the dashboard smart launcher (§18).
@@ -42,6 +43,27 @@ class TodaysScheduledWorkout {
     if (schedule.oneOffPlanJson != null)
       return (jsonDecode(schedule.oneOffPlanJson!) as Map)['name'] as String;
     return programDay?.name ?? 'Optional workout';
+  }
+
+  String get icon {
+    if (schedule.oneOffPlanJson != null &&
+        schedule.templateIdOverride == null) {
+      try {
+        final decoded = jsonDecode(schedule.oneOffPlanJson!);
+        if (decoded is Map) {
+          final oneOffIcon = WorkoutIconGenerator.normalizeIcon(
+            decoded['icon'] as String?,
+          );
+          if (oneOffIcon != null) return oneOffIcon;
+        }
+      } catch (_) {}
+    }
+    final stored = schedule.templateIdOverride != null
+        ? (WorkoutIconGenerator.normalizeIcon(template?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(programDay?.icon))
+        : (WorkoutIconGenerator.normalizeIcon(programDay?.icon) ??
+              WorkoutIconGenerator.normalizeIcon(template?.icon));
+    return stored ?? WorkoutIconGenerator.resolveProgramDayIcon(dayName: title);
   }
 }
 

@@ -12,6 +12,7 @@ class PresetProgramMeta {
   final String level; // beginner | intermediate | advanced
   final String goal; // strength | hypertrophy | general
   final String periodization;
+  final String icon;
 
   const PresetProgramMeta({
     required this.id,
@@ -23,12 +24,16 @@ class PresetProgramMeta {
     required this.level,
     required this.goal,
     required this.periodization,
+    this.icon = '🏋️',
   });
 
   factory PresetProgramMeta.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String;
+    final name = json['name'] as String;
+    final rawIcon = (json['icon'] as String?)?.trim();
     return PresetProgramMeta(
-      id: json['id'] as String,
-      name: json['name'] as String,
+      id: id,
+      name: name,
       file: json['file'] as String,
       description: json['description'] as String,
       weeks: json['weeks'] as int,
@@ -36,6 +41,32 @@ class PresetProgramMeta {
       level: json['level'] as String,
       goal: json['goal'] as String,
       periodization: json['periodization'] as String,
+      icon: (rawIcon != null && rawIcon.isNotEmpty)
+          ? rawIcon
+          : _fallbackIconForPreset(id, name),
     );
+  }
+
+  static String _fallbackIconForPreset(String id, String name) {
+    switch (id) {
+      case 'bear_mode_conjugate':
+        return '🐻';
+      case 'upper_lower_4day':
+        return '⚡';
+      case 'ppl_6day':
+        return '🔥';
+      case 'powerbuilding_aba':
+        return '⚖️';
+      case 'hybrid_fatloss':
+        return '⏱️';
+      case 'upper_lower_upper_3day':
+        return '💪';
+      case 'superman_aesthetics':
+        return '🦸';
+      case 'v_taper_3stage':
+        return '🔺';
+      default:
+        return '🏋️';
+    }
   }
 }

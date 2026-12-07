@@ -19,6 +19,22 @@ class ExercisePreferencesRepository {
         );
   }
 
+  /// Watches every global (non-program-scoped) exercise preference as a map
+  /// from `exerciseId` to [ExerciseAffinity].
+  Stream<Map<int, ExerciseAffinity>> watchAllGlobalAffinities() {
+    return (_db.select(
+          _db.exercisePreferences,
+        )..where((t) => t.programId.isNull() & t.deletedAt.isNull()))
+        .watch()
+        .map((rows) {
+          final result = <int, ExerciseAffinity>{};
+          for (final row in rows) {
+            result[row.exerciseId] = ExerciseAffinity.fromId(row.affinity);
+          }
+          return result;
+        });
+  }
+
   Future<void> setAffinity({
     required int exerciseId,
     required ExerciseAffinity affinity,

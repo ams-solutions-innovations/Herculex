@@ -234,6 +234,7 @@ final sessionSummaryProvider = FutureProvider.autoDispose
         snapshot: snapshot,
         sessionId: sessionId,
         name: workoutName,
+        icon: session.icon,
         startedAt: session.startedAt,
         endedAt: session.endedAt,
         achievements: achievements,
@@ -462,14 +463,25 @@ final exerciseProgressionProvider =
     });
 
 /// Reactive stream provider for the active workout notification / surface target.
+/// Tracks the workout exercise the user is currently viewing/interacting with
+/// (e.g. swiped to in Dynamic mode) so the in-app banner and system
+/// notification stay in sync before the first set on that exercise is checked.
+final activeWorkoutFocusedExerciseIdProvider = StateProvider<int?>(
+  (ref) => null,
+);
+
 final activeWorkoutNotificationTargetProvider =
     StreamProvider.family<ActiveWorkoutNotificationTarget?, int>((
       ref,
       sessionId,
     ) {
+      final focusedId = ref.watch(activeWorkoutFocusedExerciseIdProvider);
       return ref
           .watch(workoutsRepositoryProvider)
-          .watchActiveNotificationTargetForSession(sessionId);
+          .watchActiveNotificationTargetForSession(
+            sessionId,
+            focusedWorkoutExerciseId: focusedId,
+          );
     });
 
 /// Emits whenever a scheduled workout is added, moved, started or finished, so

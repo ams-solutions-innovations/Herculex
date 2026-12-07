@@ -1030,20 +1030,44 @@ class StackedDashboardWidget extends ConsumerStatefulWidget {
 class _StackedDashboardWidgetState
     extends ConsumerState<StackedDashboardWidget> {
   static const int _kInitialPageMultiple = 10000;
+  static const double _kPageGap = 12.0;
 
   static int _computeInitialPage(int count) {
     if (count <= 1) return 0;
     return _kInitialPageMultiple - (_kInitialPageMultiple % count);
   }
 
-  late PageController _controller;
+  PageController? _controller;
   int _page = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    final count = widget.types.length;
-    _controller = PageController(initialPage: _computeInitialPage(count));
+  PageController _ensureController(double maxWidth, int count) {
+    final targetFraction = (count > 1 && maxWidth > 0)
+        ? (maxWidth + _kPageGap) / maxWidth
+        : 1.0;
+
+    final existing = _controller;
+    if (existing == null) {
+      return _controller = PageController(
+        initialPage: _computeInitialPage(count),
+        viewportFraction: targetFraction,
+      );
+    }
+
+    if ((existing.viewportFraction - targetFraction).abs() > 0.0005) {
+      final currentPage = existing.hasClients &&
+              existing.positions.length == 1 &&
+              existing.position.hasContentDimensions
+          ? (existing.page?.round() ?? existing.initialPage)
+          : _computeInitialPage(count) + _page;
+      _controller = PageController(
+        initialPage: currentPage,
+        viewportFraction: targetFraction,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        existing.dispose();
+      });
+    }
+    return _controller!;
   }
 
   @override
@@ -1052,8 +1076,9 @@ class _StackedDashboardWidgetState
     if (widget.types.length != oldWidget.types.length) {
       final newCount = widget.types.length;
       final initialPage = _computeInitialPage(newCount);
-      if (_controller.hasClients) {
-        _controller.jumpToPage(initialPage);
+      final controller = _controller;
+      if (controller != null && controller.hasClients) {
+        controller.jumpToPage(initialPage);
       }
       setState(() => _page = 0);
     }
@@ -1061,13 +1086,14 @@ class _StackedDashboardWidgetState
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   void _animateToLogicalPage(int targetLogical, int count) {
-    if (!_controller.hasClients || count <= 1) return;
-    final currentReal = _controller.page?.round() ?? _controller.initialPage;
+    final controller = _controller;
+    if (controller == null || !controller.hasClients || count <= 1) return;
+    final currentReal = controller.page?.round() ?? controller.initialPage;
     final currentLogical = (currentReal % count + count) % count;
     if (currentLogical == targetLogical) return;
 
@@ -1079,7 +1105,7 @@ class _StackedDashboardWidgetState
     }
 
     final targetReal = currentReal + diff;
-    _controller.animateToPage(
+    controller.animateToPage(
       targetReal,
       duration: HxMotion.base,
       curve: HxMotion.emphasized,
@@ -1124,32 +1150,49 @@ class _StackedDashboardWidgetState
             alignment: Alignment.topCenter,
             child: SizedBox(
               height: height,
-              child: StackedEdgeFadeMask(
-                controller: _controller,
-                child: PageView.builder(
-                  controller: _controller,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: count > 1 ? null : count,
-                  onPageChanged: (i) {
-                    final newPage = (i % count + count) % count;
-                    if (newPage != _page) {
-                      Haptics.selection();
-                      setState(() => _page = newPage);
-                    }
-                  },
-                  itemBuilder: (context, index) {
-                    final logicalIndex = (index % count + count) % count;
-                    final type = widget.types[logicalIndex];
-                    final child = widget.renderWidget(type);
-                    return KeyedSubtree(
-                      key: ValueKey('stacked_${type.id}_$index'),
-                      child:
-                          height > 100 && type.kind == DashboardWidgetKind.pill
-                          ? Center(child: child)
-                          : child,
-                    );
-                  },
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final controller = _ensureController(
+                    constraints.maxWidth,
+                    count,
+                  );
+                  return StackedEdgeFadeMask(
+                    controller: controller,
+                    child: PageView.builder(
+                      controller: controller,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: count > 1 ? null : count,
+                      onPageChanged: (i) {
+                        final newPage = (i % count + count) % count;
+                        if (newPage != _page) {
+                          Haptics.selection();
+                          setState(() => _page = newPage);
+                        }
+                      },
+                      itemBuilder: (context, index) {
+                        final logicalIndex = (index % count + count) % count;
+                        final type = widget.types[logicalIndex];
+                        final child = widget.renderWidget(type);
+                        final content =
+                            height > 100 &&
+                                type.kind == DashboardWidgetKind.pill
+                            ? Center(child: child)
+                            : child;
+                        return KeyedSubtree(
+                          key: ValueKey('stacked_${type.id}_$index'),
+                          child: count > 1
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: _kPageGap / 2,
+                                  ),
+                                  child: content,
+                                )
+                              : content,
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
             ),
           ),

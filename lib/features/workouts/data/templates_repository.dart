@@ -3,17 +3,35 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
+import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
 class TemplatesRepository {
+  static const archiveFolderName = 'Archive';
+  static const archiveFolderEmoji = '📦';
+
+  static bool isArchiveFolder(WorkoutFolderData folder) =>
+      folder.name.trim().toLowerCase() == archiveFolderName.toLowerCase();
+
   final AppDatabase _db;
   TemplatesRepository(this._db);
 
   // ── Folders ────────────────────────────────────────────────────────────
 
-  Stream<List<WorkoutFolderData>> watchFolders() => (_db.select(
-    _db.workoutFolders,
-  )..orderBy([(t) => OrderingTerm(expression: t.name)])).watch();
+  Future<WorkoutFolderData> ensureArchiveFolder() async {
+    final existing = await _db.select(_db.workoutFolders).get();
+    for (final folder in existing) {
+      if (isArchiveFolder(folder)) return folder;
+    }
+    return createFolder(name: archiveFolderName, emoji: archiveFolderEmoji);
+  }
+
+  Stream<List<WorkoutFolderData>> watchFolders() async* {
+    await ensureArchiveFolder();
+    yield* (_db.select(
+      _db.workoutFolders,
+    )..orderBy([(t) => OrderingTerm(expression: t.name)])).watch();
+  }
 
   Future<WorkoutFolderData> createFolder({
     required String name,
@@ -38,6 +56,10 @@ class TemplatesRepository {
   );
 
   Future<void> deleteFolder(int id) => _db.transaction(() async {
+    final folder = await (_db.select(
+      _db.workoutFolders,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (folder != null && isArchiveFolder(folder)) return;
     await (_db.update(_db.workoutTemplates)
           ..where((t) => t.folderId.equals(id)))
         .write(const WorkoutTemplatesCompanion(folderId: Value(null)));
@@ -62,6 +84,7 @@ class TemplatesRepository {
   Future<WorkoutTemplateData> createTemplate({
     required String name,
     String? notes,
+    String? icon,
     int? folderId,
   }) async {
     final id = await _db
@@ -70,6 +93,12 @@ class TemplatesRepository {
           WorkoutTemplatesCompanion.insert(
             name: name,
             notes: Value(notes),
+            icon: Value(
+              WorkoutIconGenerator.resolveTemplateIcon(
+                storedIcon: icon,
+                templateName: name,
+              ),
+            ),
             folderId: Value(folderId),
           ),
         );
@@ -85,9 +114,13 @@ class TemplatesRepository {
   Future<WorkoutTemplateData> createFromPlannedSession(
     PlannedSessionSnapshot plan, {
     String? name,
+    String? icon,
   }) {
     return _db.transaction(() async {
-      final template = await createTemplate(name: name ?? plan.name);
+      final template = await createTemplate(
+        name: name ?? plan.name,
+        icon: icon ?? plan.icon,
+      );
       for (final (index, exercise) in plan.exercises.indexed) {
         final working = exercise.sets.where((s) => !s.isWarmup).toList();
         final first = working.isNotEmpty ? working.first : null;
@@ -140,12 +173,16 @@ class TemplatesRepository {
     int id, {
     String? name,
     String? notes,
+    String? icon,
     int? folderId,
     bool clearFolder = false,
   }) => (_db.update(_db.workoutTemplates)..where((t) => t.id.equals(id))).write(
     WorkoutTemplatesCompanion(
       name: name != null ? Value(name) : const Value.absent(),
       notes: notes != null ? Value(notes) : const Value.absent(),
+      icon: icon != null
+          ? Value(WorkoutIconGenerator.normalizeIcon(icon))
+          : const Value.absent(),
       folderId: clearFolder
           ? const Value(null)
           : (folderId != null ? Value(folderId) : const Value.absent()),
@@ -464,12 +501,33 @@ class TemplatesRepository {
   }
 
   /// Saves a completed workout session as a template.
-  Future<int> saveSessionAsTemplate(int sessionId, String templateName) async {
+  Future<int> saveSessionAsTemplate(
+    int sessionId,
+    String templateName, {
+    String? icon,
+  }) async {
     final session = await (_db.select(
       _db.workoutSessions,
     )..where((t) => t.id.equals(sessionId))).getSingleOrNull();
 
     if (session == null) throw Exception('Session not found');
+
+    final exercises =
+        await (_db.select(_db.workoutExercises)
+              ..where((t) => t.sessionId.equals(sessionId))
+              ..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]))
+            .get();
+    final exerciseIds = [for (final we in exercises) we.exerciseId];
+    final catalogs = exerciseIds.isEmpty
+        ? const <ExerciseCatalogData>[]
+        : await (_db.select(
+            _db.exerciseCatalog,
+          )..where((t) => t.id.isIn(exerciseIds))).get();
+    final resolvedIcon = WorkoutIconGenerator.resolveTemplateIcon(
+      storedIcon: icon ?? session.icon,
+      templateName: templateName,
+      exercises: catalogs,
+    );
 
     return _db.transaction(() async {
       final templateId = await _db
@@ -480,14 +538,9 @@ class TemplatesRepository {
               notes: session.notes != null
                   ? Value(session.notes)
                   : const Value.absent(),
+              icon: Value(resolvedIcon),
             ),
           );
-
-      final exercises =
-          await (_db.select(_db.workoutExercises)
-                ..where((t) => t.sessionId.equals(sessionId))
-                ..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]))
-              .get();
 
       for (final we in exercises) {
         final sets =

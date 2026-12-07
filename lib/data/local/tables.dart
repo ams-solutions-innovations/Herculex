@@ -279,6 +279,9 @@ class WorkoutSessions extends Table with SyncColumns, SyncTombstone {
 
   /// Total calories burned for this session in kcal (v33).
   IntColumn get caloriesBurned => integer().nullable()();
+
+  /// Custom or auto-generated emoji icon for this workout session (v55).
+  TextColumn get icon => text().nullable()();
 }
 
 @DataClassName('WorkoutExerciseData')
@@ -766,6 +769,9 @@ class Programs extends Table with SyncColumns, SyncTombstone {
       text().withDefault(const Constant('review_structural'))();
   BoolColumn get allowTimeSavingSetTechniques =>
       boolean().withDefault(const Constant(false))();
+
+  /// Custom or catalog emoji icon for this training program (v55).
+  TextColumn get icon => text().nullable()();
 }
 
 @DataClassName('ProgramWeekData')
@@ -830,6 +836,9 @@ class ProgramDays extends Table with SyncColumns, SyncTombstone {
 
   /// intensity | volume | dynamic_technique | mixed
   TextColumn get stressRole => text().withDefault(const Constant('mixed'))();
+
+  /// Custom or auto-resolved emoji icon for this program day (v55).
+  TextColumn get icon => text().nullable()();
 }
 
 @DataClassName('ProgramDayExerciseData')
@@ -1121,8 +1130,12 @@ class ExerciseProgressions extends Table with SyncColumns, SyncTombstone {
 class ScheduledWorkouts extends Table with SyncColumns, SyncTombstone {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get dateIso => text()();
-  IntColumn get programDayId =>
-      integer().nullable().references(ProgramDays, #id, onDelete: KeyAction.cascade)();
+  IntColumn get programDayId => integer().nullable().references(
+    ProgramDays,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
   /// Portable one-time plan; never materialized into recurring program days.
   TextColumn get oneOffPlanJson => text().nullable()();
   IntColumn get completedSessionId => integer().nullable().references(
@@ -1462,6 +1475,7 @@ class WorkoutTemplates extends Table with SyncColumns, SyncTombstone {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
   TextColumn get notes => text().nullable()();
+  TextColumn get icon => text().nullable()();
   IntColumn get folderId => integer().nullable().references(
     WorkoutFolders,
     #id,
