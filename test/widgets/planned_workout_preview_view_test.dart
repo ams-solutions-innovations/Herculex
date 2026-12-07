@@ -2,6 +2,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
@@ -238,8 +240,22 @@ void main() {
       addTearDown(container.dispose);
 
       await tester.pumpWidget(
-        wrap(container, const PlannedWorkoutPreviewView(scheduleId: 501)),
+        wrap(
+          container,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const PlannedWorkoutPreviewView(scheduleId: 501),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
       );
+      await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
       expect(find.text('Start workout'), findsOneWidget);
@@ -251,6 +267,70 @@ void main() {
       expect(fakeService.lastStartedScheduleId, 501);
       expect(fakeService.startCalls, 1);
       expect(container.read(mainTabIndexProvider), 2);
+      expect(find.byType(PlannedWorkoutPreviewView), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Start workout from a preview opened as the first screen goes to the app',
+    (tester) async {
+      final exerciseId = await insertExercise('Row');
+      final workout = await buildWorkout(
+        scheduleId: 601,
+        status: ScheduleStatus.planned,
+      );
+      final fakeService = _FakeScheduledWorkoutService(
+        workoutResult: workout,
+        previewResult: PlannedSessionSnapshot(
+          name: 'Upper Body A',
+          exercises: [
+            PlannedExerciseSnapshot(
+              exerciseId: exerciseId,
+              orderIndex: 0,
+              restSeconds: 90,
+              slotRole: 'primary',
+              trainingMethod: 'straight_sets',
+              why: 'test',
+              allowsAdvancedTechniques: true,
+              sets: const [],
+            ),
+          ],
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          scheduledWorkoutServiceProvider.overrideWithValue(fakeService),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = GoRouter(
+        initialLocation: '/preview',
+        routes: [
+          GoRoute(
+            path: '/preview',
+            builder: (_, _) => const PlannedWorkoutPreviewView(scheduleId: 601),
+          ),
+          GoRoute(
+            path: AppRoutes.app,
+            builder: (_, _) => const Text('the app'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start workout'));
+      await tester.pumpAndSettle();
+
+      expect(fakeService.startCalls, 1);
+      expect(find.text('the app'), findsOneWidget);
     },
   );
 
@@ -413,6 +493,8 @@ void main() {
       await tester.tap(find.text('Dumbbell Bench Press'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Done'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
@@ -543,6 +625,8 @@ void main() {
       await tester.tap(find.text('Dumbbell Bench Press'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Done'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
