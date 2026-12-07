@@ -9,6 +9,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
@@ -19,6 +20,7 @@ import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
+import 'package:herculex/features/workouts/presentation/widgets/health_summary_card.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
@@ -122,6 +124,9 @@ class WorkoutHistoryView extends ConsumerWidget {
         ?catalogById[we.exerciseId],
     ];
     final sessionTitle = _titleFor(session);
+    // Came from the phone's health store: sending it back would put a second
+    // copy there, and with no sets there is nothing to report on.
+    final isHealthEntry = importSourceOf(session?.notes)?.isHealth ?? false;
     final sessionIcon = session == null
         ? null
         : WorkoutIconGenerator.resolveSessionIcon(
@@ -133,14 +138,15 @@ class WorkoutHistoryView extends ConsumerWidget {
     return HxScreenShell(
       title: sessionIcon == null ? sessionTitle : '$sessionIcon $sessionTitle',
       actions: [
-        IconButton(
-          icon: const Icon(Icons.sync_rounded),
-          tooltip: 'Sync with Health Connect',
-          onPressed: () {
-            final session = sessionAsync.asData?.value;
-            if (session != null) _syncToHealth(context, ref, session);
-          },
-        ),
+        if (!isHealthEntry)
+          IconButton(
+            icon: const Icon(Icons.sync_rounded),
+            tooltip: 'Sync with Health Connect',
+            onPressed: () {
+              final session = sessionAsync.asData?.value;
+              if (session != null) _syncToHealth(context, ref, session);
+            },
+          ),
         IconButton(
           icon: const Icon(Icons.edit),
           tooltip: 'Edit Workout',
@@ -194,7 +200,7 @@ class WorkoutHistoryView extends ConsumerWidget {
         ),
       ],
       children: [
-        if (sessionAsync.valueOrNull?.endedAt != null)
+        if (sessionAsync.valueOrNull?.endedAt != null && !isHealthEntry)
           Padding(
             padding: const EdgeInsets.all(16),
             child: WorkoutReportCard(sessionId: sessionId),
@@ -202,6 +208,10 @@ class WorkoutHistoryView extends ConsumerWidget {
         exercises.when(
           data: (rows) {
             if (rows.isEmpty) {
+              final entry = sessionAsync.valueOrNull;
+              if (isHealthEntry && entry != null) {
+                return HealthSummaryCard(session: entry);
+              }
               return const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
