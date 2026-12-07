@@ -140,4 +140,188 @@ void main() {
       expect(find.text('KG'), findsOneWidget);
     });
   });
+
+  group('WeightPickerSheet keyboard', () {
+    // Opens the sheet, switches to manual entry and types [typed].
+    // The returned list receives the value `show` completes with.
+    Future<List<double?>> openAndType(
+      WidgetTester tester, {
+      String typed = '81.4',
+    }) async {
+      final results = <double?>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () async => results.add(
+                    await WeightPickerSheet.show(context, initialKg: 80.0),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('80.0'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+      return results;
+    }
+
+    void expectClosed(WidgetTester tester) {
+      expect(find.byType(WeightPickerSheet), findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse);
+    }
+
+    testWidgets('cancel while typing a weight closes the keyboard', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expectClosed(tester);
+      expect(results, [null]);
+    });
+
+    testWidgets('the close icon while typing closes the keyboard', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      expectClosed(tester);
+      expect(results, [null]);
+    });
+
+    testWidgets('dismissing the sheet by tapping outside closes the keyboard', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expectClosed(tester);
+      expect(results, [null]);
+    });
+
+    testWidgets(
+      'saving while typing returns the typed weight and closes the keyboard',
+      (tester) async {
+        final results = await openAndType(tester);
+
+        expect(find.text('Save 81.4 kg'), findsOneWidget);
+        await tester.tap(find.textContaining('Save '));
+        await tester.pumpAndSettle();
+
+        expectClosed(tester);
+        expect(results.single, closeTo(81.4, 0.001));
+      },
+    );
+
+    testWidgets('switching units while typing keeps the typed weight', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      await tester.tap(find.text('KG'));
+      await tester.pumpAndSettle();
+
+      // 81.4 kg is 179.5 lb.
+      expect(find.text('Save 179.5 lb'), findsOneWidget);
+      await tester.tap(find.textContaining('Save '));
+      await tester.pumpAndSettle();
+      expect(results.single, closeTo(81.4, 0.05));
+    });
+
+    testWidgets('a decimal comma from the number pad is understood', (
+      tester,
+    ) async {
+      final results = await openAndType(tester, typed: '81,4');
+
+      await tester.tap(find.textContaining('Save '));
+      await tester.pumpAndSettle();
+
+      expect(results.single, closeTo(81.4, 0.001));
+    });
+
+    // Logical width, height and number-pad height. The test font is wider than
+    // the app's, so the narrowest width used here is 430.
+    for (final (name, width, height, pad) in [
+      ('a large phone', 430.0, 932.0, 346.0),
+      ('a short phone', 430.0, 667.0, 260.0),
+    ]) {
+      testWidgets('the number pad does not cover Cancel and Save on $name', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width * 3, height * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final results = await openAndType(tester);
+
+        tester.view.viewInsets = FakeViewPadding(bottom: pad * 3);
+        await tester.pumpAndSettle();
+
+        for (final finder in [
+          find.text('Cancel'),
+          find.textContaining('Save '),
+          find.byType(TextField),
+        ]) {
+          final rect = tester.getRect(finder);
+          expect(rect.bottom, lessThanOrEqualTo(height - pad));
+          expect(rect.top, greaterThanOrEqualTo(0));
+        }
+        await tester.tap(find.text('Cancel'));
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(results, [null]);
+      });
+    }
+
+    testWidgets('a field behind the sheet does not get the keyboard back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    const TextField(),
+                    ElevatedButton(
+                      onPressed: () =>
+                          WeightPickerSheet.show(context, initialKg: 80.0),
+                      child: const Text('Open'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expectClosed(tester);
+    });
+  });
 }

@@ -33,16 +33,21 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
     double? previousKg,
     String? title,
   }) {
+    // A field left focused behind the sheet would take the keyboard back when
+    // the sheet closes.
+    FocusManager.instance.primaryFocus?.unfocus();
     return showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => WeightPickerSheet(
         initialKg: initialKg,
         previousKg: previousKg,
         title: title,
       ),
-    );
+      // Swipe down and a tap outside close the sheet without a button.
+    ).whenComplete(() => FocusManager.instance.primaryFocus?.unfocus());
   }
 
   @override
@@ -129,6 +134,30 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   double _toDisplay(double kg) => _isMetric ? kg : Units.kgToLb(kg);
   double _toKg(double display) => _isMetric ? display : Units.lbToKg(display);
 
+  /// The typed weight, if it is one in range. Many number pads have a decimal
+  /// comma.
+  double? get _typedWeight {
+    final parsed = double.tryParse(
+      _manualInputCtrl.text.trim().replaceAll(',', '.'),
+    );
+    if (parsed == null || parsed < _minWeight || parsed > _maxWeight) {
+      return null;
+    }
+    return parsed;
+  }
+
+  /// The weight the Save button names: what is being typed, else the dial's.
+  double get _weightToSave {
+    final typed = _isManualEditing ? _typedWeight : null;
+    return ((typed ?? _currentDisplayWeight) * 10).round() / 10.0;
+  }
+
+  /// Releases the number pad before the sheet goes, so it does not stay up.
+  void _close([double? resultKg]) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).pop(resultKg);
+  }
+
   void _updateWeightFromAnimation(double value) {
     final clamped = value.clamp(_minWeight, _maxWeight);
     final tenth = (clamped * 10).round();
@@ -202,6 +231,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     _stepController.stop();
 
     setState(() {
+      if (_isManualEditing) _currentDisplayWeight = _weightToSave;
       if (_isMetric) {
         _isMetric = false;
         _currentDisplayWeight = Units.kgToLb(
@@ -225,10 +255,8 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   }
 
   void _commitManualInput() {
-    final parsed = double.tryParse(_manualInputCtrl.text);
-    if (parsed != null && parsed >= _minWeight && parsed <= _maxWeight) {
-      _animateToWeight(parsed);
-    }
+    final typed = _typedWeight;
+    if (typed != null) _animateToWeight(typed);
     setState(() => _isManualEditing = false);
     FocusScope.of(context).unfocus();
   }
@@ -238,9 +266,11 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     final theme = Theme.of(context);
     final hx = context.hx;
     final bottomPadding = MediaQuery.of(context).padding.bottom + HxSpace.x3;
+    final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final currentRounded = ((_currentDisplayWeight * 10).round()) / 10.0;
+    final weightToSave = _weightToSave;
 
-    return ClipRRect(
+    final sheet = ClipRRect(
       borderRadius: HxRadius.sheetTop,
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
@@ -259,7 +289,10 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
           ),
           child: SafeArea(
             top: false,
-            child: Padding(
+            // Scrolls only when the number pad leaves too little room; the
+            // buttons at the bottom stay in view.
+            child: SingleChildScrollView(
+              reverse: true,
               padding: EdgeInsets.only(bottom: bottomPadding),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -353,7 +386,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                             color: hx.onSurfaceVariant,
                             size: 20,
                           ),
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: _close,
                         ),
                       ],
                     ),
@@ -395,6 +428,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                                         focusNode: _manualInputFocus,
                                         unitSuffix: _unitSuffix,
                                         onSubmitted: _commitManualInput,
+                                        onChanged: () => setState(() {}),
                                       )
                                     : _DigitalReadoutBadge(
                                         currentRounded: currentRounded,
@@ -480,7 +514,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => Navigator.of(context).pop(),
+                            onPressed: _close,
                             style: OutlinedButton.styleFrom(
                               foregroundColor: hx.onSurface,
                               padding: const EdgeInsets.symmetric(vertical: 15),
@@ -500,12 +534,11 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                           child: FilledButton.icon(
                             onPressed: () {
                               Haptics.medium();
-                              final resultKg = _toKg(currentRounded);
-                              Navigator.of(context).pop(resultKg);
+                              _close(_toKg(weightToSave));
                             },
                             icon: const Icon(Icons.check_rounded, size: 20),
                             label: Text(
-                              'Save ${currentRounded.toStringAsFixed(1)} $_unitSuffix',
+                              'Save ${weightToSave.toStringAsFixed(1)} $_unitSuffix',
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
@@ -531,6 +564,11 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
           ),
         ),
       ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboardHeight),
+      child: sheet,
     );
   }
 }
