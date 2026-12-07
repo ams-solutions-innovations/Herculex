@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -44,6 +45,10 @@ class MainScaffold extends ConsumerStatefulWidget {
 }
 
 final mainTabIndexProvider = StateProvider<int>((ref) => 0);
+
+/// Bumped when the user taps the tab they are already on. A tab that scrolls
+/// with its own controller listens and goes back to its top.
+final mainTabReselectProvider = StateProvider<int>((ref) => 0);
 
 class _MainScaffoldState extends ConsumerState<MainScaffold>
     with WidgetsBindingObserver {
@@ -363,7 +368,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
             hiddenOffset: 120,
             child: HxNavBar(
               currentIndex: index,
-              onTap: (i) => ref.read(mainTabIndexProvider.notifier).state = i,
+              onTap: _onNavTap,
               quickAddOpen: _quickAddOpen,
               onQuickAddTap: _toggleQuickAdd,
             ),
@@ -371,6 +376,27 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
         ],
       ),
     );
+  }
+
+  void _onNavTap(int index) {
+    if (index != ref.read(mainTabIndexProvider)) {
+      ref.read(mainTabIndexProvider.notifier).state = index;
+      return;
+    }
+    // Tapping the tab you are on goes back to its top. The tabs scroll with
+    // the route's primary controller, except the dashboard, which listens to
+    // [mainTabReselectProvider].
+    final primary = PrimaryScrollController.maybeOf(context);
+    if (primary != null && primary.hasClients) {
+      unawaited(
+        primary.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+    ref.read(mainTabReselectProvider.notifier).state++;
   }
 
   void _toggleQuickAdd() {

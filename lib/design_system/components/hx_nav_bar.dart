@@ -144,8 +144,9 @@ class _NavItem extends StatelessWidget {
     return Tooltip(
       message: item.label,
       child: GestureDetector(
+        // The selected destination reports too: the shell scrolls its tab to
+        // the top on a second tap.
         onTap: () {
-          if (selected) return;
           Haptics.selection();
           onTap();
         },

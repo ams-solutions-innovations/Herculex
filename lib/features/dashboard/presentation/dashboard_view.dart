@@ -27,6 +27,7 @@ import 'package:herculex/features/nutrition/application/nutrition_providers.dart
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
+import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/supplements/presentation/supplement_tracker_widget.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart';
 import 'package:intl/intl.dart';
@@ -104,6 +105,22 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final isFemale = profile?.sex == BiologicalSex.female;
     final config = ref.watch(dashboardConfigProvider);
     final editMode = ref.watch(dashboardEditModeProvider);
+
+    // The grid has its own controller (for drag auto-scroll), so the shell's
+    // "tap the current tab" cannot reach it through the primary one.
+    ref.listen<int>(mainTabReselectProvider, (_, _) {
+      if (ref.read(mainTabIndexProvider) != 0 ||
+          !_scrollController.hasClients) {
+        return;
+      }
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
 
     final visibleEntries = [
       for (final e in config.widgets.asMap().entries)
