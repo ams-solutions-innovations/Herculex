@@ -171,6 +171,17 @@ class MeasurementsRepository {
     }
   }
 
+  /// The days among [dateIsos] that have a bodyweight row, deleted ones
+  /// included: an import must not bring back a weigh-in the user removed.
+  Future<Set<String>> daysWithBodyweight(Set<String> dateIsos) async {
+    final rows =
+        await (_db.select(_db.bodyMeasurements)..where(
+              (t) => t.metric.equals('bodyweight') & t.dateIso.isIn(dateIsos),
+            ))
+            .get();
+    return {for (final row in rows) row.dateIso};
+  }
+
   Future<void> deleteMeasurement(int id) async {
     final row = await (_db.select(
       _db.bodyMeasurements,

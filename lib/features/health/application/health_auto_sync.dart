@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/health/application/health_weight_sync.dart';
 
 /// How stale the last sync may get before a resume or tick triggers a new one.
 const healthAutoSyncMinInterval = Duration(minutes: 15);
@@ -48,6 +49,7 @@ final healthAutoSyncProvider = Provider<void>((ref) {
       final result = await service.runDailySync();
       ref.read(lastDailyHealthReadProvider.notifier).state = result;
       ref.read(lastHealthSyncTimestampProvider.notifier).state = clock.now();
+      await syncHealthWeights(ref);
     } catch (_) {
       // Best effort: the manual sync button still reports errors.
     } finally {
