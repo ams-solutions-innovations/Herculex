@@ -1082,18 +1082,16 @@ final widgetMacroSyncControllerProvider = Provider<void>((ref) {
       }
     } catch (_) {}
 
-    final exerciseKcal = extraCalories.round();
+    // Same rule as the app's remainingCaloriesProvider. With the setting on,
+    // the effective target already contains the burned calories, so the goal
+    // is shown without them and they count as exercise. With it off they do
+    // not count at all.
+    final exerciseKcal = profile?.countBurnedCalories == true
+        ? extraCalories.round()
+        : 0;
     final foodKcal = totals.kcal.round();
-
-    int baseGoalKcal = targets?.kcal ?? baseline?.kcal ?? 0;
-    if (profile?.countBurnedCalories == true &&
-        targets != null &&
-        extraCalories > 0) {
-      baseGoalKcal = (targets.kcal - exerciseKcal).clamp(0, 99999);
-    } else if (targets != null) {
-      baseGoalKcal = targets.kcal;
-    }
-
+    final targetKcal = targets?.kcal ?? baseline?.kcal ?? 0;
+    final baseGoalKcal = (targetKcal - exerciseKcal).clamp(0, 99999);
     final remainingKcal = baseGoalKcal - foodKcal + exerciseKcal;
 
     await widgetSync.syncNutrition(
