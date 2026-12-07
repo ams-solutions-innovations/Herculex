@@ -8,8 +8,10 @@ import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
+import 'package:herculex/features/health/domain/sleep_nights.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
+part 'health_service/_sleep_nights.part.dart';
 part 'health_service/_weight_samples.part.dart';
 
 class HealthService {
@@ -20,6 +22,9 @@ class HealthService {
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
+
+  /// The day [backfillSleepNights] last ran on (`yyyy-MM-dd`).
+  String? _sleepBackfilledOn;
 
   HealthService(
     this._db,
@@ -185,6 +190,14 @@ class HealthService {
     await _persistDailyRead(result);
     _lastSyncTime = now;
     _lastDailyRead = result;
+    if (_sleepBackfilledOn != todayStr) {
+      try {
+        await backfillSleepNights();
+        _sleepBackfilledOn = todayStr;
+      } catch (_) {
+        // Past nights are a bonus: today's read is already saved.
+      }
+    }
     return result;
   }
 
@@ -596,59 +609,32 @@ class HealthService {
     }
   }
 
+  /// Sleep stages that count as asleep. SLEEP_LIGHT is Apple's "Core" sleep,
+  /// the bulk of a watch's night; awake and in-bed time are not sleep.
+  static const _sleepTypes = [
+    HealthDataType.SLEEP_SESSION,
+    HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_DEEP,
+    HealthDataType.SLEEP_REM,
+  ];
+
   Future<HealthRead<double>> _readSleepHours(
     DateTime midnight,
     DateTime endTime,
   ) async {
-    // SLEEP_LIGHT is Apple's "Core" sleep, the bulk of a watch's night.
-    const types = [
-      HealthDataType.SLEEP_SESSION,
-      HealthDataType.SLEEP_ASLEEP,
-      HealthDataType.SLEEP_LIGHT,
-      HealthDataType.SLEEP_DEEP,
-      HealthDataType.SLEEP_REM,
-    ];
+    const types = _sleepTypes;
     try {
       final sleepData = await _health.getHealthDataFromTypes(
         types: types,
         startTime: midnight.subtract(const Duration(hours: 14)),
         endTime: endTime,
       );
-      final intervals =
-          sleepData
-              .where((p) => p.dateTo.isAfter(p.dateFrom))
-              .map((p) => (p.dateFrom, p.dateTo))
-              .toList()
-            ..sort((a, b) => a.$1.compareTo(b.$1));
+      final sleepHours = sleepHoursByNight(
+        sleepData.map((p) => (p.dateFrom, p.dateTo)),
+      )[_formatDateIso(midnight)];
 
-      if (intervals.isEmpty) {
-        return HealthRead<double>.empty(
-          readAt: endTime,
-          dataTypes: _typeNames(types),
-        );
-      }
-
-      var sleepHours = 0.0;
-      DateTime? mergedStart;
-      DateTime? mergedEnd;
-      for (final interval in intervals) {
-        final (start, end) = interval;
-        if (mergedEnd == null) {
-          mergedStart = start;
-          mergedEnd = end;
-        } else if (!start.isAfter(mergedEnd)) {
-          if (end.isAfter(mergedEnd)) mergedEnd = end;
-        } else {
-          sleepHours += mergedEnd.difference(mergedStart!).inMinutes / 60.0;
-          mergedStart = start;
-          mergedEnd = end;
-        }
-      }
-      if (mergedEnd != null) {
-        sleepHours += mergedEnd.difference(mergedStart!).inMinutes / 60.0;
-      }
-
-      if (sleepHours <= 0) {
+      if (sleepHours == null || sleepHours <= 0) {
         return HealthRead<double>.empty(
           readAt: endTime,
           dataTypes: _typeNames(types),
