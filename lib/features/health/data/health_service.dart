@@ -69,6 +69,7 @@ class HealthService {
     HealthDataType.HEART_RATE,
     HealthDataType.SLEEP_SESSION,
     HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.SLEEP_LIGHT,
     HealthDataType.SLEEP_DEEP,
     HealthDataType.SLEEP_REM,
     HealthDataType.WATER,
@@ -599,9 +600,11 @@ class HealthService {
     DateTime midnight,
     DateTime endTime,
   ) async {
+    // SLEEP_LIGHT is Apple's "Core" sleep, the bulk of a watch's night.
     const types = [
       HealthDataType.SLEEP_SESSION,
       HealthDataType.SLEEP_ASLEEP,
+      HealthDataType.SLEEP_LIGHT,
       HealthDataType.SLEEP_DEEP,
       HealthDataType.SLEEP_REM,
     ];
