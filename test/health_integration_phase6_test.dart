@@ -15,6 +15,8 @@ import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'support/test_database.dart';
 
+import 'support/fake_clock.dart';
+
 class _TestHealthAdapter implements HealthAdapter {
   int? steps;
   final data = <HealthDataType, List<HealthDataPoint>>{};
@@ -120,7 +122,7 @@ void main() {
   setUp(() async {
     db = await openTestDatabase();
     adapter = _TestHealthAdapter();
-    service = HealthService(db, SystemClock(), health: adapter);
+    service = HealthService(db, FakeClock(now), health: adapter);
   });
 
   tearDown(() async {

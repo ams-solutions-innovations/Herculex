@@ -6,12 +6,14 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
+import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
 import 'package:herculex/features/health/domain/sleep_nights.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
 part 'health_service/_sleep_nights.part.dart';
+part 'health_service/_weight_write.part.dart';
 part 'health_service/_weight_samples.part.dart';
 
 class HealthService {
@@ -19,20 +21,43 @@ class HealthService {
   final Clock _clock;
   final HealthAdapter _health;
   final HealthGrantStore _grants;
+  final HealthSyncMarks _marks;
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
 
-  /// The day [backfillSleepNights] last ran on (`yyyy-MM-dd`).
+  /// The day past nights were last imported on (`yyyy-MM-dd`).
   String? _sleepBackfilledOn;
+  Future<void>? _pastSleepImport;
+
+  /// Completes when the past-nights import [runDailySync] started is done.
+  Future<void> get pastSleepImport => _pastSleepImport ?? Future.value();
+
+  Future<void> _importPastSleep(String todayIso) async {
+    try {
+      if (_marks.sleepHistoryImported) {
+        await backfillSleepNights();
+      } else {
+        await importSleepHistory();
+        await _marks.markSleepHistoryImported();
+      }
+      _sleepBackfilledOn = todayIso;
+    } catch (error) {
+      // Past nights are a bonus: today's read is already saved. Tried again
+      // on the next sync.
+      debugPrint('Past sleep import failed: $error');
+    }
+  }
 
   HealthService(
     this._db,
     this._clock, {
     HealthAdapter? health,
     HealthGrantStore grants = const HealthGrantStore.none(),
+    HealthSyncMarks marks = const HealthSyncMarks.none(),
   }) : _health = health ?? PluginHealthAdapter(),
-       _grants = grants;
+       _grants = grants,
+       _marks = marks;
 
   DateTime? get lastSyncTime => _lastSyncTime;
   DailyHealthRead? get lastDailyRead => _lastDailyRead;
@@ -84,8 +109,9 @@ class HealthService {
     HealthDataType.MENSTRUATION_FLOW,
   ];
 
-  // Only WATER, NUTRITION, and WORKOUT are ever written by this app; everything
-  // else is read-only telemetry and should not request write access.
+  // WATER, NUTRITION and WORKOUT are written by this app; WEIGHT too, asked
+  // for separately (see [_connectPermissions]). Everything else is read-only
+  // telemetry and should not request write access.
   static const Set<HealthDataType> _readWriteTypes = {
     HealthDataType.WATER,
     HealthDataType.NUTRITION,
@@ -99,6 +125,18 @@ class HealthService {
             : HealthDataAccess.READ,
       )
       .toList();
+
+  /// What connecting asks for: [_syncPermissions], plus writing body weight
+  /// (logged in Herculex, mirrored to Health). Checks stay on
+  /// [_syncPermissions]: Health Connect answers "not granted" to a set with a
+  /// permission someone who connected earlier never saw, which would stop
+  /// their sync without a word.
+  static List<HealthDataAccess> get _connectPermissions => [
+    for (final type in _syncTypes)
+      type == HealthDataType.WEIGHT || _readWriteTypes.contains(type)
+          ? HealthDataAccess.READ_WRITE
+          : HealthDataAccess.READ,
+  ];
 
   /// Checks whether authorization has already been granted, without
   /// prompting. Used to reconcile UI "connected" state on app start.
@@ -126,7 +164,7 @@ class HealthService {
   Future<bool> requestPermissions(String platform) async {
     await _health.configure();
     final types = _syncTypes;
-    final permissions = _syncPermissions;
+    final permissions = _connectPermissions;
 
     bool hasPermissions = false;
     try {
@@ -191,12 +229,11 @@ class HealthService {
     _lastSyncTime = now;
     _lastDailyRead = result;
     if (_sleepBackfilledOn != todayStr) {
-      try {
-        await backfillSleepNights();
-        _sleepBackfilledOn = todayStr;
-      } catch (_) {
-        // Past nights are a bonus: today's read is already saved.
-      }
+      // The first one reads years of history: callers (onboarding among them)
+      // must not wait for it.
+      _pastSleepImport ??= _importPastSleep(
+        todayStr,
+      ).whenComplete(() => _pastSleepImport = null);
     }
     return result;
   }

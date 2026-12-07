@@ -7,6 +7,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_service.dart';
+import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/activity_adjuster.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 
@@ -19,6 +20,7 @@ final healthServiceProvider = Provider<HealthService>((ref) {
     clock,
     health: caps.hasHealthPlatform ? null : const UnavailableHealthAdapter(),
     grants: HealthGrantStore.lazy(() => ref.read(sharedPreferencesProvider)),
+    marks: HealthSyncMarks.lazy(() => ref.read(sharedPreferencesProvider)),
   );
 });
 

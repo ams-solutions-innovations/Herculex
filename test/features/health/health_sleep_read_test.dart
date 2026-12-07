@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 
+import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
@@ -21,6 +26,10 @@ class _IPhoneHealth extends Fake implements Health {
 
   /// Reads starting before this fail, as a store sometimes does.
   DateTime? failReadsBefore;
+
+  /// While set, sleep reads starting before Dec 6 wait for it: a slow
+  /// history.
+  Completer<void>? holdHistory;
 
   @override
   Future<void> configure() async {}
@@ -44,6 +53,11 @@ class _IPhoneHealth extends Fake implements Health {
     }
     if (types.contains(HealthDataType.SLEEP_ASLEEP)) {
       sleepReadsFrom.add(startTime);
+    }
+    if (holdHistory case final hold?
+        when types.contains(HealthDataType.SLEEP_ASLEEP) &&
+            startTime.isBefore(DateTime(2026, 12, 6))) {
+      await hold.future;
     }
     if (failReadsBefore case final limit? when startTime.isBefore(limit)) {
       throw HealthException(types.first, 'store unavailable');
@@ -146,17 +160,26 @@ void main() {
         if (s.kind == 'sleep_hours') s.dateIso: s.value,
     };
 
-    setUp(() {
+    late SharedPreferences prefs;
+
+    HealthService serviceAt(DateTime now) => HealthService(
+      db,
+      FakeClock(now),
+      health: PluginHealthAdapter(health: health),
+      marks: HealthSyncMarks(prefs),
+    );
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      clock.set(DateTime(2026, 12, 7, 12));
       health = _IPhoneHealth(fourNights());
-      service = HealthService(
-        db,
-        clock,
-        health: PluginHealthAdapter(health: health),
-      );
+      service = serviceAt(clock.now());
     });
 
     test('past nights are imported, not only last night', () async {
       await service.runDailySync();
+      await service.pastSleepImport;
       expect(await sleepRows(), {
         '2026-12-04': 8.0,
         '2026-12-05': 8.0,
@@ -171,23 +194,104 @@ void main() {
         clock,
       ).saveManualSleep(dateIso: '2026-12-05', totalHours: 6.0);
       await service.runDailySync();
+      await service.pastSleepImport;
       expect((await sleepRows())['2026-12-05'], 6.0);
     });
 
-    test('the 30-night read runs once a day', () async {
+    test('past nights are read once a day', () async {
       await service.runDailySync();
+      await service.pastSleepImport;
+      final reads = health.sleepReadsFrom.length;
       await service.runDailySync();
-      expect(
-        health.sleepReadsFrom.where((d) => d.isBefore(DateTime(2026, 12, 6))),
-        hasLength(1),
+      await service.pastSleepImport;
+      expect(health.sleepReadsFrom, hasLength(reads + 1), reason: 'today only');
+    });
+
+    test('the first sync imports every night in Health, years back', () async {
+      health.points.add(
+        _stage(
+          HealthDataType.SLEEP_LIGHT,
+          DateTime(2019, 3, 9, 23),
+          DateTime(2019, 3, 10, 7),
+        ),
       );
+      await service.runDailySync();
+      await service.pastSleepImport;
+      expect((await sleepRows())['2019-03-10'], 8.0);
+      expect(
+        health.sleepReadsFrom.reduce((a, b) => a.isBefore(b) ? a : b),
+        sleepHistoryFloor,
+      );
+    });
+
+    test('a night across two history reads is counted once', () async {
+      final boundary = sleepHistoryFloor.addDays(sleepHistoryChunkDays * 40);
+      health.points.add(
+        _stage(
+          HealthDataType.SLEEP_LIGHT,
+          boundary.subtract(const Duration(hours: 2)),
+          boundary.add(const Duration(hours: 6)),
+        ),
+      );
+      await service.runDailySync();
+      await service.pastSleepImport;
+      final night =
+          '${boundary.year}-${boundary.month.toString().padLeft(2, '0')}-'
+          '${boundary.day.toString().padLeft(2, '0')}';
+      expect((await sleepRows())[night], 8.0);
+    });
+
+    test(
+      'once the history is in, later days read only the last 30 nights',
+      () async {
+        await service.runDailySync();
+        await service.pastSleepImport;
+        health.sleepReadsFrom.clear();
+
+        final later = serviceAt(DateTime(2026, 12, 8, 9));
+        await later.runDailySync();
+        await later.pastSleepImport;
+        expect(
+          health.sleepReadsFrom.every(
+            (d) => !d.isBefore(DateTime(2026, 11, 6)),
+          ),
+          isTrue,
+          reason: '${health.sleepReadsFrom}',
+        );
+      },
+    );
+
+    test('a failed history import is tried again on the next sync', () async {
+      health.failReadsBefore = DateTime(2026, 12, 6);
+      await service.runDailySync();
+      await service.pastSleepImport;
+      health.failReadsBefore = null;
+      health.sleepReadsFrom.clear();
+
+      final retry = serviceAt(DateTime(2026, 12, 7, 13));
+      await retry.runDailySync();
+      await retry.pastSleepImport;
+      expect(health.sleepReadsFrom, contains(sleepHistoryFloor));
     });
 
     test('a failing backfill does not fail the daily sync', () async {
       health.failReadsBefore = DateTime(2026, 12, 6);
       final read = await service.runDailySync();
+      await service.pastSleepImport;
+      await service.pastSleepImport;
       expect(read.sleepHours.isAvailable, isTrue);
       expect(await sleepRows(), {'2026-12-07': 8.0});
+    });
+
+    test("today's sleep does not wait for the history", () async {
+      health.holdHistory = Completer<void>();
+      final read = await service.runDailySync();
+      expect(read.sleepHours.value, 8.0);
+      expect(await sleepRows(), {'2026-12-07': 8.0});
+
+      health.holdHistory!.complete();
+      await service.pastSleepImport;
+      expect((await sleepRows())['2026-12-05'], 8.0);
     });
   });
 }
