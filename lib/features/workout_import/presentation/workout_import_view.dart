@@ -2,10 +2,12 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/workout_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
+import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
 import 'package:herculex/features/workout_import/presentation/import_log_list.dart';
 import 'package:intl/intl.dart';
 
@@ -27,8 +29,9 @@ const _csvFiles = XTypeGroup(
   ],
 );
 
-/// Profile → Your Data → Import workouts: bring workouts logged in Hevy
-/// into Herculex, and the logbook of past imports with an Undo for each.
+/// Profile → Your Data → Import workouts: bring in workouts logged in Hevy or
+/// recorded in the phone's health store, and the logbook of past imports with
+/// an Undo for each.
 class WorkoutImportView extends ConsumerWidget {
   const WorkoutImportView({super.key});
 
@@ -53,6 +56,10 @@ class WorkoutImportView extends ConsumerWidget {
         const SizedBox(height: HxSpace.x4),
         HxCard(child: _ImportPanel(state: state)),
         const SizedBox(height: HxSpace.x6),
+        if (ref.watch(platformCapabilitiesProvider).hasHealthPlatform) ...[
+          const HealthImportPanel(),
+          const SizedBox(height: HxSpace.x6),
+        ],
         Text('Import history', style: theme.textTheme.titleMedium),
         const SizedBox(height: HxSpace.x2),
         ImportLogList(entries: log, onUndo: (e) => _undo(context, ref, e)),
@@ -151,6 +158,11 @@ class _ImportPanel extends ConsumerWidget {
             Text(
               '${preview.overlapping} overlap a workout you logged in '
               'Herculex, skipped.',
+            ),
+          if (preview.replacedSummaries > 0)
+            Text(
+              '${preview.replacedSummaries} health summaries of these '
+              'workouts will be replaced by the full sets.',
             ),
           const SizedBox(height: HxSpace.x4),
           if (preview.newWorkouts > 0)

@@ -46,7 +46,8 @@ class ImportLogList extends StatelessWidget {
 
   static String _summary(ImportLogEntry entry, DateFormat date) {
     final parts = [
-      '${entry.workouts} workouts · ${entry.sets} sets',
+      '${entry.workouts} workouts',
+      if (!entry.source.isHealth) '${entry.sets} sets',
       if (entry.skipped > 0) '${entry.skipped} skipped',
       if (entry.undoneAt case final undone?) 'undone ${date.format(undone)}',
     ];

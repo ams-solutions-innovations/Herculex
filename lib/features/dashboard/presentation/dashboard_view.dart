@@ -30,6 +30,7 @@ import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badg
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/supplements/presentation/supplement_tracker_widget.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart';
+import 'package:herculex/features/workout_import/presentation/missed_workout_card.dart';
 import 'package:intl/intl.dart';
 
 /// Dashboard cards whose numbers come from the profile's targets. In ghost
@@ -201,6 +202,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               ),
               const SizedBox(height: 24),
               const WeeklyReportReadyCard(),
+              if (!editMode) const MissedWorkoutCard(),
               if (!editMode) const TrainingCoachingPanel(),
               // Config-driven widget grid (§18). Each visible slot maps to a
               // standalone renderer or a Samsung-style widget stack, laid out

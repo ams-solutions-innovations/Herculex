@@ -46,7 +46,7 @@ void main() {
   ) async {
     await _pump(tester, const []);
     expect(find.text('Choose Hevy CSV file'), findsOneWidget);
-    expect(find.text('No imports yet.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('No imports yet.'), 200);
   });
 
   testWidgets('the logbook lists each import with Undo until undone', (
@@ -60,5 +60,30 @@ void main() {
     expect(find.textContaining('139 workouts · 3311 sets'), findsNWidgets(2));
     expect(find.textContaining('undone'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('also offers the phone health store', (tester) async {
+    await _pump(tester, const []);
+    await tester.scrollUntilVisible(find.text('From Health Connect'), 200);
+    expect(find.text('Continue'), findsOneWidget);
+  });
+
+  testWidgets('a health import is listed without a set count', (tester) async {
+    await _pump(tester, [
+      ImportLogEntry(
+        id: 'h',
+        source: ImportSource.appleHealth,
+        importedAt: DateTime(2026, 12, 7, 12),
+        workouts: 3,
+        sets: 0,
+        skipped: 0,
+        createdExercises: const [],
+        sessionUuids: const ['x'],
+      ),
+    ]);
+    await tester.scrollUntilVisible(find.text('Import history'), 200);
+    expect(find.textContaining('Apple Health'), findsWidgets);
+    expect(find.textContaining('3 workouts'), findsOneWidget);
+    expect(find.textContaining('0 sets'), findsNothing);
   });
 }
