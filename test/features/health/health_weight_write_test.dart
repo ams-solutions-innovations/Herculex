@@ -22,6 +22,22 @@ HealthDataPoint _weighIn(double kg, String sourceId) => HealthDataPoint(
   sourceName: sourceId,
 );
 
+/// What the plugin reports on Android: Health Connect has no source id, the
+/// writing app's package name is the source *name*.
+HealthDataPoint _androidWeighIn(double kg, String packageName) =>
+    HealthDataPoint(
+      uuid: '$packageName-$kg',
+      value: NumericHealthValue(numericValue: kg),
+      type: HealthDataType.WEIGHT,
+      unit: HealthDataUnit.KILOGRAM,
+      dateFrom: DateTime(2026, 12, 7, 7),
+      dateTo: DateTime(2026, 12, 7, 7),
+      sourcePlatform: HealthPlatformType.googleHealthConnect,
+      sourceDeviceId: 'phone',
+      sourceId: '',
+      sourceName: packageName,
+    );
+
 void main() {
   final at = DateTime(2026, 12, 7, 8, 30);
   late AppDatabase db;
@@ -100,6 +116,15 @@ void main() {
     health.weights = [
       _weighIn(82.4, herculexHealthSourceId),
       _weighIn(81.9, 'com.withings.wiScaleNG'),
+    ];
+    final read = await (await service()).readWeightSamples();
+    expect(read.value?.map((s) => s.kg), [81.9]);
+  });
+
+  test('on Android too, Herculex\'s own weigh-ins are skipped', () async {
+    health.weights = [
+      _androidWeighIn(82.4, herculexHealthSourceId),
+      _androidWeighIn(81.9, 'com.withings.wiscale2'),
     ];
     final read = await (await service()).readWeightSamples();
     expect(read.value?.map((s) => s.kg), [81.9]);

@@ -24,9 +24,10 @@ extension HealthWeightReads on HealthService {
       );
       final samples = [
         for (final point in data)
-          // Herculex's own weigh-ins are already in its log; re-importing one
-          // would bring back an entry the user deleted here.
-          if (point.sourceId != herculexHealthSourceId)
+          // Herculex's own weigh-ins are already in its log. HealthKit names
+          // the writing app in the source id, Health Connect in the name.
+          if (point.sourceId != herculexHealthSourceId &&
+              point.sourceName != herculexHealthSourceId)
             if (_numericValue(point) case final kg?)
               HealthWeightSample(at: point.dateFrom, kg: kg),
       ];
