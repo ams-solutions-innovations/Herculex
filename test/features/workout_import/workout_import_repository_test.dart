@@ -129,4 +129,66 @@ void main() {
     final reimport = await repo.importWorkouts(ImportSource.hevy, workouts);
     expect(reimport.workouts, 2, reason: 'undone workouts can come back');
   });
+
+  ImportedWorkout push() => workouts.firstWhere((w) => w.title == 'Push');
+
+  // The same workout as a later export of the source app might describe it.
+  ImportedWorkout changed(
+    ImportedWorkout workout, {
+    String? title,
+    Duration shift = Duration.zero,
+  }) => ImportedWorkout(
+    title: title ?? workout.title,
+    startedAt: workout.startedAt.add(shift),
+    endedAt: workout.endedAt.add(shift),
+    description: workout.description,
+    exercises: workout.exercises,
+  );
+
+  test('a workout renamed in a later export is not imported twice', () async {
+    await repo.importWorkouts(ImportSource.hevy, workouts);
+
+    final preview = await repo.preview(ImportSource.hevy, [
+      changed(push(), title: 'Push A'),
+    ]);
+
+    expect(preview.newWorkouts, 0);
+    expect(preview.alreadyImported, 1);
+  });
+
+  test(
+    'a workout whose times moved by under a minute is not imported twice',
+    () async {
+      await repo.importWorkouts(ImportSource.hevy, workouts);
+
+      final preview = await repo.preview(ImportSource.hevy, [
+        changed(push(), shift: const Duration(seconds: 30)),
+      ]);
+
+      expect(preview.newWorkouts, 0);
+      expect(preview.alreadyImported, 1);
+    },
+  );
+
+  test('a different workout a few minutes later still imports', () async {
+    await repo.importWorkouts(ImportSource.hevy, workouts);
+
+    final preview = await repo.preview(ImportSource.hevy, [
+      changed(push(), shift: const Duration(minutes: 10)),
+    ]);
+
+    expect(preview.newWorkouts, 1);
+    expect(preview.alreadyImported, 0);
+  });
+
+  test('importing again after undo brings the workouts back', () async {
+    final outcome = await repo.importWorkouts(ImportSource.hevy, workouts);
+    await repo.undo(outcome.sessionUuids);
+
+    final again = await repo.importWorkouts(ImportSource.hevy, [
+      changed(push(), title: 'Push A'),
+    ]);
+
+    expect(again.workouts, 1);
+  });
 }
