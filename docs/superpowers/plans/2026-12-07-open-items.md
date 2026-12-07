@@ -208,6 +208,28 @@ trained still needs the screenshot way (B2).
       4516 tests pass, 9 skipped
 - [ ] Founder confirms the calendar and the Hevy templates
 
+### Founder's night batch (2026-12-07 late)
+
+Plan: `2026-12-07-sleep-history-profile-split-weight-to-health.md`. Merged
+`94922d49`, pushed; 4542 tests pass, 9 skipped; analyze clean.
+
+- [x] Sleep: every night in Apple Health is imported once (back to Sep 2014,
+      90 days per read, behind the daily sync), then the last 30 nights daily.
+      A night belongs to the day you woke; sleep ending after 18:00 counts
+      for the next night. Hand-entered nights are never replaced
+- [x] Profile is only the profile; a gear top-right opens Settings. Weekly
+      reports, Import workouts and the Health tile moved to Data & Library,
+      Switch account to Account
+- [x] A weight logged in Herculex is written to Apple Health / Health
+      Connect (`logBodyweight`); asked once for write access; Herculex's own
+      samples are not imported back
+- [x] Build `94922d49` installed on the iPhone
+- [ ] Founder confirms the three on the phone (Todoist tasks hold the steps)
+- Deferred minors: Health Connect asks once more after a refused weight
+  write; web-desktop gear's outer 12 px not tappable; `AppAppearanceCard`
+  unused; weigh-ins written as automatic, not manual; one 30-night sleep read
+  per cold start
+
 ---
 
 ## Wave C — ask, don't assume
