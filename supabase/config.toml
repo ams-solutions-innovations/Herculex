@@ -22,3 +22,31 @@ verify_jwt = true
 # JWT alone, so an unverified caller could delete an arbitrary user.
 [functions.delete-account]
 verify_jwt = true
+
+# Branded auth emails. `supabase start` serves these locally; production holds
+# a copy pasted in the dashboard (Authentication > Emails > Templates). Do not
+# `supabase config push`: it would also push this file's other auth settings.
+
+[auth.email.template.confirmation]
+subject = "Confirm your Herculex account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Herculex password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.magic_link]
+subject = "Your Herculex sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.invite]
+subject = "You're invited to Herculex"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.reauthentication]
+subject = "Your Herculex verification code"
+content_path = "./supabase/templates/reauthentication.html"
