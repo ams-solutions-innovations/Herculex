@@ -84,6 +84,10 @@ class SupabaseAuthService implements AuthProviderService {
         'over_email_send_rate_limit' =>
           'Too many emails were sent just now. Please wait a few minutes, '
               'then try again.',
+        // Supabase's built-in mailer delivers only to the project team; seen
+        // until custom SMTP is set up.
+        'email_address_not_authorized' =>
+          "We couldn't send an email to this address. Please try again later.",
         _ => error.message,
       };
 
