@@ -17,6 +17,11 @@ that wait for a founder decision, key or login.
 traps for the task codes used below (H1, F1, W1b, I1, R1, D1, S1, S2, P2). Its
 B1 is done (4473f6c9 installed 2026-12-07).
 
+**Run notes (2026-12-07 chat):** flutter runs from the APFS worktree
+`~/AMSSolutions/Herculex-work` (on the SSD `flutter test` dies on `._*` files);
+merge and push from the SSD checkout. B2 waits for the founder: `npx supabase
+projects list` answers AccessTokenRequiredError.
+
 ## Global Constraints
 
 - Repo `/Volumes/PortableSSD/AMSSolutions/Herculex/Herculex`; Flutter is
@@ -69,19 +74,19 @@ bar with a `Done` button sits on the keyboard, and the child's
 `MediaQuery.viewInsets.bottom` grows by 44 so layouts move above it. Keep the
 widget tree the same shape with and without the bar.
 
-- [ ] Write the failing tests: `a tap on empty space closes the keyboard`; `a
+- [x] Write the failing tests: `a tap on empty space closes the keyboard`; `a
       number field on iPhone gets Done, and Done closes the keyboard`; `content
       moves above the Done bar` (a bottom button ends at or above screen height
       minus keyboard minus 44); `no bar when showDoneBar is false`; `a button
       tapped while typing still gets the tap`; `typed text and focus survive the
       bar appearing`
-- [ ] Check the active workout screen for its own Done control, so two never
+- [x] Check the active workout screen for its own Done control, so two never
       show
-- [ ] Run them, see them fail
-- [ ] Implement and wire into `app.dart`
-- [ ] Pass the new tests plus `test/widgets/active_workout_keyboard_test.dart`
+- [x] Run them, see them fail
+- [x] Implement and wire into `app.dart`
+- [x] Pass the new tests plus `test/widgets/active_workout_keyboard_test.dart`
       and `test/weight_picker_sheet_test.dart`
-- [ ] Merge and push
+- [x] Merge and push
 
 ### A2: Tapping the current tab scrolls it to the top
 
