@@ -1,0 +1,238 @@
+# Open items and phone build — Implementation Plan
+
+> **For agentic workers:** implement inline with superpowers:executing-plans (no
+> subagents unless the founder asks). Steps use checkbox (`- [ ]`) syntax. This
+> file is the state: tick a box when it is done and commit the tick, so a later
+> chat can resume from here.
+
+**Goal:** close every open Herculex item that code can close, and put each
+finished wave on the founder's iPhone over the internet.
+
+**Architecture:** three waves. A: small fixes, one branch each, then a build.
+B: features, each with a short design the founder approves before code. C: items
+that wait for a founder decision, key or login.
+
+**Spec:** Todoist project Herculex (`6j52c7GW2XmMcRXw`) and
+`.planning/sessions/2026-12-07-NEXT-PROMPTS.md`, which holds the anchors and
+traps for the task codes used below (H1, F1, W1b, I1, R1, D1, S1, S2, P2). Its
+B1 is done (4473f6c9 installed 2026-12-07).
+
+## Global Constraints
+
+- Repo `/Volumes/PortableSSD/AMSSolutions/Herculex/Herculex`; Flutter is
+  `~/flutter-3.44/bin/flutter`. Read its `CLAUDE.md` first.
+- `git pull --ff-only` before starting (Martin pushes to master). One branch per
+  task, failing test first, merge to master, push.
+- `~/flutter-3.44/bin/dart analyze lib test tool scripts docs`: 0 errors.
+  `flutter test` no worse than about 4370 pass / 9 skipped; the three failures
+  of task A5 are known. `git restore outputs/` afterwards.
+- Format only the files you touched. `package:herculex/...` imports.
+- A drift schema bump is the five chores in `CLAUDE.md`.
+- Never delete the app from the phone, never touch Martin's account, never
+  import the founder's own Hevy or Health data.
+- The founder is likely on the phone, away from the laptop: ask questions in one
+  batch and keep working on unrelated tasks while waiting.
+
+## Review Focus
+
+1. Active workout with the keyboard open: set inputs, rest timer and the hidden
+   nav bar still behave; no second Done button.
+2. A bottom sheet with Cancel/Save while typing: both stay above the Done bar.
+3. A button tapped while the keyboard is open still fires.
+4. Showing or hiding the Done bar must not rebuild the app under it (focus and
+   typed text survive).
+5. Health import run twice, or after Herculex exported the same workout: no
+   duplicate session.
+
+---
+
+## Wave A — fixes
+
+### A1: Every keyboard can be closed
+
+Founder, 2026-12-07, on the iPhone with 4473f6c9: any keypad, once open, cannot
+be closed (Todoist `6j7PVMGJgJm9x26P`). 53 number-pad fields, no app-wide
+dismissal, and iOS number pads have no return key.
+
+**Files:**
+- Create: `lib/design_system/components/keyboard_dismisser.dart`
+- Modify: `lib/app/app.dart:1250` (the `MaterialApp.router` builder, around
+  `child`)
+- Test: `test/widgets/keyboard_dismisser_test.dart`
+
+**Interfaces:**
+- Produces: `KeyboardDismisser({required bool showDoneBar, required Widget
+  child})`; the app passes `showDoneBar: _caps.isIOS`.
+
+A tap on empty space unfocuses. With `showDoneBar` and a keyboard up, a 44 pt
+bar with a `Done` button sits on the keyboard, and the child's
+`MediaQuery.viewInsets.bottom` grows by 44 so layouts move above it. Keep the
+widget tree the same shape with and without the bar.
+
+- [ ] Write the failing tests: `a tap on empty space closes the keyboard`; `a
+      number field on iPhone gets Done, and Done closes the keyboard`; `content
+      moves above the Done bar` (a bottom button ends at or above screen height
+      minus keyboard minus 44); `no bar when showDoneBar is false`; `a button
+      tapped while typing still gets the tap`; `typed text and focus survive the
+      bar appearing`
+- [ ] Check the active workout screen for its own Done control, so two never
+      show
+- [ ] Run them, see them fail
+- [ ] Implement and wire into `app.dart`
+- [ ] Pass the new tests plus `test/widgets/active_workout_keyboard_test.dart`
+      and `test/weight_picker_sheet_test.dart`
+- [ ] Merge and push
+
+### A2: Tapping the current tab scrolls it to the top
+
+Founder, 2026-12-07: at the bottom of Profile, tapping the Profile icon does
+nothing.
+
+**Files:**
+- Modify: `lib/features/shell/main_scaffold.dart:366` (`HxNavBar.onTap`)
+- Modify: `lib/features/dashboard/presentation/dashboard_view.dart:56` (has its
+  own `ScrollController`, so the primary one does not reach it)
+- Test: `test/widgets/tab_reselect_scroll_test.dart` (the harness in
+  `test/widgets/active_workout_keyboard_test.dart` already pumps `MainScaffold`)
+
+**Interfaces:**
+- Produces: `mainTabReselectProvider = StateProvider<int>` next to
+  `mainTabIndexProvider`, incremented on each re-tap.
+
+Another tab: switch, as today. Same tab: animate `PrimaryScrollController` to 0
+(300 ms, `Curves.easeOutCubic`) if it has clients, and bump the provider; the
+dashboard listens and scrolls its own controller.
+
+- [ ] Failing tests: `tapping the current Profile tab scrolls to the top`,
+      the same for the dashboard, and `tapping another tab only switches`
+- [ ] Implement; check the Nutrition and Workouts tabs scroll up too
+- [ ] Merge and push
+
+### A3–A5: small ones
+
+- [ ] A3: H1, Android widget counts burned calories with the setting off
+- [ ] A4: F1, flaky gamification test
+- [ ] A5: three tests in `test/widgets/planned_workout_preview_view_test.dart`
+      fail since `e237facc` (Todoist `6j7mHH3Xfw5Q3PcP`). Decide whether the
+      test or the app is wrong; Martin may have fixed it already.
+
+### A6: Build and send
+
+- [ ] Follow "Build and send over the internet" below
+- [ ] Founder confirms A1 and A2 on the phone; complete their Todoist tasks
+
+---
+
+## Wave B — features (design, founder's "ok", then code)
+
+### B1: Import workouts from Apple Health / Health Connect (W1b)
+
+Todoist `6j7m6mGJV6WWp2PP`. Decided: a button, the user sees the list and
+confirms. Burned calories already work with the setting on (founder,
+2026-12-07). Tell the founder first that Health holds a summary only (type,
+time, kcal, distance, heart rate), no exercises or sets.
+
+Recommendation to put to the founder: record the source in the session notes as
+the Hevy import does (no schema change, no Supabase migration), reuse its
+duplicate rule and Undo, require `HealthService.hasOwnGrant`.
+
+- [ ] Short design, founder's ok
+- [ ] Own plan file in `docs/superpowers/plans/`
+- [ ] Implement, test, merge, push
+- [ ] Build and send; founder confirms
+
+### B2: Import workouts from a screenshot (I1)
+
+Todoist `6j7PV9MhxVMPF5JP`. The founder's case is screenshots of other apps. It
+needs the AI function deployed first (D1, risk HIGH).
+
+- [ ] `npx supabase projects list`. If it fails, the founder has to run
+      `npm install` and `npx supabase login` in Terminal on the laptop: write
+      the design, mark this task waiting, move on.
+- [ ] D1: show what is live against git, wait for the founder's go, deploy,
+      verify
+- [ ] Design (the AI only proposes; the user edits and confirms), founder's ok
+- [ ] Plan file, implement, test, merge; second deploy needs its own go
+- [ ] Build and send; founder confirms
+
+### B3: Import routines (R1)
+
+Todoist `6j7PV8gv6vC6PqMP`.
+
+- [ ] Ask: from which app, and into templates or programs? Agree with Martin
+      before touching templates or programs
+- [ ] Design only, unless the founder then says build
+
+---
+
+## Wave C — ask, don't assume
+
+- [ ] C1: S1, iOS store files. Ask iPhone-only or iPad; show the strings before
+      editing
+- [ ] C2: S2, report and block in Gym Buddy: recommendation and cost, no code
+- [ ] C3: Apple Watch app is missing from iOS builds since `58158c00` (Todoist
+      `6j7p84g7fpMPC8qw`): proposal only. The signing profile registers the
+      iPhone alone, so do not embed the watch app in an over-the-air build.
+- [ ] C4: P2, Google sign-in on iOS: blocked until the founder gives the iOS
+      OAuth client id
+- [ ] C5: legal (Todoist `6j6hgXXwpFPG289P`): compare other fitness apps' and
+      Tremble's terms and privacy policy with `docs/PRIVACY_POLICY.md` and
+      `docs/TERMS_OF_SERVICE.md`; deliver a gap list, no edits
+
+## Founder only
+
+- Confirmation email, password reset, new email design: SMTP and templates are
+  set (2026-12-07), the three checks are open (`6j6MgxQVqRWJq2Fv`,
+  `6j6Mh2C7JvQRWCGv`, `6j6Mh2PWgfHx267v`)
+- Two-account test (`6j7mVhhp2MHfHgVw`), older phone checks (`6j7mVhjVJpxq8hFw`)
+- Delete `hx-verify-temp.sparsebundle` (`6j7mVhxFxVM4Xv7P`)
+- Google iOS OAuth client; Gemini key billing in Google Cloud
+
+---
+
+## Build and send over the internet
+
+Worked on 2026-12-07; the app's data survived.
+
+1. In `~/AMSSolutions/Herculex-ios`: `git checkout master && git pull --ff-only`,
+   `flutter pub get`, `flutter build ios --release` with the three
+   `--dart-define` values from `.vscode/launch.json`, each its own argument.
+2. `strings build/ios/iphoneos/Runner.app/Frameworks/App.framework/App | grep -c
+   'supabase.co --dart-define'` prints 0; `codesign --verify --deep --strict`
+   passes. If the schema is above 55, tell the founder before sending: an older
+   build cannot go back on top.
+3. If `xcrun devicectl list devices` shows the iPhone as reachable, install with
+   `devicectl` and stop here.
+4. Otherwise, in a scratch folder: copy `Runner.app` to `stage/Payload/` with
+   `ditto`; `zip -qry` it to `serve/<random>/Herculex.ipa`; beside it write
+   `manifest.plist` (asset kind `software-package` with the IPA's public URL;
+   `bundle-identifier` `com.ams.herculex`, `bundle-version`, `kind` `software`,
+   `title`) and an `index.html` whose button links to
+   `itms-services://?action=download-manifest&url=<URL-encoded manifest URL>`.
+   Leave `serve/index.html` empty.
+5. Serve on `127.0.0.1:8765` with this, started as `caffeinate -i perl -e 'alarm
+   7200; exec @ARGV' python3 -I serve.py` so it dies after two hours:
+
+   ```python
+   import functools, http.server, pathlib
+
+   class Handler(http.server.SimpleHTTPRequestHandler):
+       extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                         ".plist": "text/xml"}
+
+       def list_directory(self, path):
+           self.send_error(404)
+
+   root = pathlib.Path(__file__).resolve().parent / "serve"
+   http.server.ThreadingHTTPServer(
+       ("127.0.0.1", 8765), functools.partial(Handler, directory=str(root))
+   ).serve_forever()
+   ```
+
+6. `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8765` in the
+   background; the public URL is in its log. Check with `curl` that the page
+   opens, the manifest is `text/xml` and the IPA's `content-length` matches.
+7. The founder opens the link in Safari. Stop both processes when they confirm.
+
+Traps: zsh does not word-split a variable of curl flags (use an array);
+`tail -f log | grep -m1` hangs after the match.
