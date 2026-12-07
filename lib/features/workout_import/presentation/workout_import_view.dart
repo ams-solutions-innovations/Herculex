@@ -8,6 +8,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/workout_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
+import 'package:herculex/features/workout_import/presentation/hevy_routines_panel.dart';
 import 'package:herculex/features/workout_import/presentation/import_log_list.dart';
 import 'package:intl/intl.dart';
 
@@ -55,6 +56,7 @@ class WorkoutImportView extends ConsumerWidget {
         ),
         const SizedBox(height: HxSpace.x4),
         HxCard(child: _ImportPanel(state: state)),
+        const HevyRoutinesPanel(),
         const SizedBox(height: HxSpace.x6),
         if (ref.watch(platformCapabilitiesProvider).hasHealthPlatform) ...[
           const HealthImportPanel(),

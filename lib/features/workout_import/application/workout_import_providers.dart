@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/features/workout_import/data/hevy_routines_repository.dart';
 import 'package:herculex/features/workout_import/data/import_log_store.dart';
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
 import 'package:herculex/features/workout_import/domain/hevy_csv.dart';
+import 'package:herculex/features/workout_import/domain/hevy_routine.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -15,6 +17,17 @@ final workoutImportRepositoryProvider = Provider<WorkoutImportRepository>((
     ref.watch(workoutsRepositoryProvider),
   );
 });
+
+final hevyRoutinesRepositoryProvider = Provider<HevyRoutinesRepository>(
+  (ref) => HevyRoutinesRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(templatesRepositoryProvider),
+  ),
+);
+
+final hevyRoutinesProvider = StreamProvider.autoDispose<HevyRoutines>(
+  (ref) => ref.watch(hevyRoutinesRepositoryProvider).watch(),
+);
 
 final importLogStoreProvider = Provider<ImportLogStore>((ref) {
   return ImportLogStore(ref.watch(sharedPreferencesProvider));
