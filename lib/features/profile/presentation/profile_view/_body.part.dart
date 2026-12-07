@@ -673,7 +673,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
             HxSettingsTile(
               icon: Icons.move_to_inbox_rounded,
               label: 'Import workouts',
-              subtitle: 'From Hevy, and your import history',
+              subtitle: 'From other apps, and your import history',
               chevron: true,
               onTap: () => context.push(AppRoutes.workoutImport),
             ),

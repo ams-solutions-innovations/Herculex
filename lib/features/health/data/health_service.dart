@@ -192,6 +192,7 @@ class HealthService {
     final startTime = now.addDays(-days);
     const types = [HealthDataType.WORKOUT];
     try {
+      await _health.configure();
       final data = await _health.getHealthDataFromTypes(
         types: types,
         startTime: startTime,

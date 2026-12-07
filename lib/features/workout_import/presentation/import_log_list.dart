@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:intl/intl.dart';
 
 /// The import logbook: one row per import with its app, date and size, and
@@ -46,7 +47,8 @@ class ImportLogList extends StatelessWidget {
 
   static String _summary(ImportLogEntry entry, DateFormat date) {
     final parts = [
-      '${entry.workouts} workouts · ${entry.sets} sets',
+      '${entry.workouts} workouts',
+      if (!entry.source.isHealth) '${entry.sets} sets',
       if (entry.skipped > 0) '${entry.skipped} skipped',
       if (entry.undoneAt case final undone?) 'undone ${date.format(undone)}',
     ];
