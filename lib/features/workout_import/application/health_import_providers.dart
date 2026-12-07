@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
@@ -85,6 +86,51 @@ class HealthWorkoutImporter {
     return entry;
   }
 }
+
+/// How far back the Home card looks for a workout Herculex does not have.
+const _suggestionDays = 7;
+
+/// The last week of the health store, read again after each health sync.
+/// Empty without this account's own grant: the card never prompts.
+final _recentHealthWorkoutsProvider =
+    FutureProvider.autoDispose<List<HealthWorkout>>((ref) async {
+      if (!ref.watch(platformCapabilitiesProvider).hasHealthPlatform) {
+        return const [];
+      }
+      if (!ref.watch(healthServiceProvider).hasOwnGrant) return const [];
+      ref.watch(lastHealthSyncTimestampProvider);
+      try {
+        final read = await ref
+            .watch(healthWorkoutImporterProvider)
+            .read(_suggestionDays);
+        return suggestibleHealthWorkouts(read);
+      } on HealthReadException {
+        return const [];
+      }
+    });
+
+/// The newest recent workout that is neither in Herculex nor already added or
+/// dismissed, or null.
+final missedHealthWorkoutProvider = FutureProvider.autoDispose<HealthWorkout?>((
+  ref,
+) async {
+  // A workout logged or imported meanwhile takes it off the card.
+  ref.watch(completedSessionDatesProvider);
+  final recent = await ref.watch(_recentHealthWorkoutsProvider.future);
+  final handled = ref.read(handledHealthWorkoutsStoreProvider);
+  final candidates = {
+    for (final w in recent)
+      if (!handled.ids().contains(w.id)) w.id: w,
+  };
+  if (candidates.isEmpty) return null;
+  final preview = await ref.read(workoutImportRepositoryProvider).preview(
+    ref.read(healthImportSourceProvider),
+    [for (final w in candidates.values) w.toImported()],
+  );
+  return preview.fresh.isEmpty
+      ? null
+      : candidates[preview.fresh.last.externalId];
+});
 
 sealed class HealthImportState {
   const HealthImportState();
