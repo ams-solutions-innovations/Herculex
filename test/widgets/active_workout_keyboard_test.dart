@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
+import 'package:herculex/design_system/components/keyboard_dismisser.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/services/platform/app_shortcuts_service.dart';
@@ -243,6 +244,80 @@ void main() {
       expect(restoredFinishIgnore.ignoring, isFalse);
 
       // Tear down safely before canceling stream timers
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(() async {
+        disposeContainer();
+      });
+    },
+  );
+
+  testWidgets(
+    'on iPhone, Done on the keyboard saves the typed weight and brings the '
+    'bars back',
+    (tester) async {
+      await tester.runAsync(seedActiveSession);
+      addTearDown(tester.view.reset);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          mainTabIndexProvider.overrideWith((ref) => 2),
+          appShortcutsControllerProvider.overrideWithValue(null),
+        ],
+      );
+      var disposed = false;
+      void disposeContainer() {
+        if (!disposed) {
+          disposed = true;
+          container.dispose();
+        }
+      }
+
+      addTearDown(disposeContainer);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            builder: (context, child) =>
+                KeyboardDismisser(showDoneBar: true, child: child!),
+            home: const MainScaffold(),
+          ),
+        ),
+      );
+      await settle(tester);
+
+      double navBottom() => tester
+          .widget<AnimatedPositioned>(
+            find.ancestor(
+              of: find.byType(HxNavBar),
+              matching: find.byType(AnimatedPositioned),
+            ),
+          )
+          .bottom!;
+
+      final weightField = find.widgetWithText(TextField, '80');
+      await tester.tap(weightField);
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 300 * tester.view.devicePixelRatio,
+      );
+      await settle(tester, frames: 5);
+      expect(navBottom(), -120);
+      // The edit-mode button is also called Done, but this is a live workout.
+      expect(find.text('Done'), findsOneWidget);
+
+      await tester.enterText(weightField, '85');
+      await tester.tap(find.text('Done'));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await settle(tester);
+
+      expect(navBottom(), 0);
+      expect(container.read(workoutInputFocusedProvider), isFalse);
+      final sets = await tester.runAsync(() => db.select(db.setEntries).get());
+      expect(sets!.single.weightKg, 85);
+
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
       await tester.runAsync(() async {
