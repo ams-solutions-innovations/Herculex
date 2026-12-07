@@ -26,6 +26,9 @@ class AuthRepository {
         await _localRepository.save(session);
       }
     }, onError: _onAuthError);
+    _recoverySub = _authService.passwordRecoveries().listen(
+      (_) => _onRecovery(),
+    );
   }
 
   final LocalAuthRepository _localRepository;
@@ -33,6 +36,28 @@ class AuthRepository {
   StreamSubscription<AuthSession?>? _sub;
   final _linkFailures = StreamController<AuthLinkFailure>.broadcast();
   AuthLinkFailure? _unseenLinkFailure;
+  StreamSubscription<void>? _recoverySub;
+  final _recoveries = StreamController<void>.broadcast();
+  bool _unseenRecovery = false;
+
+  void _onRecovery() {
+    if (_recoveries.hasListener) {
+      _recoveries.add(null);
+    } else {
+      _unseenRecovery = true;
+    }
+  }
+
+  /// Password-reset links that signed the user in. Delivered like
+  /// [linkFailures]: one that arrived before anything listened (the link that
+  /// launched the app) goes to the first listener.
+  Stream<void> passwordRecoveries() => Stream.multi((listener) {
+    final unseen = _unseenRecovery;
+    _unseenRecovery = false;
+    if (unseen) listener.add(null);
+    final sub = _recoveries.stream.listen(listener.add, onDone: listener.close);
+    listener.onCancel = sub.cancel;
+  });
 
   void _onAuthError(Object error, StackTrace stackTrace) {
     if (error is! AuthLinkFailure) {
@@ -149,6 +174,9 @@ class AuthRepository {
   void dispose() {
     _sub?.cancel();
     _sub = null;
+    _recoverySub?.cancel();
+    _recoverySub = null;
     _linkFailures.close();
+    _recoveries.close();
   }
 }

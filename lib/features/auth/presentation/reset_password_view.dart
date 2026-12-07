@@ -8,11 +8,12 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
-/// Landing page of the password-reset email on the web.
+/// Landing page of the password-reset email.
 ///
 /// The link carries a one-time `code` that supabase_flutter exchanges for a
-/// recovery session as the app starts, so by the time this renders the user
-/// is signed in and only needs to choose the new password.
+/// recovery session, so by the time this renders the user is signed in and
+/// only needs to choose the new password. On the web the link opens this path;
+/// on phones `AuthPasswordRecoveryListener` navigates here.
 class ResetPasswordView extends ConsumerStatefulWidget {
   const ResetPasswordView({super.key});
 

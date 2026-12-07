@@ -48,6 +48,12 @@ class _AccountSignInViewState extends ConsumerState<AccountSignInView> {
     if (_left || !_wantsToLeave || !mounted) return;
     if (ref.read(authSessionProvider).valueOrNull == null) return;
     if (ref.read(accountPhaseProvider) == AccountPhase.claiming) return;
+    // A password-reset link has already put the new-password screen over this
+    // page; moving on now would carry the person past it.
+    final location = GoRouter.maybeOf(
+      context,
+    )?.routerDelegate.currentConfiguration.uri.path;
+    if (location == AppRoutes.resetPassword) return;
     _left = true;
     if (!widget.signedOut && context.canPop()) {
       context.pop();

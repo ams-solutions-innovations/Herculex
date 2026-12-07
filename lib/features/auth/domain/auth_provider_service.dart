@@ -21,6 +21,10 @@ abstract interface class AuthProviderService {
   /// used arrives as an `AuthLinkFailure` error, once.
   Stream<AuthSession?> authStateChanges();
 
+  /// The emailed password-reset link was used; the user must now choose a new
+  /// password. Emits once per recovery link that produced a session.
+  Stream<void> passwordRecoveries();
+
   Future<AuthSession> registerWithEmail({
     required String email,
     required String password,

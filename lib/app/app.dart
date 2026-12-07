@@ -21,6 +21,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/presentation/widgets/auth_link_failure_listener.dart';
+import 'package:herculex/features/auth/presentation/widgets/auth_password_recovery_listener.dart';
 import 'package:herculex/features/buddy/application/buddy_providers.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
@@ -1295,7 +1296,9 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             ),
             child: InAppNotificationHost(
               child: AuthLinkFailureListener(
-                child: child ?? const SizedBox.shrink(),
+                child: AuthPasswordRecoveryListener(
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

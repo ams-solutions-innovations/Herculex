@@ -24,6 +24,9 @@ class UnconfiguredAuthService implements AuthProviderService {
   Stream<AuthSession?> authStateChanges() => const Stream<AuthSession?>.empty();
 
   @override
+  Stream<void> passwordRecoveries() => const Stream<void>.empty();
+
+  @override
   Future<AuthSession> registerWithEmail({
     required String email,
     required String password,
