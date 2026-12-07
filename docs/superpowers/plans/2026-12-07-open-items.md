@@ -117,7 +117,7 @@ dashboard listens and scrolls its own controller.
 
 - [x] A3: H1, Android widget counts burned calories with the setting off
 - [x] A4: F1, flaky gamification test
-- [ ] A5: three tests in `test/widgets/planned_workout_preview_view_test.dart`
+- [x] A5: three tests in `test/widgets/planned_workout_preview_view_test.dart`
       fail since `e237facc` (Todoist `6j7mHH3Xfw5Q3PcP`). Decide whether the
       test or the app is wrong; Martin may have fixed it already.
 
