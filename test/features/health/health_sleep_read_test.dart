@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 
+import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
@@ -146,13 +149,21 @@ void main() {
         if (s.kind == 'sleep_hours') s.dateIso: s.value,
     };
 
-    setUp(() {
+    late SharedPreferences prefs;
+
+    HealthService serviceAt(DateTime now) => HealthService(
+      db,
+      FakeClock(now),
+      health: PluginHealthAdapter(health: health),
+      marks: HealthSyncMarks(prefs),
+    );
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      clock.set(DateTime(2026, 12, 7, 12));
       health = _IPhoneHealth(fourNights());
-      service = HealthService(
-        db,
-        clock,
-        health: PluginHealthAdapter(health: health),
-      );
+      service = serviceAt(clock.now());
     });
 
     test('past nights are imported, not only last night', () async {
@@ -174,13 +185,70 @@ void main() {
       expect((await sleepRows())['2026-12-05'], 6.0);
     });
 
-    test('the 30-night read runs once a day', () async {
+    test('past nights are read once a day', () async {
       await service.runDailySync();
+      final reads = health.sleepReadsFrom.length;
       await service.runDailySync();
-      expect(
-        health.sleepReadsFrom.where((d) => d.isBefore(DateTime(2026, 12, 6))),
-        hasLength(1),
+      expect(health.sleepReadsFrom, hasLength(reads + 1), reason: 'today only');
+    });
+
+    test('the first sync imports every night in Health, years back', () async {
+      health.points.add(
+        _stage(
+          HealthDataType.SLEEP_LIGHT,
+          DateTime(2019, 3, 9, 23),
+          DateTime(2019, 3, 10, 7),
+        ),
       );
+      await service.runDailySync();
+      expect((await sleepRows())['2019-03-10'], 8.0);
+      expect(
+        health.sleepReadsFrom.reduce((a, b) => a.isBefore(b) ? a : b),
+        sleepHistoryFloor,
+      );
+    });
+
+    test('a night across two history reads is counted once', () async {
+      final boundary = sleepHistoryFloor.addDays(sleepHistoryChunkDays * 40);
+      health.points.add(
+        _stage(
+          HealthDataType.SLEEP_LIGHT,
+          boundary.subtract(const Duration(hours: 2)),
+          boundary.add(const Duration(hours: 6)),
+        ),
+      );
+      await service.runDailySync();
+      final night =
+          '${boundary.year}-${boundary.month.toString().padLeft(2, '0')}-'
+          '${boundary.day.toString().padLeft(2, '0')}';
+      expect((await sleepRows())[night], 8.0);
+    });
+
+    test(
+      'once the history is in, later days read only the last 30 nights',
+      () async {
+        await service.runDailySync();
+        health.sleepReadsFrom.clear();
+
+        await serviceAt(DateTime(2026, 12, 8, 9)).runDailySync();
+        expect(
+          health.sleepReadsFrom.every(
+            (d) => !d.isBefore(DateTime(2026, 11, 6)),
+          ),
+          isTrue,
+          reason: '${health.sleepReadsFrom}',
+        );
+      },
+    );
+
+    test('a failed history import is tried again on the next sync', () async {
+      health.failReadsBefore = DateTime(2026, 12, 6);
+      await service.runDailySync();
+      health.failReadsBefore = null;
+      health.sleepReadsFrom.clear();
+
+      await serviceAt(DateTime(2026, 12, 7, 13)).runDailySync();
+      expect(health.sleepReadsFrom, contains(sleepHistoryFloor));
     });
 
     test('a failing backfill does not fail the daily sync', () async {

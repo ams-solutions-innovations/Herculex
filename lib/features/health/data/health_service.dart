@@ -6,6 +6,7 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
+import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
 import 'package:herculex/features/health/domain/sleep_nights.dart';
@@ -20,6 +21,7 @@ class HealthService {
   final Clock _clock;
   final HealthAdapter _health;
   final HealthGrantStore _grants;
+  final HealthSyncMarks _marks;
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
@@ -32,8 +34,10 @@ class HealthService {
     this._clock, {
     HealthAdapter? health,
     HealthGrantStore grants = const HealthGrantStore.none(),
+    HealthSyncMarks marks = const HealthSyncMarks.none(),
   }) : _health = health ?? PluginHealthAdapter(),
-       _grants = grants;
+       _grants = grants,
+       _marks = marks;
 
   DateTime? get lastSyncTime => _lastSyncTime;
   DailyHealthRead? get lastDailyRead => _lastDailyRead;
@@ -206,7 +210,12 @@ class HealthService {
     _lastDailyRead = result;
     if (_sleepBackfilledOn != todayStr) {
       try {
-        await backfillSleepNights();
+        if (_marks.sleepHistoryImported) {
+          await backfillSleepNights();
+        } else {
+          await importSleepHistory();
+          await _marks.markSleepHistoryImported();
+        }
         _sleepBackfilledOn = todayStr;
       } catch (_) {
         // Past nights are a bonus: today's read is already saved.
