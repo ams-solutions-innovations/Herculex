@@ -6,3 +6,13 @@ import 'package:herculex/features/auth/domain/auth_outcomes.dart';
 final authLinkFailureProvider = StreamProvider<AuthLinkFailure>(
   (ref) => ref.watch(authRepositoryProvider).linkFailures(),
 );
+
+/// Counts the password-reset links that signed the user in. A count, so that a
+/// second recovery is a new value and listeners hear it.
+final authPasswordRecoveryProvider = StreamProvider<int>((ref) {
+  var seen = 0;
+  return ref
+      .watch(authRepositoryProvider)
+      .passwordRecoveries()
+      .map((_) => ++seen);
+});

@@ -105,6 +105,29 @@ class SupabaseAuthService implements AuthProviderService {
     _client.auth.onAuthStateChange,
   ).map((event) => event.session == null ? null : mapSession(event.session!));
 
+  @override
+  Stream<void> passwordRecoveries() =>
+      recoveriesFrom(_client.auth.onAuthStateChange);
+
+  /// The recovery events on [source]. Like link failures, each is reported
+  /// once however often Supabase replays it. Errors are dropped: they already
+  /// travel through [authStateChanges].
+  @visibleForTesting
+  static Stream<void> recoveriesFrom(Stream<AuthState> source) =>
+      source.transform(
+        StreamTransformer<AuthState, void>.fromHandlers(
+          handleData: (state, sink) {
+            if (state.event != AuthChangeEvent.passwordRecovery) return;
+            if (_reportedRecoveries[state] == true) return;
+            _reportedRecoveries[state] = true;
+            sink.add(null);
+          },
+          handleError: (_, _, _) {},
+        ),
+      );
+
+  static final _reportedRecoveries = Expando<bool>();
+
   /// Whether an auth-stream error means an emailed link could not be used.
   /// The same stream carries token-refresh failures, which must not claim a
   /// link expired.

@@ -12,7 +12,6 @@ const _claimingExempt = <String>{
   AppRoutes.signIn,
   AppRoutes.onboarding,
   AppRoutes.restoring,
-  AppRoutes.resetPassword,
 };
 
 /// Pages the redirect moves a person on from once they are in.
@@ -33,15 +32,17 @@ String? phoneGateRedirect({
   required AsyncValue<Profile?> profile,
   String? from,
 }) {
+  // The password-reset link signs the user in, and the new password comes
+  // before anything else, whatever the account is still loading. The page
+  // shows none of the account's data.
+  if (location == AppRoutes.resetPassword) return null;
+
   switch (phase) {
     case AccountPhase.claiming:
       return _claimingExempt.contains(location) ? null : AppRoutes.splash;
     case AccountPhase.restoring:
     case AccountPhase.failed:
-      return location == AppRoutes.restoring ||
-              location == AppRoutes.resetPassword
-          ? null
-          : AppRoutes.restoring;
+      return location == AppRoutes.restoring ? null : AppRoutes.restoring;
     case AccountPhase.signedOut:
     case AccountPhase.ghost:
     case AccountPhase.ready:

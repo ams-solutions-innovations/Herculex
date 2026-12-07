@@ -15,6 +15,7 @@ class FakeAuthProviderService implements AuthProviderService {
   /// for a project that requires the emailed link before a session exists.
   final Object? throwOnRegister;
   final _controller = StreamController<AuthSession?>.broadcast();
+  final _recoveries = StreamController<void>.broadcast();
   AuthSession? current;
   int signOutCalls = 0;
   int deleteAccountCalls = 0;
@@ -29,6 +30,12 @@ class FakeAuthProviderService implements AuthProviderService {
 
   @override
   Stream<AuthSession?> authStateChanges() => _controller.stream;
+
+  @override
+  Stream<void> passwordRecoveries() => _recoveries.stream;
+
+  /// Simulates the app being opened by a password-reset link.
+  void emitRecovery() => _recoveries.add(null);
 
   /// Simulates an error on the auth stream, as a failed emailed link is.
   void emitError(Object error) => _controller.addError(error);
@@ -101,5 +108,8 @@ class FakeAuthProviderService implements AuthProviderService {
     current = null;
   }
 
-  Future<void> dispose() => _controller.close();
+  Future<void> dispose() async {
+    await _recoveries.close();
+    await _controller.close();
+  }
 }

@@ -31,6 +31,24 @@ String? _gate(
 /// matrix: a profile that is on the phone is never trusted until the phone
 /// knows whose it is.
 void main() {
+  group('the emailed reset link', () {
+    test('keeps the new-password screen up, profile or not', () {
+      for (final phase in AccountPhase.values) {
+        for (final profile in <AsyncValue<Profile?>>[
+          _has(_profile),
+          _has(null),
+          const AsyncLoading(),
+        ]) {
+          expect(
+            _gate(phase, AppRoutes.resetPassword, profile: profile),
+            isNull,
+            reason: '$phase, $profile',
+          );
+        }
+      }
+    });
+  });
+
   group('claiming (deciding whose data this is)', () {
     test('the app is never reachable, even with a profile on the phone', () {
       for (final location in [
