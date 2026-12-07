@@ -168,7 +168,19 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     setState(() => _currentDisplayWeight = clamped);
   }
 
+  /// The step buttons, the dial and "Reset to last" work on the dial's value,
+  /// so they take over what was typed so far and close the field.
+  void _leaveTyping() {
+    if (!_isManualEditing) return;
+    setState(() {
+      _currentDisplayWeight = _typedWeight ?? _currentDisplayWeight;
+      _isManualEditing = false;
+    });
+    _manualInputFocus.unfocus();
+  }
+
   void _onDragStart(DragStartDetails details) {
+    _leaveTyping();
     _entranceController.stop();
     _stepController.stop();
     _isDragging = true;
@@ -221,6 +233,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   }
 
   void _adjustBy(double delta) {
+    _leaveTyping();
     Haptics.light();
     _animateToWeight(_currentDisplayWeight + delta);
   }
@@ -485,6 +498,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                     const SizedBox(height: 12),
                     InkWell(
                       onTap: () {
+                        _leaveTyping();
                         Haptics.selection();
                         _animateToWeight(_toDisplay(widget.previousKg!));
                       },
