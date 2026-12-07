@@ -137,7 +137,7 @@ class _HealthIntegrationsViewState
                         size: 20,
                         color: AppColors.primary,
                       ),
-                      onPressed: _syncAllData,
+                      onPressed: () => _syncAllData(asked: true),
                       tooltip: 'Sync all',
                     ),
             ),
@@ -924,12 +924,13 @@ class _HealthIntegrationsViewState
     }
   }
 
-  Future<void> _syncAllData() async {
+  /// [asked] is false for the sync that runs when this screen opens.
+  Future<void> _syncAllData({bool asked = false}) async {
     setState(() => _isSyncing = true);
     final result = await ref.read(healthServiceProvider).runDailySync();
     ref.read(lastDailyHealthReadProvider.notifier).state = result;
     ref.read(lastHealthSyncTimestampProvider.notifier).state = DateTime.now();
-    await ref.read(healthWeightSyncProvider)();
+    await ref.read(healthWeightSyncProvider)(asked: asked);
     if (!mounted) return;
     setState(() => _isSyncing = false);
     AppNotice.show(

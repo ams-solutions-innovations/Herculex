@@ -271,7 +271,8 @@ class _HealthPlatformDetailViewState
     final result = await ref.read(healthServiceProvider).runDailySync();
     ref.read(lastDailyHealthReadProvider.notifier).state = result;
     ref.read(lastHealthSyncTimestampProvider.notifier).state = DateTime.now();
-    await ref.read(healthWeightSyncProvider)();
+    // Reached only from "Sync now" and from connecting.
+    await ref.read(healthWeightSyncProvider)(asked: true);
     if (!mounted) return;
     setState(() => _isSyncing = false);
     AppNotice.show(

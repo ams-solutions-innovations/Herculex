@@ -7,6 +7,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/application/health_weight_sync.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
+import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -27,8 +28,17 @@ class _WeightsAdapter implements HealthAdapter {
   List<(DateTime, double)> weights = [];
   Object? error;
 
+  /// What the phone answers, as Health Connect does.
+  bool permitted = true;
+
   @override
   Future<void> configure() async {}
+
+  @override
+  Future<bool?> hasPermissions(
+    List<HealthDataType> types, {
+    List<HealthDataAccess>? permissions,
+  }) async => permitted;
 
   @override
   Future<List<HealthDataPoint>> getHealthDataFromTypes({
@@ -77,8 +87,14 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<ProviderContainer> container({bool onboarded = true}) async {
-    SharedPreferences.setMockInitialValues({});
+  /// [connected] is this account's own yes to health access.
+  Future<ProviderContainer> container({
+    bool onboarded = true,
+    bool connected = true,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      if (connected) 'health_access_granted_v1': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     if (onboarded) {
       await LocalProfileRepository(prefs).save(
@@ -94,7 +110,12 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(db),
         healthServiceProvider.overrideWithValue(
-          HealthService(db, _FixedClock(now), health: adapter),
+          HealthService(
+            db,
+            _FixedClock(now),
+            health: adapter,
+            grants: HealthGrantStore(prefs),
+          ),
         ),
       ],
     );
@@ -153,6 +174,33 @@ void main() {
     expect(await c.read(healthWeightSyncProvider)(), 0);
     expect(await logged(), isEmpty);
     expect(c.read(localProfileRepositoryProvider).currentProfile, isNull);
+  });
+
+  // Health Connect's permission belongs to the phone and outlives an account
+  // switch, which wipes this account's own yes.
+  test('an automatic import needs this account to have said yes', () async {
+    final c = await container(connected: false);
+
+    expect(await c.read(healthWeightSyncProvider)(), 0);
+    expect(await logged(), isEmpty);
+  });
+
+  test('a tap on sync is that yes, for later automatic imports too', () async {
+    final c = await container(connected: false);
+
+    expect(await c.read(healthWeightSyncProvider)(asked: true), 2);
+
+    adapter.weights.add((DateTime(2026, 8, 11, 7), 81.4));
+    expect(await c.read(healthWeightSyncProvider)(), 1);
+  });
+
+  test('a tap on sync without the permission records nothing', () async {
+    adapter.permitted = false;
+    final c = await container(connected: false);
+
+    expect(await c.read(healthWeightSyncProvider)(asked: true), 0);
+    expect(await logged(), isEmpty);
+    expect(c.read(healthServiceProvider).hasOwnGrant, isFalse);
   });
 
   test('a failed health read imports nothing and does not throw', () async {

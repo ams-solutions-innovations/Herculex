@@ -9,16 +9,21 @@ import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
-/// [syncHealthWeights] for widgets, which have no [Ref].
-final healthWeightSyncProvider = Provider<Future<int> Function()>(
+/// [syncHealthWeights] for widgets, which have no [Ref]. Pass `asked: true`
+/// only when the person tapped to connect or sync.
+final healthWeightSyncProvider = Provider<Future<int> Function({bool asked})>(
   (ref) =>
-      () => syncHealthWeights(ref),
+      ({bool asked = false}) => syncHealthWeights(ref, asked: asked),
 );
 
 /// Copies weigh-ins from Apple Health / Health Connect into Herculex's
 /// bodyweight, which the weight card, the profile and TDEE read. Returns how
 /// many days it wrote. Never throws.
-Future<int> syncHealthWeights(Ref ref) async {
+///
+/// Weigh-ins go into the account's synced data, so an import needs that
+/// account's own yes, not just the phone's permission: otherwise a second
+/// account on the same Android phone would receive the first one's weight.
+Future<int> syncHealthWeights(Ref ref, {bool asked = false}) async {
   try {
     // An import is not a weigh-in the user made: it must not create a profile
     // (that would end onboarding) or write into an account whose data has not
@@ -30,7 +35,13 @@ Future<int> syncHealthWeights(Ref ref) async {
       return 0;
     }
 
-    final read = await ref.read(healthServiceProvider).readWeightSamples();
+    final health = ref.read(healthServiceProvider);
+    if (asked && await health.checkHasPermissions()) {
+      await health.rememberGrant();
+    }
+    if (!health.hasOwnGrant) return 0;
+
+    final read = await health.readWeightSamples();
     final samples = read.value;
     if (samples == null) return 0;
 

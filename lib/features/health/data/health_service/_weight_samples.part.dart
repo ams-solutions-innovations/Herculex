@@ -3,6 +3,13 @@ part of '../health_service.dart';
 /// Every weigh-in, for the bodyweight import (the daily sync keeps only the
 /// newest one).
 extension HealthWeightReads on HealthService {
+  /// Whether the account using the app said yes to health access itself.
+  /// [checkHasPermissions] asks the phone, and Health Connect's answer outlives
+  /// an account switch; this is forgotten on one.
+  bool get hasOwnGrant => _grants.granted;
+
+  Future<void> rememberGrant() => _grants.remember(true);
+
   Future<HealthRead<List<HealthWeightSample>>> readWeightSamples({
     int days = 7,
   }) async {
