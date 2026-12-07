@@ -152,6 +152,18 @@ void main() {
       expect(message, isNot(contains('issuer')));
     });
 
+    test('an address the mailer refuses gets a readable message', () {
+      const raw = AuthException(
+        'Email address not authorized',
+        code: 'email_address_not_authorized',
+      );
+
+      expect(
+        SupabaseAuthService.failureMessage(raw),
+        "We couldn't send an email to this address. Please try again later.",
+      );
+    });
+
     test(
       'Supabase errors surface as an AuthFailure carrying only the message',
       () async {
