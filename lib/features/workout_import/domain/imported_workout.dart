@@ -5,11 +5,16 @@ library;
 
 /// The apps an import can come from. [label] is what the user sees.
 enum ImportSource {
-  hevy('hevy', 'Hevy');
+  hevy('hevy', 'Hevy'),
+  appleHealth('apple_health', 'Apple Health'),
+  healthConnect('health_connect', 'Health Connect');
 
   final String id;
   final String label;
   const ImportSource(this.id, this.label);
+
+  /// A health store holds a summary of a workout, never its sets.
+  bool get isHealth => this == appleHealth || this == healthConnect;
 
   static ImportSource? fromId(String id) {
     for (final source in values) {
@@ -84,12 +89,21 @@ class ImportedWorkout {
   final String? description;
   final List<ImportedExercise> exercises;
 
+  /// The source's own id for this workout, when it has one. Health entries
+  /// do; a Hevy export does not.
+  final String? externalId;
+
+  /// Energy the source recorded, null when it did not.
+  final int? caloriesKcal;
+
   const ImportedWorkout({
     required this.title,
     required this.startedAt,
     required this.endedAt,
     required this.exercises,
     this.description,
+    this.externalId,
+    this.caloriesKcal,
   });
 
   int get setCount =>
@@ -97,7 +111,8 @@ class ImportedWorkout {
 
   /// Stable identity of this workout in its source app. Importing the same
   /// export twice produces the same key, which is how duplicates are skipped.
-  String sourceKey(ImportSource source) =>
-      '${source.id}|$title|${startedAt.toIso8601String()}|'
-      '${endedAt.toIso8601String()}';
+  String sourceKey(ImportSource source) => externalId != null
+      ? '${source.id}|$externalId'
+      : '${source.id}|$title|${startedAt.toIso8601String()}|'
+            '${endedAt.toIso8601String()}';
 }
