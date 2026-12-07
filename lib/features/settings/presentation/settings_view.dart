@@ -100,7 +100,7 @@ class SettingsView extends ConsumerWidget {
             HxSettingsTile(
               icon: Icons.folder_open_rounded,
               label: 'Data & Library',
-              subtitle: 'Cloud sync, JSON export, gyms, custom items',
+              subtitle: 'Health apps, sync, import, export, libraries',
               chevron: true,
               onTap: () => context.push(AppRoutes.settingsData),
             ),

@@ -5,8 +5,8 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
 
-/// The way into the phone's health store from Profile → Your Data. It used to
-/// sit only under Settings → Permissions, where nobody looked for it.
+/// The way into the phone's health store from Settings → Data & Library. It
+/// used to sit only under Settings → Permissions, where nobody looked for it.
 ///
 /// Workouts other apps save there feed recovery and CNS load, but are not
 /// imported into the workout history, so the caption does not promise that.

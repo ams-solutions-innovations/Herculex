@@ -4,12 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/features/health/presentation/health_apps_tile.dart';
 import 'package:herculex/features/profile/presentation/widgets/sync_status_badge.dart';
 import 'package:herculex/features/settings/data/user_data_export_service.dart';
 import 'package:herculex/features/settings/presentation/sheets/sync_detail_sheet.dart';
 
-/// Cloud sync, export, and the user's own libraries (gyms, exercises, foods …).
+/// Health apps, cloud sync, import and export, and the user's own libraries
+/// (gyms, exercises, foods …).
 class DataLibrarySettingsView extends ConsumerStatefulWidget {
   const DataLibrarySettingsView({super.key});
 
@@ -49,6 +52,7 @@ class _DataLibrarySettingsViewState
   @override
   Widget build(BuildContext context) {
     final signedIn = ref.watch(authSessionProvider).valueOrNull != null;
+    final hasHealth = ref.watch(platformCapabilitiesProvider).hasHealthPlatform;
 
     return HxScreenShell(
       title: 'Data & Library',
@@ -65,6 +69,18 @@ class _DataLibrarySettingsViewState
               onTap: signedIn
                   ? () => SyncDetailSheet.show(context)
                   : () => context.push(AppPaths.accountSignIn()),
+            ),
+            if (hasHealth) ...[
+              const HxSettingsDivider(),
+              const HealthAppsTile(),
+            ],
+            const HxSettingsDivider(),
+            HxSettingsTile(
+              icon: Icons.move_to_inbox_rounded,
+              label: 'Import workouts',
+              subtitle: 'From other apps, and your import history',
+              chevron: true,
+              onTap: () => context.push(AppRoutes.workoutImport),
             ),
             const HxSettingsDivider(),
             HxSettingsTile(
@@ -85,6 +101,13 @@ class _DataLibrarySettingsViewState
               label: 'Insights',
               chevron: true,
               onTap: () => context.push(AppRoutes.insights),
+            ),
+            const HxSettingsDivider(),
+            HxSettingsTile(
+              icon: Icons.calendar_view_week_rounded,
+              label: 'Weekly reports',
+              chevron: true,
+              onTap: () => context.push(AppRoutes.weeklyReports),
             ),
             const HxSettingsDivider(),
             HxSettingsTile(

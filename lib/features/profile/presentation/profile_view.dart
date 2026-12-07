@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
-import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -18,7 +17,6 @@ import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dar
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/gamification/domain/fun_facts/fun_fact_generator.dart';
 import 'package:herculex/features/gamification/domain/strength_percentiles.dart';
-import 'package:herculex/features/health/presentation/health_apps_tile.dart';
 import 'package:herculex/features/measurements/data/body_fat_ai_service.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
@@ -34,13 +32,8 @@ import 'package:herculex/features/profile/presentation/widgets/dream_physique_nu
 import 'package:herculex/features/profile/presentation/widgets/dream_physique_summary_card.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_picker_sheet.dart';
-import 'package:herculex/features/profile/presentation/widgets/profile_account_card.dart';
-import 'package:herculex/features/profile/presentation/widgets/sync_status_badge.dart';
 import 'package:herculex/features/programs/application/block_update_controller.dart';
 import 'package:herculex/features/programs/presentation/widgets/block_adjustment_card.dart';
-import 'package:herculex/features/settings/data/user_data_export_service.dart';
-import 'package:herculex/features/settings/presentation/sheets/sync_detail_sheet.dart';
-import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 import 'package:intl/intl.dart';
 
 part 'profile_view/_body.part.dart';
