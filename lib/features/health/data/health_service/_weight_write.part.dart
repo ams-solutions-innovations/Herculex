@@ -7,7 +7,11 @@ const herculexHealthSourceId = 'com.ams.herculex';
 /// Body weight logged in Herculex, mirrored to Apple Health / Health Connect.
 extension HealthWeightWrite on HealthService {
   static const _types = [HealthDataType.WEIGHT];
-  static const _access = [HealthDataAccess.READ_WRITE];
+
+  /// HealthKit answers only a WRITE check (anything that includes reading
+  /// gets null); asking, READ_WRITE keeps the weigh-in import's read access.
+  static const _check = [HealthDataAccess.WRITE];
+  static const _request = [HealthDataAccess.READ_WRITE];
 
   /// Writes [kg] at [at]. Only for an account that connected Health itself
   /// ([hasOwnGrant]); asks for write access the first time if connecting
@@ -20,8 +24,8 @@ extension HealthWeightWrite on HealthService {
     try {
       await _health.configure();
       final allowed =
-          await _health.hasPermissions(_types, permissions: _access) == true ||
-          await _health.requestAuthorization(_types, permissions: _access);
+          await _health.hasPermissions(_types, permissions: _check) == true ||
+          await _health.requestAuthorization(_types, permissions: _request);
       if (!allowed) return false;
       return await _health.writeHealthData(
         value: kg,

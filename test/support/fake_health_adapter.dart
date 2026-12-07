@@ -17,8 +17,9 @@ class FakeHealthAdapter implements HealthAdapter {
   bool writeAuthorized = true;
 
   /// Health Connect: every permission check gets a definite answer, false
-  /// when it includes a weight write not yet granted. Otherwise HealthKit:
-  /// only a check of the weight write alone is answered, the rest get null.
+  /// when it includes a weight write not yet granted. Otherwise HealthKit
+  /// (plugin 13.3.1): only WRITE checks are answered; anything that includes
+  /// reading, READ_WRITE too, gets null.
   bool definiteAnswers = false;
 
   /// Everything written with [writeHealthData].
@@ -36,7 +37,7 @@ class FakeHealthAdapter implements HealthAdapter {
   ) => [
     for (var i = 0; i < types.length; i++)
       if (types[i] == HealthDataType.WEIGHT &&
-          permissions?.elementAtOrNull(i) == HealthDataAccess.READ_WRITE)
+          permissions?.elementAtOrNull(i) != HealthDataAccess.READ)
         i,
   ].isNotEmpty;
 
@@ -50,7 +51,10 @@ class FakeHealthAdapter implements HealthAdapter {
   }) async {
     final asksWrite = _asksWeightWrite(types, permissions);
     if (definiteAnswers) return !asksWrite || writeAuthorized;
-    return asksWrite && types.length == 1 ? writeAuthorized : null;
+    final writeOnly =
+        permissions != null &&
+        permissions.every((p) => p == HealthDataAccess.WRITE);
+    return asksWrite && writeOnly ? writeAuthorized : null;
   }
 
   @override
