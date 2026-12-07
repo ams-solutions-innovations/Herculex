@@ -26,8 +26,28 @@ class HealthService {
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
 
-  /// The day [backfillSleepNights] last ran on (`yyyy-MM-dd`).
+  /// The day past nights were last imported on (`yyyy-MM-dd`).
   String? _sleepBackfilledOn;
+  Future<void>? _pastSleepImport;
+
+  /// Completes when the past-nights import [runDailySync] started is done.
+  Future<void> get pastSleepImport => _pastSleepImport ?? Future.value();
+
+  Future<void> _importPastSleep(String todayIso) async {
+    try {
+      if (_marks.sleepHistoryImported) {
+        await backfillSleepNights();
+      } else {
+        await importSleepHistory();
+        await _marks.markSleepHistoryImported();
+      }
+      _sleepBackfilledOn = todayIso;
+    } catch (error) {
+      // Past nights are a bonus: today's read is already saved. Tried again
+      // on the next sync.
+      debugPrint('Past sleep import failed: $error');
+    }
+  }
 
   HealthService(
     this._db,
@@ -209,17 +229,11 @@ class HealthService {
     _lastSyncTime = now;
     _lastDailyRead = result;
     if (_sleepBackfilledOn != todayStr) {
-      try {
-        if (_marks.sleepHistoryImported) {
-          await backfillSleepNights();
-        } else {
-          await importSleepHistory();
-          await _marks.markSleepHistoryImported();
-        }
-        _sleepBackfilledOn = todayStr;
-      } catch (_) {
-        // Past nights are a bonus: today's read is already saved.
-      }
+      // The first one reads years of history: callers (onboarding among them)
+      // must not wait for it.
+      _pastSleepImport ??= _importPastSleep(
+        todayStr,
+      ).whenComplete(() => _pastSleepImport = null);
     }
     return result;
   }
