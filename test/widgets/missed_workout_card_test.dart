@@ -2,8 +2,10 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:health/health.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_view.dart';
@@ -23,6 +25,20 @@ import '../support/test_database.dart';
 
 final _now = DateTime(2026, 12, 7, 12);
 const _title = 'Workout found in Apple Health';
+const _twoTitle = '2 workouts found in Apple Health';
+
+GoRouter _router() => GoRouter(
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, _) => const Scaffold(body: MissedWorkoutCard()),
+    ),
+    GoRoute(
+      path: AppRoutes.workoutImport,
+      builder: (_, _) => const Scaffold(body: Text('import screen')),
+    ),
+  ],
+);
 
 void main() {
   late AppDatabase db;
@@ -77,7 +93,7 @@ void main() {
             WorkoutImportRepository(db, WorkoutsRepository(db, clock)),
           ),
         ],
-        child: const MaterialApp(home: Scaffold(body: MissedWorkoutCard())),
+        child: MaterialApp.router(routerConfig: _router()),
       ),
     );
     try {
@@ -93,37 +109,78 @@ void main() {
   Future<List<WorkoutSessionData>> sessions() =>
       db.select(db.workoutSessions).get();
 
-  testWidgets('offers the newest missed workout and adds it in one tap', (
+  testWidgets('offers every missed workout of the week, added in one tap', (
     tester,
   ) async {
     await run(tester, () async {
-      expect(find.text(_title), findsOneWidget);
+      expect(find.text(_twoTitle), findsOneWidget);
       expect(find.text('Running'), findsOneWidget);
-      expect(find.text('Strength training'), findsNothing);
-      expect(find.textContaining('40 min · 410 kcal'), findsOneWidget);
+      expect(find.text('Strength training'), findsOneWidget);
+      expect(find.textContaining('40 min · 410 kcal'), findsNWidgets(2));
       expect(await sessions(), isEmpty);
       expect(health.lastReadFrom, DateTime(2026, 11, 30, 12), reason: '7 days');
+
+      await tester.tap(find.text('Add all 2'));
+      await tester.pumpAndSettle();
+
+      expect((await sessions()).map((s) => s.name).toSet(), {
+        'Running',
+        'Strength training',
+      });
+      expect(find.text('Running'), findsNothing);
+      expect(HandledHealthWorkoutsStore(prefs).ids(), {'run', 'lift'});
+    });
+  });
+
+  testWidgets('a single one is added with one tap', (tester) async {
+    health.workouts = [workoutPoint('run', start: DateTime(2026, 12, 6, 7))];
+    await run(tester, () async {
+      expect(find.text(_title), findsOneWidget);
+      expect(find.text('Recorded by Strava'), findsOneWidget);
 
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
 
       expect((await sessions()).map((s) => s.name), ['Running']);
-      expect(find.text('Strength training'), findsOneWidget);
-      expect(HandledHealthWorkoutsStore(prefs).ids(), {'run'});
+      expect(find.text(_title), findsNothing);
     });
   });
 
-  testWidgets('a closed one is not offered again', (tester) async {
+  testWidgets('a long list is cut short but added whole', (tester) async {
+    health.workouts = [
+      for (var day = 1; day <= 5; day++)
+        workoutPoint('run$day', start: DateTime(2026, 12, day, 7)),
+    ];
+    await run(tester, () async {
+      expect(find.text('Running'), findsNWidgets(3));
+      expect(find.text('+2 more'), findsOneWidget);
+
+      await tester.tap(find.text('Add all 5'));
+      await tester.pumpAndSettle();
+
+      expect(await sessions(), hasLength(5));
+    });
+  });
+
+  testWidgets('closing it drops everything it listed', (tester) async {
     await run(tester, () async {
       await tester.tap(find.byTooltip('Dismiss'));
       await tester.pumpAndSettle();
-      expect(find.text('Strength training'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Dismiss'));
-      await tester.pumpAndSettle();
+      expect(find.text(_twoTitle), findsNothing);
       expect(find.text(_title), findsNothing);
       expect(await sessions(), isEmpty);
       expect(HandledHealthWorkoutsStore(prefs).ids(), {'run', 'lift'});
+    });
+  });
+
+  testWidgets('See all opens the import screen', (tester) async {
+    await run(tester, () async {
+      await tester.tap(find.text('See all'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('import screen'), findsOneWidget);
+      expect(await sessions(), isEmpty);
     });
   });
 
@@ -131,7 +188,7 @@ void main() {
     tester,
   ) async {
     await run(tester, granted: false, () async {
-      expect(find.text(_title), findsNothing);
+      expect(find.text(_twoTitle), findsNothing);
       expect(health.lastReadFrom, isNull);
       expect(health.authorizationRequests, 0);
     });
@@ -149,7 +206,7 @@ void main() {
       workoutPoint(
         'short',
         start: DateTime(2026, 12, 6, 7),
-        length: const Duration(minutes: 6),
+        length: const Duration(minutes: 4),
       ),
       workoutPoint('logged', start: DateTime(2026, 12, 4, 18)),
     ];
@@ -184,6 +241,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_title), findsNothing);
+      expect(find.text(_twoTitle), findsNothing);
     });
   });
 

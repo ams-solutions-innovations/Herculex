@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -7,57 +9,79 @@ import 'package:herculex/features/workout_import/application/health_import_provi
 import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
 
-/// Home: a recent workout done without Herculex, one tap to count it. Takes no
-/// space when there is none.
+/// More than this and the card only counts the rest.
+const _listed = 3;
+
+/// Home: workouts done without Herculex in the last week, one tap to count
+/// them all. Takes no space when there are none.
 class MissedWorkoutCard extends ConsumerWidget {
   const MissedWorkoutCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final workout = ref.watch(missedHealthWorkoutProvider).valueOrNull;
-    if (workout == null) return const SizedBox.shrink();
+    final workouts =
+        ref.watch(missedHealthWorkoutsProvider).valueOrNull ?? const [];
+    if (workouts.isEmpty) return const SizedBox.shrink();
     final source = ref.watch(healthImportSourceProvider);
     final theme = Theme.of(context);
+    final single = workouts.length == 1;
     return Padding(
       padding: const EdgeInsets.only(bottom: HxSpace.x6),
       child: HxCard(
         accent: context.hx.primary,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Workout found in ${source.label}',
+                    single
+                        ? 'Workout found in ${source.label}'
+                        : '${workouts.length} workouts found in '
+                              '${source.label}',
                     style: theme.textTheme.labelLarge,
                   ),
                 ),
                 IconButton(
                   tooltip: 'Dismiss',
                   icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: () => _dismiss(context, ref, workout),
+                  onPressed: () => _dismiss(context, ref, workouts),
                 ),
               ],
             ),
-            Text(workout.activity, style: theme.textTheme.titleLarge),
-            const SizedBox(height: HxSpace.x1),
-            Text(
-              healthWorkoutSummary(workout.toImported()),
-              style: theme.textTheme.bodyMedium,
-            ),
-            if (workout.appName.isNotEmpty)
+            for (final workout in workouts.take(_listed)) ...[
+              Text(workout.activity, style: theme.textTheme.titleMedium),
               Text(
-                'Recorded by ${workout.appName}',
+                healthWorkoutSummary(workout.toImported()),
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (single && workout.appName.isNotEmpty)
+                Text(
+                  'Recorded by ${workout.appName}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              const SizedBox(height: HxSpace.x2),
+            ],
+            if (workouts.length > _listed)
+              Text(
+                '+${workouts.length - _listed} more',
                 style: theme.textTheme.bodySmall,
               ),
-            const SizedBox(height: HxSpace.x3),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: () => _add(context, ref, workout),
-                child: const Text('Add'),
-              ),
+            const SizedBox(height: HxSpace.x2),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: HxSpace.x2,
+              children: [
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.workoutImport),
+                  child: const Text('See all'),
+                ),
+                FilledButton(
+                  onPressed: () => _add(context, ref, workouts),
+                  child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
+                ),
+              ],
             ),
           ],
         ),
@@ -68,33 +92,36 @@ class MissedWorkoutCard extends ConsumerWidget {
   Future<void> _add(
     BuildContext context,
     WidgetRef ref,
-    HealthWorkout workout,
+    List<HealthWorkout> workouts,
   ) async {
     final notices = AppNotice.of(context);
     try {
       final entry = await ref.read(healthWorkoutImporterProvider).add([
-        workout.toImported(),
+        for (final w in workouts) w.toImported(),
       ]);
       if (entry.workouts > 0) {
-        notices.show(
-          '${workout.activity} added. Undo in Profile → Import workouts.',
-        );
+        final added = entry.workouts == 1
+            ? '1 workout added.'
+            : '${entry.workouts} workouts added.';
+        notices.show('$added Undo in Profile → Import workouts.');
       }
     } on Exception catch (e) {
       notices.show(
-        'Could not add the workout. ($e)',
+        'Could not add the workouts. ($e)',
         kind: AppNoticeKind.error,
       );
     }
-    if (context.mounted) ref.invalidate(missedHealthWorkoutProvider);
+    if (context.mounted) ref.invalidate(missedHealthWorkoutsProvider);
   }
 
   Future<void> _dismiss(
     BuildContext context,
     WidgetRef ref,
-    HealthWorkout workout,
+    List<HealthWorkout> workouts,
   ) async {
-    await ref.read(handledHealthWorkoutsStoreProvider).add([workout.id]);
-    if (context.mounted) ref.invalidate(missedHealthWorkoutProvider);
+    await ref.read(handledHealthWorkoutsStoreProvider).add([
+      for (final w in workouts) w.id,
+    ]);
+    if (context.mounted) ref.invalidate(missedHealthWorkoutsProvider);
   }
 }

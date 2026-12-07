@@ -88,18 +88,18 @@ void main() {
     });
   });
 
-  test('a suggestion is neither a walk nor under ten minutes', () {
+  test('a suggestion is neither a walk nor under five minutes', () {
     final suggested = suggestibleHealthWorkouts([
       _workout('walk', isWalk: true, activity: 'Walking'),
       _workout(
         'tiny',
         start: DateTime(2026, 12, 2, 7),
-        length: const Duration(minutes: 9),
+        length: const Duration(minutes: 4),
       ),
       _workout(
         'older',
         start: DateTime(2026, 11, 30, 7),
-        length: const Duration(minutes: 10),
+        length: const Duration(minutes: 5),
       ),
       _workout('newer', start: DateTime(2026, 12, 3, 7)),
     ]);

@@ -13,7 +13,7 @@ const _ownAppPrefix = 'com.ams.herculex';
 
 /// Shorter than this is not offered on the Home card: watches record such
 /// entries on their own.
-const healthSuggestionMinLength = Duration(minutes: 10);
+const healthSuggestionMinLength = Duration(minutes: 5);
 
 class HealthWorkout {
   /// The health store's own id for the record.

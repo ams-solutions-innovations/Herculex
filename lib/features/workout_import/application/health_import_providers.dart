@@ -109,28 +109,27 @@ final _recentHealthWorkoutsProvider =
       }
     });
 
-/// The newest recent workout that is neither in Herculex nor already added or
-/// dismissed, or null.
-final missedHealthWorkoutProvider = FutureProvider.autoDispose<HealthWorkout?>((
-  ref,
-) async {
-  // A workout logged or imported meanwhile takes it off the card.
-  ref.watch(completedSessionDatesProvider);
-  final recent = await ref.watch(_recentHealthWorkoutsProvider.future);
-  final handled = ref.read(handledHealthWorkoutsStoreProvider);
-  final candidates = {
-    for (final w in recent)
-      if (!handled.ids().contains(w.id)) w.id: w,
-  };
-  if (candidates.isEmpty) return null;
-  final preview = await ref.read(workoutImportRepositoryProvider).preview(
-    ref.read(healthImportSourceProvider),
-    [for (final w in candidates.values) w.toImported()],
-  );
-  return preview.fresh.isEmpty
-      ? null
-      : candidates[preview.fresh.last.externalId];
-});
+/// Recent workouts that are neither in Herculex nor already added or
+/// dismissed, newest first.
+final missedHealthWorkoutsProvider =
+    FutureProvider.autoDispose<List<HealthWorkout>>((ref) async {
+      // A workout logged or imported meanwhile takes it off the card.
+      ref.watch(completedSessionDatesProvider);
+      final recent = await ref.watch(_recentHealthWorkoutsProvider.future);
+      final handled = ref.read(handledHealthWorkoutsStoreProvider).ids();
+      final candidates = {
+        for (final w in recent)
+          if (!handled.contains(w.id)) w.id: w,
+      };
+      if (candidates.isEmpty) return const [];
+      final preview = await ref.read(workoutImportRepositoryProvider).preview(
+        ref.read(healthImportSourceProvider),
+        [for (final w in candidates.values) w.toImported()],
+      );
+      return List.unmodifiable([
+        for (final w in preview.fresh.reversed) ?candidates[w.externalId],
+      ]);
+    });
 
 sealed class HealthImportState {
   const HealthImportState();
