@@ -71,7 +71,7 @@ class OnboardingPermissionCopy {
         ],
         refused:
             '$health is not connected. You can connect it any time in '
-            'Profile, under Your Data.',
+            'Settings, under Data & Library.',
       ),
       AppPermission.calendar => const OnboardingPermissionCopy(
         icon: Icons.event_rounded,

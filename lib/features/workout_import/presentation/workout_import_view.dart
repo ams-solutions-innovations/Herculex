@@ -30,9 +30,9 @@ const _csvFiles = XTypeGroup(
   ],
 );
 
-/// Profile → Your Data → Import workouts: bring in workouts logged in Hevy or
-/// recorded in the phone's health store, and the logbook of past imports with
-/// an Undo for each.
+/// Settings → Data & Library → Import workouts: bring in workouts logged in
+/// Hevy or recorded in the phone's health store, and the logbook of past
+/// imports with an Undo for each.
 class WorkoutImportView extends ConsumerWidget {
   const WorkoutImportView({super.key});
 

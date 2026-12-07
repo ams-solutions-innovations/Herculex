@@ -10,7 +10,6 @@ import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
 import 'package:herculex/features/auth/presentation/account_sign_in_view.dart';
-import 'package:herculex/features/profile/presentation/widgets/profile_account_card.dart';
 import 'package:herculex/features/settings/presentation/account_settings_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,9 +65,7 @@ Future<FakeAuthProviderService> _pump(
     routes: [
       GoRoute(
         path: AppRoutes.app,
-        builder: (_, _) => const Scaffold(
-          body: Column(children: [Text(_home), ProfileAccountCard()]),
-        ),
+        builder: (_, _) => const Scaffold(body: Text(_home)),
       ),
       GoRoute(
         path: AppRoutes.settingsAccount,
@@ -162,39 +159,17 @@ void main() {
     });
   });
 
-  group('Profile account card', () {
-    testWidgets('signed in, it shows the account with Switch account and '
-        'Sign out', (tester) async {
-      await _pump(tester, session: _session, start: AppRoutes.app);
-
-      expect(find.text('me@example.com'), findsOneWidget);
-      expect(find.text('Switch account'), findsOneWidget);
-      expect(find.text('Sign out'), findsOneWidget);
-    });
-
-    testWidgets('Switch account signs out and opens the sign-in page', (
-      tester,
-    ) async {
-      final service = await _pump(
-        tester,
-        session: _session,
-        start: AppRoutes.app,
-      );
+  group('Switch account', () {
+    // It used to be a card at the end of the profile; it lives in Settings →
+    // Account now, beside Sign Out.
+    testWidgets('signs out and opens the sign-in page', (tester) async {
+      final service = await _pump(tester, session: _session);
 
       await tester.tap(find.text('Switch account'));
       await tester.pumpAndSettle();
       await _confirm(tester, 'Switch account');
 
       expect(service.signOutCalls, 1);
-      expect(find.byType(AccountSignInView), findsOneWidget);
-    });
-
-    testWidgets('signed out, it offers to sign in', (tester) async {
-      await _pump(tester, start: AppRoutes.app);
-
-      expect(find.text('Switch account'), findsNothing);
-      await tester.tap(find.text('Sign in or create an account'));
-      await tester.pumpAndSettle();
       expect(find.byType(AccountSignInView), findsOneWidget);
     });
   });

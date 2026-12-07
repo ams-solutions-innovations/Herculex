@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
@@ -22,6 +23,8 @@ import 'package:herculex/features/settings/presentation/preferences_settings_vie
 import 'package:herculex/features/settings/presentation/settings_view.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/go_router_test_harness.dart';
 
 class _FakeMeasurementsRepository extends Fake
     implements MeasurementsRepository {
@@ -155,88 +158,70 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the profile ends with the account and a way to sign out', (
-    tester,
-  ) async {
-    final container = await pump(
+  testWidgets('the profile is only the profile', (tester) async {
+    final profileContainer = await pump(
       tester,
       const ProfileView(),
       profile: _profile,
       session: _session,
     );
 
-    expect(find.text('Switch account'), findsOneWidget);
-    expect(find.text('Sign out'), findsOneWidget);
+    for (final label in const ['Body Stats', 'Activity Level']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+
+    // Biological sex row opens a bottom sheet
+    expect(find.text('Biological sex'), findsOneWidget);
+    await tester.tap(find.text('Biological sex'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Male'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'Male'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Female'), findsNothing);
+
+    // Everything else lives in Settings now.
+    for (final label in const [
+      'App Appearance',
+      'Widget Theme',
+      'Notification Theme',
+      'Your Data',
+      'Export Data (JSON)',
+      'Library',
+      'Exercise Library',
+      'Gym Buddy & Friends',
+      'Switch account',
+      'Sign out',
+    ]) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    profileContainer.dispose();
+    await tester.pump();
+  });
+
+  testWidgets('the gear on the profile opens Settings', (tester) async {
+    final container = await pump(tester, const SizedBox(), profile: _profile);
+    final harness = GoRouterTestHarness(
+      home: (_) => const ProfileView(),
+      stubRoutes: {
+        AppRoutes.settings: (_, _) =>
+            const StubRouteScreen(label: 'Settings hub'),
+      },
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: harness.app),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Settings hub'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
     await tester.pump();
   });
-
-  testWidgets(
-    'ProfileView renders sex picker, appearance, notifications, data and library',
-    (tester) async {
-      final profileContainer = await pump(
-        tester,
-        const ProfileView(),
-        profile: _profile,
-      );
-
-      // Biological sex row opens a bottom sheet
-      expect(find.text('Biological sex'), findsOneWidget);
-      await tester.tap(find.text('Biological sex'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, 'Male'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Female'), findsOneWidget);
-
-      // Select Male to close the sheet
-      await tester.tap(find.widgetWithText(ListTile, 'Male'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, 'Female'), findsNothing);
-
-      // App Appearance section
-      expect(find.text('App Appearance'), findsOneWidget);
-      expect(find.text('Theme'), findsOneWidget);
-      expect(find.text('App Colors'), findsOneWidget);
-      expect(find.text('Units'), findsOneWidget);
-      expect(find.text('Widget Theme'), findsOneWidget);
-      expect(find.text('Transparency'), findsOneWidget);
-      expect(find.text('Widget shape'), findsOneWidget);
-
-      // Notifications section (Notification Theme appears in both App Appearance & Notifications)
-      expect(find.text('Notification Theme'), findsNWidgets(2));
-      expect(find.text('Notifications'), findsWidgets);
-
-      // Your Data section
-      expect(find.text('Your Data'), findsOneWidget);
-      for (final label in const [
-        'Insights',
-        'Body Measurements',
-        'Cloud sync',
-        // Tests run as an Android phone. Apple Health / Health Connect used
-        // to be reachable only from Settings → Permissions.
-        'Health Connect',
-        'Export Data (JSON)',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-
-      // Library section
-      expect(find.text('Library'), findsOneWidget);
-      for (final label in const [
-        'My Gyms',
-        'Micro Workouts',
-        'Exercise Library',
-        'Custom Foods',
-        'Custom Recipes',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-      profileContainer.dispose();
-      await tester.pump();
-    },
-  );
 
   testWidgets('Permissions holds media, system settings and health', (
     tester,

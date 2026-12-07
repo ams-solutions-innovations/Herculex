@@ -232,7 +232,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(_notices(container).current!.value, contains('Your Data'));
+    expect(_notices(container).current!.value, contains('Data & Library'));
     expect(find.text(_summaryCta), findsOneWidget);
     await tester.pump(const Duration(seconds: 12));
   });

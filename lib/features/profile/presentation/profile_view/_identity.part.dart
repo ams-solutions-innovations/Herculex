@@ -20,6 +20,24 @@ class _AvatarHeader extends StatelessWidget {
     final avatar = GreekAvatars.findById(avatarId ?? profile?.avatarId);
     final accent = avatar?.accentColor ?? context.hx.primary;
 
+    return Stack(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: _header(context, theme, name, avatar, accent),
+        ),
+        const Positioned(top: 0, right: 0, child: _SettingsGear()),
+      ],
+    );
+  }
+
+  Widget _header(
+    BuildContext context,
+    ThemeData theme,
+    String name,
+    GreekAvatar? avatar,
+    Color accent,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -768,276 +786,179 @@ class _DesktopIdentityCard extends StatelessWidget {
     return HxCard(
       padding: const EdgeInsets.all(24),
       accent: accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          GestureDetector(
-            onTap: onPickAvatar,
-            child: Stack(
-              alignment: Alignment.bottomRight,
-              children: [
-                GreekAvatarBadge(
-                  avatarId: avatar?.id,
-                  name: name,
-                  size: 104,
-                  showGlow: true,
-                  borderWidth: 2.5,
-                ),
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: theme.colorScheme.surface,
-                      width: 2.2,
-                    ),
-                  ),
-                  child: Icon(
-                    avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
-                    size: 15,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ),
+          SizedBox(
+            width: double.infinity,
+            child: _content(context, theme, hx, name, avatar, accent),
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  name.isEmpty ? 'My Profile' : name,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: hx.onSurfaceVariant,
-                ),
-                onPressed: onEdit,
-                tooltip: 'Edit name & avatar',
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (avatar != null)
-            GestureDetector(
-              onTap: onPickAvatar,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: accent.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.bolt_rounded, size: 14, color: accent),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${avatar.name} · ${avatar.title}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: accent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            GestureDetector(
-              onTap: onPickAvatar,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: hx.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 14,
-                      color: hx.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Choose Greek god / titan',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: hx.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Text(
-            profile != null ? profile!.activityLevel.label : 'Set your stats',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: hx.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: onEdit,
-            icon: const Icon(Icons.badge_outlined, size: 16),
-            label: const Text('Edit Identity'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(40),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
+          const Positioned(top: -12, right: -12, child: _SettingsGear()),
         ],
       ),
     );
   }
-}
 
-// ── Desktop Quick Actions Card ────────────────────────────────────────────────
-
-class _DesktopQuickActionsCard extends ConsumerWidget {
-  final bool exporting;
-  final VoidCallback onExport;
-
-  const _DesktopQuickActionsCard({
-    required this.exporting,
-    required this.onExport,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isLoggedIn = ref.watch(authSessionProvider).valueOrNull != null;
-
-    return HxSettingsCard(
+  Widget _content(
+    BuildContext context,
+    ThemeData theme,
+    HxColors hx,
+    String name,
+    GreekAvatar? avatar,
+    Color accent,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        HxSettingsTile(
-          icon: Icons.cloud_outlined,
-          label: 'Cloud sync',
-          trailing: const SyncStatusBadge(),
-          onTap: isLoggedIn
-              ? () => SyncDetailSheet.show(context)
-              : () => context.push(AppPaths.accountSignIn()),
+        GestureDetector(
+          onTap: onPickAvatar,
+          child: Stack(
+            alignment: Alignment.bottomRight,
+            children: [
+              GreekAvatarBadge(
+                avatarId: avatar?.id,
+                name: name,
+                size: 104,
+                showGlow: true,
+                borderWidth: 2.5,
+              ),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: theme.colorScheme.surface,
+                    width: 2.2,
+                  ),
+                ),
+                child: Icon(
+                  avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
+                  size: 15,
+                  color: Colors.black,
+                ),
+              ),
+            ],
+          ),
         ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.palette_outlined,
-          label: 'Appearance',
-          subtitle: 'Theme, units & layout',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.settingsAppearance),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                name.isEmpty ? 'My Profile' : name,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              icon: Icon(
+                Icons.edit_outlined,
+                size: 18,
+                color: hx.onSurfaceVariant,
+              ),
+              onPressed: onEdit,
+              tooltip: 'Edit name & avatar',
+            ),
+          ],
         ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.location_on_outlined,
-          label: 'My Gyms',
-          subtitle: 'Saved locations & equipment',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.gyms),
+        const SizedBox(height: 8),
+        if (avatar != null)
+          GestureDetector(
+            onTap: onPickAvatar,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: accent.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bolt_rounded, size: 14, color: accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${avatar.name} · ${avatar.title}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          GestureDetector(
+            onTap: onPickAvatar,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: hx.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_awesome_rounded, size: 14, color: hx.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Choose Greek god / titan',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: hx.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          profile != null ? profile!.activityLevel.label : 'Set your stats',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: hx.onSurfaceVariant,
+          ),
         ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.notifications_rounded,
-          label: 'Notifications',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.notifications),
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.download_rounded,
-          label: exporting ? 'Exporting Data...' : 'Export Data (JSON)',
-          subtitle: 'Download your training & nutrition history',
-          chevron: !exporting,
-          onTap: exporting ? null : onExport,
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.settings_rounded,
-          label: 'Settings',
-          subtitle: 'Preferences & system defaults',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.settings),
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.person_remove_rounded,
-          label: 'Account & Security',
-          subtitle: 'Cloud login & account deletion',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.settingsAccount),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: onEdit,
+          icon: const Icon(Icons.badge_outlined, size: 16),
+          label: const Text('Edit Identity'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-// ── Desktop Tools Card ────────────────────────────────────────────────────────
-
-class _DesktopToolsCard extends StatelessWidget {
-  const _DesktopToolsCard();
+/// The way into Settings: everything that is not the profile lives there.
+class _SettingsGear extends StatelessWidget {
+  const _SettingsGear();
 
   @override
   Widget build(BuildContext context) {
-    return HxSettingsCard(
-      children: [
-        HxSettingsTile(
-          icon: Icons.analytics_rounded,
-          label: 'Insights',
-          subtitle: 'Progress analytics & charts',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.insights),
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.straighten_rounded,
-          label: 'Body Measurements',
-          subtitle: 'Logs & circumference tracking',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.measurements),
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.fitness_center_rounded,
-          label: 'Exercise Library',
-          subtitle: 'Techniques, guides & movements',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.exercises),
-        ),
-        const HxSettingsDivider(),
-        HxSettingsTile(
-          icon: Icons.group_rounded,
-          label: 'Gym Buddy',
-          subtitle: 'Compare lifts & progress',
-          chevron: true,
-          onTap: () => context.push(AppRoutes.gymBuddy),
-        ),
-      ],
+    return IconButton(
+      tooltip: 'Settings',
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Icon(Icons.settings_rounded, color: context.hx.onSurfaceVariant),
+      onPressed: () => context.push(AppRoutes.settings),
     );
   }
 }
