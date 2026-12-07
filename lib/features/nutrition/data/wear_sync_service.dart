@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
-import 'package:herculex/core/platform/platform_capabilities.dart';
 
 enum _WatchEventType { started, updated, ended }
 
@@ -26,13 +25,11 @@ class WearSyncService {
   static Future<bool> Function(Map<String, dynamic>)? onAppleWatchWorkoutEvent;
   static const String channelName = 'com.example.herculex/wear';
 
-  /// There is no watch host on the web: an [OptionalMethodChannel] there
-  /// turns every call into a null result instead of a
-  /// `MissingPluginException` that the `on PlatformException` guards below
-  /// would not catch.
-  static final MethodChannel _channel = PlatformCapabilities.current().isWeb
-      ? const OptionalMethodChannel(channelName)
-      : const MethodChannel(channelName);
+  /// Optional, because not every host implements every call: the web has no
+  /// host at all and the iPhone bridge answers "not implemented" to several.
+  /// Such a call returns null instead of throwing a `MissingPluginException`
+  /// that the `on PlatformException` guards below would not catch.
+  static const MethodChannel _channel = OptionalMethodChannel(channelName);
 
   static Function(String?, bool)? _onWatchWorkoutStarted;
   static Function(String?)? _onWatchWorkoutUpdated;
@@ -524,8 +521,6 @@ class WearSyncService {
       return delivered ?? false;
     } on PlatformException catch (e) {
       debugPrint('Failed to sync rest timer to wear: ${e.message}');
-      return false;
-    } on MissingPluginException {
       return false;
     }
   }
