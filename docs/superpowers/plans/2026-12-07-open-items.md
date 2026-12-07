@@ -187,15 +187,67 @@ Design put to the founder 2026-12-07 (source: Hevy, their answer):
 
 - [ ] C1: S1, iOS store files. Ask iPhone-only or iPad; show the strings before
       editing
-- [ ] C2: S2, report and block in Gym Buddy: recommendation and cost, no code
-- [ ] C3: Apple Watch app is missing from iOS builds since `58158c00` (Todoist
+- [x] C2: S2, report and block in Gym Buddy: recommendation and cost, no code
+- [x] C3: Apple Watch app is missing from iOS builds since `58158c00` (Todoist
       `6j7p84g7fpMPC8qw`): proposal only. The signing profile registers the
       iPhone alone, so do not embed the watch app in an over-the-air build.
 - [ ] C4: P2, Google sign-in on iOS: blocked until the founder gives the iOS
       OAuth client id
-- [ ] C5: legal (Todoist `6j6hgXXwpFPG289P`): compare other fitness apps' and
+- [x] C5: legal (Todoist `6j6hgXXwpFPG289P`): compare other fitness apps' and
       Tremble's terms and privacy policy with `docs/PRIVACY_POLICY.md` and
       `docs/TERMS_OF_SERVICE.md`; deliver a gap list, no edits
+
+### Wave C results (2026-12-07, no code changed)
+
+**C1, waiting for the founder's ok on the strings.** iPhone only (founder).
+`TARGETED_DEVICE_FAMILY` "1,2" becomes "1", add `PrivacyInfo.xcprivacy` (verify
+Apple's current reasons first). Speech, HealthUpdate and Calendars strings stay.
+
+- Camera: "Herculex uses the camera to scan food barcodes, take food, progress
+  and exercise photos, and read Gym Buddy QR codes."
+- Photos (missing today): "Herculex opens photos you pick for meals, progress
+  check-ins, body measurements and workouts."
+- Microphone: "Herculex records your voice so you can describe foods and meals
+  out loud."
+- HealthShare: "Herculex reads steps, activity, sleep, heart rate, weight,
+  water, nutrition, workouts and cycle data to show your progress and recovery,
+  and to import workouts you choose."
+
+**C2, recommendation.** Another user sees only the profile name (free text) and
+a preset avatar, after joining by QR; friends are not live. Guideline 1.2 wants
+a filter, report, block and contact. Before store submission: Report (mail to
+info@amssolutions.biz with the session id), Block (kept on the device), a small
+name filter, one rule in the Terms. No migration. About 0.5-1 day. A server
+report table only when friends go live.
+
+**C3, proposal.** Re-attach "Embed Watch Content" (`63AFBC3BEB426B1D322F9A28`)
+before "Thin Binary" with its target dependency, register the watch in the
+signing profile, install by cable. About half a day. Why `58158c00` detached it
+is not known.
+
+**C5, gap list** (compared with Hevy, Strong, MyFitnessPal and Tremble; not a
+legal review).
+
+Wrong in our policy today:
+- 2E says the camera only reads barcodes and saves no photos.
+- 1 says the account is an anonymous UUID: we hold the email, and Gym Buddy
+  sends the profile name.
+- 2C says Health steps, sleep and heart rate are never transmitted; the weekly
+  report syncs their averages, and imported Health workouts sync.
+- 3 names three AI uses; voice, labs, program brief, supplement, label and
+  exercise photos are missing. Gym Buddy is not mentioned at all.
+
+Missing in the policy: minimum age, retention, transfers outside the EU,
+complaint to Informacijski pooblascenec, rectification/restriction/objection,
+notice of changes. Missing in the Terms: minimum age, consumer-law carve-out,
+content rules and reporting, AI accuracy disclaimer, notice of changes,
+Slovenian law and consumer disputes (Tremble 14-15 can be reused).
+
+**Found on the way, the biggest store risk.** Food photo and voice logging send
+data to Google Gemini with no in-app notice (guideline 5.1.2(i): disclose
+third-party AI and ask first). Body fat, dream physique and weekly report do
+ask. Proposal: one consent before the first AI use, withdrawable in settings.
+About half a day. New behaviour, so it needs the founder's ok.
 
 ## Founder only
 
