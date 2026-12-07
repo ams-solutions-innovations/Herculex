@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-06T01:30:00.000Z"
+last_updated: "2026-12-07T12:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,45 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-07 (quick checks: six fixes from Todoist)
+
+Outside the GSD phases: no ROADMAP phase changed. Plan:
+`docs/superpowers/plans/2026-12-07-quick-checks.md`. Next-session prompts:
+`.planning/sessions/2026-12-07-NEXT-PROMPTS.md`.
+
+- **Merged to master** (each on its own branch):
+  - `a86e2402` weight sheet: the sheet ignored the keyboard, so Cancel and Save
+    sat under the number pad; typed value is what gets saved.
+  - `c5a451ca` password reset: a recovery link now opens the new-password
+    screen on phones (it carried the user into the app).
+  - `3a1d8d81` clear message for `email_address_not_authorized`.
+  - `c643a487` six branded auth email templates in `supabase/templates/`. NOT
+    pasted into Supabase yet.
+  - `038b874d` weigh-ins from Apple Health / Health Connect reach Herculex's
+    bodyweight (typed and deleted days are left alone).
+  - `27a92f11` CSV re-import no longer duplicates a renamed or re-saved workout.
+  - `9841923e`, `3ef4882d` final review findings: dial and step buttons take
+    over from typing; automatic weight import needs the account's own yes.
+- **Diagnosed, no code:** missing exercise calories. "Include Burned Calories"
+  is off by default. Phone check is in Todoist.
+- **Verified:** full `flutter test` on final master (`e40553c2`): 4443 passed, 9 skipped,
+  3 failed (baseline before this work: 4398 / 9 / the same 3). One earlier run
+  had a fourth, flaky failure in the gamification test (F1). Analyze: 0 errors,
+  0 warnings, 170 infos. check_structure: 62, same files as before.
+- **Already red before this work:** 3 tests in
+  `test/widgets/planned_workout_preview_view_test.dart`, since Martin's
+  `e237facc` (they pass one commit earlier).
+- **Review:** one whole-branch review (0 critical, 1 important, 2 minor; the
+  important one and one re-graded minor fixed).
+- **Deferred minors:** two devices can each add a row for the same Health
+  weigh-in; the reset screen on a phone has no exit without a new password; with
+  a different account on the phone the reset screen is lost after the restart.
+- **OWED:** nothing was run on a device and nothing was installed on the iPhone.
+  Supabase custom SMTP, Site URL and email templates are the founder's.
+- **Disk:** internal disk had 4 GB free; cleared Gradle caches, npm cache,
+  simulator caches and build folders of Herculex-ios and Tremble (29 GB free).
+  Release APKs were copied to `../build-keep-2026-12-07/` first.
 
 ## Session update — 2026-12-06 (handover to Martin, AI function server half)
 

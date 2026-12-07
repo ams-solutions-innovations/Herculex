@@ -149,6 +149,9 @@ check `supabase migration list` before assuming anything else is outstanding.
 - **HealthKit never says whether read access was granted** (`hasPermissions`
   answers null). `HealthGrantStore` remembers the user's grant instead; don't
   "fix" a null back into false.
+- **Health permission belongs to the phone, not the account.** Health Connect
+  keeps answering "granted" after an account switch. Anything that writes
+  Health data into a synced table must also check `HealthService.hasOwnGrant`.
 - **Supabase project ref is `ldzgyzigvbwofbswitrv`.** `jioesomepkauponjrena` is
   a different product and was wrongly configured repo-wide until 2026-08-15.
 - Line endings: the repo stores LF, git checks out CRLF. `git diff` reports
