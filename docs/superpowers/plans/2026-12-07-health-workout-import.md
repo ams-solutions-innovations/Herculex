@@ -69,10 +69,10 @@ writing anything without a tap.
 
 ## Tasks (test first, one commit each, branch `feature/health-workout-import`)
 
-- [ ] 1. Domain: sources, `externalId`, selection rules. `test/features/workout_import/health_workout_selection_test.dart`
-- [ ] 2. Mapper. `test/features/workout_import/health_workout_mapper_test.dart`
-- [ ] 3. Repository: overlap rule, calories, undo, Hevy replaces summary. Extend the repository tests.
-- [ ] 4. Controller + panel: grant gate, nothing written before confirm, unticked rows left out. `test/widgets/health_import_panel_test.dart`
-- [ ] 5. Session detail for a Health entry. `test/widgets/health_session_detail_test.dart`
-- [ ] 6. Home card: filters, add, close, never prompts. `test/widgets/missed_workout_card_test.dart`
+- [x] 1. Domain: sources, `externalId`, selection rules. `test/features/workout_import/health_workout_selection_test.dart`
+- [x] 2. Mapper. `test/features/workout_import/health_workout_mapper_test.dart`
+- [x] 3. Repository: overlap rule, calories, undo, Hevy replaces summary. Extend the repository tests.
+- [x] 4. Controller + panel: grant gate, nothing written before confirm, unticked rows left out. `test/widgets/health_import_panel_test.dart`
+- [x] 5. Session detail for a Health entry. `test/widgets/health_session_detail_test.dart`
+- [x] 6. Home card: filters, add, close, never prompts. `test/widgets/missed_workout_card_test.dart`
 - [ ] 7. `dart analyze`, full `flutter test`, structure check, merge, push, build, send.

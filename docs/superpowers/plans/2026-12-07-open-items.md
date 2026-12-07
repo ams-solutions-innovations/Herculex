@@ -123,7 +123,7 @@ dashboard listens and scrolls its own controller.
 
 ### A6: Build and send
 
-- [ ] Follow "Build and send over the internet" below
+- [x] Follow "Build and send over the internet" below
 - [ ] Founder confirms A1 and A2 on the phone; complete their Todoist tasks
 
 ---
@@ -141,9 +141,10 @@ Recommendation to put to the founder: record the source in the session notes as
 the Hevy import does (no schema change, no Supabase migration), reuse its
 duplicate rule and Undo, require `HealthService.hasOwnGrant`.
 
-- [ ] Short design, founder's ok
-- [ ] Own plan file in `docs/superpowers/plans/`
-- [ ] Implement, test, merge, push
+- [x] Short design, founder's ok (plus a one-tap card on Home, their choice)
+- [x] Own plan file in `docs/superpowers/plans/`
+      (`2026-12-07-health-workout-import.md`)
+- [x] Implement, test, merge, push (`43e20619`; 4503 pass / 9 skipped)
 - [ ] Build and send; founder confirms
 
 ### B2: Import workouts from a screenshot (I1)
@@ -167,6 +168,18 @@ Todoist `6j7PV8gv6vC6PqMP`.
 - [ ] Ask: from which app, and into templates or programs? Agree with Martin
       before touching templates or programs
 - [ ] Design only, unless the founder then says build
+
+Design put to the founder 2026-12-07 (source: Hevy, their answer):
+
+- Hevy's CSV export holds workouts only, no routines.
+- **A (recommended): build templates from imported history.** Group imported
+  Hevy workouts by title; the newest of each becomes a template (exercises,
+  set count, reps, weight), picked and confirmed by the user. Works with free
+  Hevy, no key. Misses rest times, rep ranges, folders, never-done routines.
+- **B: Hevy public API** (`GET /v1/routines`, header `api-key`). Exact
+  routines, but Hevy Pro only, the user has to fetch a key at
+  hevy.com/settings?developer, and Hevy says it may change or drop the API.
+- Templates, not programs. Agree with Martin first. No code yet.
 
 ---
 
