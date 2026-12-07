@@ -9,6 +9,11 @@ import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
+/// How far apart two exports of one app may put the start and end of the same
+/// workout. Wide enough for re-saved or rounded times, far under the gap
+/// between two real workouts.
+const importDuplicateTolerance = Duration(seconds: 60);
+
 /// What [WorkoutImportRepository.importWorkouts] did.
 class ImportOutcome {
   final int workouts;
@@ -237,6 +242,12 @@ class WorkoutImportRepository {
       for (final s in existing)
         if (s.sessionUuid != null) s.sessionUuid!,
     };
+    // The id covers the title and exact times, so a workout renamed or
+    // re-saved in the source app is matched by its times as well.
+    final previousImports = [
+      for (final s in existing)
+        if (importSourceOf(s.notes) == source) s,
+    ];
     // Only sessions logged in Herculex block an import; two imports from
     // different apps are allowed to overlap.
     final logged = [
@@ -249,7 +260,9 @@ class WorkoutImportRepository {
     final seen = <String>{};
     for (final workout in workouts) {
       final uuid = sessionUuidFor(source, workout);
-      if (existingUuids.contains(uuid) || !seen.add(uuid)) {
+      if (existingUuids.contains(uuid) ||
+          !seen.add(uuid) ||
+          previousImports.any((s) => _sameTimes(s, workout))) {
         alreadyImported++;
         continue;
       }
@@ -267,6 +280,12 @@ class WorkoutImportRepository {
     fresh.sort((a, b) => a.startedAt.compareTo(b.startedAt));
     return _ImportPlan(fresh, alreadyImported, overlapping);
   }
+
+  static bool _sameTimes(WorkoutSessionData session, ImportedWorkout workout) =>
+      session.startedAt.difference(workout.startedAt).abs() <=
+          importDuplicateTolerance &&
+      session.endedAt!.difference(workout.endedAt).abs() <=
+          importDuplicateTolerance;
 
   Future<List<ResolvableExercise>> _catalog() async {
     final rows = await (_db.select(
