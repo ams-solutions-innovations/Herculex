@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/local/exercise_importer.dart';
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
+import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/domain/hevy_csv.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
@@ -190,5 +191,144 @@ void main() {
     ]);
 
     expect(again.workouts, 1);
+  });
+
+  group('health entries', () {
+    // Same evening as the "Push" workout of the export (18:32 to 19:24).
+    HealthWorkout health(
+      String id, {
+      DateTime? start,
+      Duration length = const Duration(minutes: 50),
+      String activity = 'Strength training',
+      int? kcal = 320,
+    }) {
+      final from = start ?? DateTime(2026, 11, 20, 18, 30);
+      return HealthWorkout(
+        id: id,
+        activity: activity,
+        start: from,
+        end: from.add(length),
+        kcal: kcal,
+        appId: 'com.strava',
+        appName: 'Strava',
+      );
+    }
+
+    Future<void> logSession(DateTime start, {DateTime? end}) async {
+      await db
+          .into(db.workoutSessions)
+          .insert(
+            WorkoutSessionsCompanion.insert(
+              startedAt: start,
+              endedAt: Value(end),
+            ),
+          );
+    }
+
+    test('become finished sessions with their calories and no sets', () async {
+      final outcome = await repo.importWorkouts(ImportSource.appleHealth, [
+        health('a').toImported(),
+      ]);
+
+      expect(outcome.workouts, 1);
+      expect(outcome.sets, 0);
+      final session = await db.select(db.workoutSessions).getSingle();
+      expect(session.name, 'Strength training');
+      expect(session.caloriesBurned, 320);
+      expect(session.endedAt, DateTime(2026, 11, 20, 19, 20));
+      expect(importSourceOf(session.notes), ImportSource.appleHealth);
+      expect(session.notes, contains('Recorded by Strava'));
+      expect(await db.select(db.workoutExercises).get(), isEmpty);
+    });
+
+    test('skip what any session already covers, imports included', () async {
+      await repo.importWorkouts(ImportSource.hevy, [push()]);
+      await logSession(
+        DateTime(2026, 11, 21, 7),
+        end: DateTime(2026, 11, 21, 8),
+      );
+      await logSession(DateTime(2026, 12, 2, 11));
+
+      final preview = await repo.preview(ImportSource.appleHealth, [
+        health('hevy', start: push().startedAt).toImported(),
+        health('logged', start: DateTime(2026, 11, 21, 7, 5)).toImported(),
+        health('running', start: DateTime(2026, 12, 2, 11, 5)).toImported(),
+        health('free').toImported(),
+      ]);
+
+      expect(preview.overlapping, 3);
+      expect(preview.fresh.map((w) => w.externalId), ['free']);
+    });
+
+    test('a workout left unfinished days ago blocks nothing', () async {
+      await logSession(DateTime(2026, 11, 1, 9));
+
+      final preview = await repo.preview(ImportSource.appleHealth, [
+        health('later').toImported(),
+      ]);
+
+      expect(preview.newWorkouts, 1);
+    });
+
+    test('are not imported twice, and undo removes them', () async {
+      final outcome = await repo.importWorkouts(ImportSource.appleHealth, [
+        health('a').toImported(),
+      ]);
+
+      final preview = await repo.preview(ImportSource.appleHealth, [
+        health('a').toImported(),
+      ]);
+      expect(preview.alreadyImported, 1);
+
+      expect(await repo.undo(outcome.sessionUuids), 1);
+      expect(await db.select(db.workoutSessions).get(), isEmpty);
+    });
+
+    test('are replaced by a later import of the same workout', () async {
+      await repo.importWorkouts(ImportSource.appleHealth, [
+        health('same', start: push().startedAt).toImported(),
+        health('other').toImported(),
+      ]);
+
+      final preview = await repo.preview(ImportSource.hevy, [push()]);
+      expect(preview.newWorkouts, 1);
+      expect(preview.replacedSummaries, 1);
+      await repo.importWorkouts(ImportSource.hevy, [push()]);
+
+      final sessions = await db.select(db.workoutSessions).get();
+      expect(sessions.map((s) => s.name).toList()..sort(), [
+        'Push',
+        'Strength training',
+      ]);
+    });
+
+    test('are kept when only briefly overlapped, or filled in', () async {
+      final first = await repo.importWorkouts(ImportSource.appleHealth, [
+        health(
+          'brief',
+          start: push().endedAt.subtract(const Duration(minutes: 5)),
+        ).toImported(),
+        health('filled', start: DateTime(2025, 1, 14, 6)).toImported(),
+      ]);
+      final filled =
+          (await (db.select(db.workoutSessions)..where(
+                    (s) => s.sessionUuid.equals(first.sessionUuids.first),
+                  ))
+                  .get())
+              .single;
+      await db
+          .into(db.workoutExercises)
+          .insert(
+            WorkoutExercisesCompanion.insert(
+              sessionId: filled.id,
+              exerciseId: await exerciseIdForSlug('barbell-bench-press'),
+              orderIndex: 0,
+            ),
+          );
+
+      await repo.importWorkouts(ImportSource.hevy, workouts);
+
+      expect(await db.select(db.workoutSessions).get(), hasLength(4));
+    });
   });
 }

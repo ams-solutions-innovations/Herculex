@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
@@ -13,6 +14,9 @@ import 'package:uuid/uuid.dart';
 /// workout. Wide enough for re-saved or rounded times, far under the gap
 /// between two real workouts.
 const importDuplicateTolerance = Duration(seconds: 60);
+
+/// How long a workout that was never finished still counts as running.
+const _runningSessionLimit = Duration(hours: 12);
 
 /// What [WorkoutImportRepository.importWorkouts] did.
 class ImportOutcome {
@@ -65,6 +69,8 @@ class WorkoutImportRepository {
       overlapping: plan.overlapping,
       firstWorkout: fresh.isEmpty ? null : fresh.first.startedAt,
       lastWorkout: fresh.isEmpty ? null : fresh.last.startedAt,
+      fresh: List.unmodifiable(fresh),
+      replacedSummaries: (await _replacedSummaries(source, fresh)).length,
     );
   }
 
@@ -109,7 +115,11 @@ class WorkoutImportRepository {
 
     final uuids = <String>[];
     var sets = 0;
+    final replaced = await _replacedSummaries(source, plan.fresh);
     await _db.transaction(() async {
+      for (final summary in replaced) {
+        await _workouts.deleteSession(summary.id);
+      }
       for (final workout in plan.fresh) {
         final uuid = sessionUuidFor(source, workout);
         sets += await _insertWorkout(source, workout, uuid, resolved);
@@ -168,6 +178,7 @@ class WorkoutImportRepository {
             endedAt: Value(workout.endedAt),
             notes: Value(_notesFor(source, workout)),
             sessionUuid: Value(uuid),
+            caloriesBurned: Value(workout.caloriesKcal),
           ),
         );
     final supersetGroups = <String, int>{};
@@ -235,9 +246,13 @@ class WorkoutImportRepository {
     ImportSource source,
     List<ImportedWorkout> workouts,
   ) async {
-    final existing = await (_db.select(
+    final all = await (_db.select(
       _db.workoutSessions,
-    )..where((s) => s.endedAt.isNotNull() & s.deletedAt.isNull())).get();
+    )..where((s) => s.deletedAt.isNull())).get();
+    final existing = [
+      for (final s in all)
+        if (s.endedAt != null) s,
+    ];
     final existingUuids = {
       for (final s in existing)
         if (s.sessionUuid != null) s.sessionUuid!,
@@ -248,12 +263,15 @@ class WorkoutImportRepository {
       for (final s in existing)
         if (importSourceOf(s.notes) == source) s,
     ];
-    // Only sessions logged in Herculex block an import; two imports from
-    // different apps are allowed to overlap.
-    final logged = [
-      for (final s in existing)
-        if (importSourceOf(s.notes) == null) s,
-    ];
+    // For an export with sets, only sessions logged in Herculex block: two
+    // imports from different apps may overlap. A health entry is only a
+    // summary, so anything already there covers it, a running workout too.
+    final blocking = source.isHealth
+        ? all
+        : [
+            for (final s in existing)
+              if (importSourceOf(s.notes) == null) s,
+          ];
     final fresh = <ImportedWorkout>[];
     var alreadyImported = 0;
     var overlapping = 0;
@@ -266,10 +284,12 @@ class WorkoutImportRepository {
         alreadyImported++;
         continue;
       }
-      final clashes = logged.any(
+      final clashes = blocking.any(
         (s) =>
             s.startedAt.isBefore(workout.endedAt) &&
-            workout.startedAt.isBefore(s.endedAt!),
+            workout.startedAt.isBefore(
+              s.endedAt ?? s.startedAt.add(_runningSessionLimit),
+            ),
       );
       if (clashes) {
         overlapping++;
@@ -279,6 +299,39 @@ class WorkoutImportRepository {
     }
     fresh.sort((a, b) => a.startedAt.compareTo(b.startedAt));
     return _ImportPlan(fresh, alreadyImported, overlapping);
+  }
+
+  /// Health summaries that [fresh] describes in full: mostly the same time,
+  /// and nothing added to them since. Empty for a health import.
+  Future<List<WorkoutSessionData>> _replacedSummaries(
+    ImportSource source,
+    List<ImportedWorkout> fresh,
+  ) async {
+    if (source.isHealth || fresh.isEmpty) return const [];
+    final candidates = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.endedAt.isNotNull() & s.deletedAt.isNull())).get();
+    final replaced = <WorkoutSessionData>[];
+    for (final session in candidates) {
+      if (!(importSourceOf(session.notes)?.isHealth ?? false)) continue;
+      if (session.photoPath != null) continue;
+      final covered = fresh.any(
+        (w) =>
+            overlapShare(
+              session.startedAt,
+              session.endedAt!,
+              w.startedAt,
+              w.endedAt,
+            ) >=
+            0.5,
+      );
+      if (!covered) continue;
+      final exercises = await (_db.select(
+        _db.workoutExercises,
+      )..where((e) => e.sessionId.equals(session.id))).get();
+      if (exercises.isEmpty) replaced.add(session);
+    }
+    return replaced;
   }
 
   static bool _sameTimes(WorkoutSessionData session, ImportedWorkout workout) =>

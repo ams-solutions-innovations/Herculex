@@ -18,6 +18,12 @@ class ImportPreview {
   final DateTime? firstWorkout;
   final DateTime? lastWorkout;
 
+  /// The new workouts themselves, oldest first.
+  final List<ImportedWorkout> fresh;
+
+  /// Health summaries this import would replace with the full workout.
+  final int replacedSummaries;
+
   const ImportPreview({
     required this.newWorkouts,
     required this.newSets,
@@ -25,6 +31,8 @@ class ImportPreview {
     required this.overlapping,
     this.firstWorkout,
     this.lastWorkout,
+    this.fresh = const [],
+    this.replacedSummaries = 0,
   });
 }
 
