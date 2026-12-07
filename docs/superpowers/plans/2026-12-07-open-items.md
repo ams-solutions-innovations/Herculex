@@ -181,6 +181,24 @@ Design put to the founder 2026-12-07 (source: Hevy, their answer):
   hevy.com/settings?developer, and Hevy says it may change or drop the API.
 - Templates, not programs. Agree with Martin first. No code yet.
 
+The founder then sent a Hevy share link (`hevy.com/routine/<id>`). Its public
+page holds only the title, author, exercise count and a muscle picture, not the
+exercises or sets, so the link alone cannot be imported. Put to the founder:
+**A** as above, or a screenshot of the routine read by AI (with B2).
+
+### Founder's phone check (2026-12-07 evening)
+
+- [x] Sleep was never imported on iPhone: the read asked for `SLEEP_SESSION`
+      (Android only), which fails the whole read, and left out `SLEEP_LIGHT`
+      (Apple's Core sleep). Fixed, merged `99fb03eb`
+- [x] Home card offered one workout at a time. Now lists all of the week with
+      "Add all" and "See all"; minimum length 10 → 5 minutes. Merged `94b7d5de`
+- [x] Build `94b7d5de` installed on the iPhone (4507 tests pass, 9 skipped)
+- [ ] Founder confirms sleep shows and the card is right
+- [ ] Calendar (new, waiting for "ok"): swipe weeks on the Home card with a
+      back-to-today button; tap the title for a full-screen month, tap a day
+      for its workouts
+
 ---
 
 ## Wave C — ask, don't assume
