@@ -6,6 +6,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
 import 'package:herculex/features/physique/application/goal_target_provider.dart';
@@ -530,14 +531,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
       );
       if (value != null && value > 0) {
         Haptics.medium();
-        await ref
-            .read(measurementsRepositoryProvider)
-            .logMeasurement(
-              dateIso: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-              metric: widget.metric,
-              value: value,
-            );
-        ref.invalidate(latestBodyweightProvider);
+        await logBodyweight(ref, value);
       }
       return;
     }
