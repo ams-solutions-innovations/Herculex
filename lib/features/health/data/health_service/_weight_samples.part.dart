@@ -24,8 +24,11 @@ extension HealthWeightReads on HealthService {
       );
       final samples = [
         for (final point in data)
-          if (_numericValue(point) case final kg?)
-            HealthWeightSample(at: point.dateFrom, kg: kg),
+          // Herculex's own weigh-ins are already in its log; re-importing one
+          // would bring back an entry the user deleted here.
+          if (point.sourceId != herculexHealthSourceId)
+            if (_numericValue(point) case final kg?)
+              HealthWeightSample(at: point.dateFrom, kg: kg),
       ];
       if (samples.isEmpty) {
         return HealthRead<List<HealthWeightSample>>.empty(

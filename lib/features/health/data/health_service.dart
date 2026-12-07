@@ -12,6 +12,7 @@ import 'package:herculex/features/health/domain/sleep_nights.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
 part 'health_service/_sleep_nights.part.dart';
+part 'health_service/_weight_write.part.dart';
 part 'health_service/_weight_samples.part.dart';
 
 class HealthService {
@@ -84,8 +85,9 @@ class HealthService {
     HealthDataType.MENSTRUATION_FLOW,
   ];
 
-  // Only WATER, NUTRITION, and WORKOUT are ever written by this app; everything
-  // else is read-only telemetry and should not request write access.
+  // WATER, NUTRITION and WORKOUT are written by this app; WEIGHT too, asked
+  // for separately (see [_connectPermissions]). Everything else is read-only
+  // telemetry and should not request write access.
   static const Set<HealthDataType> _readWriteTypes = {
     HealthDataType.WATER,
     HealthDataType.NUTRITION,
@@ -99,6 +101,18 @@ class HealthService {
             : HealthDataAccess.READ,
       )
       .toList();
+
+  /// What connecting asks for: [_syncPermissions], plus writing body weight
+  /// (logged in Herculex, mirrored to Health). Checks stay on
+  /// [_syncPermissions]: Health Connect answers "not granted" to a set with a
+  /// permission someone who connected earlier never saw, which would stop
+  /// their sync without a word.
+  static List<HealthDataAccess> get _connectPermissions => [
+    for (final type in _syncTypes)
+      type == HealthDataType.WEIGHT || _readWriteTypes.contains(type)
+          ? HealthDataAccess.READ_WRITE
+          : HealthDataAccess.READ,
+  ];
 
   /// Checks whether authorization has already been granted, without
   /// prompting. Used to reconcile UI "connected" state on app start.
@@ -126,7 +140,7 @@ class HealthService {
   Future<bool> requestPermissions(String platform) async {
     await _health.configure();
     final types = _syncTypes;
-    final permissions = _syncPermissions;
+    final permissions = _connectPermissions;
 
     bool hasPermissions = false;
     try {

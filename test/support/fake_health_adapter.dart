@@ -13,6 +13,33 @@ class FakeHealthAdapter implements HealthAdapter {
   int authorizationRequests = 0;
   DateTime? lastReadFrom;
 
+  /// Whether the store already lets Herculex write body weight.
+  bool writeAuthorized = true;
+
+  /// Health Connect: every permission check gets a definite answer, false
+  /// when it includes a weight write not yet granted. Otherwise HealthKit:
+  /// only a check of the weight write alone is answered, the rest get null.
+  bool definiteAnswers = false;
+
+  /// Everything written with [writeHealthData].
+  final List<({HealthDataType type, num value, DateTime at})> writes = [];
+
+  /// Thrown by [writeHealthData] when set.
+  Object? writeError;
+
+  /// Weigh-ins in the store, returned for WEIGHT reads.
+  List<HealthDataPoint> weights = const [];
+
+  static bool _asksWeightWrite(
+    List<HealthDataType> types,
+    List<HealthDataAccess>? permissions,
+  ) => [
+    for (var i = 0; i < types.length; i++)
+      if (types[i] == HealthDataType.WEIGHT &&
+          permissions?.elementAtOrNull(i) == HealthDataAccess.READ_WRITE)
+        i,
+  ].isNotEmpty;
+
   @override
   Future<void> configure() async {}
 
@@ -20,7 +47,11 @@ class FakeHealthAdapter implements HealthAdapter {
   Future<bool?> hasPermissions(
     List<HealthDataType> types, {
     List<HealthDataAccess>? permissions,
-  }) async => null;
+  }) async {
+    final asksWrite = _asksWeightWrite(types, permissions);
+    if (definiteAnswers) return !asksWrite || writeAuthorized;
+    return asksWrite && types.length == 1 ? writeAuthorized : null;
+  }
 
   @override
   Future<bool> requestAuthorization(
@@ -28,6 +59,9 @@ class FakeHealthAdapter implements HealthAdapter {
     List<HealthDataAccess>? permissions,
   }) async {
     authorizationRequests++;
+    if (authorize && _asksWeightWrite(types, permissions)) {
+      writeAuthorized = true;
+    }
     return authorize;
   }
 
@@ -38,6 +72,7 @@ class FakeHealthAdapter implements HealthAdapter {
     required DateTime endTime,
   }) async {
     lastReadFrom = startTime;
+    if (types.contains(HealthDataType.WEIGHT)) return weights;
     return types.contains(HealthDataType.WORKOUT) ? workouts : const [];
   }
 
@@ -53,7 +88,11 @@ class FakeHealthAdapter implements HealthAdapter {
     required HealthDataType type,
     required DateTime startTime,
     required DateTime endTime,
-  }) async => false;
+  }) async {
+    if (writeError case final error?) throw error;
+    writes.add((type: type, value: value, at: startTime));
+    return true;
+  }
 
   @override
   Future<bool> writeWorkoutData({
