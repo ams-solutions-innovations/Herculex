@@ -26,6 +26,7 @@ import 'package:herculex/features/auth/presentation/reset_password_view.dart';
 import 'package:herculex/features/auth/presentation/sign_in_view.dart';
 import 'package:herculex/features/buddy/presentation/buddy_join_scanner_view.dart';
 import 'package:herculex/features/buddy/presentation/gym_buddy_hub_view.dart';
+import 'package:herculex/features/dashboard/presentation/workout_calendar_view.dart';
 import 'package:herculex/features/fasting/presentation/fasting_history_view.dart';
 import 'package:herculex/features/fasting/presentation/fasting_schedule_view.dart';
 import 'package:herculex/features/fasting/presentation/fasting_view.dart';
@@ -400,6 +401,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.muscleVolumeDetail,
         builder: (_, state) =>
             MuscleVolumeDetailView(muscle: state.pathParameters['muscle']!),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutCalendar,
+        builder: (_, _) => const WorkoutCalendarView(),
       ),
       GoRoute(
         path: AppRoutes.workoutImport,
