@@ -258,6 +258,10 @@ void main() {
       'Export Data (JSON)',
       'Insights',
       'Body Measurements',
+      'Weekly reports',
+      'Import workouts',
+      // Tests run as an Android phone: the Health apps tile.
+      'Health Connect',
       'My Gyms',
       'Micro Workouts',
       'Exercise Library',
@@ -289,6 +293,16 @@ void main() {
       expect(find.text('Sign Out'), findsOneWidget);
       expect(find.text('Delete Account'), findsOneWidget);
       expect(find.text('Clear All Data'), findsOneWidget);
+    });
+
+    testWidgets('signed in offers Switch account', (tester) async {
+      await pump(tester, const AccountSettingsView(), session: _session);
+      expect(find.text('Switch account'), findsOneWidget);
+    });
+
+    testWidgets('signed out has no Switch account', (tester) async {
+      await pump(tester, const AccountSettingsView());
+      expect(find.text('Switch account'), findsNothing);
     });
 
     testWidgets('a long email stays whole on one line on a phone', (

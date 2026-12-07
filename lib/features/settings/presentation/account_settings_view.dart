@@ -159,6 +159,13 @@ class AccountSettingsView extends ConsumerWidget {
               ),
               const HxSettingsDivider(),
               HxSettingsTile(
+                icon: Icons.swap_horiz_rounded,
+                label: 'Switch account',
+                chevron: true,
+                onTap: () => confirmSignOut(context, ref, switchAccount: true),
+              ),
+              const HxSettingsDivider(),
+              HxSettingsTile(
                 icon: Icons.logout_rounded,
                 label: 'Sign Out',
                 chevron: true,
