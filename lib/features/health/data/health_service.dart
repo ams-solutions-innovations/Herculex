@@ -7,7 +7,10 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
+import 'package:herculex/features/health/domain/health_weight_import.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
+
+part 'health_service/_weight_samples.part.dart';
 
 class HealthService {
   final AppDatabase _db;

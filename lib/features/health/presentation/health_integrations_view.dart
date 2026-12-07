@@ -13,6 +13,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/health/application/health_weight_sync.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/presentation/health_platform_detail_view.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -928,6 +929,7 @@ class _HealthIntegrationsViewState
     final result = await ref.read(healthServiceProvider).runDailySync();
     ref.read(lastDailyHealthReadProvider.notifier).state = result;
     ref.read(lastHealthSyncTimestampProvider.notifier).state = DateTime.now();
+    await ref.read(healthWeightSyncProvider)();
     if (!mounted) return;
     setState(() => _isSyncing = false);
     AppNotice.show(
