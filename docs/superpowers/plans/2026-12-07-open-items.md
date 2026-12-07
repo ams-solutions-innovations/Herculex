@@ -108,10 +108,10 @@ Another tab: switch, as today. Same tab: animate `PrimaryScrollController` to 0
 (300 ms, `Curves.easeOutCubic`) if it has clients, and bump the provider; the
 dashboard listens and scrolls its own controller.
 
-- [ ] Failing tests: `tapping the current Profile tab scrolls to the top`,
+- [x] Failing tests: `tapping the current Profile tab scrolls to the top`,
       the same for the dashboard, and `tapping another tab only switches`
-- [ ] Implement; check the Nutrition and Workouts tabs scroll up too
-- [ ] Merge and push
+- [x] Implement; check the Nutrition and Workouts tabs scroll up too
+- [x] Merge and push
 
 ### A3–A5: small ones
 
