@@ -147,6 +147,7 @@ void main() {
     Future<List<double?>> openAndType(
       WidgetTester tester, {
       String typed = '81.4',
+      double? previousKg,
     }) async {
       final results = <double?>[];
       await tester.pumpWidget(
@@ -157,7 +158,11 @@ void main() {
               body: Builder(
                 builder: (context) => ElevatedButton(
                   onPressed: () async => results.add(
-                    await WeightPickerSheet.show(context, initialKg: 80.0),
+                    await WeightPickerSheet.show(
+                      context,
+                      initialKg: 80.0,
+                      previousKg: previousKg,
+                    ),
                   ),
                   child: const Text('Open'),
                 ),
@@ -244,6 +249,50 @@ void main() {
       await tester.tap(find.textContaining('Save '));
       await tester.pumpAndSettle();
       expect(results.single, closeTo(81.4, 0.05));
+    });
+
+    testWidgets('a step button while typing adjusts the typed weight', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      await tester.tap(find.text('+1.0'));
+      await tester.pumpAndSettle();
+
+      expect(tester.testTextInput.isVisible, isFalse);
+      await tester.tap(find.text('Save 82.4 kg'));
+      await tester.pumpAndSettle();
+      expect(results.single, closeTo(82.4, 0.001));
+    });
+
+    testWidgets('dragging the dial while typing changes what is saved', (
+      tester,
+    ) async {
+      final results = await openAndType(tester);
+
+      final onDial = tester.getCenter(find.byType(TextField));
+      await tester.dragFrom(
+        onDial + const Offset(0, -60),
+        const Offset(-110, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Save '));
+      await tester.pumpAndSettle();
+
+      expect(results.single, greaterThan(82));
+    });
+
+    testWidgets('"Reset to last" while typing replaces the typed weight', (
+      tester,
+    ) async {
+      final results = await openAndType(tester, previousKg: 78.0);
+
+      await tester.tap(find.textContaining('Reset to last'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Save '));
+      await tester.pumpAndSettle();
+
+      expect(results.single, closeTo(78.0, 0.001));
     });
 
     testWidgets('a decimal comma from the number pad is understood', (
