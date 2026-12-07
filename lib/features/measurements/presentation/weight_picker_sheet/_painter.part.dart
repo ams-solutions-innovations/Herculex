@@ -137,12 +137,14 @@ class _ManualWeightInput extends StatelessWidget {
   final FocusNode focusNode;
   final String unitSuffix;
   final VoidCallback onSubmitted;
+  final VoidCallback onChanged;
 
   const _ManualWeightInput({
     required this.controller,
     required this.focusNode,
     required this.unitSuffix,
     required this.onSubmitted,
+    required this.onChanged,
   });
 
   @override
@@ -185,6 +187,7 @@ class _ManualWeightInput extends StatelessWidget {
                   ),
                 ),
                 onSubmitted: (_) => onSubmitted(),
+                onChanged: (_) => onChanged(),
               ),
             ),
             IconButton(
