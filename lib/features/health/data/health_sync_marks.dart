@@ -7,6 +7,7 @@ class HealthSyncMarks {
   // v2: nights carry bedtime, wake time and stages, so the history is read
   // once more.
   static const _sleepHistoryKey = 'health_sleep_history_imported_v2';
+  static const _nightVitalsBackfillKey = 'health_night_vitals_backfilled_v1';
 
   HealthSyncMarks(SharedPreferences? prefs) : _read = (() => prefs);
 
@@ -25,5 +26,13 @@ class HealthSyncMarks {
 
   Future<void> markSleepHistoryImported() async {
     await _read?.call()?.setBool(_sleepHistoryKey, true);
+  }
+
+  /// Whether the vitals of the stored nights have been read once, far back.
+  bool get nightVitalsBackfilled =>
+      _read?.call()?.getBool(_nightVitalsBackfillKey) ?? false;
+
+  Future<void> markNightVitalsBackfilled() async {
+    await _read?.call()?.setBool(_nightVitalsBackfillKey, true);
   }
 }

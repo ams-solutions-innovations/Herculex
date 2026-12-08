@@ -38,6 +38,12 @@ abstract class HealthAdapter {
   });
 }
 
+/// A store that can say whether this phone records a type at all. A store
+/// that cannot say is taken to have every type its platform has.
+abstract interface class HealthTypeAvailability {
+  Future<bool> isAvailableOnDevice(HealthDataType type);
+}
+
 /// For platforms with no health store (the web): never authorized, reads
 /// nothing, writes nothing. Health samples are device-only and never synced,
 /// so there is nothing to fall back to.
@@ -91,10 +97,21 @@ class UnavailableHealthAdapter implements HealthAdapter {
   }) async => false;
 }
 
-class PluginHealthAdapter implements HealthAdapter {
+class PluginHealthAdapter implements HealthAdapter, HealthTypeAvailability {
   PluginHealthAdapter({Health? health}) : _health = health ?? Health();
 
   final Health _health;
+
+  /// Health Connect has skin temperature only on phones that support it, and
+  /// the plugin fails any read that includes it elsewhere.
+  @override
+  Future<bool> isAvailableOnDevice(HealthDataType type) async {
+    if (!_health.isDataTypeAvailable(type)) return false;
+    if (type == HealthDataType.SKIN_TEMPERATURE) {
+      return _health.isSkinTemperatureAvailable();
+    }
+    return true;
+  }
 
   @override
   Future<void> configure() async {

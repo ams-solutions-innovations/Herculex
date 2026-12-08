@@ -20,6 +20,10 @@ final healthServiceProvider = Provider<HealthService>((ref) {
     clock,
     health: caps.hasHealthPlatform ? null : const UnavailableHealthAdapter(),
     grants: HealthGrantStore.lazy(() => ref.read(sharedPreferencesProvider)),
+    nightVitalsGrants: HealthGrantStore.lazy(
+      () => ref.read(sharedPreferencesProvider),
+      key: HealthGrantStore.nightVitalsKey,
+    ),
     marks: HealthSyncMarks.lazy(() => ref.read(sharedPreferencesProvider)),
   );
 });
