@@ -2,11 +2,15 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
+import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
+import 'package:herculex/features/sleep/domain/sleep_tag.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/domain/wake_pattern.dart';
 
@@ -14,8 +18,51 @@ import 'package:herculex/features/sleep/domain/wake_pattern.dart';
 final sleepRepositoryProvider = Provider<SleepRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final clock = ref.watch(clockProvider);
-  return SleepRepository(db, clock);
+  final tags = ref.watch(sleepTagsRepositoryProvider);
+  return SleepRepository(db, clock, tags: tags);
 });
+
+/// The one instance every tag write goes through, so its listeners hear it.
+final sleepTagsRepositoryProvider = Provider<SleepTagsRepository>((ref) {
+  final repo = SleepTagsRepository(ref.watch(sharedPreferencesProvider));
+  ref.onDispose(repo.dispose);
+  return repo;
+});
+
+/// The evening tags of the night filed under a `dateIso`.
+final sleepTagsForNightProvider = StreamProvider.family<Set<SleepTag>, String>((
+  ref,
+  night,
+) {
+  final repo = ref.watch(sleepTagsRepositoryProvider);
+  return _readOnChange(repo.changes, () => repo.tagsFor(night));
+});
+
+/// How far back the evening tags are read: the same half year as the wake
+/// pattern.
+const sleepTagsDays = 180;
+
+/// Every tagged night of the last [sleepTagsDays] days, by `dateIso`.
+final allSleepTagsProvider = StreamProvider<Map<String, Set<SleepTag>>>((ref) {
+  final repo = ref.watch(sleepTagsRepositoryProvider);
+  final clock = ref.watch(clockProvider);
+  return _readOnChange(
+    repo.changes,
+    () => repo.allSince(dateIso(clock.now().addDays(-sleepTagsDays))),
+  );
+});
+
+/// [read] now and again after every change. It listens before the first read,
+/// so a write made in between is not missed.
+Stream<T> _readOnChange<T>(Stream<void> changes, T Function() read) =>
+    Stream.multi((controller) {
+      final subscription = changes.listen(
+        (_) => controller.add(read()),
+        onDone: controller.close,
+      );
+      controller.onCancel = subscription.cancel;
+      controller.add(read());
+    });
 
 /// Watches the current calendar day's sleep record as a reactive stream.
 final todaySleepProvider = StreamProvider<SleepRecord?>((ref) {
