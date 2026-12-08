@@ -40,15 +40,26 @@ class SleepRepository {
   /// Retrieves a list of historical [SleepRecord] entries spanning the past [days] days.
   ///
   /// Sorted in descending order (most recent day first).
-  Future<List<SleepRecord>> getSleepHistory(int days) async {
-    final now = _clock.now();
-    final cutoff = now.addDays(-days);
-    final cutoffIso = _formatDateIso(cutoff);
+  Future<List<SleepRecord>> getSleepHistory(int days) async =>
+      _recordsFrom(await _historyQuery(days).get());
 
-    final samples = await (_db.select(
-      _db.healthSamples,
-    )..where((t) => t.dateIso.isBiggerOrEqualValue(cutoffIso))).get();
+  /// [getSleepHistory], again every time a night is written.
+  Stream<List<SleepRecord>> watchSleepHistory(int days) =>
+      _historyQuery(days).watch().map(_recordsFrom);
 
+  /// Every health sample, again on every write.
+  Stream<List<HealthSampleData>> watchSamples() =>
+      _db.select(_db.healthSamples).watch();
+
+  SimpleSelectStatement<$HealthSamplesTable, HealthSampleData> _historyQuery(
+    int days,
+  ) {
+    final cutoffIso = _formatDateIso(_clock.now().addDays(-days));
+    return _db.select(_db.healthSamples)
+      ..where((t) => t.dateIso.isBiggerOrEqualValue(cutoffIso));
+  }
+
+  List<SleepRecord> _recordsFrom(List<HealthSampleData> samples) {
     final byDate = <String, List<HealthSampleData>>{};
     for (final s in samples) {
       byDate.putIfAbsent(s.dateIso, () => []).add(s);

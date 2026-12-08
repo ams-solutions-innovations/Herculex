@@ -67,10 +67,6 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
       remHours: _remHours > 0 ? _remHours : null,
     );
 
-    ref.invalidate(todaySleepProvider);
-    ref.invalidate(selectedSleepRecordProvider);
-    ref.invalidate(sleepHistoryProvider);
-
     if (!mounted) return;
     setState(() => _saving = false);
     Navigator.of(context).pop();
