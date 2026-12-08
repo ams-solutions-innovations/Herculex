@@ -245,8 +245,8 @@ test('the first grant back-fills 120 nights once', ...);
   - `class SleepTagsRepository { SleepTagsRepository(SharedPreferences prefs); static const keyPrefix = 'sleep_tags_v1_'; Set<SleepTag> tagsFor(String dateIso); Future<void> setTags(String dateIso, Set<SleepTag> tags); Map<String, Set<SleepTag>> allSince(String fromIso); Future<void> deleteFor(String dateIso); Stream<void> get changes; }`. A night's tags describe the evening before it, keyed by the night's `dateIso`. Stored comma-joined; unknown ids ignored; an empty set removes the key.
   - `sleepTagsRepositoryProvider`, `sleepTagsForNightProvider` (`StreamProvider.family<Set<SleepTag>, String>`), `allSleepTagsProvider` (`StreamProvider<Map<String, Set<SleepTag>>>`, last 180 days).
 
-- [ ] **Step 1: Failing tests** — `'tags round-trip for a night'`, `'unknown tag ids are ignored'`, `'an empty set removes the key'`, `'sleep tags never sync'` (`SyncedPreferenceKeys.isSynced('sleep_tags_v1_2026-12-08')` is false), `'deleting a night removes its tags'`.
-- [ ] **Steps 2–4** as above. **Step 5: Commit** — `feat(sleep): evening tags per night`
+- [x] **Step 1: Failing tests** — `'tags round-trip for a night'`, `'unknown tag ids are ignored'`, `'an empty set removes the key'`, `'sleep tags never sync'` (`SyncedPreferenceKeys.isSynced('sleep_tags_v1_2026-12-08')` is false), `'deleting a night removes its tags'`.
+- [x] **Steps 2–4** as above. **Step 5: Commit** — `feat(sleep): evening tags per night`
 - [ ] **Phase 1 close:** full verification (see "Phase verification" at the end), merge `feature/sleep-intel-data` to master (D2 approved), push.
 
 ---
