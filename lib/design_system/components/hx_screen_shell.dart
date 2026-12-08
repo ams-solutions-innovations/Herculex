@@ -198,6 +198,37 @@ class _HxScreenShellState extends State<HxScreenShell>
             ),
           ),
 
+          // Content scrolls on under the status bar; without this its text
+          // runs into the clock and the battery.
+          if (topInset > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topInset + HxSpace.x3,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  key: const ValueKey('hx-status-bar-scrim'),
+                  opacity: _isAtTop ? 0 : 1,
+                  duration: HxMotion.base,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, topInset / (topInset + HxSpace.x3), 1],
+                        colors: [
+                          context.hx.gradientTop,
+                          context.hx.gradientTop.withValues(alpha: 0.92),
+                          context.hx.gradientTop.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
           // Floating header.
           Positioned(
             top: topInset,

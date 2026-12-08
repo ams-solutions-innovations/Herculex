@@ -188,4 +188,25 @@ void main() {
     expect(headerOpacity(tester), 0.0);
     expect(find.text('START FAST'), findsOneWidget);
   });
+
+  testWidgets('content scrolled under the status bar is covered', (
+    tester,
+  ) async {
+    // An iPhone's clock and battery area.
+    tester.view.padding = const FakeViewPadding(top: 177);
+    addTearDown(tester.view.resetPadding);
+    await tester.pumpWidget(harness());
+
+    final scrim = find.byKey(const ValueKey('hx-status-bar-scrim'));
+    double opacity() => tester.widget<AnimatedOpacity>(scrim).opacity;
+    expect(opacity(), 0, reason: 'nothing is under it at the top');
+
+    await scroll(tester, -300);
+    expect(opacity(), 1);
+    expect(tester.getTopLeft(scrim), Offset.zero);
+    expect(tester.getSize(scrim).height, greaterThanOrEqualTo(177 / 3));
+
+    await scroll(tester, 300);
+    expect(opacity(), 0);
+  });
 }
