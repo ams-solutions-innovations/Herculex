@@ -28,7 +28,7 @@
 - Health permission: never add types to `HealthService._syncTypes` (Health Connect would answer "not granted" for existing users and silently stop every sync). Night vitals have their own set.
 - Permission explainer on iPhone: one button, "Continue". No Allow/Grant/Not now/Skip (`test/permission_wording_guard_test.dart`).
 - New UI uses theme/design-system tokens, not `AppColors` (UI rework Phase 9 is deleting that shim).
-- Conventional commits; end each commit message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Conventional commits; end each commit message with a `Co-Authored-By:` line naming the model that did the work (D18).
 - Risk: Task 3 touches `AndroidManifest.xml` and `Info.plist` (HIGH per global CLAUDE.md). Founder approval recorded in the Decisions log below before merging Phase 1.
 
 ## Decisions log
@@ -51,6 +51,8 @@
 | D14 | `circular_time.dart` also has `midpointMinuteOfDay(start, end)`: Task 6's day-sleep test needs it and Task 7 uses it | Ours, 2026-12-08 |
 | D15 | Copying a food entry or meal to another day does not carry `eatenAt`; only the sheet's "Add to multiple days" sets it, through `eatenAtFor` | Ours, 2026-12-08 |
 | D16 | The evening notification is rescheduled from the application layer after `runDailySync` returns, not inside `HealthService` (data layer cannot read app providers) | Ours, 2026-12-08 |
+| D17 | Every overnight signal records its own source (`respSource`, `spo2Source`, `tempSource` beside `source` for heart rate and `hrvSource`), so no baseline ever mixes two devices (spec §4, Review Focus 1). Ties between sources go to the string that sorts first | Ours, 2026-12-08 |
+| D18 | Commit trailers name the model that did the work, not a fixed one | Ours, 2026-12-08 |
 
 ## Unattended run (D9)
 
@@ -97,10 +99,10 @@ Phase 1B adds its own five:
   - `enum BiometricKind { heartRate, hrvSdnn, hrvRmssd, respiratoryRate, bloodOxygen, wristTemperature, skinTemperature }`
   - `typedef BiometricSample = ({DateTime from, DateTime to, BiometricKind kind, double value, String source});`
   - `enum HrvMethod { sdnn, rmssd }`, `enum TempKind { absolute, delta }`
-  - `class NightBiometrics` (const, value equality) with fields: `String dateIso; String? source; String? hrvSource; double? sleepingHrBpm; double? lowestHrBpm; int hrSamples; double? hrvMs; HrvMethod? hrvMethod; int hrvSamples; double? respRateRpm; int respSamples; double? spo2Pct; double? spo2MinPct; int spo2Low90Count; int spo2Samples; double? tempC; TempKind? tempKind; int tempSamples;` and `bool get isEmpty`.
+  - `class NightBiometrics` (const, value equality) with fields: `String dateIso; String? source; String? hrvSource; String? respSource; String? spo2Source; String? tempSource; double? sleepingHrBpm; double? lowestHrBpm; int hrSamples; double? hrvMs; HrvMethod? hrvMethod; int hrvSamples; double? respRateRpm; int respSamples; double? spo2Pct; double? spo2MinPct; int spo2Low90Count; int spo2Samples; double? tempC; TempKind? tempKind; int tempSamples;` and `bool get isEmpty`.
   - `NightBiometrics nightBiometricsFrom({required String dateIso, required DateTime bedtime, required DateTime wakeTime, required Iterable<BiometricSample> samples})`
 
-Rules: heart rate counts samples with `from` in `[bedtime, wakeTime)`; every other kind counts samples overlapping `[bedtime − 30 min, wakeTime + 30 min)`. Per kind, keep only samples from the source with the most samples of that kind. `source` = the heart-rate source, `hrvSource` = the HRV source. `lowestHrBpm` = lowest mean over any 30-minute window `[t, t+30 min)` starting at a sample and holding ≥3 samples. SpO₂ values ≤ 1.0 are ×100. Temperature ≥ 25 °C is `absolute`, else `delta`. HRV method from kind (`hrvSdnn` → sdnn).
+Rules: heart rate counts samples with `from` in `[bedtime, wakeTime)`; every other kind counts samples overlapping `[bedtime − 30 min, wakeTime + 30 min)`. Per kind, keep only samples from the source with the most samples of that kind. `source` = the heart-rate source, `hrvSource` = the HRV source, `respSource` / `spo2Source` / `tempSource` = the source kept for that kind (null when the kind has no samples). Ties go to the source that sorts first (D17). `lowestHrBpm` = lowest mean over any 30-minute window `[t, t+30 min)` starting at a sample and holding ≥3 samples. SpO₂ values ≤ 1.0 are ×100. Temperature ≥ 25 °C is `absolute`, else `delta`. HRV method from kind (`hrvSdnn` → sdnn).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -156,7 +158,7 @@ test('a night without samples is empty', () {
 **Interfaces:**
 - Consumes: `NightBiometrics` (Task 1)
 - Produces:
-  - Table `NightlyBiometrics` with `@DataClassName('NightlyBiometricData')`: `id` autoincrement, `dateIso` text unique, `source`/`hrvSource` text nullable, `sleepingHrBpm`/`lowestHrBpm` real nullable, `hrSamples` int default 0, `hrvMs` real nullable, `hrvMethod` text nullable (`sdnn|rmssd`), `hrvSamples`, `respRateRpm`, `respSamples`, `spo2Pct`, `spo2MinPct`, `spo2Low90Count`, `spo2Samples`, `tempC`, `tempKind` text nullable (`absolute|delta`), `tempSamples`, `readAt` dateTime.
+  - Table `NightlyBiometrics` with `@DataClassName('NightlyBiometricData')`: `id` autoincrement, `dateIso` text unique, `source`/`hrvSource`/`respSource`/`spo2Source`/`tempSource` text nullable, `sleepingHrBpm`/`lowestHrBpm` real nullable, `hrSamples` int default 0, `hrvMs` real nullable, `hrvMethod` text nullable (`sdnn|rmssd`), `hrvSamples`, `respRateRpm`, `respSamples`, `spo2Pct`, `spo2MinPct`, `spo2Low90Count`, `spo2Samples`, `tempC`, `tempKind` text nullable (`absolute|delta`), `tempSamples`, `readAt` dateTime.
   - `class NightBiometricsStore { NightBiometricsStore(AppDatabase db); Future<void> save(NightBiometrics night, {required DateTime readAt}); Future<DateTime?> readAtFor(String dateIso); Stream<List<NightBiometrics>> watchSince(String fromIso); Future<void> deleteFor(String dateIso); }`. `watchSince` is ascending by `dateIso`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -477,7 +479,7 @@ test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Revie
   - `List<NightFeatures> joinNights(List<SleepRecord> records, Map<String, NightBiometrics> vitals)` ascending by `dateIso`; manual nights get no vitals.
   - `enum DeviationStatus { calibrating, missing, normal, high, low }`
   - `class MetricDeviation { SleepMetric metric; double? value; RobustBaseline? baseline; double? z; DeviationStatus status; int nightsUntilReady; ({double low, double high})? usualRange; }`
-  - `List<MetricDeviation> deviationsFor(NightFeatures night, List<NightFeatures> earlier, {Set<String> excludeDates = const {}})`: the history per metric is the newest 28 earlier nights with a value, and for vitals only nights with the same `source` (HRV: same `hrvSource` and `hrvMethod`; temperature: same source and `tempKind`). `excludeDates` = nights tagged `unwell` or `travel` (the caller passes them).
+  - `List<MetricDeviation> deviationsFor(NightFeatures night, List<NightFeatures> earlier, {Set<String> excludeDates = const {}})`: the history per metric is the newest 28 earlier nights with a value, and for vitals only nights with the same source for that signal (heart rate: `source`; HRV: `hrvSource` and `hrvMethod`; breathing: `respSource`; SpO₂: `spo2Source`; temperature: `tempSource` and `tempKind`) (D17). `excludeDates` = nights tagged `unwell` or `travel` (the caller passes them).
 
 - [ ] **Step 1: Failing tests** — `'needs 14 earlier nights before judging a metric'` (13 → calibrating, `nightsUntilReady == 1`), `'sleeping heart rate well above usual is high'`, `'a new device starts its own baseline'` (28 nights 'watchA', tonight 'ringB' → sleepingHr calibrating, totalSleep still judged), `'sdnn and rmssd never share a baseline'`, `'a missing value is missing, not normal'`, `'a manual night is judged on duration only'` (Review Focus 4), `'unwell nights are left out of the baseline'`.
 - [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compare each night with the user's own normal`
