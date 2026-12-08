@@ -45,8 +45,43 @@ final selectedSleepDateProvider = StateProvider<DateTime>((ref) {
   return clock.now();
 });
 
-/// User's personal nightly sleep goal in hours (defaults to 8.0).
-final sleepTargetHoursProvider = StateProvider<double>((ref) => 8.0);
+/// The user's nightly sleep goal in hours, kept on this phone and synced with
+/// the account.
+class SleepGoalController extends Notifier<double> {
+  static const prefsKey = 'sleep_goal_hours_v1';
+
+  /// Heuristic: the common adult starting point until the user picks their own.
+  static const defaultHours = 8.0;
+
+  /// Heuristic: the widest range still offered as a nightly goal.
+  static const minHours = 5.0;
+  static const maxHours = 11.0;
+
+  /// Heuristic: quarter hours are as finely as anyone plans a night.
+  static const stepHours = 0.25;
+
+  @override
+  double build() {
+    // Any number: the web build syncs a whole-hour goal as an int, which
+    // getDouble would throw on.
+    final stored = ref.watch(sharedPreferencesProvider).get(prefsKey);
+    return stored is num ? _normalize(stored.toDouble()) : defaultHours;
+  }
+
+  Future<void> set(double hours) async {
+    final goal = _normalize(hours);
+    await ref.read(sharedPreferencesProvider).setDouble(prefsKey, goal);
+    state = goal;
+  }
+
+  static double _normalize(double hours) =>
+      (hours.clamp(minHours, maxHours) / stepHours).round() * stepHours;
+}
+
+/// The sleep need every sleep calculation reads; see [SleepGoalController].
+final sleepTargetHoursProvider = NotifierProvider<SleepGoalController, double>(
+  SleepGoalController.new,
+);
 
 /// Provides the sleep record for the currently selected date.
 final selectedSleepRecordProvider = StreamProvider<SleepRecord?>((ref) {
@@ -81,22 +116,32 @@ final todayWeightliftingImpactProvider = Provider<SleepWeightliftingImpact>((
   final record = sleepAsync.valueOrNull;
 
   if (record == null) {
-    // When no sleep is logged yet today, evaluate baseline at target hours
-    return SleepWeightliftingEngine.evaluate(sleepHours: target);
+    // No night recorded: a neutral full night, not the goal, so a short goal
+    // never reads as a short night.
+    return SleepWeightliftingEngine.evaluate(
+      sleepHours: SleepGoalController.defaultHours,
+    );
   }
 
-  return SleepWeightliftingEngine.evaluate(
-    sleepHours: record.totalHours,
-    deepSleepHours: record.stages != null
-        ? record.stages!.deepMinutes / 60.0
-        : null,
-    remSleepHours: record.stages != null
-        ? record.stages!.remMinutes / 60.0
-        : null,
-    sleepDebt: record.sleepDebtHours,
-    restingHr: record.restingHr,
-  );
+  return liftingImpactFor(record, goalHours: target);
 });
+
+/// Lifting adjustments for a recorded night, its debt measured against the
+/// user's goal.
+SleepWeightliftingImpact liftingImpactFor(
+  SleepRecord record, {
+  required double goalHours,
+}) => SleepWeightliftingEngine.evaluate(
+  sleepHours: record.totalHours,
+  deepSleepHours: record.stages != null
+      ? record.stages!.deepMinutes / 60.0
+      : null,
+  remSleepHours: record.stages != null
+      ? record.stages!.remMinutes / 60.0
+      : null,
+  sleepDebt: record.copyWith(targetHours: goalHours).sleepDebtHours,
+  restingHr: record.restingHr,
+);
 
 final _healthSamplesProvider = StreamProvider(
   (ref) => ref.watch(sleepRepositoryProvider).watchSamples(),

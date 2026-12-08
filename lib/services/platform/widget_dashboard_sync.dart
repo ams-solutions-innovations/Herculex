@@ -66,7 +66,7 @@ final _sleepSync = Provider<void>((ref) {
   }
   final now = ref.watch(clockProvider).now();
   final target = ref.watch(sleepTargetHoursProvider);
-  final hoursFormat = NumberFormat('0.#');
+  final hoursFormat = NumberFormat('0.##');
   ref.read(_widgetSyncProvider).syncWidgetData('sleep', {
     'epochDay': _localEpochDay(now),
     'value': NumberFormat('0.0').format(record.totalHours),

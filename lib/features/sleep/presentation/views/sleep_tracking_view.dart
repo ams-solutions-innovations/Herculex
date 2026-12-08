@@ -8,7 +8,6 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
-import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
@@ -89,17 +88,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
         : (isToday ? ref.watch(todaySleepScoreProvider) : null);
 
     final impact = record != null
-        ? SleepWeightliftingEngine.evaluate(
-            sleepHours: record.totalHours,
-            deepSleepHours: record.stages != null
-                ? record.stages!.deepMinutes / 60.0
-                : null,
-            remSleepHours: record.stages != null
-                ? record.stages!.remMinutes / 60.0
-                : null,
-            sleepDebt: record.sleepDebtHours,
-            restingHr: record.restingHr,
-          )
+        ? liftingImpactFor(record, goalHours: targetHours)
         : ref.watch(todayWeightliftingImpactProvider);
 
     return GestureDetector(

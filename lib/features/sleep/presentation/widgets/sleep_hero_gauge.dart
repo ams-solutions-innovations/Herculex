@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 
 /// Animated circular/arc recovery gauge displaying the composite sleep recovery score (0-100).
 class SleepHeroGauge extends StatefulWidget {
@@ -71,13 +73,6 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
       case SleepRecoveryCategory.critical:
         return const Color(0xFFEF4444); // Red
     }
-  }
-
-  String _formatHours(double hours) {
-    final h = hours.floor();
-    final m = ((hours - h) * 60).round();
-    if (m == 0) return '${h}h';
-    return '${h}h ${m}m';
   }
 
   @override
@@ -188,13 +183,25 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildMiniMetric(
-                label: 'DURATION',
-                value: totalHours > 0 ? _formatHours(totalHours) : '--',
-                subtitle: 'Goal: ${widget.targetHours.toStringAsFixed(1)}h',
-                icon: Icons.access_time_rounded,
-                color: const Color(0xFF6366F1),
-                theme: theme,
+              Semantics(
+                button: true,
+                hint: 'Change sleep goal',
+                child: InkWell(
+                  onTap: () => SleepGoalSheet.show(context),
+                  borderRadius: BorderRadius.circular(HxRadius.sm),
+                  child: _buildMiniMetric(
+                    label: 'DURATION',
+                    value: totalHours > 0
+                        ? formatSleepDuration(totalHours)
+                        : '--',
+                    subtitle:
+                        'Goal: ${formatSleepDuration(widget.targetHours)}',
+                    subtitleIcon: Icons.edit_outlined,
+                    icon: Icons.access_time_rounded,
+                    color: const Color(0xFF6366F1),
+                    theme: theme,
+                  ),
+                ),
               ),
               Container(
                 width: 1,
@@ -240,6 +247,7 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
     required IconData icon,
     required Color color,
     required ThemeData theme,
+    IconData? subtitleIcon,
   }) {
     return Column(
       children: [
@@ -266,12 +274,21 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
             color: theme.colorScheme.onSurface,
           ),
         ),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.tertiary,
-            fontSize: 10,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.tertiary,
+                fontSize: 10,
+              ),
+            ),
+            if (subtitleIcon != null) ...[
+              const SizedBox(width: 3),
+              Icon(subtitleIcon, size: 10, color: color),
+            ],
+          ],
         ),
       ],
     );

@@ -80,7 +80,7 @@ class SleepDashboardCard extends ConsumerWidget {
               Text(
                 record == null
                     ? 'Sync or log last night’s sleep'
-                    : 'Goal ${NumberFormat('0.#').format(target)} h'
+                    : 'Goal ${NumberFormat('0.##').format(target)} h'
                           '${score == null ? '' : ' · ${score.score}% recovery'}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.secondary,

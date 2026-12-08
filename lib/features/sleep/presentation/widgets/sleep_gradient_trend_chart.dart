@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:intl/intl.dart';
 
@@ -59,7 +60,7 @@ class _SleepGradientTrendChartState extends State<SleepGradientTrendChart> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Trailing $_selectedDays days (target: ${widget.targetHours.toStringAsFixed(0)}h)',
+                    'Trailing $_selectedDays days (target: ${formatSleepDuration(widget.targetHours)})',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.tertiary,
                       fontSize: 11,
@@ -180,19 +181,21 @@ class _SleepGradientTrendChartState extends State<SleepGradientTrendChart> {
           show: true,
           horizontalInterval: 2.0,
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (val) {
-            if ((val - widget.targetHours).abs() < 0.1) {
-              return FlLine(
-                color: const Color(0xFF10B981).withValues(alpha: 0.5),
-                strokeWidth: 1.5,
-                dashArray: [6, 4],
-              );
-            }
-            return FlLine(
-              color: Colors.white.withValues(alpha: 0.05),
-              strokeWidth: 1,
-            );
-          },
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: Colors.white.withValues(alpha: 0.05),
+            strokeWidth: 1,
+          ),
+        ),
+        // Its own line: a goal of 7h 15m falls between the 2 h grid lines.
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [
+            HorizontalLine(
+              y: widget.targetHours,
+              color: const Color(0xFF10B981).withValues(alpha: 0.5),
+              strokeWidth: 1.5,
+              dashArray: [6, 4],
+            ),
+          ],
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(
