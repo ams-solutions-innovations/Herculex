@@ -48,8 +48,8 @@
 ## Unattended run (D9)
 
 - **Never stop to ask.** Where the plan is silent or the code contradicts it, pick the option that keeps data safe and matches the spec, record it in the Decisions log (D10, D11, …) and continue.
-- **Supabase access check, at the start:** `npx supabase projects list`. On 2026-12-08 this Mac had no Supabase login (`AccessTokenRequiredError`).
-  - With access: run the `db push` and the function deploy where the plan says to, per `docs/supabase-migrations.md` (`npx supabase db push --yes`, then `migration list` to confirm). Add the applied row to that file's table.
+- **Supabase access check, at the start:** `npx supabase projects list`. The founder logged in and linked `ldzgyzigvbwofbswitrv` on 2026-12-08, and `migration list --remote` was clean (v55 applied that day). **CLI 3.5.0 targets a local Docker database by default: every `db push` / `migration list` needs `--remote`**, or it fails with `DbConnectError 127.0.0.1:54322`. Delete `supabase/**/._*` first (the exFAT drive makes them; the CLI skips them noisily).
+  - With access: run the `db push` and the function deploy where the plan says to, per `docs/supabase-migrations.md` (`npx supabase db push --remote --dry-run`, then `npx supabase db push --remote --yes`, then `npx supabase migration list --remote` to confirm). Add the applied row to that file's table.
   - Without access: still finish, merge and push every phase, and keep the migration file in the repo. Do not install a Phase 1B or later build on a signed-in phone. Put the exact founder steps in the final report.
 - **After each phase merge:** `git push origin master`.
 - **Phones:** install only if `xcrun devicectl list devices` or `adb devices` shows the phone. Never leave a public download tunnel running unattended; if the phone is away, the final report says how to install.
@@ -57,7 +57,7 @@
   1. what shipped per phase, with merge commits;
   2. the test numbers against the baseline;
   3. decisions taken (D10+);
-  4. a numbered "Your steps" list ("Go to …, do …, reply done") for anything that needs the founder: Supabase login, migration, deploy, phone installs, device checks.
+  4. a numbered "Your steps" list ("Go to …, do …, reply done") for anything that needs the founder: phone installs, device checks, any Supabase step that failed. Always include: on each phone, Settings → Data & Library → Cloud sync → "Sync Now / Retry". That releases rows quarantined while a column was missing remotely (v55 was unapplied until 2026-12-08).
 
 ## Review Focus
 
@@ -417,7 +417,7 @@ testWidgets('a bodyweight row without a time shows no context', ...);    // Revi
 
 - [ ] **Steps 2–4** (`test/features/measurements test/features/fasting`). **Step 5: Commit** — `feat(measurements): read weigh-ins against fasts and meal times`
 - [ ] **Phase 1B close:** full verification. Merge `feature/timeline-times` to master, push.
-  - With Supabase access: `npx supabase migration list`, `npx supabase db push --yes`, `migration list` again, and record the result here and in `docs/supabase-migrations.md`.
+  - With Supabase access: `npx supabase migration list --remote`, `npx supabase db push --remote --dry-run` (expect only `20261208120000_meal_and_weigh_in_times_v58.sql`), `npx supabase db push --remote --yes`, `migration list --remote` again, and record the result here and in `docs/supabase-migrations.md`.
   - Without access: a founder step in the final report.
 
 ---

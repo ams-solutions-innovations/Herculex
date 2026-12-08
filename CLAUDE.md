@@ -102,8 +102,9 @@ unconditionally: the hand-written fixtures sit on both sides of any given step
 — some are too narrow to have the table at all, others build it from current
 definitions and already have the columns.
 
-Migrations are written by the executor and applied by `supabase db push`.
-All through `20261003000000_weekly_reports_v48` are applied (2026-10-04);
+Migrations are written by the executor and applied by `npx supabase db push --remote`
+(CLI 3.x targets a local Docker database unless you pass `--remote`; same for
+`migration list`). All through `20261206170000_workout_program_icons_v55` are applied (2026-12-08);
 check `supabase migration list` before assuming anything else is outstanding.
 
 ## Gotchas

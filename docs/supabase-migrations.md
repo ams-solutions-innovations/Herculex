@@ -110,6 +110,7 @@ Applied migrations, in the order they reached the live project:
 | `0013_set_entry_metrics` | 2026-08-19 | GSD 12-04 / local schema v31. Three nullable columns on `set_entries`. Had to land *before* any v31 build ships — see the ordering note in the file. |
 | `20261002000000_physique_v47` | 2026-10-04 | Applied via `supabase db push` (it was still pending on remote until then; an earlier note here said it had been applied). |
 | `20261003000000_weekly_reports_v48` | 2026-10-04 | Applied via `supabase db push` (Phase 29 plan 20). Verified: 17 columns, 4 owner-only RLS policies, 2 triggers, `(user_id, updated_at, id)` index, RLS on. No remote unique on (iso_year, iso_week) by design. |
+| `20261206170000_workout_program_icons_v55` | 2026-12-08 | Applied via `npx supabase db push --remote` (CLI 3.5.0). It had been merged with schema v55 but never pushed, so rows carrying `icon` could quarantine with PGRST204. After the push, each phone: Settings → Data & Library → Cloud sync → "Sync Now / Retry". |
 | `20261028071417_training_behavior_coaching` | 2026-10-28 | Applied to Herculex via the connected Supabase tool. Verified four new tables, four owner policies and two sync triggers per table, realtime publication, authenticated access, FK indexes, and optional scheduled-workout support. Local filename follows the server-recorded migration version. |
 
 If a future `migration list` ever shows a migration present locally but with
@@ -125,8 +126,14 @@ npx supabase migration list   # confirm the Remote column is now populated
 ## 5. Apply
 
 ```bash
-npx supabase db push --yes
+npx supabase db push --remote --dry-run   # see what would be applied
+npx supabase db push --remote --yes
+npx supabase migration list --remote      # Remote column populated
 ```
+
+Since CLI 3.x, `db push` and `migration list` target a **local** Docker
+database by default; without `--remote` they fail with a connection error on
+127.0.0.1:54322. On the exFAT SSD, delete `supabase/**/._*` first.
 
 `db push` (like every subcommand on this CLI version) exposes a global
 `--yes` flag ("answer yes to all prompts"), so it **can** be run
