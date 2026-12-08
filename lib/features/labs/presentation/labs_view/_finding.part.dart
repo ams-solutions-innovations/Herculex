@@ -365,7 +365,8 @@ class LabsFindingView extends ConsumerWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              onPressed: () => _startExperiment(context, ref),
+              onPressed: () =>
+                  _startExperiment(context, ref, template: labsTemplateFor(f)),
               icon: const Icon(Icons.science_outlined, size: 20),
               label: const Text('Test this with an experiment'),
             ),

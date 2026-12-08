@@ -53,104 +53,154 @@ Future<void> _showExperimentDetails(
   ),
 );
 
-Future<void> _startExperiment(BuildContext context, WidgetRef ref) async {
-  var selected = 'rest';
-  final target = TextEditingController(text: '2');
-  final baseline = TextEditingController();
-  final change = TextEditingController();
-  await showDialog<void>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, set) => AlertDialog(
-        title: const Text('One change at a time'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selected,
-                isExpanded: true,
-                items: [
-                  for (final t in LabsRepository.templates.entries)
-                    DropdownMenuItem(value: t.key, child: Text(t.value.$1)),
-                ],
-                onChanged: (v) => set(() => selected = v!),
+/// [template] preselects what to change; null makes the user choose.
+Future<void> _startExperiment(
+  BuildContext context,
+  WidgetRef ref, {
+  String? template,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => _NewExperimentDialog(template: template, notify: context),
+);
+
+/// Owns the text fields, so they live until the closing dialog is gone.
+class _NewExperimentDialog extends ConsumerStatefulWidget {
+  const _NewExperimentDialog({required this.template, required this.notify});
+
+  final String? template;
+
+  /// The screen behind: notices show there, not in the dialog.
+  final BuildContext notify;
+
+  @override
+  ConsumerState<_NewExperimentDialog> createState() =>
+      _NewExperimentDialogState();
+}
+
+class _NewExperimentDialogState extends ConsumerState<_NewExperimentDialog> {
+  late String? _selected = widget.template;
+  late final _target = TextEditingController(text: _suggested(_selected));
+  final _baseline = TextEditingController();
+  final _change = TextEditingController();
+
+  static String _suggested(String? id) {
+    final target = labsExperimentTemplates[id]?.target;
+    if (target == null) return '';
+    return target == target.roundToDouble()
+        ? target.toStringAsFixed(0)
+        : '$target';
+  }
+
+  @override
+  void dispose() {
+    _target.dispose();
+    _baseline.dispose();
+    _change.dispose();
+    super.dispose();
+  }
+
+  void _select(String? id) => setState(() {
+    // A target the user typed survives a change of mind.
+    if (_target.text == _suggested(_selected)) _target.text = _suggested(id);
+    _selected = id;
+  });
+
+  Future<void> _start() async {
+    try {
+      final id = _selected;
+      if (id == null) {
+        throw StateError('Choose what you will change first.');
+      }
+      if (_baseline.text.trim().isEmpty || _change.text.trim().isEmpty) {
+        throw StateError(
+          'Describe your usual setup and the single planned change first.',
+        );
+      }
+      await ref
+          .read(labsRepositoryProvider)
+          .startExperiment(
+            id,
+            ref.read(clockProvider).now(),
+            // Decimal keypads in much of Europe type a comma.
+            double.tryParse(_target.text.replaceAll(',', '.')) ?? 0,
+            baselineDescription: _baseline.text.trim(),
+            changeDescription: _change.text.trim(),
+          );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (widget.notify.mounted) {
+        AppNotice.show(
+          widget.notify,
+          e is StateError ? e.message : 'Enter a positive target change.',
+          kind: AppNoticeKind.error,
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = labsExperimentTemplates[_selected];
+    return AlertDialog(
+      title: const Text('One change at a time'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _selected,
+              isExpanded: true,
+              hint: const Text('What will you change?'),
+              items: [
+                for (final t in labsExperimentTemplates.entries)
+                  DropdownMenuItem(value: t.key, child: Text(t.value.title)),
+              ],
+              onChanged: _select,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '14 days of your usual routine, then 14 days changing one '
+              'factor. This is a descriptive comparison, not a blinded '
+              'trial.${chosen == null ? '' : ' ${chosen.record}'}',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _baseline,
+              decoration: InputDecoration(
+                labelText: 'Your usual setup',
+                hintText: chosen?.baselineHint,
               ),
-              const SizedBox(height: 12),
-              const Text(
-                '14 days of your usual routine, then 14 days changing one factor. This is a descriptive comparison, not a blinded trial. Rest duration and adherence must be recorded on your timeline.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _change,
+              decoration: InputDecoration(
+                labelText: 'The single planned change',
+                hintText: chosen?.changeHint,
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: baseline,
-                decoration: const InputDecoration(
-                  labelText: 'Your usual setup',
-                  hintText: 'For example: 120 seconds rest',
-                ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _target,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-              TextField(
-                controller: change,
-                decoration: const InputDecoration(
-                  labelText: 'The single planned change',
-                  hintText: 'For example: 180 seconds rest',
-                ),
+              decoration: InputDecoration(
+                labelText: chosen == null
+                    ? 'Meaningful change'
+                    : 'Meaningful change (${chosen.unit})',
               ),
-              TextField(
-                controller: target,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText:
-                      'Meaningful change (${LabsRepository.templates[selected]!.$4})',
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                if (baseline.text.trim().isEmpty ||
-                    change.text.trim().isEmpty) {
-                  throw StateError(
-                    'Describe your usual setup and the single planned change first.',
-                  );
-                }
-                await ref
-                    .read(labsRepositoryProvider)
-                    .startExperiment(
-                      selected,
-                      ref.read(clockProvider).now(),
-                      double.tryParse(target.text) ?? 0,
-                      baselineDescription: baseline.text.trim(),
-                      changeDescription: change.text.trim(),
-                    );
-                if (c.mounted) Navigator.pop(c);
-              } catch (e) {
-                if (c.mounted) {
-                  AppNotice.show(
-                    context,
-                    e is StateError
-                        ? e.message
-                        : 'Enter a positive target change.',
-                    kind: AppNoticeKind.error,
-                  );
-                }
-              }
-            },
-            child: const Text('Start baseline'),
-          ),
-        ],
       ),
-    ),
-  );
-  target.dispose();
-  baseline.dispose();
-  change.dispose();
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _start, child: const Text('Start baseline')),
+      ],
+    );
+  }
 }
