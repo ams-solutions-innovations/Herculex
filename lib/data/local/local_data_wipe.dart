@@ -227,6 +227,7 @@ const fullyClearedTables = [
   'progress_photos',
   'health_samples',
   'sleep_segments',
+  'nightly_biometrics',
   'cycle_logs',
   'cycle_settings',
   'joint_pain_logs',

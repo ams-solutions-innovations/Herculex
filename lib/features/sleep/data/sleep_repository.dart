@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
 import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
@@ -154,6 +155,7 @@ class SleepRepository {
         ))
         .go();
     await _deleteSegments(dateIso);
+    await NightBiometricsStore(_db).deleteFor(dateIso);
   });
 
   Future<void> _deleteSegments(String dateIso) => (_db.delete(

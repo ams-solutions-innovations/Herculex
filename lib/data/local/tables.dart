@@ -1266,6 +1266,47 @@ class SleepSegments extends Table {
   DateTimeColumn get endAt => dateTime()();
 }
 
+/// One night's vitals, aggregated from the health store (`NightBiometrics`).
+/// Device-only like [SleepSegments]: never synced, and read again from the
+/// health store. A metric nobody measured is null with a count of zero.
+@DataClassName('NightlyBiometricData')
+class NightlyBiometrics extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The day the night belongs to, as [HealthSamples.dateIso].
+  TextColumn get dateIso => text().unique()();
+
+  /// The device or app each signal came from; [source] is the heart rate's.
+  TextColumn get source => text().nullable()();
+  TextColumn get hrvSource => text().nullable()();
+  TextColumn get respSource => text().nullable()();
+  TextColumn get spo2Source => text().nullable()();
+  TextColumn get tempSource => text().nullable()();
+
+  RealColumn get sleepingHrBpm => real().nullable()();
+  RealColumn get lowestHrBpm => real().nullable()();
+  IntColumn get hrSamples => integer().withDefault(const Constant(0))();
+
+  RealColumn get hrvMs => real().nullable()();
+  TextColumn get hrvMethod => text().nullable()(); // sdnn | rmssd
+  IntColumn get hrvSamples => integer().withDefault(const Constant(0))();
+
+  RealColumn get respRateRpm => real().nullable()();
+  IntColumn get respSamples => integer().withDefault(const Constant(0))();
+
+  RealColumn get spo2Pct => real().nullable()();
+  RealColumn get spo2MinPct => real().nullable()();
+  IntColumn get spo2Low90Count => integer().withDefault(const Constant(0))();
+  IntColumn get spo2Samples => integer().withDefault(const Constant(0))();
+
+  RealColumn get tempC => real().nullable()();
+  TextColumn get tempKind => text().nullable()(); // absolute | delta
+  IntColumn get tempSamples => integer().withDefault(const Constant(0))();
+
+  /// When the health store was last read for this night.
+  DateTimeColumn get readAt => dateTime()();
+}
+
 @DataClassName('CycleLogData')
 class CycleLogs extends Table with SyncColumns, SyncTombstone {
   IntColumn get id => integer().autoIncrement()();

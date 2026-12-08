@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'generated_migrations/schema.dart';
 import 'generated_migrations/schema_v28.dart' as v28;
-import 'generated_migrations/schema_v51.dart' as v51;
+import 'generated_migrations/schema_v57.dart' as v57;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -26,9 +26,9 @@ void main() {
         // `schema_v26_test.dart` for why `Migrator.createTable` makes any
         // other target wrong. Every assertion below is about the v29 step
         // and survives the retarget.
-        newVersion: 51,
+        newVersion: 57,
         createOld: v28.DatabaseAtV28.new,
-        createNew: v51.DatabaseAtV51.new,
+        createNew: v57.DatabaseAtV57.new,
         openTestedDatabase: AppDatabase.forTesting,
         createItems: (batch, oldDb) {
           // `gyms` is untouched by v29; the canary proving the migration is

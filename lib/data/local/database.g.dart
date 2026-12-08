@@ -27857,6 +27857,1280 @@ class SleepSegmentsCompanion extends UpdateCompanion<SleepSegmentData> {
   }
 }
 
+class $NightlyBiometricsTable extends NightlyBiometrics
+    with TableInfo<$NightlyBiometricsTable, NightlyBiometricData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NightlyBiometricsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateIsoMeta = const VerificationMeta(
+    'dateIso',
+  );
+  @override
+  late final GeneratedColumn<String> dateIso = GeneratedColumn<String>(
+    'date_iso',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hrvSourceMeta = const VerificationMeta(
+    'hrvSource',
+  );
+  @override
+  late final GeneratedColumn<String> hrvSource = GeneratedColumn<String>(
+    'hrv_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _respSourceMeta = const VerificationMeta(
+    'respSource',
+  );
+  @override
+  late final GeneratedColumn<String> respSource = GeneratedColumn<String>(
+    'resp_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spo2SourceMeta = const VerificationMeta(
+    'spo2Source',
+  );
+  @override
+  late final GeneratedColumn<String> spo2Source = GeneratedColumn<String>(
+    'spo2_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tempSourceMeta = const VerificationMeta(
+    'tempSource',
+  );
+  @override
+  late final GeneratedColumn<String> tempSource = GeneratedColumn<String>(
+    'temp_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sleepingHrBpmMeta = const VerificationMeta(
+    'sleepingHrBpm',
+  );
+  @override
+  late final GeneratedColumn<double> sleepingHrBpm = GeneratedColumn<double>(
+    'sleeping_hr_bpm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lowestHrBpmMeta = const VerificationMeta(
+    'lowestHrBpm',
+  );
+  @override
+  late final GeneratedColumn<double> lowestHrBpm = GeneratedColumn<double>(
+    'lowest_hr_bpm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hrSamplesMeta = const VerificationMeta(
+    'hrSamples',
+  );
+  @override
+  late final GeneratedColumn<int> hrSamples = GeneratedColumn<int>(
+    'hr_samples',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _hrvMsMeta = const VerificationMeta('hrvMs');
+  @override
+  late final GeneratedColumn<double> hrvMs = GeneratedColumn<double>(
+    'hrv_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hrvMethodMeta = const VerificationMeta(
+    'hrvMethod',
+  );
+  @override
+  late final GeneratedColumn<String> hrvMethod = GeneratedColumn<String>(
+    'hrv_method',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hrvSamplesMeta = const VerificationMeta(
+    'hrvSamples',
+  );
+  @override
+  late final GeneratedColumn<int> hrvSamples = GeneratedColumn<int>(
+    'hrv_samples',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _respRateRpmMeta = const VerificationMeta(
+    'respRateRpm',
+  );
+  @override
+  late final GeneratedColumn<double> respRateRpm = GeneratedColumn<double>(
+    'resp_rate_rpm',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _respSamplesMeta = const VerificationMeta(
+    'respSamples',
+  );
+  @override
+  late final GeneratedColumn<int> respSamples = GeneratedColumn<int>(
+    'resp_samples',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _spo2PctMeta = const VerificationMeta(
+    'spo2Pct',
+  );
+  @override
+  late final GeneratedColumn<double> spo2Pct = GeneratedColumn<double>(
+    'spo2_pct',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spo2MinPctMeta = const VerificationMeta(
+    'spo2MinPct',
+  );
+  @override
+  late final GeneratedColumn<double> spo2MinPct = GeneratedColumn<double>(
+    'spo2_min_pct',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _spo2Low90CountMeta = const VerificationMeta(
+    'spo2Low90Count',
+  );
+  @override
+  late final GeneratedColumn<int> spo2Low90Count = GeneratedColumn<int>(
+    'spo2_low90_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _spo2SamplesMeta = const VerificationMeta(
+    'spo2Samples',
+  );
+  @override
+  late final GeneratedColumn<int> spo2Samples = GeneratedColumn<int>(
+    'spo2_samples',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tempCMeta = const VerificationMeta('tempC');
+  @override
+  late final GeneratedColumn<double> tempC = GeneratedColumn<double>(
+    'temp_c',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tempKindMeta = const VerificationMeta(
+    'tempKind',
+  );
+  @override
+  late final GeneratedColumn<String> tempKind = GeneratedColumn<String>(
+    'temp_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tempSamplesMeta = const VerificationMeta(
+    'tempSamples',
+  );
+  @override
+  late final GeneratedColumn<int> tempSamples = GeneratedColumn<int>(
+    'temp_samples',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<DateTime> readAt = GeneratedColumn<DateTime>(
+    'read_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dateIso,
+    source,
+    hrvSource,
+    respSource,
+    spo2Source,
+    tempSource,
+    sleepingHrBpm,
+    lowestHrBpm,
+    hrSamples,
+    hrvMs,
+    hrvMethod,
+    hrvSamples,
+    respRateRpm,
+    respSamples,
+    spo2Pct,
+    spo2MinPct,
+    spo2Low90Count,
+    spo2Samples,
+    tempC,
+    tempKind,
+    tempSamples,
+    readAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nightly_biometrics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NightlyBiometricData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date_iso')) {
+      context.handle(
+        _dateIsoMeta,
+        dateIso.isAcceptableOrUnknown(data['date_iso']!, _dateIsoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateIsoMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('hrv_source')) {
+      context.handle(
+        _hrvSourceMeta,
+        hrvSource.isAcceptableOrUnknown(data['hrv_source']!, _hrvSourceMeta),
+      );
+    }
+    if (data.containsKey('resp_source')) {
+      context.handle(
+        _respSourceMeta,
+        respSource.isAcceptableOrUnknown(data['resp_source']!, _respSourceMeta),
+      );
+    }
+    if (data.containsKey('spo2_source')) {
+      context.handle(
+        _spo2SourceMeta,
+        spo2Source.isAcceptableOrUnknown(data['spo2_source']!, _spo2SourceMeta),
+      );
+    }
+    if (data.containsKey('temp_source')) {
+      context.handle(
+        _tempSourceMeta,
+        tempSource.isAcceptableOrUnknown(data['temp_source']!, _tempSourceMeta),
+      );
+    }
+    if (data.containsKey('sleeping_hr_bpm')) {
+      context.handle(
+        _sleepingHrBpmMeta,
+        sleepingHrBpm.isAcceptableOrUnknown(
+          data['sleeping_hr_bpm']!,
+          _sleepingHrBpmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lowest_hr_bpm')) {
+      context.handle(
+        _lowestHrBpmMeta,
+        lowestHrBpm.isAcceptableOrUnknown(
+          data['lowest_hr_bpm']!,
+          _lowestHrBpmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('hr_samples')) {
+      context.handle(
+        _hrSamplesMeta,
+        hrSamples.isAcceptableOrUnknown(data['hr_samples']!, _hrSamplesMeta),
+      );
+    }
+    if (data.containsKey('hrv_ms')) {
+      context.handle(
+        _hrvMsMeta,
+        hrvMs.isAcceptableOrUnknown(data['hrv_ms']!, _hrvMsMeta),
+      );
+    }
+    if (data.containsKey('hrv_method')) {
+      context.handle(
+        _hrvMethodMeta,
+        hrvMethod.isAcceptableOrUnknown(data['hrv_method']!, _hrvMethodMeta),
+      );
+    }
+    if (data.containsKey('hrv_samples')) {
+      context.handle(
+        _hrvSamplesMeta,
+        hrvSamples.isAcceptableOrUnknown(data['hrv_samples']!, _hrvSamplesMeta),
+      );
+    }
+    if (data.containsKey('resp_rate_rpm')) {
+      context.handle(
+        _respRateRpmMeta,
+        respRateRpm.isAcceptableOrUnknown(
+          data['resp_rate_rpm']!,
+          _respRateRpmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('resp_samples')) {
+      context.handle(
+        _respSamplesMeta,
+        respSamples.isAcceptableOrUnknown(
+          data['resp_samples']!,
+          _respSamplesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spo2_pct')) {
+      context.handle(
+        _spo2PctMeta,
+        spo2Pct.isAcceptableOrUnknown(data['spo2_pct']!, _spo2PctMeta),
+      );
+    }
+    if (data.containsKey('spo2_min_pct')) {
+      context.handle(
+        _spo2MinPctMeta,
+        spo2MinPct.isAcceptableOrUnknown(
+          data['spo2_min_pct']!,
+          _spo2MinPctMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spo2_low90_count')) {
+      context.handle(
+        _spo2Low90CountMeta,
+        spo2Low90Count.isAcceptableOrUnknown(
+          data['spo2_low90_count']!,
+          _spo2Low90CountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('spo2_samples')) {
+      context.handle(
+        _spo2SamplesMeta,
+        spo2Samples.isAcceptableOrUnknown(
+          data['spo2_samples']!,
+          _spo2SamplesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('temp_c')) {
+      context.handle(
+        _tempCMeta,
+        tempC.isAcceptableOrUnknown(data['temp_c']!, _tempCMeta),
+      );
+    }
+    if (data.containsKey('temp_kind')) {
+      context.handle(
+        _tempKindMeta,
+        tempKind.isAcceptableOrUnknown(data['temp_kind']!, _tempKindMeta),
+      );
+    }
+    if (data.containsKey('temp_samples')) {
+      context.handle(
+        _tempSamplesMeta,
+        tempSamples.isAcceptableOrUnknown(
+          data['temp_samples']!,
+          _tempSamplesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('read_at')) {
+      context.handle(
+        _readAtMeta,
+        readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_readAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NightlyBiometricData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NightlyBiometricData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dateIso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_iso'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      ),
+      hrvSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hrv_source'],
+      ),
+      respSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}resp_source'],
+      ),
+      spo2Source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spo2_source'],
+      ),
+      tempSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}temp_source'],
+      ),
+      sleepingHrBpm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sleeping_hr_bpm'],
+      ),
+      lowestHrBpm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lowest_hr_bpm'],
+      ),
+      hrSamples: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hr_samples'],
+      )!,
+      hrvMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}hrv_ms'],
+      ),
+      hrvMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hrv_method'],
+      ),
+      hrvSamples: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hrv_samples'],
+      )!,
+      respRateRpm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}resp_rate_rpm'],
+      ),
+      respSamples: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resp_samples'],
+      )!,
+      spo2Pct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}spo2_pct'],
+      ),
+      spo2MinPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}spo2_min_pct'],
+      ),
+      spo2Low90Count: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}spo2_low90_count'],
+      )!,
+      spo2Samples: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}spo2_samples'],
+      )!,
+      tempC: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}temp_c'],
+      ),
+      tempKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}temp_kind'],
+      ),
+      tempSamples: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}temp_samples'],
+      )!,
+      readAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}read_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NightlyBiometricsTable createAlias(String alias) {
+    return $NightlyBiometricsTable(attachedDatabase, alias);
+  }
+}
+
+class NightlyBiometricData extends DataClass
+    implements Insertable<NightlyBiometricData> {
+  final int id;
+
+  /// The day the night belongs to, as [HealthSamples.dateIso].
+  final String dateIso;
+
+  /// The device or app each signal came from; [source] is the heart rate's.
+  final String? source;
+  final String? hrvSource;
+  final String? respSource;
+  final String? spo2Source;
+  final String? tempSource;
+  final double? sleepingHrBpm;
+  final double? lowestHrBpm;
+  final int hrSamples;
+  final double? hrvMs;
+  final String? hrvMethod;
+  final int hrvSamples;
+  final double? respRateRpm;
+  final int respSamples;
+  final double? spo2Pct;
+  final double? spo2MinPct;
+  final int spo2Low90Count;
+  final int spo2Samples;
+  final double? tempC;
+  final String? tempKind;
+  final int tempSamples;
+
+  /// When the health store was last read for this night.
+  final DateTime readAt;
+  const NightlyBiometricData({
+    required this.id,
+    required this.dateIso,
+    this.source,
+    this.hrvSource,
+    this.respSource,
+    this.spo2Source,
+    this.tempSource,
+    this.sleepingHrBpm,
+    this.lowestHrBpm,
+    required this.hrSamples,
+    this.hrvMs,
+    this.hrvMethod,
+    required this.hrvSamples,
+    this.respRateRpm,
+    required this.respSamples,
+    this.spo2Pct,
+    this.spo2MinPct,
+    required this.spo2Low90Count,
+    required this.spo2Samples,
+    this.tempC,
+    this.tempKind,
+    required this.tempSamples,
+    required this.readAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date_iso'] = Variable<String>(dateIso);
+    if (!nullToAbsent || source != null) {
+      map['source'] = Variable<String>(source);
+    }
+    if (!nullToAbsent || hrvSource != null) {
+      map['hrv_source'] = Variable<String>(hrvSource);
+    }
+    if (!nullToAbsent || respSource != null) {
+      map['resp_source'] = Variable<String>(respSource);
+    }
+    if (!nullToAbsent || spo2Source != null) {
+      map['spo2_source'] = Variable<String>(spo2Source);
+    }
+    if (!nullToAbsent || tempSource != null) {
+      map['temp_source'] = Variable<String>(tempSource);
+    }
+    if (!nullToAbsent || sleepingHrBpm != null) {
+      map['sleeping_hr_bpm'] = Variable<double>(sleepingHrBpm);
+    }
+    if (!nullToAbsent || lowestHrBpm != null) {
+      map['lowest_hr_bpm'] = Variable<double>(lowestHrBpm);
+    }
+    map['hr_samples'] = Variable<int>(hrSamples);
+    if (!nullToAbsent || hrvMs != null) {
+      map['hrv_ms'] = Variable<double>(hrvMs);
+    }
+    if (!nullToAbsent || hrvMethod != null) {
+      map['hrv_method'] = Variable<String>(hrvMethod);
+    }
+    map['hrv_samples'] = Variable<int>(hrvSamples);
+    if (!nullToAbsent || respRateRpm != null) {
+      map['resp_rate_rpm'] = Variable<double>(respRateRpm);
+    }
+    map['resp_samples'] = Variable<int>(respSamples);
+    if (!nullToAbsent || spo2Pct != null) {
+      map['spo2_pct'] = Variable<double>(spo2Pct);
+    }
+    if (!nullToAbsent || spo2MinPct != null) {
+      map['spo2_min_pct'] = Variable<double>(spo2MinPct);
+    }
+    map['spo2_low90_count'] = Variable<int>(spo2Low90Count);
+    map['spo2_samples'] = Variable<int>(spo2Samples);
+    if (!nullToAbsent || tempC != null) {
+      map['temp_c'] = Variable<double>(tempC);
+    }
+    if (!nullToAbsent || tempKind != null) {
+      map['temp_kind'] = Variable<String>(tempKind);
+    }
+    map['temp_samples'] = Variable<int>(tempSamples);
+    map['read_at'] = Variable<DateTime>(readAt);
+    return map;
+  }
+
+  NightlyBiometricsCompanion toCompanion(bool nullToAbsent) {
+    return NightlyBiometricsCompanion(
+      id: Value(id),
+      dateIso: Value(dateIso),
+      source: source == null && nullToAbsent
+          ? const Value.absent()
+          : Value(source),
+      hrvSource: hrvSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hrvSource),
+      respSource: respSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(respSource),
+      spo2Source: spo2Source == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spo2Source),
+      tempSource: tempSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tempSource),
+      sleepingHrBpm: sleepingHrBpm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sleepingHrBpm),
+      lowestHrBpm: lowestHrBpm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lowestHrBpm),
+      hrSamples: Value(hrSamples),
+      hrvMs: hrvMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hrvMs),
+      hrvMethod: hrvMethod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hrvMethod),
+      hrvSamples: Value(hrvSamples),
+      respRateRpm: respRateRpm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(respRateRpm),
+      respSamples: Value(respSamples),
+      spo2Pct: spo2Pct == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spo2Pct),
+      spo2MinPct: spo2MinPct == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spo2MinPct),
+      spo2Low90Count: Value(spo2Low90Count),
+      spo2Samples: Value(spo2Samples),
+      tempC: tempC == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tempC),
+      tempKind: tempKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tempKind),
+      tempSamples: Value(tempSamples),
+      readAt: Value(readAt),
+    );
+  }
+
+  factory NightlyBiometricData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NightlyBiometricData(
+      id: serializer.fromJson<int>(json['id']),
+      dateIso: serializer.fromJson<String>(json['dateIso']),
+      source: serializer.fromJson<String?>(json['source']),
+      hrvSource: serializer.fromJson<String?>(json['hrvSource']),
+      respSource: serializer.fromJson<String?>(json['respSource']),
+      spo2Source: serializer.fromJson<String?>(json['spo2Source']),
+      tempSource: serializer.fromJson<String?>(json['tempSource']),
+      sleepingHrBpm: serializer.fromJson<double?>(json['sleepingHrBpm']),
+      lowestHrBpm: serializer.fromJson<double?>(json['lowestHrBpm']),
+      hrSamples: serializer.fromJson<int>(json['hrSamples']),
+      hrvMs: serializer.fromJson<double?>(json['hrvMs']),
+      hrvMethod: serializer.fromJson<String?>(json['hrvMethod']),
+      hrvSamples: serializer.fromJson<int>(json['hrvSamples']),
+      respRateRpm: serializer.fromJson<double?>(json['respRateRpm']),
+      respSamples: serializer.fromJson<int>(json['respSamples']),
+      spo2Pct: serializer.fromJson<double?>(json['spo2Pct']),
+      spo2MinPct: serializer.fromJson<double?>(json['spo2MinPct']),
+      spo2Low90Count: serializer.fromJson<int>(json['spo2Low90Count']),
+      spo2Samples: serializer.fromJson<int>(json['spo2Samples']),
+      tempC: serializer.fromJson<double?>(json['tempC']),
+      tempKind: serializer.fromJson<String?>(json['tempKind']),
+      tempSamples: serializer.fromJson<int>(json['tempSamples']),
+      readAt: serializer.fromJson<DateTime>(json['readAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dateIso': serializer.toJson<String>(dateIso),
+      'source': serializer.toJson<String?>(source),
+      'hrvSource': serializer.toJson<String?>(hrvSource),
+      'respSource': serializer.toJson<String?>(respSource),
+      'spo2Source': serializer.toJson<String?>(spo2Source),
+      'tempSource': serializer.toJson<String?>(tempSource),
+      'sleepingHrBpm': serializer.toJson<double?>(sleepingHrBpm),
+      'lowestHrBpm': serializer.toJson<double?>(lowestHrBpm),
+      'hrSamples': serializer.toJson<int>(hrSamples),
+      'hrvMs': serializer.toJson<double?>(hrvMs),
+      'hrvMethod': serializer.toJson<String?>(hrvMethod),
+      'hrvSamples': serializer.toJson<int>(hrvSamples),
+      'respRateRpm': serializer.toJson<double?>(respRateRpm),
+      'respSamples': serializer.toJson<int>(respSamples),
+      'spo2Pct': serializer.toJson<double?>(spo2Pct),
+      'spo2MinPct': serializer.toJson<double?>(spo2MinPct),
+      'spo2Low90Count': serializer.toJson<int>(spo2Low90Count),
+      'spo2Samples': serializer.toJson<int>(spo2Samples),
+      'tempC': serializer.toJson<double?>(tempC),
+      'tempKind': serializer.toJson<String?>(tempKind),
+      'tempSamples': serializer.toJson<int>(tempSamples),
+      'readAt': serializer.toJson<DateTime>(readAt),
+    };
+  }
+
+  NightlyBiometricData copyWith({
+    int? id,
+    String? dateIso,
+    Value<String?> source = const Value.absent(),
+    Value<String?> hrvSource = const Value.absent(),
+    Value<String?> respSource = const Value.absent(),
+    Value<String?> spo2Source = const Value.absent(),
+    Value<String?> tempSource = const Value.absent(),
+    Value<double?> sleepingHrBpm = const Value.absent(),
+    Value<double?> lowestHrBpm = const Value.absent(),
+    int? hrSamples,
+    Value<double?> hrvMs = const Value.absent(),
+    Value<String?> hrvMethod = const Value.absent(),
+    int? hrvSamples,
+    Value<double?> respRateRpm = const Value.absent(),
+    int? respSamples,
+    Value<double?> spo2Pct = const Value.absent(),
+    Value<double?> spo2MinPct = const Value.absent(),
+    int? spo2Low90Count,
+    int? spo2Samples,
+    Value<double?> tempC = const Value.absent(),
+    Value<String?> tempKind = const Value.absent(),
+    int? tempSamples,
+    DateTime? readAt,
+  }) => NightlyBiometricData(
+    id: id ?? this.id,
+    dateIso: dateIso ?? this.dateIso,
+    source: source.present ? source.value : this.source,
+    hrvSource: hrvSource.present ? hrvSource.value : this.hrvSource,
+    respSource: respSource.present ? respSource.value : this.respSource,
+    spo2Source: spo2Source.present ? spo2Source.value : this.spo2Source,
+    tempSource: tempSource.present ? tempSource.value : this.tempSource,
+    sleepingHrBpm: sleepingHrBpm.present
+        ? sleepingHrBpm.value
+        : this.sleepingHrBpm,
+    lowestHrBpm: lowestHrBpm.present ? lowestHrBpm.value : this.lowestHrBpm,
+    hrSamples: hrSamples ?? this.hrSamples,
+    hrvMs: hrvMs.present ? hrvMs.value : this.hrvMs,
+    hrvMethod: hrvMethod.present ? hrvMethod.value : this.hrvMethod,
+    hrvSamples: hrvSamples ?? this.hrvSamples,
+    respRateRpm: respRateRpm.present ? respRateRpm.value : this.respRateRpm,
+    respSamples: respSamples ?? this.respSamples,
+    spo2Pct: spo2Pct.present ? spo2Pct.value : this.spo2Pct,
+    spo2MinPct: spo2MinPct.present ? spo2MinPct.value : this.spo2MinPct,
+    spo2Low90Count: spo2Low90Count ?? this.spo2Low90Count,
+    spo2Samples: spo2Samples ?? this.spo2Samples,
+    tempC: tempC.present ? tempC.value : this.tempC,
+    tempKind: tempKind.present ? tempKind.value : this.tempKind,
+    tempSamples: tempSamples ?? this.tempSamples,
+    readAt: readAt ?? this.readAt,
+  );
+  NightlyBiometricData copyWithCompanion(NightlyBiometricsCompanion data) {
+    return NightlyBiometricData(
+      id: data.id.present ? data.id.value : this.id,
+      dateIso: data.dateIso.present ? data.dateIso.value : this.dateIso,
+      source: data.source.present ? data.source.value : this.source,
+      hrvSource: data.hrvSource.present ? data.hrvSource.value : this.hrvSource,
+      respSource: data.respSource.present
+          ? data.respSource.value
+          : this.respSource,
+      spo2Source: data.spo2Source.present
+          ? data.spo2Source.value
+          : this.spo2Source,
+      tempSource: data.tempSource.present
+          ? data.tempSource.value
+          : this.tempSource,
+      sleepingHrBpm: data.sleepingHrBpm.present
+          ? data.sleepingHrBpm.value
+          : this.sleepingHrBpm,
+      lowestHrBpm: data.lowestHrBpm.present
+          ? data.lowestHrBpm.value
+          : this.lowestHrBpm,
+      hrSamples: data.hrSamples.present ? data.hrSamples.value : this.hrSamples,
+      hrvMs: data.hrvMs.present ? data.hrvMs.value : this.hrvMs,
+      hrvMethod: data.hrvMethod.present ? data.hrvMethod.value : this.hrvMethod,
+      hrvSamples: data.hrvSamples.present
+          ? data.hrvSamples.value
+          : this.hrvSamples,
+      respRateRpm: data.respRateRpm.present
+          ? data.respRateRpm.value
+          : this.respRateRpm,
+      respSamples: data.respSamples.present
+          ? data.respSamples.value
+          : this.respSamples,
+      spo2Pct: data.spo2Pct.present ? data.spo2Pct.value : this.spo2Pct,
+      spo2MinPct: data.spo2MinPct.present
+          ? data.spo2MinPct.value
+          : this.spo2MinPct,
+      spo2Low90Count: data.spo2Low90Count.present
+          ? data.spo2Low90Count.value
+          : this.spo2Low90Count,
+      spo2Samples: data.spo2Samples.present
+          ? data.spo2Samples.value
+          : this.spo2Samples,
+      tempC: data.tempC.present ? data.tempC.value : this.tempC,
+      tempKind: data.tempKind.present ? data.tempKind.value : this.tempKind,
+      tempSamples: data.tempSamples.present
+          ? data.tempSamples.value
+          : this.tempSamples,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NightlyBiometricData(')
+          ..write('id: $id, ')
+          ..write('dateIso: $dateIso, ')
+          ..write('source: $source, ')
+          ..write('hrvSource: $hrvSource, ')
+          ..write('respSource: $respSource, ')
+          ..write('spo2Source: $spo2Source, ')
+          ..write('tempSource: $tempSource, ')
+          ..write('sleepingHrBpm: $sleepingHrBpm, ')
+          ..write('lowestHrBpm: $lowestHrBpm, ')
+          ..write('hrSamples: $hrSamples, ')
+          ..write('hrvMs: $hrvMs, ')
+          ..write('hrvMethod: $hrvMethod, ')
+          ..write('hrvSamples: $hrvSamples, ')
+          ..write('respRateRpm: $respRateRpm, ')
+          ..write('respSamples: $respSamples, ')
+          ..write('spo2Pct: $spo2Pct, ')
+          ..write('spo2MinPct: $spo2MinPct, ')
+          ..write('spo2Low90Count: $spo2Low90Count, ')
+          ..write('spo2Samples: $spo2Samples, ')
+          ..write('tempC: $tempC, ')
+          ..write('tempKind: $tempKind, ')
+          ..write('tempSamples: $tempSamples, ')
+          ..write('readAt: $readAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    dateIso,
+    source,
+    hrvSource,
+    respSource,
+    spo2Source,
+    tempSource,
+    sleepingHrBpm,
+    lowestHrBpm,
+    hrSamples,
+    hrvMs,
+    hrvMethod,
+    hrvSamples,
+    respRateRpm,
+    respSamples,
+    spo2Pct,
+    spo2MinPct,
+    spo2Low90Count,
+    spo2Samples,
+    tempC,
+    tempKind,
+    tempSamples,
+    readAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NightlyBiometricData &&
+          other.id == this.id &&
+          other.dateIso == this.dateIso &&
+          other.source == this.source &&
+          other.hrvSource == this.hrvSource &&
+          other.respSource == this.respSource &&
+          other.spo2Source == this.spo2Source &&
+          other.tempSource == this.tempSource &&
+          other.sleepingHrBpm == this.sleepingHrBpm &&
+          other.lowestHrBpm == this.lowestHrBpm &&
+          other.hrSamples == this.hrSamples &&
+          other.hrvMs == this.hrvMs &&
+          other.hrvMethod == this.hrvMethod &&
+          other.hrvSamples == this.hrvSamples &&
+          other.respRateRpm == this.respRateRpm &&
+          other.respSamples == this.respSamples &&
+          other.spo2Pct == this.spo2Pct &&
+          other.spo2MinPct == this.spo2MinPct &&
+          other.spo2Low90Count == this.spo2Low90Count &&
+          other.spo2Samples == this.spo2Samples &&
+          other.tempC == this.tempC &&
+          other.tempKind == this.tempKind &&
+          other.tempSamples == this.tempSamples &&
+          other.readAt == this.readAt);
+}
+
+class NightlyBiometricsCompanion extends UpdateCompanion<NightlyBiometricData> {
+  final Value<int> id;
+  final Value<String> dateIso;
+  final Value<String?> source;
+  final Value<String?> hrvSource;
+  final Value<String?> respSource;
+  final Value<String?> spo2Source;
+  final Value<String?> tempSource;
+  final Value<double?> sleepingHrBpm;
+  final Value<double?> lowestHrBpm;
+  final Value<int> hrSamples;
+  final Value<double?> hrvMs;
+  final Value<String?> hrvMethod;
+  final Value<int> hrvSamples;
+  final Value<double?> respRateRpm;
+  final Value<int> respSamples;
+  final Value<double?> spo2Pct;
+  final Value<double?> spo2MinPct;
+  final Value<int> spo2Low90Count;
+  final Value<int> spo2Samples;
+  final Value<double?> tempC;
+  final Value<String?> tempKind;
+  final Value<int> tempSamples;
+  final Value<DateTime> readAt;
+  const NightlyBiometricsCompanion({
+    this.id = const Value.absent(),
+    this.dateIso = const Value.absent(),
+    this.source = const Value.absent(),
+    this.hrvSource = const Value.absent(),
+    this.respSource = const Value.absent(),
+    this.spo2Source = const Value.absent(),
+    this.tempSource = const Value.absent(),
+    this.sleepingHrBpm = const Value.absent(),
+    this.lowestHrBpm = const Value.absent(),
+    this.hrSamples = const Value.absent(),
+    this.hrvMs = const Value.absent(),
+    this.hrvMethod = const Value.absent(),
+    this.hrvSamples = const Value.absent(),
+    this.respRateRpm = const Value.absent(),
+    this.respSamples = const Value.absent(),
+    this.spo2Pct = const Value.absent(),
+    this.spo2MinPct = const Value.absent(),
+    this.spo2Low90Count = const Value.absent(),
+    this.spo2Samples = const Value.absent(),
+    this.tempC = const Value.absent(),
+    this.tempKind = const Value.absent(),
+    this.tempSamples = const Value.absent(),
+    this.readAt = const Value.absent(),
+  });
+  NightlyBiometricsCompanion.insert({
+    this.id = const Value.absent(),
+    required String dateIso,
+    this.source = const Value.absent(),
+    this.hrvSource = const Value.absent(),
+    this.respSource = const Value.absent(),
+    this.spo2Source = const Value.absent(),
+    this.tempSource = const Value.absent(),
+    this.sleepingHrBpm = const Value.absent(),
+    this.lowestHrBpm = const Value.absent(),
+    this.hrSamples = const Value.absent(),
+    this.hrvMs = const Value.absent(),
+    this.hrvMethod = const Value.absent(),
+    this.hrvSamples = const Value.absent(),
+    this.respRateRpm = const Value.absent(),
+    this.respSamples = const Value.absent(),
+    this.spo2Pct = const Value.absent(),
+    this.spo2MinPct = const Value.absent(),
+    this.spo2Low90Count = const Value.absent(),
+    this.spo2Samples = const Value.absent(),
+    this.tempC = const Value.absent(),
+    this.tempKind = const Value.absent(),
+    this.tempSamples = const Value.absent(),
+    required DateTime readAt,
+  }) : dateIso = Value(dateIso),
+       readAt = Value(readAt);
+  static Insertable<NightlyBiometricData> custom({
+    Expression<int>? id,
+    Expression<String>? dateIso,
+    Expression<String>? source,
+    Expression<String>? hrvSource,
+    Expression<String>? respSource,
+    Expression<String>? spo2Source,
+    Expression<String>? tempSource,
+    Expression<double>? sleepingHrBpm,
+    Expression<double>? lowestHrBpm,
+    Expression<int>? hrSamples,
+    Expression<double>? hrvMs,
+    Expression<String>? hrvMethod,
+    Expression<int>? hrvSamples,
+    Expression<double>? respRateRpm,
+    Expression<int>? respSamples,
+    Expression<double>? spo2Pct,
+    Expression<double>? spo2MinPct,
+    Expression<int>? spo2Low90Count,
+    Expression<int>? spo2Samples,
+    Expression<double>? tempC,
+    Expression<String>? tempKind,
+    Expression<int>? tempSamples,
+    Expression<DateTime>? readAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dateIso != null) 'date_iso': dateIso,
+      if (source != null) 'source': source,
+      if (hrvSource != null) 'hrv_source': hrvSource,
+      if (respSource != null) 'resp_source': respSource,
+      if (spo2Source != null) 'spo2_source': spo2Source,
+      if (tempSource != null) 'temp_source': tempSource,
+      if (sleepingHrBpm != null) 'sleeping_hr_bpm': sleepingHrBpm,
+      if (lowestHrBpm != null) 'lowest_hr_bpm': lowestHrBpm,
+      if (hrSamples != null) 'hr_samples': hrSamples,
+      if (hrvMs != null) 'hrv_ms': hrvMs,
+      if (hrvMethod != null) 'hrv_method': hrvMethod,
+      if (hrvSamples != null) 'hrv_samples': hrvSamples,
+      if (respRateRpm != null) 'resp_rate_rpm': respRateRpm,
+      if (respSamples != null) 'resp_samples': respSamples,
+      if (spo2Pct != null) 'spo2_pct': spo2Pct,
+      if (spo2MinPct != null) 'spo2_min_pct': spo2MinPct,
+      if (spo2Low90Count != null) 'spo2_low90_count': spo2Low90Count,
+      if (spo2Samples != null) 'spo2_samples': spo2Samples,
+      if (tempC != null) 'temp_c': tempC,
+      if (tempKind != null) 'temp_kind': tempKind,
+      if (tempSamples != null) 'temp_samples': tempSamples,
+      if (readAt != null) 'read_at': readAt,
+    });
+  }
+
+  NightlyBiometricsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dateIso,
+    Value<String?>? source,
+    Value<String?>? hrvSource,
+    Value<String?>? respSource,
+    Value<String?>? spo2Source,
+    Value<String?>? tempSource,
+    Value<double?>? sleepingHrBpm,
+    Value<double?>? lowestHrBpm,
+    Value<int>? hrSamples,
+    Value<double?>? hrvMs,
+    Value<String?>? hrvMethod,
+    Value<int>? hrvSamples,
+    Value<double?>? respRateRpm,
+    Value<int>? respSamples,
+    Value<double?>? spo2Pct,
+    Value<double?>? spo2MinPct,
+    Value<int>? spo2Low90Count,
+    Value<int>? spo2Samples,
+    Value<double?>? tempC,
+    Value<String?>? tempKind,
+    Value<int>? tempSamples,
+    Value<DateTime>? readAt,
+  }) {
+    return NightlyBiometricsCompanion(
+      id: id ?? this.id,
+      dateIso: dateIso ?? this.dateIso,
+      source: source ?? this.source,
+      hrvSource: hrvSource ?? this.hrvSource,
+      respSource: respSource ?? this.respSource,
+      spo2Source: spo2Source ?? this.spo2Source,
+      tempSource: tempSource ?? this.tempSource,
+      sleepingHrBpm: sleepingHrBpm ?? this.sleepingHrBpm,
+      lowestHrBpm: lowestHrBpm ?? this.lowestHrBpm,
+      hrSamples: hrSamples ?? this.hrSamples,
+      hrvMs: hrvMs ?? this.hrvMs,
+      hrvMethod: hrvMethod ?? this.hrvMethod,
+      hrvSamples: hrvSamples ?? this.hrvSamples,
+      respRateRpm: respRateRpm ?? this.respRateRpm,
+      respSamples: respSamples ?? this.respSamples,
+      spo2Pct: spo2Pct ?? this.spo2Pct,
+      spo2MinPct: spo2MinPct ?? this.spo2MinPct,
+      spo2Low90Count: spo2Low90Count ?? this.spo2Low90Count,
+      spo2Samples: spo2Samples ?? this.spo2Samples,
+      tempC: tempC ?? this.tempC,
+      tempKind: tempKind ?? this.tempKind,
+      tempSamples: tempSamples ?? this.tempSamples,
+      readAt: readAt ?? this.readAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dateIso.present) {
+      map['date_iso'] = Variable<String>(dateIso.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (hrvSource.present) {
+      map['hrv_source'] = Variable<String>(hrvSource.value);
+    }
+    if (respSource.present) {
+      map['resp_source'] = Variable<String>(respSource.value);
+    }
+    if (spo2Source.present) {
+      map['spo2_source'] = Variable<String>(spo2Source.value);
+    }
+    if (tempSource.present) {
+      map['temp_source'] = Variable<String>(tempSource.value);
+    }
+    if (sleepingHrBpm.present) {
+      map['sleeping_hr_bpm'] = Variable<double>(sleepingHrBpm.value);
+    }
+    if (lowestHrBpm.present) {
+      map['lowest_hr_bpm'] = Variable<double>(lowestHrBpm.value);
+    }
+    if (hrSamples.present) {
+      map['hr_samples'] = Variable<int>(hrSamples.value);
+    }
+    if (hrvMs.present) {
+      map['hrv_ms'] = Variable<double>(hrvMs.value);
+    }
+    if (hrvMethod.present) {
+      map['hrv_method'] = Variable<String>(hrvMethod.value);
+    }
+    if (hrvSamples.present) {
+      map['hrv_samples'] = Variable<int>(hrvSamples.value);
+    }
+    if (respRateRpm.present) {
+      map['resp_rate_rpm'] = Variable<double>(respRateRpm.value);
+    }
+    if (respSamples.present) {
+      map['resp_samples'] = Variable<int>(respSamples.value);
+    }
+    if (spo2Pct.present) {
+      map['spo2_pct'] = Variable<double>(spo2Pct.value);
+    }
+    if (spo2MinPct.present) {
+      map['spo2_min_pct'] = Variable<double>(spo2MinPct.value);
+    }
+    if (spo2Low90Count.present) {
+      map['spo2_low90_count'] = Variable<int>(spo2Low90Count.value);
+    }
+    if (spo2Samples.present) {
+      map['spo2_samples'] = Variable<int>(spo2Samples.value);
+    }
+    if (tempC.present) {
+      map['temp_c'] = Variable<double>(tempC.value);
+    }
+    if (tempKind.present) {
+      map['temp_kind'] = Variable<String>(tempKind.value);
+    }
+    if (tempSamples.present) {
+      map['temp_samples'] = Variable<int>(tempSamples.value);
+    }
+    if (readAt.present) {
+      map['read_at'] = Variable<DateTime>(readAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NightlyBiometricsCompanion(')
+          ..write('id: $id, ')
+          ..write('dateIso: $dateIso, ')
+          ..write('source: $source, ')
+          ..write('hrvSource: $hrvSource, ')
+          ..write('respSource: $respSource, ')
+          ..write('spo2Source: $spo2Source, ')
+          ..write('tempSource: $tempSource, ')
+          ..write('sleepingHrBpm: $sleepingHrBpm, ')
+          ..write('lowestHrBpm: $lowestHrBpm, ')
+          ..write('hrSamples: $hrSamples, ')
+          ..write('hrvMs: $hrvMs, ')
+          ..write('hrvMethod: $hrvMethod, ')
+          ..write('hrvSamples: $hrvSamples, ')
+          ..write('respRateRpm: $respRateRpm, ')
+          ..write('respSamples: $respSamples, ')
+          ..write('spo2Pct: $spo2Pct, ')
+          ..write('spo2MinPct: $spo2MinPct, ')
+          ..write('spo2Low90Count: $spo2Low90Count, ')
+          ..write('spo2Samples: $spo2Samples, ')
+          ..write('tempC: $tempC, ')
+          ..write('tempKind: $tempKind, ')
+          ..write('tempSamples: $tempSamples, ')
+          ..write('readAt: $readAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CycleLogsTable extends CycleLogs
     with TableInfo<$CycleLogsTable, CycleLogData> {
   @override
@@ -55299,6 +56573,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExternalEventsTable externalEvents = $ExternalEventsTable(this);
   late final $HealthSamplesTable healthSamples = $HealthSamplesTable(this);
   late final $SleepSegmentsTable sleepSegments = $SleepSegmentsTable(this);
+  late final $NightlyBiometricsTable nightlyBiometrics =
+      $NightlyBiometricsTable(this);
   late final $CycleLogsTable cycleLogs = $CycleLogsTable(this);
   late final $CycleSettingsTable cycleSettings = $CycleSettingsTable(this);
   late final $JointPainLogsTable jointPainLogs = $JointPainLogsTable(this);
@@ -55416,6 +56692,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     externalEvents,
     healthSamples,
     sleepSegments,
+    nightlyBiometrics,
     cycleLogs,
     cycleSettings,
     jointPainLogs,
@@ -79481,6 +80758,579 @@ typedef $$SleepSegmentsTableProcessedTableManager =
       SleepSegmentData,
       PrefetchHooks Function()
     >;
+typedef $$NightlyBiometricsTableCreateCompanionBuilder =
+    NightlyBiometricsCompanion Function({
+      Value<int> id,
+      required String dateIso,
+      Value<String?> source,
+      Value<String?> hrvSource,
+      Value<String?> respSource,
+      Value<String?> spo2Source,
+      Value<String?> tempSource,
+      Value<double?> sleepingHrBpm,
+      Value<double?> lowestHrBpm,
+      Value<int> hrSamples,
+      Value<double?> hrvMs,
+      Value<String?> hrvMethod,
+      Value<int> hrvSamples,
+      Value<double?> respRateRpm,
+      Value<int> respSamples,
+      Value<double?> spo2Pct,
+      Value<double?> spo2MinPct,
+      Value<int> spo2Low90Count,
+      Value<int> spo2Samples,
+      Value<double?> tempC,
+      Value<String?> tempKind,
+      Value<int> tempSamples,
+      required DateTime readAt,
+    });
+typedef $$NightlyBiometricsTableUpdateCompanionBuilder =
+    NightlyBiometricsCompanion Function({
+      Value<int> id,
+      Value<String> dateIso,
+      Value<String?> source,
+      Value<String?> hrvSource,
+      Value<String?> respSource,
+      Value<String?> spo2Source,
+      Value<String?> tempSource,
+      Value<double?> sleepingHrBpm,
+      Value<double?> lowestHrBpm,
+      Value<int> hrSamples,
+      Value<double?> hrvMs,
+      Value<String?> hrvMethod,
+      Value<int> hrvSamples,
+      Value<double?> respRateRpm,
+      Value<int> respSamples,
+      Value<double?> spo2Pct,
+      Value<double?> spo2MinPct,
+      Value<int> spo2Low90Count,
+      Value<int> spo2Samples,
+      Value<double?> tempC,
+      Value<String?> tempKind,
+      Value<int> tempSamples,
+      Value<DateTime> readAt,
+    });
+
+class $$NightlyBiometricsTableFilterComposer
+    extends Composer<_$AppDatabase, $NightlyBiometricsTable> {
+  $$NightlyBiometricsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hrvSource => $composableBuilder(
+    column: $table.hrvSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get respSource => $composableBuilder(
+    column: $table.respSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spo2Source => $composableBuilder(
+    column: $table.spo2Source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tempSource => $composableBuilder(
+    column: $table.tempSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sleepingHrBpm => $composableBuilder(
+    column: $table.sleepingHrBpm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lowestHrBpm => $composableBuilder(
+    column: $table.lowestHrBpm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hrSamples => $composableBuilder(
+    column: $table.hrSamples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get hrvMs => $composableBuilder(
+    column: $table.hrvMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hrvMethod => $composableBuilder(
+    column: $table.hrvMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hrvSamples => $composableBuilder(
+    column: $table.hrvSamples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get respRateRpm => $composableBuilder(
+    column: $table.respRateRpm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get respSamples => $composableBuilder(
+    column: $table.respSamples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get spo2Pct => $composableBuilder(
+    column: $table.spo2Pct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get spo2MinPct => $composableBuilder(
+    column: $table.spo2MinPct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get spo2Low90Count => $composableBuilder(
+    column: $table.spo2Low90Count,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get spo2Samples => $composableBuilder(
+    column: $table.spo2Samples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get tempC => $composableBuilder(
+    column: $table.tempC,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tempKind => $composableBuilder(
+    column: $table.tempKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tempSamples => $composableBuilder(
+    column: $table.tempSamples,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NightlyBiometricsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NightlyBiometricsTable> {
+  $$NightlyBiometricsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hrvSource => $composableBuilder(
+    column: $table.hrvSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get respSource => $composableBuilder(
+    column: $table.respSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get spo2Source => $composableBuilder(
+    column: $table.spo2Source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tempSource => $composableBuilder(
+    column: $table.tempSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sleepingHrBpm => $composableBuilder(
+    column: $table.sleepingHrBpm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lowestHrBpm => $composableBuilder(
+    column: $table.lowestHrBpm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hrSamples => $composableBuilder(
+    column: $table.hrSamples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get hrvMs => $composableBuilder(
+    column: $table.hrvMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hrvMethod => $composableBuilder(
+    column: $table.hrvMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hrvSamples => $composableBuilder(
+    column: $table.hrvSamples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get respRateRpm => $composableBuilder(
+    column: $table.respRateRpm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get respSamples => $composableBuilder(
+    column: $table.respSamples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get spo2Pct => $composableBuilder(
+    column: $table.spo2Pct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get spo2MinPct => $composableBuilder(
+    column: $table.spo2MinPct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get spo2Low90Count => $composableBuilder(
+    column: $table.spo2Low90Count,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get spo2Samples => $composableBuilder(
+    column: $table.spo2Samples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get tempC => $composableBuilder(
+    column: $table.tempC,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tempKind => $composableBuilder(
+    column: $table.tempKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tempSamples => $composableBuilder(
+    column: $table.tempSamples,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NightlyBiometricsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NightlyBiometricsTable> {
+  $$NightlyBiometricsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateIso =>
+      $composableBuilder(column: $table.dateIso, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get hrvSource =>
+      $composableBuilder(column: $table.hrvSource, builder: (column) => column);
+
+  GeneratedColumn<String> get respSource => $composableBuilder(
+    column: $table.respSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get spo2Source => $composableBuilder(
+    column: $table.spo2Source,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tempSource => $composableBuilder(
+    column: $table.tempSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sleepingHrBpm => $composableBuilder(
+    column: $table.sleepingHrBpm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lowestHrBpm => $composableBuilder(
+    column: $table.lowestHrBpm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get hrSamples =>
+      $composableBuilder(column: $table.hrSamples, builder: (column) => column);
+
+  GeneratedColumn<double> get hrvMs =>
+      $composableBuilder(column: $table.hrvMs, builder: (column) => column);
+
+  GeneratedColumn<String> get hrvMethod =>
+      $composableBuilder(column: $table.hrvMethod, builder: (column) => column);
+
+  GeneratedColumn<int> get hrvSamples => $composableBuilder(
+    column: $table.hrvSamples,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get respRateRpm => $composableBuilder(
+    column: $table.respRateRpm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get respSamples => $composableBuilder(
+    column: $table.respSamples,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get spo2Pct =>
+      $composableBuilder(column: $table.spo2Pct, builder: (column) => column);
+
+  GeneratedColumn<double> get spo2MinPct => $composableBuilder(
+    column: $table.spo2MinPct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get spo2Low90Count => $composableBuilder(
+    column: $table.spo2Low90Count,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get spo2Samples => $composableBuilder(
+    column: $table.spo2Samples,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get tempC =>
+      $composableBuilder(column: $table.tempC, builder: (column) => column);
+
+  GeneratedColumn<String> get tempKind =>
+      $composableBuilder(column: $table.tempKind, builder: (column) => column);
+
+  GeneratedColumn<int> get tempSamples => $composableBuilder(
+    column: $table.tempSamples,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
+}
+
+class $$NightlyBiometricsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NightlyBiometricsTable,
+          NightlyBiometricData,
+          $$NightlyBiometricsTableFilterComposer,
+          $$NightlyBiometricsTableOrderingComposer,
+          $$NightlyBiometricsTableAnnotationComposer,
+          $$NightlyBiometricsTableCreateCompanionBuilder,
+          $$NightlyBiometricsTableUpdateCompanionBuilder,
+          (
+            NightlyBiometricData,
+            BaseReferences<
+              _$AppDatabase,
+              $NightlyBiometricsTable,
+              NightlyBiometricData
+            >,
+          ),
+          NightlyBiometricData,
+          PrefetchHooks Function()
+        > {
+  $$NightlyBiometricsTableTableManager(
+    _$AppDatabase db,
+    $NightlyBiometricsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NightlyBiometricsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NightlyBiometricsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NightlyBiometricsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dateIso = const Value.absent(),
+                Value<String?> source = const Value.absent(),
+                Value<String?> hrvSource = const Value.absent(),
+                Value<String?> respSource = const Value.absent(),
+                Value<String?> spo2Source = const Value.absent(),
+                Value<String?> tempSource = const Value.absent(),
+                Value<double?> sleepingHrBpm = const Value.absent(),
+                Value<double?> lowestHrBpm = const Value.absent(),
+                Value<int> hrSamples = const Value.absent(),
+                Value<double?> hrvMs = const Value.absent(),
+                Value<String?> hrvMethod = const Value.absent(),
+                Value<int> hrvSamples = const Value.absent(),
+                Value<double?> respRateRpm = const Value.absent(),
+                Value<int> respSamples = const Value.absent(),
+                Value<double?> spo2Pct = const Value.absent(),
+                Value<double?> spo2MinPct = const Value.absent(),
+                Value<int> spo2Low90Count = const Value.absent(),
+                Value<int> spo2Samples = const Value.absent(),
+                Value<double?> tempC = const Value.absent(),
+                Value<String?> tempKind = const Value.absent(),
+                Value<int> tempSamples = const Value.absent(),
+                Value<DateTime> readAt = const Value.absent(),
+              }) => NightlyBiometricsCompanion(
+                id: id,
+                dateIso: dateIso,
+                source: source,
+                hrvSource: hrvSource,
+                respSource: respSource,
+                spo2Source: spo2Source,
+                tempSource: tempSource,
+                sleepingHrBpm: sleepingHrBpm,
+                lowestHrBpm: lowestHrBpm,
+                hrSamples: hrSamples,
+                hrvMs: hrvMs,
+                hrvMethod: hrvMethod,
+                hrvSamples: hrvSamples,
+                respRateRpm: respRateRpm,
+                respSamples: respSamples,
+                spo2Pct: spo2Pct,
+                spo2MinPct: spo2MinPct,
+                spo2Low90Count: spo2Low90Count,
+                spo2Samples: spo2Samples,
+                tempC: tempC,
+                tempKind: tempKind,
+                tempSamples: tempSamples,
+                readAt: readAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dateIso,
+                Value<String?> source = const Value.absent(),
+                Value<String?> hrvSource = const Value.absent(),
+                Value<String?> respSource = const Value.absent(),
+                Value<String?> spo2Source = const Value.absent(),
+                Value<String?> tempSource = const Value.absent(),
+                Value<double?> sleepingHrBpm = const Value.absent(),
+                Value<double?> lowestHrBpm = const Value.absent(),
+                Value<int> hrSamples = const Value.absent(),
+                Value<double?> hrvMs = const Value.absent(),
+                Value<String?> hrvMethod = const Value.absent(),
+                Value<int> hrvSamples = const Value.absent(),
+                Value<double?> respRateRpm = const Value.absent(),
+                Value<int> respSamples = const Value.absent(),
+                Value<double?> spo2Pct = const Value.absent(),
+                Value<double?> spo2MinPct = const Value.absent(),
+                Value<int> spo2Low90Count = const Value.absent(),
+                Value<int> spo2Samples = const Value.absent(),
+                Value<double?> tempC = const Value.absent(),
+                Value<String?> tempKind = const Value.absent(),
+                Value<int> tempSamples = const Value.absent(),
+                required DateTime readAt,
+              }) => NightlyBiometricsCompanion.insert(
+                id: id,
+                dateIso: dateIso,
+                source: source,
+                hrvSource: hrvSource,
+                respSource: respSource,
+                spo2Source: spo2Source,
+                tempSource: tempSource,
+                sleepingHrBpm: sleepingHrBpm,
+                lowestHrBpm: lowestHrBpm,
+                hrSamples: hrSamples,
+                hrvMs: hrvMs,
+                hrvMethod: hrvMethod,
+                hrvSamples: hrvSamples,
+                respRateRpm: respRateRpm,
+                respSamples: respSamples,
+                spo2Pct: spo2Pct,
+                spo2MinPct: spo2MinPct,
+                spo2Low90Count: spo2Low90Count,
+                spo2Samples: spo2Samples,
+                tempC: tempC,
+                tempKind: tempKind,
+                tempSamples: tempSamples,
+                readAt: readAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NightlyBiometricsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NightlyBiometricsTable,
+      NightlyBiometricData,
+      $$NightlyBiometricsTableFilterComposer,
+      $$NightlyBiometricsTableOrderingComposer,
+      $$NightlyBiometricsTableAnnotationComposer,
+      $$NightlyBiometricsTableCreateCompanionBuilder,
+      $$NightlyBiometricsTableUpdateCompanionBuilder,
+      (
+        NightlyBiometricData,
+        BaseReferences<
+          _$AppDatabase,
+          $NightlyBiometricsTable,
+          NightlyBiometricData
+        >,
+      ),
+      NightlyBiometricData,
+      PrefetchHooks Function()
+    >;
 typedef $$CycleLogsTableCreateCompanionBuilder =
     CycleLogsCompanion Function({
       Value<String?> syncUuid,
@@ -97822,6 +99672,8 @@ class $AppDatabaseManager {
       $$HealthSamplesTableTableManager(_db, _db.healthSamples);
   $$SleepSegmentsTableTableManager get sleepSegments =>
       $$SleepSegmentsTableTableManager(_db, _db.sleepSegments);
+  $$NightlyBiometricsTableTableManager get nightlyBiometrics =>
+      $$NightlyBiometricsTableTableManager(_db, _db.nightlyBiometrics);
   $$CycleLogsTableTableManager get cycleLogs =>
       $$CycleLogsTableTableManager(_db, _db.cycleLogs);
   $$CycleSettingsTableTableManager get cycleSettings =>
