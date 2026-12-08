@@ -126,10 +126,16 @@ void main() {
 
   test('sources with equal counts resolve to the first in text order', () {
     final samples = [
-      _hr(_at(1), 60, source: 'b|ring'),
-      _hr(_at(2), 50, source: 'a|watch'),
-      _sample(BiometricKind.hrvSdnn, _at(1), 70, source: 'b|ring'),
-      _sample(BiometricKind.hrvSdnn, _at(2), 40, source: 'a|watch'),
+      for (final kind in [
+        BiometricKind.heartRate,
+        BiometricKind.hrvSdnn,
+        BiometricKind.respiratoryRate,
+        BiometricKind.bloodOxygen,
+        BiometricKind.skinTemperature,
+      ]) ...[
+        _sample(kind, _at(1), 60, source: 'b|ring'),
+        _sample(kind, _at(2), 50, source: 'a|watch'),
+      ],
     ];
 
     for (final order in [samples, samples.reversed]) {
@@ -137,8 +143,65 @@ void main() {
       expect(n.source, 'a|watch');
       expect(n.sleepingHrBpm, 50.0);
       expect(n.hrvSource, 'a|watch');
-      expect(n.hrvMs, 40.0);
+      expect(n.hrvMs, 50.0);
+      expect(n.respSource, 'a|watch');
+      expect(n.respRateRpm, 50.0);
+      expect(n.spo2Source, 'a|watch');
+      expect(n.spo2Pct, 50.0);
+      expect(n.tempSource, 'a|watch');
+      expect(n.tempC, 50.0);
     }
+  });
+
+  test('breathing, oxygen and temperature record their own device', () {
+    final n = _night([
+      _hr(_at(1), 52, source: 'a|watch'),
+      _sample(BiometricKind.respiratoryRate, _at(1), 18, source: 'a|watch'),
+      _sample(BiometricKind.respiratoryRate, _at(2), 14, source: 'b|ring'),
+      _sample(BiometricKind.respiratoryRate, _at(3), 15, source: 'b|ring'),
+      _sample(BiometricKind.bloodOxygen, _at(2), 96, source: 'c|oximeter'),
+      _sample(BiometricKind.wristTemperature, _at(2), 34.2, source: 'd|band'),
+    ]);
+
+    expect(n.source, 'a|watch');
+    expect(n.respSource, 'b|ring');
+    expect(n.respRateRpm, 14.5);
+    expect(n.spo2Source, 'c|oximeter');
+    expect(n.tempSource, 'd|band');
+  });
+
+  test('a night without heart rate still records the other devices', () {
+    final n = _night([
+      _sample(BiometricKind.respiratoryRate, _at(2), 14, source: 'b|ring'),
+      _sample(BiometricKind.bloodOxygen, _at(2), 0.96, source: 'c|oximeter'),
+      _sample(BiometricKind.skinTemperature, _at(2), -0.3, source: 'd|band'),
+    ]);
+
+    expect(n.source, isNull);
+    expect(n.hrvSource, isNull);
+    expect(n.respSource, 'b|ring');
+    expect(n.spo2Source, 'c|oximeter');
+    expect(n.tempSource, 'd|band');
+    expect(n.isEmpty, isFalse);
+  });
+
+  test('nights that differ only in a device are not equal', () {
+    NightBiometrics from({
+      String resp = 'watch',
+      String spo2 = 'watch',
+      String temp = 'watch',
+    }) => NightBiometrics(
+      dateIso: _date,
+      respSource: resp,
+      spo2Source: spo2,
+      tempSource: temp,
+    );
+
+    expect(from(), from());
+    expect(from().hashCode, from().hashCode);
+    expect(from(resp: 'ring'), isNot(from()));
+    expect(from(spo2: 'ring'), isNot(from()));
+    expect(from(temp: 'ring'), isNot(from()));
   });
 
   test('sdnn and rmssd are never averaged together', () {
@@ -233,6 +296,13 @@ void main() {
     final n = _night(const []);
 
     expect(n.isEmpty, isTrue);
+    expect([
+      n.source,
+      n.hrvSource,
+      n.respSource,
+      n.spo2Source,
+      n.tempSource,
+    ], everyElement(isNull));
     expect(n, const NightBiometrics(dateIso: _date));
   });
 

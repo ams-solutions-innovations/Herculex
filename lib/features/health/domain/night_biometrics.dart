@@ -51,6 +51,9 @@ class NightBiometrics {
     required this.dateIso,
     this.source,
     this.hrvSource,
+    this.respSource,
+    this.spo2Source,
+    this.tempSource,
     this.sleepingHrBpm,
     this.lowestHrBpm,
     this.hrSamples = 0,
@@ -71,9 +74,13 @@ class NightBiometrics {
   /// The day (`yyyy-MM-dd`, local) the night belongs to.
   final String dateIso;
 
-  /// Where the heart rate came from.
+  /// Where the heart rate came from. Every other signal names its own source,
+  /// so nights are only ever compared device by device.
   final String? source;
   final String? hrvSource;
+  final String? respSource;
+  final String? spo2Source;
+  final String? tempSource;
 
   /// Mean heart rate between bedtime and wake time.
   final double? sleepingHrBpm;
@@ -112,6 +119,9 @@ class NightBiometrics {
       other.dateIso == dateIso &&
       other.source == source &&
       other.hrvSource == hrvSource &&
+      other.respSource == respSource &&
+      other.spo2Source == spo2Source &&
+      other.tempSource == tempSource &&
       other.sleepingHrBpm == sleepingHrBpm &&
       other.lowestHrBpm == lowestHrBpm &&
       other.hrSamples == hrSamples &&
@@ -129,10 +139,13 @@ class NightBiometrics {
       other.tempSamples == tempSamples;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     dateIso,
     source,
     hrvSource,
+    respSource,
+    spo2Source,
+    tempSource,
     sleepingHrBpm,
     lowestHrBpm,
     hrSamples,
@@ -148,7 +161,7 @@ class NightBiometrics {
     tempC,
     tempKind,
     tempSamples,
-  );
+  ]);
 }
 
 /// The vitals of the night slept from [bedtime] to [wakeTime].
@@ -177,11 +190,11 @@ NightBiometrics nightBiometricsFrom({
       _mainSource(byKind[kind] ?? const []);
 
   final hr = of(BiometricKind.heartRate);
-  final resp = _values(of(BiometricKind.respiratoryRate));
+  final resp = of(BiometricKind.respiratoryRate);
+  final oxygen = of(BiometricKind.bloodOxygen);
   final spo2 = [
     // Apple Health gives a fraction, Health Connect a percentage.
-    for (final v in _values(of(BiometricKind.bloodOxygen)))
-      v <= 1.0 ? v * 100 : v,
+    for (final v in _values(oxygen)) v <= 1.0 ? v * 100 : v,
   ];
 
   // SDNN and RMSSD are not comparable: the one with more readings, else SDNN.
@@ -194,7 +207,8 @@ NightBiometrics nightBiometricsFrom({
   // Nor are a temperature and a change in it: same rule, else absolute.
   final wrist = of(BiometricKind.wristTemperature);
   final skin = of(BiometricKind.skinTemperature);
-  final temps = _values(skin.length > wrist.length ? skin : wrist);
+  final thermal = skin.length > wrist.length ? skin : wrist;
+  final temps = _values(thermal);
   final absolute = [
     for (final v in temps)
       if (v >= _absoluteTempFromC) v,
@@ -211,13 +225,16 @@ NightBiometrics nightBiometricsFrom({
     dateIso: dateIso,
     source: hr.firstOrNull?.source,
     hrvSource: hrv.firstOrNull?.source,
+    respSource: resp.firstOrNull?.source,
+    spo2Source: oxygen.firstOrNull?.source,
+    tempSource: thermal.firstOrNull?.source,
     sleepingHrBpm: _mean(_values(hr)),
     lowestHrBpm: _lowestWindowMean(hr),
     hrSamples: hr.length,
     hrvMs: _mean(_values(hrv)),
     hrvMethod: hrv.isEmpty ? null : hrvMethod,
     hrvSamples: hrv.length,
-    respRateRpm: _mean(resp),
+    respRateRpm: _mean(_values(resp)),
     respSamples: resp.length,
     spo2Pct: _mean(spo2),
     spo2MinPct: spo2.isEmpty ? null : spo2.reduce(math.min),
