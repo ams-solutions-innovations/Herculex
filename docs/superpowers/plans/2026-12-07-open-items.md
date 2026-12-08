@@ -230,6 +230,23 @@ Plan: `2026-12-07-sleep-history-profile-split-weight-to-health.md`. Merged
   unused; weigh-ins written as automatic, not manual; one 30-night sleep read
   per cold start
 
+### Sleep P0 and P1 (2026-12-08)
+
+Merged `6bf4f74d`, pushed; 4569 tests pass, 9 skipped; analyze has no errors.
+No phone build yet: the founder builds later at home.
+
+- [x] P0: sleep trend updates when data arrives; scrolled content stays clear
+      of the status bar; experiment dialog matches the finding (new sleep
+      template); Home widgets move by drag, stacking needs a hold on the middle
+- [x] P1: bedtime, wake time and stages are stored (`sleep_segments`, schema
+      56, device-only); full Health history is read once more; new "Wake time
+      by weekday" card
+- [ ] Founder checks on the phone (Todoist tasks hold the steps)
+- [ ] P2: new Sleep screen (90D/1Y/All with period comparison, time-based
+      axis, chart higher, hypnogram, regularity, movable cards)
+- [ ] P3: sleep patterns in Labs, Hercul insights, sleep experiments
+- [ ] P4: workout calendar header
+
 ---
 
 ## Wave C — ask, don't assume
