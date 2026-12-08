@@ -54,6 +54,7 @@
 | D17 | Every overnight signal records its own source (`respSource`, `spo2Source`, `tempSource` beside `source` for heart rate and `hrvSource`), so no baseline ever mixes two devices (spec §4, Review Focus 1). Ties between sources go to the string that sorts first | Ours, 2026-12-08 |
 | D18 | Commit trailers name the model that did the work, not a fixed one | Ours, 2026-12-08 |
 | D19 | There is no "delete night" action in the app (`deleteSleepForDate` has no UI caller). None is added: Task 5's tag cleanup lives in `deleteSleepForDate` beside the vitals cleanup. A hand-edited night keeps its stored vitals row; `joinNights` ignores vitals on manual nights | Ours, 2026-12-08 |
+| D20 | Add `READ_HEALTH_DATA_HISTORY` (Android only, third manifest permission beyond D2), requested after the vitals prompt. Without it Health Connect answers with nothing older than 30 days before the first grant, so the planned 120-night back-fill cannot work. Declining it only shortens the back-fill | Ours under D9, 2026-12-08: founder can remove it |
 
 ## Unattended run (D9)
 
