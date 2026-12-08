@@ -209,6 +209,7 @@ void main() {
           'cycle_logs',
           'joint_pain_logs',
           'health_samples',
+          'sleep_segments',
           'buddy_choreography_slots',
           'achievements',
           'processed_watch_commands',

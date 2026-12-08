@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
 /// Repository coordinating local database queries for sleep metrics stored in [HealthSamples].
@@ -92,7 +93,11 @@ class SleepRepository {
     double? restingHr,
   }) async {
     await _db.transaction(() async {
-      await _upsertSample(dateIso, 'sleep_hours', totalHours);
+      await _upsertSample(dateIso, SleepKinds.hours, totalHours);
+      // So the health sync leaves the night alone, and no recorded stages
+      // contradict what the user says it was.
+      await _upsertSample(dateIso, SleepKinds.manual, 1);
+      await _deleteSegments(dateIso);
 
       if (deepHours != null) {
         await _upsertSample(dateIso, 'sleep_deep', deepHours);
@@ -144,20 +149,16 @@ class SleepRepository {
     await (_db.delete(
       _db.workoutReports,
     )..where((r) => r.sessionId.isIn(affected.map((s) => s.id)))).go();
-    const sleepKinds = [
-      'sleep_hours',
-      'sleep_deep',
-      'sleep_rem',
-      'sleep_light',
-      'sleep_awake',
-      'sleep_bedtime_epoch_ms',
-      'sleep_waketime_epoch_ms',
-    ];
-
-    await (_db.delete(
-      _db.healthSamples,
-    )..where((t) => t.dateIso.equals(dateIso) & t.kind.isIn(sleepKinds))).go();
+    await (_db.delete(_db.healthSamples)..where(
+          (t) => t.dateIso.equals(dateIso) & t.kind.isIn(SleepKinds.all),
+        ))
+        .go();
+    await _deleteSegments(dateIso);
   });
+
+  Future<void> _deleteSegments(String dateIso) => (_db.delete(
+    _db.sleepSegments,
+  )..where((t) => t.dateIso.equals(dateIso))).go();
 
   Future<void> _upsertSample(String dateIso, String kind, double value) async {
     await (_db.delete(

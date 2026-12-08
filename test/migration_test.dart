@@ -34,7 +34,7 @@ void main() {
       );
       final db = AppDatabase.forTesting(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
       final schedule = await db.select(db.scheduledWorkouts).getSingle();
       expect(schedule.syncUuid, 'existing-occurrence');
       expect(schedule.programDayId, 901);
@@ -63,7 +63,7 @@ void main() {
     final connection = await verifier.startAt(52);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final triggers = await db
         .customSelect(
@@ -103,7 +103,7 @@ void main() {
       final connection = await verifier.startAt(51);
       final db = AppDatabase.forTesting(connection);
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
       for (final table in [
         'processed_watch_commands',
         'apple_watch_sessions',
@@ -129,7 +129,7 @@ void main() {
       await db.customStatement(
         "INSERT INTO processed_watch_commands VALUES ('macro', 'persisted', 1)",
       );
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
       expect(
         await db
             .customSelect(
@@ -149,7 +149,7 @@ void main() {
     );
     final db = AppDatabase.forTesting(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
     final row = await db.select(db.nutritionTargets).getSingle();
     expect(row.id, 17);
     expect(row.syncUuid, 'nutrition-legacy-uuid');
@@ -180,7 +180,7 @@ void main() {
       final connection = await verifier.startAt(49);
       final db = AppDatabase.forTesting(connection);
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
       for (final table in [
         'workout_report_plans',
         'workout_report_events',
@@ -209,14 +209,14 @@ void main() {
   test('current schema matches the v55 drift_schemas snapshot', () async {
     final db = await openTestDatabase();
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   test('upgrades cleanly from v48 to v49 weekly adaptations', () async {
     final connection = await verifier.startAt(48);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     for (final table in const [
       'adaptation_proposals',
@@ -243,7 +243,7 @@ void main() {
     final connection = await verifier.startAt(47);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final exists = await db
         .customSelect(
@@ -297,7 +297,7 @@ void main() {
       v47Schema.rawDatabase.execute(ddl);
       final db = AppDatabase.forTesting(v47Schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
 
       final index = await db
           .customSelect(
@@ -313,7 +313,7 @@ void main() {
     final connection = await verifier.startAt(46);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     const tables = <String>[
       'physique_goals',
@@ -354,7 +354,7 @@ void main() {
     final connection = await verifier.startAt(45);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final columns = await db
         .customSelect('PRAGMA table_info(herculex_ai_program_briefs)')
@@ -397,7 +397,7 @@ void main() {
     final connection = await verifier.startAt(44);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final columns = await db
         .customSelect('PRAGMA table_info(tdee_estimates)')
@@ -440,7 +440,7 @@ void main() {
     final connection = await verifier.startAt(43);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final programExerciseSlotColumns = await db
         .customSelect('PRAGMA table_info(program_exercise_slots)')
@@ -472,7 +472,7 @@ void main() {
     final connection = await verifier.startAt(42);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final programDayExerciseColumns = await db
         .customSelect('PRAGMA table_info(program_day_exercises)')
@@ -503,7 +503,7 @@ void main() {
     final connection = await verifier.startAt(41);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final columns = await db
         .customSelect('PRAGMA table_info(program_slot_explanations)')
@@ -547,7 +547,7 @@ void main() {
     final connection = await verifier.startAt(38);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final tables = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -616,7 +616,7 @@ void main() {
     final connection = await verifier.startAt(23);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // Phase 10 sync (v25) touches every synced table at once — this is the
@@ -626,7 +626,7 @@ void main() {
     final connection = await verifier.startAt(24);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // The v26 step used to create three local-only assisted-rep-tracking
@@ -637,7 +637,7 @@ void main() {
     final connection = await verifier.startAt(25);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // UI rework Phase 6 (v27) adds the fasting_schedules table. Same
@@ -646,7 +646,7 @@ void main() {
     final connection = await verifier.startAt(26);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // UI rework Phase 8 (v28) adds start_time_minutes to program_days and
@@ -656,7 +656,7 @@ void main() {
     final connection = await verifier.startAt(27);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // Phase 11 Gym Buddy (v29) adds two local-only buddy mirror tables plus
@@ -666,7 +666,7 @@ void main() {
     final connection = await verifier.startAt(28);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // The v30 step used to add rep_tracking_settings.auto_count_enabled here;
@@ -676,7 +676,7 @@ void main() {
     final connection = await verifier.startAt(29);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // GSD 12-04 (v31): set_entries gains duration_seconds, distance_m and
@@ -686,7 +686,7 @@ void main() {
     final connection = await verifier.startAt(30);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // Recovery page (v32): joint_pain_logs, a new synced table. Same
@@ -695,7 +695,7 @@ void main() {
     final connection = await verifier.startAt(31);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // v33 (workout_sessions.photo_path + calories_burned) and v34 (the two
@@ -715,7 +715,7 @@ void main() {
     final connection = await verifier.startAt(32);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // v35 (achievements + the two Hercul tables), v36 (fasting_stages) and v37
@@ -731,7 +731,7 @@ void main() {
     final connection = await verifier.startAt(34);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
   });
 
   // v38 removes assisted rep tracking. drift_schema_v37.json was dumped
@@ -746,7 +746,7 @@ void main() {
     final connection = await verifier.startAt(37);
     final db = AppDatabase.forTesting(connection);
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 55);
+    await verifier.migrateAndValidate(db, 56);
 
     final remaining = await db
         .customSelect(
@@ -779,7 +779,7 @@ void main() {
       );
       final db = AppDatabase.forTesting(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 55);
+      await verifier.migrateAndValidate(db, 56);
 
       final session = await (db.select(
         db.workoutSessions,
@@ -799,4 +799,19 @@ void main() {
       expect(template.icon, isNull);
     },
   );
+
+  test('upgrades cleanly from v55 to v56, keeping health samples and adding '
+      'sleep segments', () async {
+    final schema = await verifier.schemaAt(55);
+    schema.rawDatabase.execute(
+      "INSERT INTO health_samples(date_iso,kind,value) "
+      "VALUES('2026-12-07','sleep_hours',7.5)",
+    );
+    final db = AppDatabase.forTesting(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 56);
+
+    expect((await db.select(db.healthSamples).getSingle()).value, 7.5);
+    expect(await db.select(db.sleepSegments).get(), isEmpty);
+  });
 }

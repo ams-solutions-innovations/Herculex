@@ -14,6 +14,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_tren
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_stages_breakdown_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_wake_pattern_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 import 'package:intl/intl.dart';
 
@@ -74,6 +75,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
     final targetHours = ref.watch(sleepTargetHoursProvider);
     final historyAsync = ref.watch(sleepHistoryProvider(30));
     final correlationAsync = ref.watch(sleepLiftingCorrelationProvider);
+    final wakePattern = ref.watch(wakePatternProvider).valueOrNull;
 
     final record = selectedRecordAsync.valueOrNull;
 
@@ -155,6 +157,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
             targetHours: targetHours,
           ),
           const SizedBox(height: 24),
+
+          if (wakePattern != null) ...[
+            SleepWakePatternCard(pattern: wakePattern, today: now),
+            const SizedBox(height: 24),
+          ],
 
           // ── Weightlifting & CNS Impact Card ──────────────────────────────────
           SleepWeightliftingImpactCard(impact: impact),
