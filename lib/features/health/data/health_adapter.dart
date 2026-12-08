@@ -44,6 +44,15 @@ abstract interface class HealthTypeAvailability {
   Future<bool> isAvailableOnDevice(HealthDataType type);
 }
 
+/// Health Connect's separate permission to read data from before the 30 days
+/// preceding the first grant. HealthKit has no such limit.
+abstract interface class HealthHistoryAccess {
+  /// Whether this Health Connect offers the permission at all.
+  Future<bool> isHistoryAvailable();
+  Future<bool> isHistoryAuthorized();
+  Future<bool> requestHistoryAuthorization();
+}
+
 /// For platforms with no health store (the web): never authorized, reads
 /// nothing, writes nothing. Health samples are device-only and never synced,
 /// so there is nothing to fall back to.
@@ -97,10 +106,21 @@ class UnavailableHealthAdapter implements HealthAdapter {
   }) async => false;
 }
 
-class PluginHealthAdapter implements HealthAdapter, HealthTypeAvailability {
+class PluginHealthAdapter
+    implements HealthAdapter, HealthTypeAvailability, HealthHistoryAccess {
   PluginHealthAdapter({Health? health}) : _health = health ?? Health();
 
   final Health _health;
+
+  @override
+  Future<bool> isHistoryAvailable() => _health.isHealthDataHistoryAvailable();
+
+  @override
+  Future<bool> isHistoryAuthorized() => _health.isHealthDataHistoryAuthorized();
+
+  @override
+  Future<bool> requestHistoryAuthorization() =>
+      _health.requestHealthDataHistoryAuthorization();
 
   /// Health Connect has skin temperature only on phones that support it, and
   /// the plugin fails any read that includes it elsewhere.

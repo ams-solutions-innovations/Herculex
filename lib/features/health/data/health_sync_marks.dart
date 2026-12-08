@@ -39,6 +39,13 @@ class HealthSyncMarks {
     await _read?.call()?.setBool(_nightVitalsBackfillKey, true);
   }
 
+  /// Makes the back-fill due again, with a fresh count of failed passes.
+  Future<void> restartNightVitalsBackfill() async {
+    final prefs = _read?.call();
+    await prefs?.remove(_nightVitalsBackfillKey);
+    await prefs?.remove(_nightVitalsFailedPassesKey);
+  }
+
   /// Syncs in a row whose vitals read failed part-way.
   int get nightVitalsFailedPasses =>
       _read?.call()?.getInt(_nightVitalsFailedPassesKey) ?? 0;

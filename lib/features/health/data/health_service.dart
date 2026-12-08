@@ -37,6 +37,9 @@ class HealthService {
   String? _sleepBackfilledOn;
   Future<void>? _pastSleepImport;
 
+  /// The vitals read reaching past the last few nights, run behind the sync.
+  Future<void>? _nightVitalsCatchUp;
+
   /// Completes when the past-nights import [runDailySync] started is done.
   Future<void> get pastSleepImport => _pastSleepImport ?? Future.value();
 

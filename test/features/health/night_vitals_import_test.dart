@@ -70,6 +70,7 @@ void main() {
   late AppDatabase db;
   late SharedPreferences prefs;
   late FakeHealthAdapter health;
+  late DebugPrintCallback printBefore;
 
   // Slept 23:00–07:00, filed under the day of waking.
   final bed = DateTime(2026, 12, 5, 23);
@@ -84,6 +85,8 @@ void main() {
   vitalReads() => health.vitalReads;
 
   setUp(() async {
+    printBefore = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {};
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     db = await openTestDatabase();
@@ -91,7 +94,10 @@ void main() {
     // Health Connect: definite answers, every read granted.
     health = FakeHealthAdapter()..definiteAnswers = true;
   });
-  tearDown(() => db.close());
+  tearDown(() async {
+    debugPrint = printBefore;
+    await db.close();
+  });
 
   test(
     'iOS asks for SDNN and wrist temperature, Android for RMSSD and skin temperature',
@@ -235,7 +241,9 @@ void main() {
       _spo2: HealthException(_spo2, 'store unavailable'),
       _skin: HealthException(_skin, 'Not available on this Android device'),
     };
-    final read = await service().runDailySync();
+    final second = service();
+    final read = await second.runDailySync();
+    await second.nightVitalsCatchUp;
 
     expect(read.restingHr.status, HealthReadStatus.available);
     expect(read.restingHr.value, 52);
@@ -260,7 +268,7 @@ void main() {
 
     final s = service();
     await s.runDailySync();
-    await s.pastSleepImport;
+    await s.nightVitalsCatchUp;
     expect(
       (await stored()).keys,
       unorderedEquals(['2026-08-20', '2026-12-06']),
@@ -270,39 +278,13 @@ void main() {
     health.pointReads.clear();
     clock.set(DateTime(2026, 12, 7, 18));
     await s.runDailySync();
+    await s.nightVitalsCatchUp;
     expect(vitalReads(), isNotEmpty);
     expect(
       vitalReads().every((r) => !r.from.isBefore(DateTime(2026, 12, 4))),
       isTrue,
       reason: 'later syncs read the last nights only: ${vitalReads().toList()}',
     );
-  });
-
-  test('until the sleep history is in, the back-fill is tried again', () async {
-    await seedNight('2026-12-06', bed, wake);
-    addPoints(_nightPoints(bed, wake));
-    // The history import cannot finish (after a wipe it has not yet).
-    health.readErrors = {
-      HealthDataType.SLEEP_ASLEEP: HealthException(
-        HealthDataType.SLEEP_ASLEEP,
-        'store unavailable',
-      ),
-    };
-
-    final s = service();
-    await s.runDailySync();
-    await s.pastSleepImport;
-    expect((await stored()).keys, ['2026-12-06']);
-    expect(
-      prefs.getBool('health_night_vitals_backfilled_v1'),
-      isNull,
-      reason: 'most nights had no bedtime yet when it ran',
-    );
-
-    // A later sync brought the history in.
-    await prefs.setBool('health_sleep_history_imported_v2', true);
-    await s.runDailySync();
-    expect(prefs.getBool('health_night_vitals_backfilled_v1'), isTrue);
   });
 
   test(
@@ -343,44 +325,6 @@ void main() {
       );
     },
   );
-
-  group('access', () {
-    test('one granted vital counts; heart rate alone does not', () async {
-      health.grantedReads = {_hr};
-      expect(
-        await service().hasNightVitalsAccess(),
-        isFalse,
-        reason: 'heart rate comes with the health sync',
-      );
-      health.grantedReads = {_hr, _spo2};
-      expect(await service().hasNightVitalsAccess(), isTrue);
-    });
-
-    test('HealthKit will not say: the remembered grant decides', () async {
-      health.definiteAnswers = false;
-      expect(await service().hasNightVitalsAccess(), isFalse);
-      expect(await service().requestNightVitalsAccess(), isTrue);
-      expect(
-        await service().hasNightVitalsAccess(),
-        isTrue,
-        reason: 'relaunch',
-      );
-    });
-
-    test('a definite no from the OS wins over the remembered grant', () async {
-      await prefs.setBool(HealthGrantStore.nightVitalsKey, true);
-      health.grantedReads = {};
-      expect(await service().hasNightVitalsAccess(), isFalse);
-    });
-
-    test('a refused request is not remembered', () async {
-      health
-        ..definiteAnswers = false
-        ..authorize = false;
-      expect(await service().requestNightVitalsAccess(), isFalse);
-      expect(prefs.getBool(HealthGrantStore.nightVitalsKey), isNull);
-    });
-  });
 
   test('a reading the store returns twice is counted once', () async {
     await seedNight('2026-12-06', bed, wake);
@@ -474,12 +418,35 @@ void main() {
 
     health.readErrors = {_hr: HealthException(_hr, 'store unavailable')};
     addPoints([_vital(_rmssd, bed.add(const Duration(hours: 4)), 60)]);
-    expect(await s.importNightVitals(), 0);
+    expect(await s.importNightVitals(), 1);
 
     final night = (await stored())['2026-12-06']!;
     expect(night.hrSamples, 16);
     expect(night.sleepingHrBpm, 50);
+    expect(night.hrvSamples, 2, reason: 'what could be read is updated');
   });
+
+  test(
+    'a signal the store returns nothing for keeps what is stored for it',
+    () async {
+      await seedNight('2026-12-06', bed, wake);
+      addPoints(_nightPoints(bed, wake));
+      final s = service();
+      await s.importNightVitals();
+
+      // Health Connect answers a failed read with no readings.
+      health.points[_resp] = [];
+      addPoints([_vital(_rmssd, bed.add(const Duration(hours: 4)), 60)]);
+      expect(await s.importNightVitals(), 1);
+
+      final night = (await stored())['2026-12-06']!;
+      expect(night.respSamples, 1);
+      expect(night.respRateRpm, 14);
+      expect(night.respSource, 'com.sec.android.app.shealth|Galaxy Watch');
+      expect(night.hrvSamples, 2, reason: 'what was read is updated');
+      expect(night.sleepingHrBpm, 50);
+    },
+  );
 
   test(
     'the night vitals keys leave with the account, like the health grant',

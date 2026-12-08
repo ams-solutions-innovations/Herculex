@@ -23,12 +23,18 @@ class NightBiometricsStore {
   }
 
   /// The nights on or after [fromIso], oldest first, again on every write.
-  Stream<List<NightBiometrics>> watchSince(String fromIso) {
-    final query = _db.select(_db.nightlyBiometrics)
-      ..where((t) => t.dateIso.isBiggerOrEqualValue(fromIso))
-      ..orderBy([(t) => OrderingTerm.asc(t.dateIso)]);
-    return query.watch().map((rows) => rows.map(_nightFrom).toList());
-  }
+  Stream<List<NightBiometrics>> watchSince(String fromIso) =>
+      _since(fromIso).watch().map((rows) => rows.map(_nightFrom).toList());
+
+  /// The nights on or after [fromIso], oldest first, as stored now.
+  Future<List<NightBiometrics>> nightsSince(String fromIso) async =>
+      (await _since(fromIso).get()).map(_nightFrom).toList();
+
+  SimpleSelectStatement<$NightlyBiometricsTable, NightlyBiometricData> _since(
+    String fromIso,
+  ) => _db.select(_db.nightlyBiometrics)
+    ..where((t) => t.dateIso.isBiggerOrEqualValue(fromIso))
+    ..orderBy([(t) => OrderingTerm.asc(t.dateIso)]);
 
   Future<void> deleteFor(String dateIso) => (_db.delete(
     _db.nightlyBiometrics,

@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/data/health_service.dart';
+import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -11,11 +15,27 @@ import '../../support/night_vitals_fixtures.dart';
 import '../../support/test_database.dart';
 
 const _resp = HealthDataType.RESPIRATORY_RATE;
+const _asleep = HealthDataType.SLEEP_ASLEEP;
 const _backfilled = 'health_night_vitals_backfilled_v1';
+const _rereadFrom = 'health_night_vitals_reread_from_v1';
+const _historyIn = 'health_sleep_history_imported_v2';
 
 /// A read that fails for a moment: asking again later would work.
 HealthException _timeout(HealthDataType type) =>
     HealthException(type, 'the query timed out');
+
+/// Runs [body] with every timer of a second or more firing at once, so any
+/// timeout it sets passes straight away.
+Future<T> _withTimeoutsDue<T>(Future<T> Function() body) => runZoned(
+  body,
+  zoneSpecification: ZoneSpecification(
+    createTimer: (self, parent, zone, duration, f) => parent.createTimer(
+      zone,
+      duration >= const Duration(seconds: 1) ? Duration.zero : duration,
+      f,
+    ),
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +44,7 @@ void main() {
   late AppDatabase db;
   late SharedPreferences prefs;
   late FakeHealthAdapter health;
+  late DebugPrintCallback printBefore;
 
   // A night only the 120-night back-fill reaches, and last night.
   final oldBed = DateTime(2026, 8, 19, 23);
@@ -34,15 +55,20 @@ void main() {
   Future<void> sync(HealthService s) async {
     await s.runDailySync();
     await s.pastSleepImport;
+    await s.nightVitalsCatchUp;
   }
 
-  bool readsAugust() =>
-      health.vitalReads.any((r) => r.from.isBefore(DateTime(2026, 9)));
+  bool isAugust(DateTime from) => from.isBefore(DateTime(2026, 9));
+  Iterable<Object> augustReads() =>
+      health.vitalReads.where((r) => isAugust(r.from));
+  bool readsAugust() => augustReads().isNotEmpty;
 
   setUp(() async {
+    printBefore = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {};
     SharedPreferences.setMockInitialValues({
       // The sleep history is in, as for anyone who synced before.
-      'health_sleep_history_imported_v2': true,
+      _historyIn: true,
     });
     prefs = await SharedPreferences.getInstance();
     db = await openTestDatabase();
@@ -54,7 +80,10 @@ void main() {
       ..addPoints(nightVitalPoints(oldBed, oldWake))
       ..addPoints(nightVitalPoints(bed, wake));
   });
-  tearDown(() => db.close());
+  tearDown(() async {
+    debugPrint = printBefore;
+    await db.close();
+  });
 
   test(
     'a back-fill with a failed read is read again, settled nights too',
@@ -154,4 +183,128 @@ void main() {
       expect(readsAugust(), isFalse);
     },
   );
+
+  group('behind the sync', () {
+    test(
+      'the daily sync waits for the last nights, not the back-fill',
+      () async {
+        health.holdReads = (_, from) => isAugust(from);
+        final s = nightVitalsService(db, clock, health, prefs);
+
+        final read = await s.runDailySync().timeout(const Duration(seconds: 5));
+        expect(read.dateIso, '2026-12-07');
+        expect(
+          (await storedNightVitals(db)).keys,
+          ['2026-12-06'],
+          reason: 'last night is in when the sync returns',
+        );
+
+        health.releaseReads.complete();
+        await s.nightVitalsCatchUp;
+        expect(
+          (await storedNightVitals(db)).keys,
+          unorderedEquals(['2026-08-20', '2026-12-06']),
+        );
+        expect(prefs.getBool(_backfilled), isTrue);
+      },
+    );
+
+    test('two syncs at once run one back-fill', () async {
+      health.holdReads = (_, from) => isAugust(from);
+      final s = nightVitalsService(db, clock, health, prefs);
+      await s.runDailySync().timeout(const Duration(seconds: 5));
+      await s.runDailySync().timeout(const Duration(seconds: 5));
+
+      health.releaseReads.complete();
+      await s.nightVitalsCatchUp;
+      expect(
+        augustReads(),
+        hasLength(nightVitalTypes(TargetPlatform.android).length),
+        reason: 'one read per type of one back-fill',
+      );
+    });
+
+    test(
+      'the back-fill waits for the sleep history instead of running on every sync',
+      () async {
+        await prefs.remove(_historyIn);
+        // The history import cannot finish (after a wipe it has not yet).
+        health.readErrors = {
+          _asleep: HealthException(_asleep, 'store unavailable'),
+        };
+        final s = nightVitalsService(db, clock, health, prefs);
+        for (var i = 0; i < 3; i++) {
+          clock.set(DateTime(2026, 12, 7, 12 + i));
+          await sync(s);
+        }
+        expect(readsAugust(), isFalse);
+        expect((await storedNightVitals(db)).keys, ['2026-12-06']);
+        expect(prefs.getBool(_backfilled), isNull);
+
+        // A later sync brought the history in.
+        await prefs.setBool(_historyIn, true);
+        await sync(s);
+        expect(readsAugust(), isTrue);
+        expect(prefs.getBool(_backfilled), isTrue);
+      },
+    );
+
+    test(
+      'a read that never answers is given up on, and read again later',
+      () async {
+        await prefs.setBool(_backfilled, true);
+        health.holdReads = (types, _) => types.contains(_resp);
+        final s = nightVitalsService(db, clock, health, prefs);
+
+        await _withTimeoutsDue(
+          s.runDailySync,
+        ).timeout(const Duration(seconds: 5));
+        await s.nightVitalsCatchUp.timeout(const Duration(seconds: 5));
+        final night = (await storedNightVitals(db))['2026-12-06']!;
+        expect(night.hrSamples, 16, reason: 'the other types are read');
+        expect(night.respSamples, 0);
+        expect(prefs.getString(_rereadFrom), isNotNull);
+
+        health.holdReads = null;
+        await sync(s);
+        expect((await storedNightVitals(db))['2026-12-06']!.respSamples, 1);
+        expect(prefs.getString(_rereadFrom), isNull);
+      },
+    );
+  });
+
+  group('the vitals can never fail the daily sync', () {
+    test('a corrupt stored mark', () async {
+      await prefs.setInt(_rereadFrom, 5); // a day belongs here
+      final s = nightVitalsService(db, clock, health, prefs);
+      final read = await s.runDailySync();
+      expect(read.dateIso, '2026-12-07');
+      await s.nightVitalsCatchUp;
+    });
+
+    test('a corrupt stored bedtime skips only its night', () async {
+      await prefs.setBool(_backfilled, true);
+      await db
+          .into(db.healthSamples)
+          .insert(
+            HealthSamplesCompanion.insert(
+              dateIso: '2026-12-05',
+              kind: SleepKinds.bedtime,
+              value: 1e16, // past the last day a DateTime can hold
+            ),
+          );
+      await db
+          .into(db.healthSamples)
+          .insert(
+            HealthSamplesCompanion.insert(
+              dateIso: '2026-12-05',
+              kind: SleepKinds.wakeTime,
+              value: DateTime(2026, 12, 5, 7).millisecondsSinceEpoch.toDouble(),
+            ),
+          );
+      final s = nightVitalsService(db, clock, health, prefs);
+      await sync(s);
+      expect((await storedNightVitals(db)).keys, ['2026-12-06']);
+    });
+  });
 }
