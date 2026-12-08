@@ -2,7 +2,7 @@
 
 > **Handoff, 2026-12-09:** Phase 1 (Tasks 1–5) is merged (`f0b1fdb3`) and pushed. The run stopped there to save the founder's weekly usage limit. **Next:**
 > 1. Before Phase 3 calls `requestNightVitalsAccess`, finish the Phase 1 review fixes. Partial, unverified work is in `git stash` ("phase1 fix wave: partial"). Items: a daily 30-night catch-up for nights older than 3 days; on Android, a read made with the app in the background counts as a temporary failure; one overall deadline on the daily vitals pass; a wipe-generation guard so a running import cannot write after a wipe; the trend chart's `maxY` includes the goal; a test that `nightly_biometrics` never syncs.
-> 2. Then Phase 1B, Task 20.
+> 2. Then, in this order (D21): Tasks 20–21 → Phase 2 (6–14) → Phase 3 (15–17) → Tasks 22–24 → Task 18 → Task 19.
 >
 > Rulings and deferred minors: `~/AMSSolutions/Herculex-work/.superpowers/sdd/2026-12-08-sleep-intelligence/progress.md` (git-ignored, keep it).
 
@@ -61,6 +61,7 @@
 | D18 | Commit trailers name the model that did the work, not a fixed one | Ours, 2026-12-08 |
 | D19 | There is no "delete night" action in the app (`deleteSleepForDate` has no UI caller). None is added: Task 5's tag cleanup lives in `deleteSleepForDate` beside the vitals cleanup. A hand-edited night keeps its stored vitals row; `joinNights` ignores vitals on manual nights | Ours, 2026-12-08 |
 | D20 | Add `READ_HEALTH_DATA_HISTORY` (Android only, third manifest permission beyond D2), requested after the vitals prompt. Without it Health Connect answers with nothing older than 30 days before the first grant, so the planned 120-night back-fill cannot work. Declining it only shortens the back-fill | Ours under D9, 2026-12-08: founder can remove it |
+| D21 | Sleep analysis moves ahead of the weigh-in work: Tasks 20–21 (which it needs) → 6–14 → 15–17 → 22–24 → 18 → 19. Apply the v58 migration as soon as Task 21 merges, before any install | Founder asked for trends and patterns first, 2026-12-09 |
 
 ## Unattended run (D9)
 
@@ -75,6 +76,13 @@
   2. the test numbers against the baseline;
   3. decisions taken (D10+);
   4. a numbered "Your steps" list ("Go to …, do …, reply done") for anything that needs the founder: phone installs, device checks, any Supabase step that failed. Always include: on each phone, Settings → Data & Library → Cloud sync → "Sync Now / Retry". That releases rows quarantined while a column was missing remotely (v55 was unapplied until 2026-12-08).
+
+## Notes carried from Phase 1
+
+- **Task 15:** a goal above 9 h reaches debt copy that reads wrong ("CNS DEFICIT" on an 8.5 h night with an 11 h goal): word it as short of your goal. The readiness card shows "FULL CAPACITY (100%)" with no night recorded: show nothing instead.
+- **Task 16:** call `requestNightVitalsAccess` only from a user tap (each granted call restarts the 120-night back-fill) and offer a way to ask again. Pass `freeDayAverageHours` into `SleepHeroGauge`. Show the late-caffeine tag with the clock setting ("Caffeine after 14:00" on 24 h).
+- **Task 21:** `drift_dev schema dump` can hang after writing the JSON: check the file, then kill it.
+- **Check on an Android phone:** the vitals prompt on a phone without skin temperature, and whether the 14-day heart-rate reads finish within their 30 s timeout.
 
 ## Review Focus
 
