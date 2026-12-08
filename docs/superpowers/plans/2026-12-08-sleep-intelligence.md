@@ -162,7 +162,7 @@ test('a night without samples is empty', () {
   - Table `NightlyBiometrics` with `@DataClassName('NightlyBiometricData')`: `id` autoincrement, `dateIso` text unique, `source`/`hrvSource`/`respSource`/`spo2Source`/`tempSource` text nullable, `sleepingHrBpm`/`lowestHrBpm` real nullable, `hrSamples` int default 0, `hrvMs` real nullable, `hrvMethod` text nullable (`sdnn|rmssd`), `hrvSamples`, `respRateRpm`, `respSamples`, `spo2Pct`, `spo2MinPct`, `spo2Low90Count`, `spo2Samples`, `tempC`, `tempKind` text nullable (`absolute|delta`), `tempSamples`, `readAt` dateTime.
   - `class NightBiometricsStore { NightBiometricsStore(AppDatabase db); Future<void> save(NightBiometrics night, {required DateTime readAt}); Future<DateTime?> readAtFor(String dateIso); Stream<List<NightBiometrics>> watchSince(String fromIso); Future<void> deleteFor(String dateIso); }`. `watchSince` is ascending by `dateIso`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('save replaces the row for the same night', () async {
@@ -177,10 +177,10 @@ test('local wipe clears nightly_biometrics', ...); // via fullyClearedTables
 ```
 Migration: in `test/migration_test.dart` add a replay from the v56 fixture to v57 that asserts `nightly_biometrics` exists.
 
-- [ ] **Step 2: Run to verify they fail.**
-- [ ] **Step 3: Implement** the table, step 57, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`; `tool/codegen.ps1` is the Windows wrapper), schema dump + generate (CLAUDE.md commands), store, wipe entry, delete hook.
-- [ ] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/sleep test/migration_test.dart test/schema_v21_test.dart test/schema_v24_test.dart test/schema_v25_test.dart test/schema_v27_test.dart test/schema_v28_test.dart test/schema_v29_test.dart` → `All tests passed!`; also run any test that lists every drift table (grep `test/` for `fullyClearedTables`).
-- [ ] **Step 5: Commit** — `feat(sleep): store overnight vitals per night (schema 57)`
+- [x] **Step 2: Run to verify they fail.**
+- [x] **Step 3: Implement** the table, step 57, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`; `tool/codegen.ps1` is the Windows wrapper), schema dump + generate (CLAUDE.md commands), store, wipe entry, delete hook.
+- [x] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/sleep test/migration_test.dart test/schema_v21_test.dart test/schema_v24_test.dart test/schema_v25_test.dart test/schema_v27_test.dart test/schema_v28_test.dart test/schema_v29_test.dart` → `All tests passed!`; also run any test that lists every drift table (grep `test/` for `fullyClearedTables`).
+- [x] **Step 5: Commit** — `feat(sleep): store overnight vitals per night (schema 57)`
 
 ### Task 3: Import night vitals from Apple Health / Health Connect
 
