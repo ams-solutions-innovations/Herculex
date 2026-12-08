@@ -53,6 +53,7 @@
 | D16 | The evening notification is rescheduled from the application layer after `runDailySync` returns, not inside `HealthService` (data layer cannot read app providers) | Ours, 2026-12-08 |
 | D17 | Every overnight signal records its own source (`respSource`, `spo2Source`, `tempSource` beside `source` for heart rate and `hrvSource`), so no baseline ever mixes two devices (spec §4, Review Focus 1). Ties between sources go to the string that sorts first | Ours, 2026-12-08 |
 | D18 | Commit trailers name the model that did the work, not a fixed one | Ours, 2026-12-08 |
+| D19 | There is no "delete night" action in the app (`deleteSleepForDate` has no UI caller). None is added: Task 5's tag cleanup lives in `deleteSleepForDate` beside the vitals cleanup. A hand-edited night keeps its stored vitals row; `joinNights` ignores vitals on manual nights | Ours, 2026-12-08 |
 
 ## Unattended run (D9)
 
@@ -234,7 +235,7 @@ test('the first grant back-fills 120 nights once', ...);
 
 **Files:**
 - Create: `lib/features/sleep/domain/sleep_tag.dart`, `lib/features/sleep/data/sleep_tags_repository.dart`
-- Modify: `sleep_providers.dart` (providers), `lib/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart` (deleting a night also calls `deleteFor`)
+- Modify: `sleep_providers.dart` (providers), `lib/features/sleep/data/sleep_repository.dart` (`deleteSleepForDate` also calls `deleteFor` through an optional `SleepTagsRepository` the provider passes in; no new delete UI, D19)
 - Test: `test/features/sleep/sleep_tags_test.dart`
 
 **Interfaces:**
