@@ -228,9 +228,9 @@ test('the first grant back-fills 120 nights once', ...);
 **Interfaces:**
 - Produces: `class SleepGoalController extends Notifier<double> { Future<void> set(double hours); }`, key `sleep_goal_hours_v1`, default 8.0, clamped to 5.0–11.0, step 0.25. `SleepGoalSheet.show(BuildContext context, {double? freeDayAverageHours})` (Task 16 passes the hint; the line is hidden when null).
 
-- [ ] **Step 1: Failing tests** — `'sleep goal defaults to 8 hours'`, `'sleep goal survives a new provider container'`, `'sleep goal clamps to 5–11 hours'` (`set(12)` → 11.0), `'sleep goal syncs across devices'` (`SyncedPreferenceKeys.isSynced('sleep_goal_hours_v1')` is true), widget: `'tapping the target opens the goal sheet'`.
-- [ ] **Step 2: Run → FAIL.** **Step 3: Implement.** **Step 4: Run** `test/features/sleep` → pass.
-- [ ] **Step 5: Commit** — `feat(sleep): let the sleep goal be set and remembered`
+- [x] **Step 1: Failing tests** — `'sleep goal defaults to 8 hours'`, `'sleep goal survives a new provider container'`, `'sleep goal clamps to 5–11 hours'` (`set(12)` → 11.0), `'sleep goal syncs across devices'` (`SyncedPreferenceKeys.isSynced('sleep_goal_hours_v1')` is true), widget: `'tapping the target opens the goal sheet'`.
+- [x] **Step 2: Run → FAIL.** **Step 3: Implement.** **Step 4: Run** `test/features/sleep` → pass.
+- [x] **Step 5: Commit** — `feat(sleep): let the sleep goal be set and remembered`
 
 ### Task 5: Evening tags
 
