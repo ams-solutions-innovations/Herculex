@@ -52,6 +52,10 @@ const _nightVitalsSettledAfter = Duration(hours: 6);
 /// devices that sync days late (heuristic).
 const _nightVitalsRecentNights = 3;
 
+/// Syncs in a row with a failed vitals read before they stop being read
+/// again: past a few, the failure is not a passing one (heuristic).
+const nightVitalsMaxFailedPasses = 5;
+
 typedef _VitalsNight = ({String dateIso, DateTime bedtime, DateTime wakeTime});
 
 typedef _VitalsRead = ({DateTime from, DateTime to, List<_VitalsNight> nights});
@@ -64,6 +68,23 @@ double? _vitalValue(HealthValue value) => switch (value) {
     temperature ?? temperatureDelta,
   _ => null,
 };
+
+/// Phrases of a read error that asking again will not fix: the type is not
+/// on this phone (the plugin's "Not available", iOS's "Invalid dataTypeKey"),
+/// Health Connect is not installed, or the read is not granted.
+const _lastingReadErrors = [
+  'not available',
+  'invalid',
+  'not installed',
+  'permission',
+  'denied',
+  'authoriz',
+];
+
+bool _isLastingReadError(Object error) {
+  final message = error.toString().toLowerCase();
+  return _lastingReadErrors.any(message.contains);
+}
 
 /// How many readings of [kind] the stored [night] was built from.
 int _samplesOf(NightBiometrics night, BiometricKind kind) => switch (kind) {
@@ -162,19 +183,36 @@ extension HealthNightVitals on HealthService {
   /// A night read [_nightVitalsSettledAfter] after waking is done, unless it
   /// is one of the last [_nightVitalsRecentNights]. When a type cannot be
   /// read, a stored night that has readings of it is left as it is.
-  Future<int> importNightVitals({int nights = 3}) async {
+  Future<int> importNightVitals({int nights = 3}) async =>
+      (await _importNightVitals(nights: nights, rereadSettled: false)).written;
+
+  /// [importNightVitals], also reading settled nights when [rereadSettled].
+  /// [incomplete] when a type that should have been readable failed: the
+  /// nights of this pass may lack a signal and need reading again.
+  Future<({int written, bool incomplete, String fromIso})> _importNightVitals({
+    required int nights,
+    required bool rereadSettled,
+  }) async {
     final now = _clock.now();
+    final fromIso = _formatDateIso(now.dateOnly.addDays(1 - nights));
     final store = NightBiometricsStore(_db);
-    final due = await _nightsDueForVitals(store, now.dateOnly, nights);
-    if (due.isEmpty) return 0;
+    final due = await _nightsDueForVitals(
+      store,
+      now.dateOnly,
+      fromIso,
+      rereadSettled: rereadSettled,
+    );
+    if (due.isEmpty) return (written: 0, incomplete: false, fromIso: fromIso);
     await _health.configure();
     final types = await _nightVitalTypesHere();
 
     final failed = <BiometricKind>{};
+    var incomplete = false;
     final results = <NightBiometrics>[];
     for (final read in _vitalsReads(due)) {
       final vitals = await _readVitals(types, read.from, read.to);
       failed.addAll(vitals.failed);
+      incomplete = incomplete || vitals.transient;
       for (final night in read.nights) {
         results.add(
           nightBiometricsFrom(
@@ -196,7 +234,7 @@ extension HealthNightVitals on HealthService {
             for (final n in await store.watchSince(earliestIso).first)
               n.dateIso: n,
           };
-    return _db.transaction(() async {
+    final written = await _db.transaction(() async {
       var written = 0;
       for (final night in results) {
         if (night.isEmpty) continue;
@@ -209,27 +247,64 @@ extension HealthNightVitals on HealthService {
       }
       return written;
     });
+    return (written: written, incomplete: incomplete, fromIso: fromIso);
   }
 
   /// The daily sync's last step: the last few nights or, the first time
-  /// after access is given, the last [_nightVitalsBackfillNights]. A failure
-  /// here never touches the day's read.
+  /// after access is given, the last [_nightVitalsBackfillNights]. A pass
+  /// whose read failed is read again on the next sync, settled nights
+  /// included, until one succeeds or [nightVitalsMaxFailedPasses] in a row
+  /// have failed. A failure here never touches the day's read.
   Future<void> _syncNightVitals() async {
     try {
       if (!await hasNightVitalsAccess()) return;
-      if (_marks.nightVitalsBackfilled) {
-        await importNightVitals();
-        return;
-      }
+      final backfill = !_marks.nightVitalsBackfilled;
       // Only nights with a bedtime get vitals. Until the sleep history is in
       // (a fresh install, a wipe) most have none, so the back-fill counts as
       // done only if the history was in before it began.
       final historyIn = _marks.sleepHistoryImported;
-      await importNightVitals(nights: _nightVitalsBackfillNights);
-      if (historyIn) await _marks.markNightVitalsBackfilled();
+      final rereadFrom = _marks.nightVitalsRereadFrom;
+      final pass = await _importNightVitals(
+        nights: backfill
+            ? _nightVitalsBackfillNights
+            : _nightsSince(rereadFrom),
+        rereadSettled: backfill || rereadFrom != null,
+      );
+
+      final failedPasses = pass.incomplete
+          ? (_marks.nightVitalsFailedPasses + 1).clamp(
+              0,
+              nightVitalsMaxFailedPasses,
+            )
+          : 0;
+      await _marks.setNightVitalsFailedPasses(failedPasses);
+      if (pass.incomplete && failedPasses < nightVitalsMaxFailedPasses) {
+        // An unfinished back-fill runs again whole; a daily pass leaves
+        // where to read again from.
+        if (!backfill) {
+          await _marks.setNightVitalsRereadFrom(
+            rereadFrom != null && rereadFrom.compareTo(pass.fromIso) < 0
+                ? rereadFrom
+                : pass.fromIso,
+          );
+        }
+        return;
+      }
+      // Read through, or failing for too long to wait for.
+      await _marks.setNightVitalsRereadFrom(null);
+      if (backfill && historyIn) await _marks.markNightVitalsBackfilled();
     } on Exception catch (error) {
       debugPrint('Night vitals import failed: $error');
     }
+  }
+
+  /// The nights from [fromIso] to today, at least the usual daily few and at
+  /// most a back-fill's worth.
+  int _nightsSince(String? fromIso) {
+    final from = fromIso == null ? null : DateTime.tryParse(fromIso);
+    if (from == null) return _nightVitalsRecentNights;
+    final days = from.calendarDaysUntil(_clock.now().dateOnly) + 1;
+    return days.clamp(_nightVitalsRecentNights, _nightVitalsBackfillNights);
   }
 
   /// [nightVitalTypes] for this phone, less any type it cannot record.
@@ -256,14 +331,14 @@ extension HealthNightVitals on HealthService {
     }
   }
 
-  /// The stored nights of the last [nights] days that need their vitals
-  /// read, in bedtime order.
+  /// The stored nights from [fromIso] on that need their vitals read, in
+  /// bedtime order. With [rereadSettled], settled nights are read too.
   Future<List<_VitalsNight>> _nightsDueForVitals(
     NightBiometricsStore store,
     DateTime today,
-    int nights,
-  ) async {
-    final fromIso = _formatDateIso(today.addDays(1 - nights));
+    String fromIso, {
+    required bool rereadSettled,
+  }) async {
     final recentIso = _formatDateIso(
       today.addDays(1 - _nightVitalsRecentNights),
     );
@@ -286,7 +361,7 @@ extension HealthNightVitals on HealthService {
       final bedtime = DateTime.fromMillisecondsSinceEpoch(bed.round());
       final wakeTime = DateTime.fromMillisecondsSinceEpoch(wake.round());
       if (!wakeTime.isAfter(bedtime)) continue;
-      if (dateIso.compareTo(recentIso) < 0) {
+      if (!rereadSettled && dateIso.compareTo(recentIso) < 0) {
         final readAt = await store.readAtFor(dateIso);
         if (readAt != null &&
             readAt.isAfter(wakeTime.add(_nightVitalsSettledAfter))) {
@@ -301,10 +376,15 @@ extension HealthNightVitals on HealthService {
   /// One read per type: the plugin fails a whole read over one type, and a
   /// type that fails here costs only its own readings. A reading the store
   /// returns twice (same type, source, times and value) counts once.
-  Future<({List<BiometricSample> samples, Set<BiometricKind> failed})>
+  /// [failed] holds every kind whose read threw; [transient] says one of
+  /// them may work when asked again (not a missing or ungranted type).
+  Future<
+    ({List<BiometricSample> samples, Set<BiometricKind> failed, bool transient})
+  >
   _readVitals(List<HealthDataType> types, DateTime from, DateTime to) async {
     final samples = <BiometricSample>{};
     final failed = <BiometricKind>{};
+    var transient = false;
     for (final type in types) {
       final kind = _vitalKinds[type];
       if (kind == null) continue;
@@ -330,8 +410,9 @@ extension HealthNightVitals on HealthService {
         // Not on this phone, not granted, or the store failed.
         debugPrint('Night vitals read of ${type.name} failed: $error');
         failed.add(kind);
+        transient = transient || !_isLastingReadError(error);
       }
     }
-    return (samples: samples.toList(), failed: failed);
+    return (samples: samples.toList(), failed: failed, transient: transient);
   }
 }

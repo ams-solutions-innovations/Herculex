@@ -7,16 +7,15 @@ import 'package:herculex/features/auth/data/device_scoped_preferences.dart';
 import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_service.dart';
-import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/night_biometrics.dart';
-import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/fake_health_adapter.dart';
+import '../../support/night_vitals_fixtures.dart';
 import '../../support/test_database.dart';
 
 const _hr = HealthDataType.HEART_RATE;
@@ -25,24 +24,8 @@ const _resp = HealthDataType.RESPIRATORY_RATE;
 const _spo2 = HealthDataType.BLOOD_OXYGEN;
 const _skin = HealthDataType.SKIN_TEMPERATURE;
 
-HealthDataPoint _vital(
-  HealthDataType type,
-  DateTime at,
-  num value, {
-  String? uuid,
-  String sourceName = 'Galaxy Watch',
-}) => HealthDataPoint(
-  uuid: uuid ?? '${type.name}-${at.toIso8601String()}-$value',
-  value: NumericHealthValue(numericValue: value),
-  type: type,
-  unit: HealthDataUnit.NO_UNIT,
-  dateFrom: at,
-  dateTo: at,
-  sourcePlatform: HealthPlatformType.googleHealthConnect,
-  sourceDeviceId: 'device',
-  sourceId: 'com.sec.android.app.shealth',
-  sourceName: sourceName,
-);
+const _vital = vitalPoint;
+const _nightPoints = nightVitalPoints;
 
 HealthDataPoint _skinDelta(DateTime at, double delta, {double? baseline}) =>
     HealthDataPoint(
@@ -60,15 +43,6 @@ HealthDataPoint _skinDelta(DateTime at, double delta, {double? baseline}) =>
       sourceId: 'com.sec.android.app.shealth',
       sourceName: 'Galaxy Watch',
     );
-
-/// Heart rate 50 every half hour, one HRV, breathing and blood oxygen reading.
-List<HealthDataPoint> _nightPoints(DateTime bed, DateTime wake) => [
-  for (var t = bed; t.isBefore(wake); t = t.add(const Duration(minutes: 30)))
-    _vital(_hr, t, 50),
-  _vital(_rmssd, bed.add(const Duration(hours: 1)), 40),
-  _vital(_resp, bed.add(const Duration(hours: 2)), 14),
-  _vital(_spo2, bed.add(const Duration(hours: 3)), 96),
-];
 
 /// The sync permission set, pinned: Health Connect answers "not granted" to a
 /// set with a type someone who connected earlier never saw.
@@ -101,57 +75,13 @@ void main() {
   final bed = DateTime(2026, 12, 5, 23);
   final wake = DateTime(2026, 12, 6, 7);
 
-  HealthService service() => HealthService(
-    db,
-    clock,
-    health: health,
-    grants: HealthGrantStore(prefs),
-    nightVitalsGrants: HealthGrantStore(
-      prefs,
-      key: HealthGrantStore.nightVitalsKey,
-    ),
-    marks: HealthSyncMarks(prefs),
-  );
-
+  HealthService service() => nightVitalsService(db, clock, health, prefs);
   Future<void> seedNight(String dateIso, DateTime bed, DateTime wake) =>
-      db.batch(
-        (b) => b.insertAll(db.healthSamples, [
-          HealthSamplesCompanion.insert(
-            dateIso: dateIso,
-            kind: SleepKinds.hours,
-            value: wake.difference(bed).inMinutes / 60,
-          ),
-          HealthSamplesCompanion.insert(
-            dateIso: dateIso,
-            kind: SleepKinds.bedtime,
-            value: bed.millisecondsSinceEpoch.toDouble(),
-          ),
-          HealthSamplesCompanion.insert(
-            dateIso: dateIso,
-            kind: SleepKinds.wakeTime,
-            value: wake.millisecondsSinceEpoch.toDouble(),
-          ),
-        ]),
-      );
-
-  void addPoints(Iterable<HealthDataPoint> points) {
-    for (final p in points) {
-      (health.points[p.type] ??= []).add(p);
-    }
-  }
-
-  Future<Map<String, NightBiometrics>> stored() async => {
-    for (final n in await NightBiometricsStore(
-      db,
-    ).watchSince('2000-01-01').first)
-      n.dateIso: n,
-  };
-
-  /// Reads of the overnight vitals (not the sleep stages).
+      seedTimedNight(db, dateIso, bed, wake);
+  void addPoints(Iterable<HealthDataPoint> points) => health.addPoints(points);
+  Future<Map<String, NightBiometrics>> stored() => storedNightVitals(db);
   Iterable<({List<HealthDataType> types, DateTime from, DateTime to})>
-  vitalReads() => health.pointReads.where(
-    (r) => r.types.any(nightVitalTypes(TargetPlatform.android).contains),
-  );
+  vitalReads() => health.vitalReads;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -558,6 +488,8 @@ void main() {
         HealthGrantStore.syncKey,
         HealthGrantStore.nightVitalsKey,
         'health_night_vitals_backfilled_v1',
+        'health_night_vitals_failed_passes_v1',
+        'health_night_vitals_reread_from_v1',
       ];
       for (final key in keys) {
         expect(DeviceScopedPreferenceKeys.isDeviceScoped(key), isFalse);
