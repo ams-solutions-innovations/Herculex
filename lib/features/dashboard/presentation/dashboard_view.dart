@@ -14,9 +14,11 @@ import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/dashboard/application/dashboard_drag_session.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/dashboard_draggable_tile.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/hercul_insights_card.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
@@ -57,24 +59,76 @@ class DashboardView extends ConsumerStatefulWidget {
 class _DashboardViewState extends ConsumerState<DashboardView> {
   final ScrollController _scrollController = ScrollController();
   Timer? _autoScrollTimer;
-  double? _dragPointerY;
+  Offset? _dragPointer;
+  String? _draggingId;
+  final Map<String, GlobalKey> _tileKeys = {};
+  late final DashboardDragSession _drag = DashboardDragSession(
+    onMove: _moveDraggedTo,
+    onStackOffer: () {
+      if (!mounted) return;
+      if (_drag.stackTarget != null) Haptics.medium();
+      setState(() {});
+    },
+  );
 
   @override
   void dispose() {
+    _drag.cancel();
     _autoScrollTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
+  /// Which tile is under the finger, and what resting there would do.
+  void _hover() {
+    final pointer = _dragPointer;
+    if (pointer == null) return;
+    final slots = ref.read(dashboardConfigProvider).widgets;
+    final dragged = slots.where((w) => w.id == _draggingId).firstOrNull;
+    if (dragged == null) return;
+    for (final target in slots) {
+      if (target.id == dragged.id) continue;
+      final box = _tileKeys[target.id]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (!rect.contains(pointer)) continue;
+      _drag.hover(
+        target.id,
+        dashboardDragZone(
+          rect,
+          pointer,
+          canStack: target.canStackWith(dragged),
+        ),
+      );
+      return;
+    }
+    _drag.hover(null, null);
+  }
+
+  (int, int)? _dragIndices(String targetId) {
+    final slots = ref.read(dashboardConfigProvider).widgets;
+    final from = slots.indexWhere((w) => w.id == _draggingId);
+    final to = slots.indexWhere((w) => w.id == targetId);
+    return from < 0 || to < 0 ? null : (from, to);
+  }
+
+  void _moveDraggedTo(String targetId) {
+    final indices = _dragIndices(targetId);
+    if (indices == null) return;
+    Haptics.selection();
+    ref.read(dashboardConfigProvider.notifier).reorder(indices.$1, indices.$2);
+  }
+
   void _updateDragPosition(DragUpdateDetails details) {
-    _dragPointerY = details.globalPosition.dy;
+    _dragPointer = details.globalPosition;
+    _hover();
     _autoScrollTimer ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
-      if (!_scrollController.hasClients || _dragPointerY == null) return;
+      if (!_scrollController.hasClients || _dragPointer == null) return;
       final position = _scrollController.position;
       final height = MediaQuery.sizeOf(context).height;
       const edge = 100.0;
       const step = 12.0;
-      final y = _dragPointerY!;
+      final y = _dragPointer!.dy;
       if (y < edge && position.pixels > position.minScrollExtent) {
         _scrollController.jumpTo(
           (position.pixels - step)
@@ -89,13 +143,25 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               .toDouble(),
         );
       }
+      _hover();
     });
   }
 
   void _endDrag() {
-    _dragPointerY = null;
+    if (!mounted) return;
+    final stackOnto = _drag.drop();
+    final indices = stackOnto == null ? null : _dragIndices(stackOnto);
+    if (indices != null) {
+      Haptics.heavy();
+      ref
+          .read(dashboardConfigProvider.notifier)
+          .stackSlots(indices.$1, indices.$2);
+    }
+    _draggingId = null;
+    _dragPointer = null;
     _autoScrollTimer?.cancel();
     _autoScrollTimer = null;
+    setState(() {});
   }
 
   @override
@@ -215,12 +281,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 children: [
                   for (final entry in visibleEntries)
                     StaggeredGridTile.fit(
+                      // Keyed, so a tile moved mid-drag keeps its state.
+                      key: ValueKey(entry.value.id),
                       crossAxisCellCount:
                           entry.value.effectiveSize == DashboardWidgetSize.half
                           ? 1
                           : 2,
                       child: Builder(
-                        key: ValueKey(entry.value.id),
                         builder: (context) {
                           final w = entry.value;
                           final index = entry.key;
@@ -271,7 +338,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                   ),
                                 ),
                             child: _EditableDashboardTile(
-                              key: ValueKey('${w.id}_$index'),
+                              key: ValueKey(w.id),
                               slotIndex: index,
                               slot: w,
                               editMode: editMode,
@@ -281,182 +348,22 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
                           if (!editMode) return tile;
 
-                          // Edit mode: press-and-hold again to drag the tile
-                          // to a new position (reorder), like a home-screen
-                          // widget grid. Dropping onto another tile swaps
-                          // their slot order.
-                          final tileWidth = _tileWidth(
-                            context,
-                            w.effectiveSize,
-                          );
-                          return LongPressDraggable<int>(
-                            data: index,
-                            delay: const Duration(milliseconds: 120),
-                            onDragStarted: Haptics.medium,
-                            onDragUpdate: _updateDragPosition,
-                            onDragEnd: (_) => _endDrag(),
-                            onDraggableCanceled: (_, _) => _endDrag(),
-                            feedback: Material(
-                              color: Colors.transparent,
-                              child: SizedBox(
-                                width: tileWidth,
-                                child: Transform.scale(
-                                  scale: 1.04,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(28),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.35,
-                                          ),
-                                          blurRadius: 24,
-                                          spreadRadius: 4,
-                                          offset: const Offset(0, 10),
-                                        ),
-                                        BoxShadow(
-                                          color: context.hx.primary.withValues(
-                                            alpha: 0.35,
-                                          ),
-                                          blurRadius: 16,
-                                          spreadRadius: 1,
-                                        ),
-                                      ],
-                                    ),
-                                    child: Transform.rotate(
-                                      angle: 0.025,
-                                      child: Opacity(
-                                        opacity: 0.95,
-                                        child: tile,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            childWhenDragging: AnimatedOpacity(
-                              duration: HxMotion.fast,
-                              opacity: 0.25,
+                          // Edit mode: press-and-hold again to drag the tile.
+                          // The others make room as it moves; holding it on
+                          // the middle of one offers a stack.
+                          return KeyedSubtree(
+                            key: _tileKeys.putIfAbsent(w.id, GlobalKey.new),
+                            child: DashboardDraggableTile(
+                              id: w.id,
+                              width: _tileWidth(context, w.effectiveSize),
+                              offersStack: _drag.stackTarget == w.id,
+                              onDragStarted: () {
+                                _draggingId = w.id;
+                                Haptics.medium();
+                              },
+                              onDragUpdate: _updateDragPosition,
+                              onDragEnd: _endDrag,
                               child: tile,
-                            ),
-                            child: DragTarget<int>(
-                              onWillAcceptWithDetails: (details) =>
-                                  details.data != index,
-                              onAcceptWithDetails: (details) {
-                                final sourceIndex = details.data;
-                                final sourceSlot =
-                                    (sourceIndex >= 0 &&
-                                        sourceIndex < config.widgets.length)
-                                    ? config.widgets[sourceIndex]
-                                    : null;
-                                if (sourceSlot != null &&
-                                    w.canStackWith(sourceSlot)) {
-                                  Haptics.heavy();
-                                  ref
-                                      .read(dashboardConfigProvider.notifier)
-                                      .stackSlots(sourceIndex, index);
-                                } else {
-                                  Haptics.selection();
-                                  ref
-                                      .read(dashboardConfigProvider.notifier)
-                                      .reorder(sourceIndex, index);
-                                }
-                              },
-                              builder: (context, candidate, rejected) {
-                                final isTarget = candidate.isNotEmpty;
-                                final draggedIdx = candidate.firstOrNull;
-                                final draggedSlot =
-                                    (draggedIdx != null &&
-                                        draggedIdx >= 0 &&
-                                        draggedIdx < config.widgets.length)
-                                    ? config.widgets[draggedIdx]
-                                    : null;
-                                final isStackCandidate =
-                                    isTarget &&
-                                    draggedSlot != null &&
-                                    w.canStackWith(draggedSlot);
-
-                                return AnimatedScale(
-                                  scale: isTarget
-                                      ? (isStackCandidate ? 0.96 : 0.94)
-                                      : 1.0,
-                                  duration: HxMotion.fast,
-                                  curve: HxMotion.emphasized,
-                                  child: AnimatedContainer(
-                                    duration: HxMotion.fast,
-                                    curve: HxMotion.emphasized,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(28),
-                                      border: isStackCandidate
-                                          ? Border.all(
-                                              color: context.hx.primary,
-                                              width: 2.5,
-                                            )
-                                          : null,
-                                      boxShadow: isTarget
-                                          ? [
-                                              BoxShadow(
-                                                color:
-                                                    (isStackCandidate
-                                                            ? context.hx.primary
-                                                            : context
-                                                                  .hx
-                                                                  .secondary)
-                                                        .withValues(alpha: 0.5),
-                                                blurRadius: 18,
-                                                spreadRadius: 2,
-                                              ),
-                                            ]
-                                          : null,
-                                    ),
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        tile,
-                                        if (isStackCandidate)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 6,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: context.hx.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.3),
-                                                  blurRadius: 8,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ],
-                                            ),
-                                            child: const Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.layers_outlined,
-                                                  size: 14,
-                                                  color: Colors.white,
-                                                ),
-                                                SizedBox(width: 4),
-                                                Text(
-                                                  'Drop to Stack',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
                             ),
                           );
                         },
@@ -1073,7 +980,8 @@ class _StackedDashboardWidgetState
     }
 
     if ((existing.viewportFraction - targetFraction).abs() > 0.0005) {
-      final currentPage = existing.hasClients &&
+      final currentPage =
+          existing.hasClients &&
               existing.positions.length == 1 &&
               existing.position.hasContentDimensions
           ? (existing.page?.round() ?? existing.initialPage)
