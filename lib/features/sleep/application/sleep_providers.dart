@@ -22,14 +22,11 @@ final todaySleepProvider = StreamProvider<SleepRecord?>((ref) {
   return repo.watchTodaySleep();
 });
 
-/// Family provider loading past [days] of sleep history.
-final sleepHistoryProvider = FutureProvider.family<List<SleepRecord>, int>((
-  ref,
-  days,
-) async {
-  final repo = ref.watch(sleepRepositoryProvider);
-  return repo.getSleepHistory(days);
-});
+/// Past [days] of sleep history, live: the health import writes in the
+/// background, often after the screen is already open.
+final sleepHistoryProvider = StreamProvider.family<List<SleepRecord>, int>(
+  (ref, days) => ref.watch(sleepRepositoryProvider).watchSleepHistory(days),
+);
 
 /// Currently selected calendar date in sleep analysis views.
 final selectedSleepDateProvider = StateProvider<DateTime>((ref) {
@@ -41,14 +38,13 @@ final selectedSleepDateProvider = StateProvider<DateTime>((ref) {
 final sleepTargetHoursProvider = StateProvider<double>((ref) => 8.0);
 
 /// Provides the sleep record for the currently selected date.
-final selectedSleepRecordProvider = FutureProvider<SleepRecord?>((ref) async {
+final selectedSleepRecordProvider = StreamProvider<SleepRecord?>((ref) {
   final selectedDate = ref.watch(selectedSleepDateProvider);
   final y = selectedDate.year.toString().padLeft(4, '0');
   final m = selectedDate.month.toString().padLeft(2, '0');
   final d = selectedDate.day.toString().padLeft(2, '0');
   final dateIso = '$y-$m-$d';
-  final repo = ref.watch(sleepRepositoryProvider);
-  return repo.getSleepForDate(dateIso);
+  return ref.watch(sleepRepositoryProvider).watchSleepForDate(dateIso);
 });
 
 /// Computes the physiological [SleepRecoveryScore] for today's sleep session.
@@ -91,11 +87,14 @@ final todayWeightliftingImpactProvider = Provider<SleepWeightliftingImpact>((
   );
 });
 
+final _healthSamplesProvider = StreamProvider(
+  (ref) => ref.watch(sleepRepositoryProvider).watchSamples(),
+);
+
 /// Correlates historical sleep hours with gym session performance (RPE and tonnage).
 final sleepLiftingCorrelationProvider = FutureProvider<SleepLiftingCorrelation>(
   (ref) async {
-    final db = ref.watch(appDatabaseProvider);
-    final healthSamples = await db.select(db.healthSamples).get();
+    final healthSamples = await ref.watch(_healthSamplesProvider.future);
     final snapshot = await ref.watch(trainingSnapshotProvider.future);
 
     return SleepLiftingCorrelation.compute(

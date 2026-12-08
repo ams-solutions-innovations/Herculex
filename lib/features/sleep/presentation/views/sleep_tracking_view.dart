@@ -57,10 +57,6 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
   Future<void> _syncHealthData() async {
     setState(() => _isSyncing = true);
     await ref.read(healthServiceProvider).runDailySync();
-    ref.invalidate(todaySleepProvider);
-    ref.invalidate(selectedSleepRecordProvider);
-    ref.invalidate(sleepHistoryProvider);
-    ref.invalidate(sleepLiftingCorrelationProvider);
     if (!mounted) return;
     setState(() => _isSyncing = false);
   }

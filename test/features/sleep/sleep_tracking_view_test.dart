@@ -105,10 +105,10 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             selectedSleepRecordProvider.overrideWith(
-              (ref) => Future.value(null),
+              (ref) => Stream.value(null),
             ),
             todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-            sleepHistoryProvider(30).overrideWith((ref) => Future.value([])),
+            sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
             sleepLiftingCorrelationProvider.overrideWith(
               (ref) => Future.value(SleepLiftingCorrelation.empty()),
             ),
