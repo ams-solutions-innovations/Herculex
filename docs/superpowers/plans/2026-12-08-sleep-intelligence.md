@@ -200,7 +200,7 @@ Migration: in `test/migration_test.dart` add a replay from the v56 fixture to v5
   - First run after access is granted: `importNightVitals(nights: 120)`, marked done in prefs key `health_night_vitals_backfilled_v1`.
   - `runDailySync`: when `hasNightVitalsAccess()`, `await importNightVitals()` inside `on Exception` (a failed vitals read never changes the `DailyHealthRead` result).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('iOS asks for SDNN and wrist temperature, Android for RMSSD and skin temperature', ...);
@@ -213,10 +213,10 @@ test('a failing vitals read leaves the daily sync result intact', ...);
 test('the first grant back-fills 120 nights once', ...);
 ```
 
-- [ ] **Step 2: Run to verify they fail.**
-- [ ] **Step 3: Implement** the part file, grant key, sync hook, manifest and plist lines.
-- [ ] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/health test/health_service_read_state_test.dart test/health_integration_test.dart test/permission_wording_guard_test.dart` → `All tests passed!`
-- [ ] **Step 5: Commit** — `feat(health): import overnight HRV, breathing rate, SpO2 and wrist temperature`
+- [x] **Step 2: Run to verify they fail.**
+- [x] **Step 3: Implement** the part file, grant key, sync hook, manifest and plist lines.
+- [x] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/health test/health_service_read_state_test.dart test/health_integration_test.dart test/permission_wording_guard_test.dart` → `All tests passed!`
+- [x] **Step 5: Commit** — `feat(health): import overnight HRV, breathing rate, SpO2 and wrist temperature`
 
 ### Task 4: Persisted sleep goal
 
