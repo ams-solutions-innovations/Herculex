@@ -170,3 +170,18 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   an illness. Even in prospective studies, an illness alert was right only
   4–10 % of the time. Look for several body systems moving together over
   several nights, and list possible contributors instead of naming a cause.
+
+## Health Connect and unattended runs — 2026-12-09
+
+- **On Android the `health` plugin returns an empty list when a read fails.**
+  Never treat an empty answer as "no data": keep what is already stored, signal
+  by signal.
+- **Health Connect gives nothing older than 30 days before the first grant**
+  without `READ_HEALTH_DATA_HISTORY`. A long back-fill needs it.
+- **A permission request that includes an already-granted type reports success
+  even if the user declines everything new.** Check the new types one by one.
+- **`drift_dev schema dump` can hang after writing the JSON.** Check the file,
+  then kill it.
+- **Check the weekly usage limit before a multi-agent run.** One implementer
+  plus one reviewer per task cost about 300–500k tokens a task; five tasks and
+  one phase review used the rest of a nearly full week.

@@ -14,6 +14,22 @@ progress:
 
 # Project State: Milestone v2.0
 
+## Session update — 2026-12-09 (sleep intelligence, Phase 1 of 6)
+
+Outside the GSD phases: no ROADMAP phase changed. Plan:
+`docs/superpowers/plans/2026-12-08-sleep-intelligence.md` (see its handoff note).
+
+- **Merged to master** `f0b1fdb3`: night vitals aggregation, device-only
+  `nightly_biometrics` (schema 57), import with its own permission set and a
+  120-night back-fill, persisted synced sleep goal, evening tags (no UI yet).
+- **Verified:** `flutter test` 4661 passed, 9 skipped, 0 failed (the 3 long-red
+  preview tests pass now); analyze 0 errors / 0 warnings; check_structure 62.
+- **Not done:** Phases 1B, 2, 3, 4, 5 (19 tasks) and five review fixes. Stopped
+  to save the weekly usage limit. Nothing was applied to Supabase or deployed.
+- **Seen, not fixed (older):** `PrefValueCodec` encodes a whole double as int,
+  so a setting synced from the web build could crash `getDouble` on a phone
+  (e.g. `quick_load_step_kg`, `goals_*`). Inferred from code, not reproduced.
+
 ## Session update — 2026-12-07 (quick checks: six fixes from Todoist)
 
 Outside the GSD phases: no ROADMAP phase changed. Plan:

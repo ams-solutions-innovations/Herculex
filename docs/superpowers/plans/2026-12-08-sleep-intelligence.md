@@ -1,5 +1,11 @@
 # Sleep Intelligence — Implementation Plan
 
+> **Handoff, 2026-12-09:** Phase 1 (Tasks 1–5) is merged (`f0b1fdb3`) and pushed. The run stopped there to save the founder's weekly usage limit. **Next:**
+> 1. Before Phase 3 calls `requestNightVitalsAccess`, finish the Phase 1 review fixes. Partial, unverified work is in `git stash` ("phase1 fix wave: partial"). Items: a daily 30-night catch-up for nights older than 3 days; on Android, a read made with the app in the background counts as a temporary failure; one overall deadline on the daily vitals pass; a wipe-generation guard so a running import cannot write after a wipe; the trend chart's `maxY` includes the goal; a test that `nightly_biometrics` never syncs.
+> 2. Then Phase 1B, Task 20.
+>
+> Rulings and deferred minors: `~/AMSSolutions/Herculex-work/.superpowers/sdd/2026-12-08-sleep-intelligence/progress.md` (git-ignored, keep it).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The sleep page becomes a personal sleep coach. It knows each user's normal per device, says what changed last night and how sure it is, links nights to the day before (training type and timing, food, alcohol, caffeine, fasting, steps, cycle, evening tags), warns before bed with concrete switches, and can test a suggestion over 10 nights.
