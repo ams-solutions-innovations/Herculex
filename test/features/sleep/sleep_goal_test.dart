@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' hide isNull;
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:herculex/data/sync/preferences/synced_preferences_bridge.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
+import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
@@ -304,16 +306,26 @@ void main() {
       expect(formatSleepDuration(7.999), '8h');
     });
 
-    testWidgets('the trend shows a half-hour goal exactly', (tester) async {
+    testWidgets('the trend shows a half-hour goal in words and as a line', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
-            body: SleepGradientTrendChart(history: [], targetHours: 7.5),
+            body: SleepGradientTrendChart(
+              history: [
+                SleepRecord.fromHours(dateIso: '2026-12-08', totalHours: 7),
+              ],
+              targetHours: 7.5,
+            ),
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.text('Trailing 7 days (target: 7h 30m)'), findsOneWidget);
+      final chart = tester.widget<LineChart>(find.byType(LineChart));
+      expect(chart.data.extraLinesData.horizontalLines.single.y, 7.5);
     });
   });
 }
