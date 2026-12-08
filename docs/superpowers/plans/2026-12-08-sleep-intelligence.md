@@ -43,6 +43,21 @@
 | D6 | Eating time, weigh-in time, two weigh-in photos, 12 h / 24 h setting (Phase 1B, spec §8) | Founder request, 2026-12-08 |
 | D7 | Eating time is a new nullable `eaten_at`; `loggedAt` goes back to meaning "when it was logged". The old optional time row (off by default) overwrote `loggedAt`, so old rows stay untimed rather than guessed | Ours, 2026-12-08 |
 | D8 | Weigh-in photos stay on the device as progress photos (pose `scale`, or the chosen body pose); never synced, never sent to AI | Ours, 2026-12-08 |
+| D9 | **Unattended run, full authorization** (founder, 2026-12-08, away from home): merge every phase, push master to origin, `supabase db push`, deploy `gemini-analyze`, set Supabase secrets. No founder questions: decide, record the decision in this log, carry on. See "Unattended run" below | Founder, 2026-12-08 |
+
+## Unattended run (D9)
+
+- **Never stop to ask.** Where the plan is silent or the code contradicts it, pick the option that keeps data safe and matches the spec, record it in the Decisions log (D10, D11, …) and continue.
+- **Supabase access check, at the start:** `npx supabase projects list`. On 2026-12-08 this Mac had no Supabase login (`AccessTokenRequiredError`).
+  - With access: run the `db push` and the function deploy where the plan says to, per `docs/supabase-migrations.md` (`npx supabase db push --yes`, then `migration list` to confirm). Add the applied row to that file's table.
+  - Without access: still finish, merge and push every phase, and keep the migration file in the repo. Do not install a Phase 1B or later build on a signed-in phone. Put the exact founder steps in the final report.
+- **After each phase merge:** `git push origin master`.
+- **Phones:** install only if `xcrun devicectl list devices` or `adb devices` shows the phone. Never leave a public download tunnel running unattended; if the phone is away, the final report says how to install.
+- **Final report** to the founder:
+  1. what shipped per phase, with merge commits;
+  2. the test numbers against the baseline;
+  3. decisions taken (D10+);
+  4. a numbered "Your steps" list ("Go to …, do …, reply done") for anything that needs the founder: Supabase login, migration, deploy, phone installs, device checks.
 
 ## Review Focus
 
@@ -221,13 +236,13 @@ test('the first grant back-fills 120 nights once', ...);
 
 - [ ] **Step 1: Failing tests** — `'tags round-trip for a night'`, `'unknown tag ids are ignored'`, `'an empty set removes the key'`, `'sleep tags never sync'` (`SyncedPreferenceKeys.isSynced('sleep_tags_v1_2026-12-08')` is false), `'deleting a night removes its tags'`.
 - [ ] **Steps 2–4** as above. **Step 5: Commit** — `feat(sleep): evening tags per night`
-- [ ] **Phase 1 close:** full verification (see "Phase verification" at the end), founder answer for D2 recorded, merge `feature/sleep-intel-data` to master.
+- [ ] **Phase 1 close:** full verification (see "Phase verification" at the end), merge `feature/sleep-intel-data` to master (D2 approved), push.
 
 ---
 
 ## Phase 1B — Timeline: clock format, meal times, weigh-ins (branch `feature/timeline-times`, from master after Phase 1)
 
-Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the next day, a weigh-in at 14:00 and the first meal at 18:00 must read as one coherent story. Schema 57 → 58 on two **synced** tables, so the Supabase migration is part of the task (chore 5). `supabase db push` touches the production database: **ask the founder before running it**, and do not install a Phase 1B build on a signed-in phone until it has run, or PostgREST answers PGRST204 and the outbox quarantines every food and weight row after 8 attempts.
+Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the next day, a weigh-in at 14:00 and the first meal at 18:00 must read as one coherent story. Schema 57 → 58 on two **synced** tables, so the Supabase migration is part of the task (chore 5). `supabase db push` touches the production database. It is authorized (D9) and runs at Phase 1B close when the CLI has access. Do not install a Phase 1B build on a signed-in phone until it has run, or PostgREST answers PGRST204 and the outbox quarantines every food and weight row after 8 attempts.
 
 ### Task 20: 12-hour or 24-hour clock across the app
 
@@ -401,7 +416,9 @@ testWidgets('a bodyweight row without a time shows no context', ...);    // Revi
 ```
 
 - [ ] **Steps 2–4** (`test/features/measurements test/features/fasting`). **Step 5: Commit** — `feat(measurements): read weigh-ins against fasts and meal times`
-- [ ] **Phase 1B close:** full verification. Ask the founder, then `supabase migration list` and `supabase db push`, and record the result here. Merge `feature/timeline-times` to master.
+- [ ] **Phase 1B close:** full verification. Merge `feature/timeline-times` to master, push.
+  - With Supabase access: `npx supabase migration list`, `npx supabase db push --yes`, `migration list` again, and record the result here and in `docs/supabase-migrations.md`.
+  - Without access: a founder step in the final report.
 
 ---
 
@@ -697,7 +714,7 @@ Vitals access sheet: title "See what your nights do to your body", body listing 
 
 - [ ] **Step 1: Failing tests** — `'schedules two hours before the usual bedtime'`, `'falls back to 21:00'`, `'does nothing when disabled or the time has passed'`, `'body uses the first expected pattern'`.
 - [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): evening outlook notification`
-- [ ] **Phase 3 close:** full verification, a device check on the founder's iPhone and an Android phone (vitals import, page renders with real data), merge `feature/sleep-intel-ui` to master.
+- [ ] **Phase 3 close:** full verification, a device check on the founder's iPhone and an Android phone (vitals import, page renders with real data) if one is reachable, otherwise listed as a founder step in the final report; merge `feature/sleep-intel-ui` to master.
 
 ---
 
@@ -718,10 +735,14 @@ Vitals access sheet: title "See what your nights do to your body", body listing 
   - `class SleepCoachService { Future<SleepCoachReply> ask(SleepIntelligenceReport report); }`, `class SleepCoachReply { String summary; List<String> tonight; List<String> nextTime; }`; client re-checks `SleepClaimGuard`.
   - `SleepCoachCard`: button "Ask Herculex AI" (user-triggered), shows the reply under "Herculex AI · based on the numbers above"; reply cached per `dateIso` in memory.
 
-- [ ] **Step 1: Failing tests** — Deno: `'rejects a payload field outside the whitelist'`, `'rejects a reply with a number not in the payload'`, `'rejects a reply with a banned phrase'`, `'accepts a valid reply'`. Dart: `'payload carries no dates or food names'`, `'a guard violation becomes a retryable failure'`.
+- [ ] **Step 1: Failing tests** — Deno: `'rejects a payload field outside the whitelist'`, `'rejects a reply with a number not in the payload'`, `'rejects a reply with a banned phrase'`, `'accepts a valid reply'`. Dart: `'payload carries no dates or food names'`, `'a guard violation becomes a retryable failure'`, `'a server without the sleep_coach kind gives the same retry message, never a crash'` (the function may be deployed after the app).
 - [ ] **Step 2: Run → FAIL** (`cd supabase/functions && deno test --no-lock --allow-read --allow-env --ignore='**/._*' gemini-analyze/sleep_coach_test.ts`; Dart as usual).
 - [ ] **Steps 3–4.** **Step 5: Commit** — `feat(sleep): Herculex AI sleep coach`
-- [ ] **Deploy (founder, by hand):** download the live `gemini-analyze` source and compare before deploying (CLAUDE.md: production has held code git didn't), then `supabase functions deploy gemini-analyze`. Merge to master.
+- [ ] **Deploy (authorized, D9):** with Supabase access, first download the live `gemini-analyze` source (`npx supabase functions download gemini-analyze --project-ref ldzgyzigvbwofbswitrv`) and diff it against the repo. CLAUDE.md: production has held code git didn't.
+  - Fold any live-only code into the repo first and record it.
+  - Then `npx supabase functions deploy gemini-analyze --project-ref ldzgyzigvbwofbswitrv --use-api`, and check it with `functions list`.
+  - Without access: a founder step in the final report. Until the deploy, the card shows the retry message (pinned by the Dart test above).
+  - Merge to master and push.
 
 ---
 
