@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:herculex/features/labs/domain/labs_experiment_templates.dart';
 import 'package:herculex/features/labs/domain/labs_models.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,22 +95,6 @@ class LabsRepository {
     });
   }
 
-  static const templates = {
-    'rest': ('Rest between sets', 'Longer vs usual rest', 'e1rm', 'kg'),
-    'supersets': (
-      'Standard sets vs supersets',
-      'Superset configuration',
-      'training_minutes',
-      'min',
-    ),
-    'time': ('Training time', 'Earlier vs usual training', 'energy', '/5'),
-    'protein': (
-      'Protein distribution',
-      'More even distribution',
-      'hunger',
-      '/5',
-    ),
-  };
   Future<void> startExperiment(
     String template,
     DateTime now,
@@ -117,13 +102,8 @@ class LabsRepository {
     String baselineDescription = 'Usual routine',
     String changeDescription = 'Selected single change',
   }) async {
-    final t = templates[template]!;
-    final required = switch (template) {
-      'protein' => {LabsCategory.nutrition, LabsCategory.context},
-      'time' => {LabsCategory.training, LabsCategory.context},
-      'rest' => {LabsCategory.training, LabsCategory.strength},
-      _ => {LabsCategory.training, LabsCategory.techniques},
-    };
+    final t = labsExperimentTemplates[template]!;
+    final required = t.categories;
     if (!consent.enabled || !consent.categories.containsAll(required)) {
       throw StateError(
         'Enable the categories needed for this experiment in privacy settings.',
@@ -137,16 +117,14 @@ class LabsRepository {
       'id': id,
       'at': labsDay(now).toIso8601String(),
       'template': template,
-      'title': t.$1,
-      'change': t.$2,
-      'metric': t.$3,
-      'unit': t.$4,
+      'title': t.title,
+      'change': t.change,
+      'metric': t.metric,
+      'unit': t.unit,
       'baselineDescription': baselineDescription,
       'changeDescription': changeDescription,
       'target': target,
-      'direction': ['supersets', 'protein'].contains(template)
-          ? 'decrease'
-          : 'increase',
+      'direction': t.decrease ? 'decrease' : 'increase',
       'status': 'active',
       'categories': required.map((c) => c.name).toList(),
       'baselineEnd': DateTime(
@@ -157,7 +135,7 @@ class LabsRepository {
       'end': DateTime(now.year, now.month, now.day + 28).toIso8601String(),
       'protocol':
           '14 days of your usual routine, then 14 days changing only the selected factor. '
-          'Keep exercise selection, effort and other routines comparable. Record deviations. '
+          'Keep your other routines comparable. Record deviations. '
           'This unblinded baseline/intervention comparison is descriptive, not causal proof.',
     });
   }
