@@ -9,12 +9,15 @@ import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
+import 'package:herculex/features/health/domain/night_biometrics.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/health/domain/sleep_nights.dart';
+import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
 import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
+part 'health_service/_night_vitals.part.dart';
 part 'health_service/_sleep_nights.part.dart';
 part 'health_service/_weight_write.part.dart';
 part 'health_service/_weight_samples.part.dart';
@@ -24,6 +27,7 @@ class HealthService {
   final Clock _clock;
   final HealthAdapter _health;
   final HealthGrantStore _grants;
+  final HealthGrantStore _nightVitalsGrants;
   final HealthSyncMarks _marks;
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
@@ -32,6 +36,9 @@ class HealthService {
   /// The day past nights were last imported on (`yyyy-MM-dd`).
   String? _sleepBackfilledOn;
   Future<void>? _pastSleepImport;
+
+  /// The vitals read reaching past the last few nights, run behind the sync.
+  Future<void>? _nightVitalsCatchUp;
 
   /// Completes when the past-nights import [runDailySync] started is done.
   Future<void> get pastSleepImport => _pastSleepImport ?? Future.value();
@@ -57,9 +64,11 @@ class HealthService {
     this._clock, {
     HealthAdapter? health,
     HealthGrantStore grants = const HealthGrantStore.none(),
+    HealthGrantStore nightVitalsGrants = const HealthGrantStore.none(),
     HealthSyncMarks marks = const HealthSyncMarks.none(),
   }) : _health = health ?? PluginHealthAdapter(),
        _grants = grants,
+       _nightVitalsGrants = nightVitalsGrants,
        _marks = marks;
 
   DateTime? get lastSyncTime => _lastSyncTime;
@@ -239,6 +248,7 @@ class HealthService {
         todayStr,
       ).whenComplete(() => _pastSleepImport = null);
     }
+    await _syncNightVitals();
     return result;
   }
 

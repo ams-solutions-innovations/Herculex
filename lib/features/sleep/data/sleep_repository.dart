@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
+import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
@@ -11,8 +13,16 @@ import 'package:herculex/features/sleep/domain/sleep_record.dart';
 class SleepRepository {
   final AppDatabase _db;
   final Clock _clock;
+  final NightBiometricsStore _vitals;
+  final SleepTagsRepository? _tags;
 
-  SleepRepository(this._db, this._clock);
+  SleepRepository(
+    this._db,
+    this._clock, {
+    NightBiometricsStore? vitals,
+    SleepTagsRepository? tags,
+  }) : _vitals = vitals ?? NightBiometricsStore(_db),
+       _tags = tags;
 
   /// Retrieves a [SleepRecord] for a specific calendar day in `YYYY-MM-DD` format.
   ///
@@ -131,30 +141,37 @@ class SleepRepository {
     });
   }
 
-  /// Deletes all sleep-related metrics for a given [dateIso].
-  Future<void> deleteSleepForDate(String dateIso) => _db.transaction(() async {
-    // Remove health-derived explanations, not just the source samples.
-    final start = DateTime.parse(dateIso);
-    final affected =
-        await (_db.select(_db.workoutSessions)..where(
-              (s) =>
-                  s.startedAt.isBiggerOrEqualValue(start) &
-                  s.startedAt.isSmallerThanValue(
-                    // Later reports may also have used this night's value
-                    // in their preceding 28-day sleep baseline.
-                    DateTime(start.year, start.month, start.day + 29),
-                  ),
-            ))
-            .get();
-    await (_db.delete(
-      _db.workoutReports,
-    )..where((r) => r.sessionId.isIn(affected.map((s) => s.id)))).go();
-    await (_db.delete(_db.healthSamples)..where(
-          (t) => t.dateIso.equals(dateIso) & t.kind.isIn(SleepKinds.all),
-        ))
-        .go();
-    await _deleteSegments(dateIso);
-  });
+  /// Deletes everything kept about the night of [dateIso]: its sleep samples
+  /// and stages, its vitals and its evening tags.
+  Future<void> deleteSleepForDate(String dateIso) async {
+    await _db.transaction(() async {
+      // Remove health-derived explanations, not just the source samples.
+      final start = DateTime.parse(dateIso);
+      final affected =
+          await (_db.select(_db.workoutSessions)..where(
+                (s) =>
+                    s.startedAt.isBiggerOrEqualValue(start) &
+                    s.startedAt.isSmallerThanValue(
+                      // Later reports may also have used this night's value
+                      // in their preceding 28-day sleep baseline.
+                      DateTime(start.year, start.month, start.day + 29),
+                    ),
+              ))
+              .get();
+      await (_db.delete(
+        _db.workoutReports,
+      )..where((r) => r.sessionId.isIn(affected.map((s) => s.id)))).go();
+      await (_db.delete(_db.healthSamples)..where(
+            (t) => t.dateIso.equals(dateIso) & t.kind.isIn(SleepKinds.all),
+          ))
+          .go();
+      await _deleteSegments(dateIso);
+      await _vitals.deleteFor(dateIso);
+    });
+    // Tags live in preferences, which a rollback cannot bring back, so they go
+    // only once the night is really gone.
+    await _tags?.deleteFor(dateIso);
+  }
 
   Future<void> _deleteSegments(String dateIso) => (_db.delete(
     _db.sleepSegments,

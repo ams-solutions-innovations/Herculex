@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
@@ -11,6 +12,7 @@ import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.d
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_stages_breakdown_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Sleep Presentation Widgets Tests', () {
@@ -102,8 +104,11 @@ void main() {
     testWidgets(
       'SleepTrackingView responds to swipe gestures to change selected date',
       (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
         final container = ProviderContainer(
           overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
             selectedSleepRecordProvider.overrideWith(
               (ref) => Stream.value(null),
             ),

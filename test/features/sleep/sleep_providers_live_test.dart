@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
@@ -13,9 +14,12 @@ void main() {
 
   setUp(() async {
     db = await openTestDatabase();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
         clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 8, 12))),
       ],
     );

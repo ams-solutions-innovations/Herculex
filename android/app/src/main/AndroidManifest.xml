@@ -46,6 +46,15 @@
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <!-- Overnight vitals (their own permission set, HealthNightVitals): every
+         type in a batched request must be declared here, or Health Connect
+         rejects the whole request. -->
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.READ_SKIN_TEMPERATURE" />
+    <!-- Reads past the 30 days before the first grant, for the 120-night
+         vitals back-fill (ruling D20). Asked for after the vitals; a no only
+         shortens the back-fill. -->
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
     <!-- Cycle sync reads period days from Health Connect; without this declaration
          Health Connect rejects the ENTIRE batched permission request (Samsung Health
          and Google Health Connect toggles), not just this one type, because

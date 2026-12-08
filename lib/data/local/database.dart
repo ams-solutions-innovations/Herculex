@@ -55,6 +55,9 @@ part 'database.g.dart';
     ExternalEvents,
     HealthSamples,
     SleepSegments,
+    // Overnight vitals (v57). Local-only: never added to syncedTableNames or
+    // syncTableSpecs.
+    NightlyBiometrics,
     CycleLogs,
     CycleSettings,
     JointPainLogs,
@@ -127,7 +130,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor) : seedFoodCatalogue = false;
 
   @override
-  int get schemaVersion => 56;
+  int get schemaVersion => 57;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1450,6 +1453,15 @@ class AppDatabase extends _$AppDatabase {
         ).getSingleOrNull();
         if (exists == null) {
           await m.createTable(sleepSegments);
+        }
+      }
+      if (from < 57 && to >= 57) {
+        final exists = await customSelect(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'nightly_biometrics'",
+        ).getSingleOrNull();
+        if (exists == null) {
+          await m.createTable(nightlyBiometrics);
         }
       }
     },

@@ -28,7 +28,7 @@
 - Health permission: never add types to `HealthService._syncTypes` (Health Connect would answer "not granted" for existing users and silently stop every sync). Night vitals have their own set.
 - Permission explainer on iPhone: one button, "Continue". No Allow/Grant/Not now/Skip (`test/permission_wording_guard_test.dart`).
 - New UI uses theme/design-system tokens, not `AppColors` (UI rework Phase 9 is deleting that shim).
-- Conventional commits; end each commit message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Conventional commits; end each commit message with a `Co-Authored-By:` line naming the model that did the work (D18).
 - Risk: Task 3 touches `AndroidManifest.xml` and `Info.plist` (HIGH per global CLAUDE.md). Founder approval recorded in the Decisions log below before merging Phase 1.
 
 ## Decisions log
@@ -44,6 +44,17 @@
 | D7 | Eating time is a new nullable `eaten_at`; `loggedAt` goes back to meaning "when it was logged". The old optional time row (off by default) overwrote `loggedAt`, so old rows stay untimed rather than guessed | Ours, 2026-12-08 |
 | D8 | Weigh-in photos stay on the device as progress photos (pose `scale`, or the chosen body pose); never synced, never sent to AI | Ours, 2026-12-08 |
 | D9 | **Unattended run, full authorization** (founder, 2026-12-08, away from home): merge every phase, push master to origin, `supabase db push`, deploy `gemini-analyze`, set Supabase secrets. No founder questions: decide, record the decision in this log, carry on. See "Unattended run" below | Founder, 2026-12-08 |
+| D10 | Build and test in the APFS worktree `~/AMSSolutions/Herculex-work` (exFAT breaks `flutter test`); merge and push from the repo on the SSD. Each task runs the tests it touches; the full suite runs once at each phase close | Ours, 2026-12-08 |
+| D11 | Clock times in text built outside the widget tree (outlook suggestions, insights, notification) follow the 12 h / 24 h setting: pure `clockText(DateTime, {required bool use24h})` in `lib/core/utils/clock_text.dart` (Task 20); Tasks 13, 14 and 17 take `use24h` | Ours, 2026-12-08 |
+| D12 | Strain research source reads "Wearable illness studies; prospective validation": spec §5 bans "infection" in sleep strings. Task 15's scan skips `sleep_claim_guard.dart`, which lists the banned words | Ours, 2026-12-08 |
+| D13 | `PatternOutcome.bedtime.unit` is `'min'` and copy says "later"/"earlier": the planned `'min later'` rendered "later later" | Ours, 2026-12-08 |
+| D14 | `circular_time.dart` also has `midpointMinuteOfDay(start, end)`: Task 6's day-sleep test needs it and Task 7 uses it | Ours, 2026-12-08 |
+| D15 | Copying a food entry or meal to another day does not carry `eatenAt`; only the sheet's "Add to multiple days" sets it, through `eatenAtFor` | Ours, 2026-12-08 |
+| D16 | The evening notification is rescheduled from the application layer after `runDailySync` returns, not inside `HealthService` (data layer cannot read app providers) | Ours, 2026-12-08 |
+| D17 | Every overnight signal records its own source (`respSource`, `spo2Source`, `tempSource` beside `source` for heart rate and `hrvSource`), so no baseline ever mixes two devices (spec §4, Review Focus 1). Ties between sources go to the string that sorts first | Ours, 2026-12-08 |
+| D18 | Commit trailers name the model that did the work, not a fixed one | Ours, 2026-12-08 |
+| D19 | There is no "delete night" action in the app (`deleteSleepForDate` has no UI caller). None is added: Task 5's tag cleanup lives in `deleteSleepForDate` beside the vitals cleanup. A hand-edited night keeps its stored vitals row; `joinNights` ignores vitals on manual nights | Ours, 2026-12-08 |
+| D20 | Add `READ_HEALTH_DATA_HISTORY` (Android only, third manifest permission beyond D2), requested after the vitals prompt. Without it Health Connect answers with nothing older than 30 days before the first grant, so the planned 120-night back-fill cannot work. Declining it only shortens the back-fill | Ours under D9, 2026-12-08: founder can remove it |
 
 ## Unattended run (D9)
 
@@ -90,12 +101,12 @@ Phase 1B adds its own five:
   - `enum BiometricKind { heartRate, hrvSdnn, hrvRmssd, respiratoryRate, bloodOxygen, wristTemperature, skinTemperature }`
   - `typedef BiometricSample = ({DateTime from, DateTime to, BiometricKind kind, double value, String source});`
   - `enum HrvMethod { sdnn, rmssd }`, `enum TempKind { absolute, delta }`
-  - `class NightBiometrics` (const, value equality) with fields: `String dateIso; String? source; String? hrvSource; double? sleepingHrBpm; double? lowestHrBpm; int hrSamples; double? hrvMs; HrvMethod? hrvMethod; int hrvSamples; double? respRateRpm; int respSamples; double? spo2Pct; double? spo2MinPct; int spo2Low90Count; int spo2Samples; double? tempC; TempKind? tempKind; int tempSamples;` and `bool get isEmpty`.
+  - `class NightBiometrics` (const, value equality) with fields: `String dateIso; String? source; String? hrvSource; String? respSource; String? spo2Source; String? tempSource; double? sleepingHrBpm; double? lowestHrBpm; int hrSamples; double? hrvMs; HrvMethod? hrvMethod; int hrvSamples; double? respRateRpm; int respSamples; double? spo2Pct; double? spo2MinPct; int spo2Low90Count; int spo2Samples; double? tempC; TempKind? tempKind; int tempSamples;` and `bool get isEmpty`.
   - `NightBiometrics nightBiometricsFrom({required String dateIso, required DateTime bedtime, required DateTime wakeTime, required Iterable<BiometricSample> samples})`
 
-Rules: heart rate counts samples with `from` in `[bedtime, wakeTime)`; every other kind counts samples overlapping `[bedtime − 30 min, wakeTime + 30 min)`. Per kind, keep only samples from the source with the most samples of that kind. `source` = the heart-rate source, `hrvSource` = the HRV source. `lowestHrBpm` = lowest mean over any 30-minute window `[t, t+30 min)` starting at a sample and holding ≥3 samples. SpO₂ values ≤ 1.0 are ×100. Temperature ≥ 25 °C is `absolute`, else `delta`. HRV method from kind (`hrvSdnn` → sdnn).
+Rules: heart rate counts samples with `from` in `[bedtime, wakeTime)`; every other kind counts samples overlapping `[bedtime − 30 min, wakeTime + 30 min)`. Per kind, keep only samples from the source with the most samples of that kind. `source` = the heart-rate source, `hrvSource` = the HRV source, `respSource` / `spo2Source` / `tempSource` = the source kept for that kind (null when the kind has no samples). Ties go to the source that sorts first (D17). `lowestHrBpm` = lowest mean over any 30-minute window `[t, t+30 min)` starting at a sample and holding ≥3 samples. SpO₂ values ≤ 1.0 are ×100. Temperature ≥ 25 °C is `absolute`, else `delta`. HRV method from kind (`hrvSdnn` → sdnn).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('heart rate uses only samples between bedtime and wake time', () {
@@ -133,10 +144,10 @@ test('a night without samples is empty', () {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail** — `~/flutter-3.44/bin/flutter test test/features/health/night_biometrics_test.dart` → FAIL (file missing).
-- [ ] **Step 3: Implement** `night_biometrics.dart` per the rules above.
-- [ ] **Step 4: Run to verify they pass** — same command → `All tests passed!`
-- [ ] **Step 5: Commit** — `feat(health): aggregate overnight vitals per night`
+- [x] **Step 2: Run to verify they fail** — `~/flutter-3.44/bin/flutter test test/features/health/night_biometrics_test.dart` → FAIL (file missing).
+- [x] **Step 3: Implement** `night_biometrics.dart` per the rules above.
+- [x] **Step 4: Run to verify they pass** — same command → `All tests passed!`
+- [x] **Step 5: Commit** — `feat(health): aggregate overnight vitals per night`
 
 ### Task 2: `nightly_biometrics` table and store
 
@@ -149,10 +160,10 @@ test('a night without samples is empty', () {
 **Interfaces:**
 - Consumes: `NightBiometrics` (Task 1)
 - Produces:
-  - Table `NightlyBiometrics` with `@DataClassName('NightlyBiometricData')`: `id` autoincrement, `dateIso` text unique, `source`/`hrvSource` text nullable, `sleepingHrBpm`/`lowestHrBpm` real nullable, `hrSamples` int default 0, `hrvMs` real nullable, `hrvMethod` text nullable (`sdnn|rmssd`), `hrvSamples`, `respRateRpm`, `respSamples`, `spo2Pct`, `spo2MinPct`, `spo2Low90Count`, `spo2Samples`, `tempC`, `tempKind` text nullable (`absolute|delta`), `tempSamples`, `readAt` dateTime.
+  - Table `NightlyBiometrics` with `@DataClassName('NightlyBiometricData')`: `id` autoincrement, `dateIso` text unique, `source`/`hrvSource`/`respSource`/`spo2Source`/`tempSource` text nullable, `sleepingHrBpm`/`lowestHrBpm` real nullable, `hrSamples` int default 0, `hrvMs` real nullable, `hrvMethod` text nullable (`sdnn|rmssd`), `hrvSamples`, `respRateRpm`, `respSamples`, `spo2Pct`, `spo2MinPct`, `spo2Low90Count`, `spo2Samples`, `tempC`, `tempKind` text nullable (`absolute|delta`), `tempSamples`, `readAt` dateTime.
   - `class NightBiometricsStore { NightBiometricsStore(AppDatabase db); Future<void> save(NightBiometrics night, {required DateTime readAt}); Future<DateTime?> readAtFor(String dateIso); Stream<List<NightBiometrics>> watchSince(String fromIso); Future<void> deleteFor(String dateIso); }`. `watchSince` is ascending by `dateIso`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('save replaces the row for the same night', () async {
@@ -167,10 +178,10 @@ test('local wipe clears nightly_biometrics', ...); // via fullyClearedTables
 ```
 Migration: in `test/migration_test.dart` add a replay from the v56 fixture to v57 that asserts `nightly_biometrics` exists.
 
-- [ ] **Step 2: Run to verify they fail.**
-- [ ] **Step 3: Implement** the table, step 57, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`; `tool/codegen.ps1` is the Windows wrapper), schema dump + generate (CLAUDE.md commands), store, wipe entry, delete hook.
-- [ ] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/sleep test/migration_test.dart test/schema_v21_test.dart test/schema_v24_test.dart test/schema_v25_test.dart test/schema_v27_test.dart test/schema_v28_test.dart test/schema_v29_test.dart` → `All tests passed!`; also run any test that lists every drift table (grep `test/` for `fullyClearedTables`).
-- [ ] **Step 5: Commit** — `feat(sleep): store overnight vitals per night (schema 57)`
+- [x] **Step 2: Run to verify they fail.**
+- [x] **Step 3: Implement** the table, step 57, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`; `tool/codegen.ps1` is the Windows wrapper), schema dump + generate (CLAUDE.md commands), store, wipe entry, delete hook.
+- [x] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/sleep test/migration_test.dart test/schema_v21_test.dart test/schema_v24_test.dart test/schema_v25_test.dart test/schema_v27_test.dart test/schema_v28_test.dart test/schema_v29_test.dart` → `All tests passed!`; also run any test that lists every drift table (grep `test/` for `fullyClearedTables`).
+- [x] **Step 5: Commit** — `feat(sleep): store overnight vitals per night (schema 57)`
 
 ### Task 3: Import night vitals from Apple Health / Health Connect
 
@@ -185,11 +196,11 @@ Migration: in `test/migration_test.dart` add a replay from the v56 fixture to v5
   - `List<HealthDataType> nightVitalTypes(TargetPlatform platform)` (top-level): iOS `[HEART_RATE, HEART_RATE_VARIABILITY_SDNN, RESPIRATORY_RATE, BLOOD_OXYGEN, SLEEP_WRIST_TEMPERATURE]`; Android `[HEART_RATE, HEART_RATE_VARIABILITY_RMSSD, RESPIRATORY_RATE, BLOOD_OXYGEN, SKIN_TEMPERATURE]`. Platform from `defaultTargetPlatform`, as `health_service.dart` already does.
   - `Future<bool> requestNightVitalsAccess()`: READ only, these types only; remembers a yes in `HealthGrantStore(prefs, key: 'health_night_vitals_granted_v1')`.
   - `Future<bool> hasNightVitalsAccess()`: definite OS answer wins, else the remembered grant (HealthKit answers null for reads).
-  - `Future<int> importNightVitals({int nights = 3})`: for each stored night in the last `nights` days that has `sleep_bedtime_epoch_ms` and `sleep_waketime_epoch_ms` and is not hand-entered, reads the types in 14-day chunks, maps points to `BiometricSample` (source `'${p.sourceId}|${p.sourceName}'`, as in `_sleepSample`), aggregates, and saves non-empty nights. Returns nights written. Skips a night whose stored `readAt` is later than `wakeTime + 6 h`, except the 3 most recent nights.
+  - `Future<int> importNightVitals({int nights = 3})`: for each stored night in the last `nights` days that has `sleep_bedtime_epoch_ms` and `sleep_waketime_epoch_ms` and is not hand-entered, reads the types in 14-day chunks, maps points to `BiometricSample` (source `'${p.sourceId}|${p.sourceName}'`, as in `_sleepSample`), aggregates, and saves non-empty nights. Points that repeat across chunks (same type, source, start, end and value) are dropped before aggregating: the aggregator does not de-duplicate. Returns nights written. Skips a night whose stored `readAt` is later than `wakeTime + 6 h`, except the 3 most recent nights.
   - First run after access is granted: `importNightVitals(nights: 120)`, marked done in prefs key `health_night_vitals_backfilled_v1`.
   - `runDailySync`: when `hasNightVitalsAccess()`, `await importNightVitals()` inside `on Exception` (a failed vitals read never changes the `DailyHealthRead` result).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('iOS asks for SDNN and wrist temperature, Android for RMSSD and skin temperature', ...);
@@ -202,10 +213,10 @@ test('a failing vitals read leaves the daily sync result intact', ...);
 test('the first grant back-fills 120 nights once', ...);
 ```
 
-- [ ] **Step 2: Run to verify they fail.**
-- [ ] **Step 3: Implement** the part file, grant key, sync hook, manifest and plist lines.
-- [ ] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/health test/health_service_read_state_test.dart test/health_integration_test.dart test/permission_wording_guard_test.dart` → `All tests passed!`
-- [ ] **Step 5: Commit** — `feat(health): import overnight HRV, breathing rate, SpO2 and wrist temperature`
+- [x] **Step 2: Run to verify they fail.**
+- [x] **Step 3: Implement** the part file, grant key, sync hook, manifest and plist lines.
+- [x] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/health test/health_service_read_state_test.dart test/health_integration_test.dart test/permission_wording_guard_test.dart` → `All tests passed!`
+- [x] **Step 5: Commit** — `feat(health): import overnight HRV, breathing rate, SpO2 and wrist temperature`
 
 ### Task 4: Persisted sleep goal
 
@@ -217,15 +228,15 @@ test('the first grant back-fills 120 nights once', ...);
 **Interfaces:**
 - Produces: `class SleepGoalController extends Notifier<double> { Future<void> set(double hours); }`, key `sleep_goal_hours_v1`, default 8.0, clamped to 5.0–11.0, step 0.25. `SleepGoalSheet.show(BuildContext context, {double? freeDayAverageHours})` (Task 16 passes the hint; the line is hidden when null).
 
-- [ ] **Step 1: Failing tests** — `'sleep goal defaults to 8 hours'`, `'sleep goal survives a new provider container'`, `'sleep goal clamps to 5–11 hours'` (`set(12)` → 11.0), `'sleep goal syncs across devices'` (`SyncedPreferenceKeys.isSynced('sleep_goal_hours_v1')` is true), widget: `'tapping the target opens the goal sheet'`.
-- [ ] **Step 2: Run → FAIL.** **Step 3: Implement.** **Step 4: Run** `test/features/sleep` → pass.
-- [ ] **Step 5: Commit** — `feat(sleep): let the sleep goal be set and remembered`
+- [x] **Step 1: Failing tests** — `'sleep goal defaults to 8 hours'`, `'sleep goal survives a new provider container'`, `'sleep goal clamps to 5–11 hours'` (`set(12)` → 11.0), `'sleep goal syncs across devices'` (`SyncedPreferenceKeys.isSynced('sleep_goal_hours_v1')` is true), widget: `'tapping the target opens the goal sheet'`.
+- [x] **Step 2: Run → FAIL.** **Step 3: Implement.** **Step 4: Run** `test/features/sleep` → pass.
+- [x] **Step 5: Commit** — `feat(sleep): let the sleep goal be set and remembered`
 
 ### Task 5: Evening tags
 
 **Files:**
 - Create: `lib/features/sleep/domain/sleep_tag.dart`, `lib/features/sleep/data/sleep_tags_repository.dart`
-- Modify: `sleep_providers.dart` (providers), `lib/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart` (deleting a night also calls `deleteFor`)
+- Modify: `sleep_providers.dart` (providers), `lib/features/sleep/data/sleep_repository.dart` (`deleteSleepForDate` also calls `deleteFor` through an optional `SleepTagsRepository` the provider passes in; no new delete UI, D19)
 - Test: `test/features/sleep/sleep_tags_test.dart`
 
 **Interfaces:**
@@ -234,8 +245,8 @@ test('the first grant back-fills 120 nights once', ...);
   - `class SleepTagsRepository { SleepTagsRepository(SharedPreferences prefs); static const keyPrefix = 'sleep_tags_v1_'; Set<SleepTag> tagsFor(String dateIso); Future<void> setTags(String dateIso, Set<SleepTag> tags); Map<String, Set<SleepTag>> allSince(String fromIso); Future<void> deleteFor(String dateIso); Stream<void> get changes; }`. A night's tags describe the evening before it, keyed by the night's `dateIso`. Stored comma-joined; unknown ids ignored; an empty set removes the key.
   - `sleepTagsRepositoryProvider`, `sleepTagsForNightProvider` (`StreamProvider.family<Set<SleepTag>, String>`), `allSleepTagsProvider` (`StreamProvider<Map<String, Set<SleepTag>>>`, last 180 days).
 
-- [ ] **Step 1: Failing tests** — `'tags round-trip for a night'`, `'unknown tag ids are ignored'`, `'an empty set removes the key'`, `'sleep tags never sync'` (`SyncedPreferenceKeys.isSynced('sleep_tags_v1_2026-12-08')` is false), `'deleting a night removes its tags'`.
-- [ ] **Steps 2–4** as above. **Step 5: Commit** — `feat(sleep): evening tags per night`
+- [x] **Step 1: Failing tests** — `'tags round-trip for a night'`, `'unknown tag ids are ignored'`, `'an empty set removes the key'`, `'sleep tags never sync'` (`SyncedPreferenceKeys.isSynced('sleep_tags_v1_2026-12-08')` is false), `'deleting a night removes its tags'`.
+- [x] **Steps 2–4** as above. **Step 5: Commit** — `feat(sleep): evening tags per night`
 - [ ] **Phase 1 close:** full verification (see "Phase verification" at the end), merge `feature/sleep-intel-data` to master (D2 approved), push.
 
 ---
@@ -255,12 +266,13 @@ Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the
 - Produces:
   - `enum ClockFormat { system('system'), twelveHour('12h'), twentyFourHour('24h'); final String id; static ClockFormat fromId(String? id); }` (unknown or null → `system`)
   - `bool use24hFor(ClockFormat format, {required bool platformUses24h})`
+  - `String clockText(DateTime t, {required bool use24h})` in `lib/core/utils/clock_text.dart` (pure Dart, no Flutter, D11): `18:05` or `6:05 PM`; test it with the others
   - `String formatClockTime(BuildContext context, DateTime t)`: `MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))`
   - `class ClockFormatNotifier extends Notifier<ClockFormat> { static const prefsKey = 'clock_format_v1'; Future<void> set(ClockFormat format); }`, `clockFormatProvider`
   - `class ClockFormatScope extends ConsumerWidget { const ClockFormatScope({required Widget child}); }`: re-provides `MediaQuery` with `alwaysUse24HourFormat: use24hFor(pref, platformUses24h: MediaQuery.alwaysUse24HourFormatOf(context))`. Every `TimeOfDay.format(context)` and `showTimePicker` below it follows the setting with no further change.
 
 - [ ] **Step 1: Failing tests** — `'system follows the platform'`, `'12-hour shows 18:05 as 6:05 PM'`, `'24-hour shows 6:05 PM as 18:05'`, `'an unknown stored id falls back to system'`, `'clock format survives a new provider container'`, `'clock format syncs across devices'` (`SyncedPreferenceKeys.isSynced('clock_format_v1')` is true), widget: `'ClockFormatScope makes TimeOfDay.format use 24 hours'` (platform 12 h, setting 24 h, `TimeOfDay(hour: 18, minute: 5).format(context)` renders `18:05`).
-- [ ] **Step 2: Run → FAIL.** **Step 3: Implement**, then the sweep. **Step 4:** `~/flutter-3.44/bin/flutter test test/core test/features/settings test/features/analytics test/features/fasting test/features/dashboard test/features/workouts` → pass; `grep -rn "HH:mm\|h:mm\|\.jm()\|\.Hm()" lib --include='*.dart'` → only `clock_format.dart` and the `use24h` branch.
+- [ ] **Step 2: Run → FAIL.** **Step 3: Implement**, then the sweep. **Step 4:** `~/flutter-3.44/bin/flutter test test/core test/features/settings test/features/analytics test/features/fasting test/features/dashboard test/features/workouts` → pass; `grep -rn "HH:mm\|h:mm\|\.jm()\|\.Hm()" lib --include='*.dart'` → only `clock_format.dart`, `clock_text.dart` and the `use24h` branch.
 - [ ] **Step 5: Commit** — `feat(settings): 12-hour or 24-hour clock across the app`
 
 ### Task 21: Optional eating time on food entries (schema 58)
@@ -275,7 +287,7 @@ Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the
     - `updateEntry` takes `DateTime? eatenAt, bool clearEatenAt = false`;
     - the diary query (line ~557) orders by `coalesce(eaten_at, logged_at)`;
     - add the two methods below.
-  - `lib/features/nutrition/presentation/sheets/log_entry_sheet.dart`: `TimeOfDay? _time` → `DateTime? _eatenAt`. The row is always shown (non-ingredient), labelled "Eaten at", value "Not set" or `formatClockTime`, with " (after midnight)" when its date is after the diary date. Tapping it opens `EatenAtPickerSheet`. `_loggedAtOn` goes: `loggedAt` is left to the repository's clock default. "Add to multiple days" copies get `eatenAtFor` on each day. The file is already 1740 lines, so the picker UI lives in the new sheet file and this file only shrinks or stays even.
+  - `lib/features/nutrition/presentation/sheets/log_entry_sheet.dart`: `TimeOfDay? _time` → `DateTime? _eatenAt`. The row is always shown (non-ingredient), labelled "Eaten at", value "Not set" or `formatClockTime`, with " (after midnight)" when its date is after the diary date. Tapping it opens `EatenAtPickerSheet`. `_loggedAtOn` goes: `loggedAt` is left to the repository's clock default. "Add to multiple days" copies get `eatenAtFor` on each day. Every other copy of an entry or meal to another day leaves `eatenAt` empty (D15). The file is already 1740 lines, so the picker UI lives in the new sheet file and this file only shrinks or stays even.
   - Remove `LogTimestampNotifier` / `logTimestampEnabledProvider` (`nutrient_settings_provider.dart`) and their toggle in `lib/features/nutrition/presentation/views/meal_slots_view.dart`.
   - `lib/features/hercul/application/hercul_providers.dart:630` and `nutrition_repository.dart:1566` read `e.eatenAt ?? e.loggedAt`, so their behaviour on old rows is unchanged.
 - Regenerate: `database.g.dart`, `drift_schemas/` dump, `test/generated_migrations/`
@@ -437,7 +449,7 @@ Everything in this phase is pure Dart under `lib/features/sleep/domain/intellige
   - `abstract final class SleepIntelligenceParams` with exactly: `baselineNights = 28`, `minBaselineNights = 14`, `deviationZ = 1.5`, `madFloors = {SleepMetric.totalSleep: 15.0, awake: 5.0, sleepingHr: 1.0, lowestHr: 1.0, hrv: 0.04, respRate: 0.3, spo2: 0.5, temperature: 0.1}` (declare `SleepMetric` here: `enum SleepMetric { totalSleep, awake, sleepingHr, lowestHr, hrv, respRate, spo2, temperature }`, hrv measured in ln-ms), `hrvRollingNights = 7`, `hrvMinRollingNights = 5`, `hrvBaselineNights = 60`, `hrvMinBaselineNights = 21`, `hrvBandSd = 0.5`, `cvNarrowRatio = 0.75`, `cvUnstableRatio = 1.5`, `strainMinSystems = 2`, `persistenceWindow = 3`, `persistenceMinNights = 2`, `debtDecay = 0.85`, `debtWindowNights = 14`, `sriWindowDays = 14`, `sriMinPairs = 5`, `rhythmMinNights = 5`, `jetlagWindowNights = 28`, `jetlagMinFree = 2`, `jetlagMinWork = 3`, `lateSessionHours = 4.0`, `hardSessionRpe = 8`, `hardSetRpeX10 = 80`, `hardSetsForHardSession = 6`, `heavyLowerBodySets = 6`, `alcoholGrams = 14.0`, `lateCaffeineMg = 50.0`, `heavyDinnerMinKcal = 700.0`, `highCarbDinnerMinG = 80.0`, `highFatDinnerMinG = 35.0`, `highSodiumMinMg = 3000.0`, `minNormDays = 14`, `patternLookbackNights = 120`, `patternMinWith = 4`, `patternMinWithout = 8`, `patternMinEffectMads = 0.5`, `patternPermutations = 999`, `patternSeed = 20261208`, `patternFdrQ = 0.10`, `patternMinConsistency = 0.6`, `patternConsistentWith = 8`, `patternConsistentShare = 0.7`, `trialNights = 10`, `outlookFromHour = 15`, `outlookLatencyMin = 15`, `outlookMaxDebtRepayHours = 1.0`, `caffeineCutoffHoursBeforeBed = 9`, `lateMealHours = 3.0` (Chung 2020, weak evidence), `lateMealLookbackHours = 18`. Each with a one-line `///` saying heuristic or the source from spec §2.
   - `double median(List<double> v)`, `double mad(List<double> v)` (unscaled), `double percentile(List<double> v, double p)` (linear interpolation, p in [0, 1]); all throw `ArgumentError` on empty input.
   - `class RobustBaseline { const RobustBaseline({required double median, required double mad, required int n}); factory RobustBaseline.of(List<double> values); double z(double x, {required double madFloor}); ({double low, double high}) usualRange({required double madFloor}); }` (formulas in spec §4).
-  - `int minuteOfDay(DateTime t)`, `double circularMeanMinutes(List<int> m)` (result in [0, 1440)), `double circularSdMinutes(List<int> m)`, `int circularDiffMinutes(int a, int b)` (signed, [−720, 720)).
+  - `int minuteOfDay(DateTime t)`, `double circularMeanMinutes(List<int> m)` (result in [0, 1440)), `double circularSdMinutes(List<int> m)`, `int circularDiffMinutes(int a, int b)` (signed, [−720, 720)), `int midpointMinuteOfDay(DateTime start, DateTime end)` (D14).
 
 - [ ] **Step 1: Failing tests**
 
@@ -469,7 +481,7 @@ test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Revie
   - `List<NightFeatures> joinNights(List<SleepRecord> records, Map<String, NightBiometrics> vitals)` ascending by `dateIso`; manual nights get no vitals.
   - `enum DeviationStatus { calibrating, missing, normal, high, low }`
   - `class MetricDeviation { SleepMetric metric; double? value; RobustBaseline? baseline; double? z; DeviationStatus status; int nightsUntilReady; ({double low, double high})? usualRange; }`
-  - `List<MetricDeviation> deviationsFor(NightFeatures night, List<NightFeatures> earlier, {Set<String> excludeDates = const {}})`: the history per metric is the newest 28 earlier nights with a value, and for vitals only nights with the same `source` (HRV: same `hrvSource` and `hrvMethod`; temperature: same source and `tempKind`). `excludeDates` = nights tagged `unwell` or `travel` (the caller passes them).
+  - `List<MetricDeviation> deviationsFor(NightFeatures night, List<NightFeatures> earlier, {Set<String> excludeDates = const {}})`: the history per metric is the newest 28 earlier nights with a value, and for vitals only nights with the same source for that signal (heart rate: `source`; HRV: `hrvSource` and `hrvMethod`; breathing: `respSource`; SpO₂: `spo2Source`; temperature: `tempSource` and `tempKind`) (D17). `excludeDates` = nights tagged `unwell` or `travel` (the caller passes them).
 
 - [ ] **Step 1: Failing tests** — `'needs 14 earlier nights before judging a metric'` (13 → calibrating, `nightsUntilReady == 1`), `'sleeping heart rate well above usual is high'`, `'a new device starts its own baseline'` (28 nights 'watchA', tonight 'ringB' → sleepingHr calibrating, totalSleep still judged), `'sdnn and rmssd never share a baseline'`, `'a missing value is missing, not normal'`, `'a manual night is judged on duration only'` (Review Focus 4), `'unwell nights are left out of the baseline'`.
 - [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compare each night with the user's own normal`
@@ -485,7 +497,7 @@ test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Revie
   - `class SleepRhythm { double? sri; int sriPairs; double? bedtimeSdMin; double? wakeSdMin; int? usualBedtimeMinute; int? usualMidpointMinute; double? weekendShiftMin; int freeNights; int workNights; }`
   - `SleepRhythm computeRhythm(List<NightFeatures> nights, {required String asOfIso})`. SRI and weekend shift exactly as spec §4; bedtime/wake SD = circular SD over the last 14 nights with times (≥5). Nights without times are skipped.
   - `class SleepDebtResult { double debtHours; double debtHoursWeekAgo; List<({String dateIso, double debtHours})> series; int missingNights; double? freeDayAverageHours; }`
-  - `SleepDebtResult computeSleepDebt(List<NightFeatures> nights, {required double needHours, required String asOfIso})`, recursion in spec §4. `freeDayAverageHours` = mean total sleep of Sat/Sun nights in the last 28 (≥2).
+  - `SleepDebtResult computeSleepDebt(List<NightFeatures> nights, {required double needHours, required String asOfIso})`, recursion in spec §4. `freeDayAverageHours` = mean total sleep of Sat/Sun nights in the last 28 (≥2). `debtHoursWeekAgo` = the same recursion as of seven nights earlier, over its own 14-night window.
 
 - [ ] **Step 1: Failing tests**
 
@@ -556,7 +568,7 @@ test('a manual night without times still counts for debt', ...);
 - Produces:
   - `double permutationPValue(List<double> a, List<double> b, {required int permutations, required int seed})`: two-sided on |median(a) − median(b)|, `(hits + 1) / (permutations + 1)`, `Random(seed)` shuffles.
   - `List<bool> benjaminiHochberg(List<double> p, {required double q})`: true = discovery, same order as input.
-  - `enum PatternOutcome` with `label`, `unit`, `higherIsBetter`, `isEstimate`: `totalSleep('total sleep', 'min', true, false)`, `awake('time awake', 'min', false, false)`, `deep('deep sleep', 'min', true, true)`, `rem('REM sleep', 'min', true, true)`, `sleepingHr('sleeping heart rate', 'bpm', false, false)`, `hrv('HRV', 'ms', true, false)`, `bedtime('bedtime', 'min later', false, false)`.
+  - `enum PatternOutcome` with `label`, `unit`, `higherIsBetter`, `isEstimate`: `totalSleep('total sleep', 'min', true, false)`, `awake('time awake', 'min', false, false)`, `deep('deep sleep', 'min', true, true)`, `rem('REM sleep', 'min', true, true)`, `sleepingHr('sleeping heart rate', 'bpm', false, false)`, `hrv('HRV', 'ms', true, false)`, `bedtime('bedtime', 'min', false, false)` (D13).
   - `enum PatternStrength { emerging, consistent }`
   - `class PersonalPattern { DayExposure exposure; PatternOutcome outcome; int nWith; int nWithout; double medianWith; double medianWithout; double delta; double effectMads; double consistency; int nOnEffectSide; double pValue; PatternStrength strength; bool get isWorse; }`
   - `List<PersonalPattern> findPersonalPatterns({required List<NightFeatures> nights, required Map<String, Set<DayExposure>> exposuresByNight, required String asOfIso})`, spec §4, sorted by `|effectMads|` descending. Vitals outcomes use only nights from the dominant source in the window; `bedtime` outcome = `circularDiffMinutes(bedtime, circular mean bedtime of the window)`; HRV compared in ms.
@@ -616,8 +628,8 @@ test('results are identical across runs', ...); // same input twice → same lis
     - `lutealPhase`: "Temperature, resting heart rate and breathing rate usually run higher and HRV lower in the luteal phase, so these nights are compared with that in mind." — "Cycle studies with wearables, >42,000 cycles"
     - id `debt`: "After a week of short sleep, one long night doesn't fully restore you; in lab studies recovery took several nights." — "Van Dongen et al. 2003; Kitamura et al. 2016"
     - id `regularity`: "In UK Biobank, people with more regular sleep timing had lower mortality, independent of how long they slept." — "Windred et al. 2024, 60,977 people"
-    - id `strain`: "A higher sleeping heart rate together with lower HRV, faster breathing or warmer skin shows up with heavy training, alcohol, stress, late meals and the start of an illness alike." — "Wearable infection studies; prospective validation"
-  - `class OutlookSuggestion { String id; DayExposure? addresses; String tonight; String nextTime; }` and `List<OutlookSuggestion> suggestionsFor(Set<DayExposure> today, {required DateTime? usualBedtime})` with exactly:
+    - id `strain`: "A higher sleeping heart rate together with lower HRV, faster breathing or warmer skin shows up with heavy training, alcohol, stress, late meals and the start of an illness alike." — "Wearable illness studies; prospective validation" (D12)
+  - `class OutlookSuggestion { String id; DayExposure? addresses; String tonight; String nextTime; }` and `List<OutlookSuggestion> suggestionsFor(Set<DayExposure> today, {required DateTime? usualBedtime, required bool use24h})` (times through `clockText`, D11) with exactly:
     - lateSession/hardSession/heavyLowerBody/highVolume (one suggestion): tonight "Give yourself a longer wind-down: dim lights, a warm shower and 20 calm minutes before bed." next "Finish hard or heavy leg sessions at least 4 hours before bed."
     - alcohol: tonight "Switch to water now and leave 3 hours between your last drink and bed." next "Keep drinks earlier in the evening, and skip them before hard training days."
     - lateCaffeine: tonight "No more caffeine today." next "Set your caffeine cut-off at {HH:MM}." ({usual bedtime − 9 h}; "about 9 hours before bed" when unknown)
@@ -628,7 +640,7 @@ test('results are identical across runs', ...); // same input twice → same lis
     - travel: tonight "Keep the room dark and cool." next "Get outdoor light early tomorrow morning."
     - unwell: tonight "Prioritise sleep tonight." next "Keep tomorrow's training easy."
   - `class TonightOutlook { Set<DayExposure> exposuresToday; List<PersonalPattern> expected; List<ResearchNote> research; DateTime? suggestedBedtime; double debtHours; List<OutlookSuggestion> suggestions; bool get isEmpty; }`
-  - `TonightOutlook buildTonightOutlook({required Set<DayExposure> exposuresToday, required List<PersonalPattern> patterns, required SleepDebtResult debt, required double needHours, required DateTime? usualWakeTomorrow, required DateTime? usualBedtime})`: `expected` = worse-direction patterns for today's exposures, top 3 by `|effectMads|`; `research` = notes for today's exposures without a personal pattern; bedtime per spec §4 (null when the usual wake is unknown).
+  - `TonightOutlook buildTonightOutlook({required Set<DayExposure> exposuresToday, required List<PersonalPattern> patterns, required SleepDebtResult debt, required double needHours, required DateTime? usualWakeTomorrow, required DateTime? usualBedtime, required bool use24h})`: `expected` = worse-direction patterns for today's exposures, top 3 by `|effectMads|`; `research` = notes for today's exposures without a personal pattern; bedtime per spec §4 (null when the usual wake is unknown).
 
 - [ ] **Step 1: Failing tests** — `'expected effects come from today\'s exposures only'`, `'better-direction patterns are not warnings'`, `'research notes stand in until a personal pattern exists'`, `'suggested bedtime covers need plus at most one hour of debt'` (wake 07:00, need 8 h, debt 3 h → 21:45), `'caffeine cut-off is nine hours before the usual bedtime'`, `'a quiet day gives an empty outlook'`.
 - [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): tonight's outlook with suggestions`
@@ -646,7 +658,7 @@ test('results are identical across runs', ...); // same input twice → same lis
   - `abstract final class SleepClaimGuard { static const List<String> patterns; static String? firstViolation(Iterable<String> texts); }`. Patterns (case-insensitive, word boundaries): `you have`, `you(?:'re| are) (?:sick|ill|getting sick)`, `diagnos\w*`, `detected`, `proves?`, `guarantee\w*`, `apnea`, `covid`, `infection`, `disorder`, `disease`, `overtraining syndrome`, `burnout`, `\d+\s?% (?:chance|probability|risk)`.
   - `enum InsightKind { strain, lastNight, debt, hrvTrend, pattern, rhythm, calibrating }`, `enum InsightCertainty { measured, pattern, possibility }`
   - `class SleepInsight { String id; InsightKind kind; InsightCertainty certainty; int priority; String title; String body; List<String> evidence; String? suggestion; ResearchNote? research; DayExposure? trialExposure; }`
-  - `List<SleepInsight> composeInsights({required NightFeatures? night, required List<MetricDeviation> deviations, required StrainAssessment strain, required HrvTrend hrv, required SleepRhythm rhythm, required SleepDebtResult debt, required List<PersonalPattern> patterns, required Set<DayExposure> dayBefore, required double needHours})`, sorted by priority descending.
+  - `List<SleepInsight> composeInsights({required NightFeatures? night, required List<MetricDeviation> deviations, required StrainAssessment strain, required HrvTrend hrv, required SleepRhythm rhythm, required SleepDebtResult debt, required List<PersonalPattern> patterns, required Set<DayExposure> dayBefore, required double needHours, required bool use24h})`, sorted by priority descending. `use24h` comes from the clock-format setting, with the platform value for "System" (D11).
   - `class SleepIntelligenceReport { NightFeatures? night; List<MetricDeviation> deviations; StrainAssessment strain; HrvTrend hrv; SleepRhythm rhythm; SleepDebtResult debt; List<PersonalPattern> patterns; Set<DayExposure> dayBefore; List<SleepInsight> insights; TonightOutlook? outlook; }`
   - `sleepIntelligenceProvider` = `FutureProvider.family<SleepIntelligenceReport, String>` keyed by night `dateIso`. `outlook` only for today's date at or after `outlookFromHour`, from today's exposures so far.
 
@@ -655,7 +667,7 @@ Copy (exact templates; `{}` filled by the composer, numbers rounded: minutes and
 - lastNight per high/low metric (70, measured): title "{Metric} ran {high/low}"; body "{value} {unit} vs your usual {low}–{high}."
 - debt ≥ 2 h (80; 60 below 2 h but > 0.5 h; measured): title "About {debt} h of sleep debt"; body "Built over the last {14} nights{, up from {weekAgo} h a week ago}."; suggestion "A few nights of 30–45 extra minutes clear it faster than one long lie-in."; research `debt`.
 - hrvTrend below* (65, pattern): belowRangeNarrowing body "Your 7-night HRV average is below your normal range and unusually steady. In athletes this often goes with accumulated fatigue."; belowRangeUnstable body "Your 7-night HRV average is below your normal range and swinging more than usual, which often follows late nights, alcohol, travel or getting ill."; belowRange body "Your 7-night HRV average is below your normal range."; suggestion "Consider a lighter few days."; aboveRange (40) body "Your 7-night HRV average is above your normal range, often a sign training is landing well."
-- pattern (60; 75 when its exposure is in `dayBefore`; certainty pattern): title "{Exposure label} and your {outcome label}"; body "On your {nWith} nights after {phrase}, your {outcome label} was {|delta|} {unit} {higher/lower/later} than on your other nights ({nOnEffectSide} of {nWith})." + estimate outcomes: " Stage numbers are estimates."; suggestion = the matching `nextTime` text; `trialExposure` = the exposure when worse.
+- pattern (60; 75 when its exposure is in `dayBefore`; certainty pattern): title "{Exposure label} and your {outcome label}"; body "On your {nWith} nights after {phrase}, your {outcome label} was {|delta|} {unit} {higher/lower, or later/earlier for bedtime} than on your other nights ({nOnEffectSide} of {nWith})." + estimate outcomes: " Stage numbers are estimates."; suggestion = the matching `nextTime` text; `trialExposure` = the exposure when worse.
 - rhythm (50, measured): bedtime SD ≥ 45 min: "Your bedtime moved by about ±{sd} min over the last two weeks." suggestion "Keep bedtime within 30 minutes, weekends included."; weekend shift ≥ 60 min: "Your weekend sleep runs {h} h later than on weekdays."; research `regularity`.
 - calibrating (10): "Learning your normal: {n} more nights before heart rate, HRV and breathing are judged."
 
@@ -682,7 +694,7 @@ Copy (exact templates; `{}` filled by the composer, numbers rounded: minutes and
   - Titles: optimal "Great night", prime "Good night", fair "OK night", deficit "Short on recovery", critical "Rough night". Descriptions without CNS, injury, hormone or clinical wording. The gauge shows "Herculex estimate" and the top 3 contributions as chips.
   - `SleepWeightliftingImpact`: user-facing strings drop injury risk, growth hormone, cortisol and clinical wording; percentage values are labelled "estimate".
 
-- [ ] **Step 1: Failing tests** — `'a night at need with usual vitals scores at least 90'`, `'missing vitals move their points to duration'`, `'contributions add up to the score'`, `'without context the old scoring still runs'`, `'no sleep string mentions injury, hormones or clinical claims'` (scan `lib/features/sleep/**/*.dart` string literals for `injury`, `growth hormone`, `cortisol`, `clinical`, `deprivation` and `SleepClaimGuard.patterns`).
+- [ ] **Step 1: Failing tests** — `'a night at need with usual vitals scores at least 90'`, `'missing vitals move their points to duration'`, `'contributions add up to the score'`, `'without context the old scoring still runs'`, `'no sleep string mentions injury, hormones or clinical claims'` (scan `lib/features/sleep/**/*.dart` string literals for `injury`, `growth hormone`, `cortisol`, `clinical`, `deprivation` and `SleepClaimGuard.patterns`; skip `sleep_claim_guard.dart`, D12).
 - [ ] **Steps 2–4** (also `test/features/dashboard` for the dashboard sleep card). **Step 5: Commit** — `fix(sleep): personal score and honest wording`
 
 ### Task 16: Sleep page sections
@@ -706,7 +718,7 @@ Vitals access sheet: title "See what your nights do to your body", body listing 
 
 **Files:**
 - Create: `lib/features/sleep/data/sleep_outlook_notification_scheduler.dart` (modelled on `DailyLogNotificationScheduler`)
-- Modify: notification settings model/repository/provider (`sleepOutlookEnabled` default false), the notification settings screen (one switch "Tonight's sleep outlook"), the app-resume hook (where `weekly_report_resume.dart` hooks in) and the end of `runDailySync` (reschedule), `lib/features/notifications/application/notification_settings_provider.dart` (`sleepOutlookNotificationSchedulerProvider`)
+- Modify: notification settings model/repository/provider (`sleepOutlookEnabled` default false), the notification settings screen (one switch "Tonight's sleep outlook"), the app-resume hook (where `weekly_report_resume.dart` hooks in) and wherever the application layer calls `runDailySync`, after it returns (reschedule, D16), `lib/features/notifications/application/notification_settings_provider.dart` (`sleepOutlookNotificationSchedulerProvider`)
 - Test: `test/features/sleep/sleep_outlook_notification_test.dart`
 
 **Interfaces:**
@@ -761,7 +773,7 @@ Vitals access sheet: title "See what your nights do to your body", body listing 
   - `class SleepTrial { String id; DayExposure avoid; PatternOutcome outcome; String startIso; int nights; }` (one active trial; prefs key `sleep_trial_v1`, not synced)
   - `enum TrialStatus { running, done, abandoned }`
   - `class TrialResult { TrialStatus status; int nightsDone; int nightsKept; double? medianDuring; double? medianBefore; double? delta; }`
-  - `TrialResult evaluateTrial(SleepTrial t, List<NightFeatures> nights, Map<String, Set<DayExposure>> exposuresByNight, {required String asOfIso})`: "before" = the 28 nights before `startIso`; "during" = trial nights where the exposure was avoided; done after `nights` calendar nights; abandoned when fewer than half were kept. Insight copy: running "Trial: no {exposure phrase}, night {n} of 10." done "Over {kept} nights without {phrase}, your {outcome} was {|delta|} {unit} {better/worse} than the 4 weeks before."
+  - `TrialResult evaluateTrial(SleepTrial t, List<NightFeatures> nights, Map<String, Set<DayExposure>> exposuresByNight, {required String asOfIso})`: "before" = the 28 nights before `startIso`; "during" = trial nights where the exposure was avoided; done after `nights` calendar nights; abandoned when fewer than half were kept. Insight copy: running "Trial: no {exposure phrase}, night {n} of 10." done "Over {kept} nights without {phrase}, your {outcome} was {|delta|} {unit} {better/worse, or later/earlier for bedtime} than the 4 weeks before."
 
 - [ ] **Step 1: Failing tests** — `'a kept trial reports the change in the outcome'`, `'nights with the exposure don\'t count as kept'`, `'fewer than half kept is abandoned'`, `'one trial at a time'`, `'trial key never syncs'`.
 - [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): 10-night sleep trials`

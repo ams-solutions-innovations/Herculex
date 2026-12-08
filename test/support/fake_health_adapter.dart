@@ -1,12 +1,53 @@
+import 'dart:async';
+
 import 'package:health/health.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 
-/// A health store holding workouts only, answering the way HealthKit does:
-/// it never says whether read access was granted.
-class FakeHealthAdapter implements HealthAdapter {
+/// A health store holding workouts, weigh-ins and whatever is put in
+/// [points], answering the way HealthKit does: it never says whether read
+/// access was granted.
+class FakeHealthAdapter
+    implements HealthAdapter, HealthTypeAvailability, HealthHistoryAccess {
   FakeHealthAdapter([this.workouts = const []]);
 
   List<HealthDataPoint> workouts;
+
+  /// Served for reads of any other type, within the time asked for.
+  Map<HealthDataType, List<HealthDataPoint>> points = {};
+
+  /// Thrown by a read that asks for the type.
+  Map<HealthDataType, Object> readErrors = {};
+
+  /// A read of [points] this says yes to waits for [releaseReads].
+  bool Function(List<HealthDataType> types, DateTime from)? holdReads;
+  final Completer<void> releaseReads = Completer<void>();
+
+  /// Types this phone cannot record (skin temperature on many Android phones).
+  Set<HealthDataType> unavailableTypes = {};
+
+  /// With [definiteAnswers], a READ-only check is granted only for these.
+  /// Null: every READ-only check is granted.
+  Set<HealthDataType>? grantedReads;
+
+  /// What the user ticks when [requestAuthorization] shows the prompt and
+  /// [authorize] is true; null: everything asked for. Added to [grantedReads].
+  Set<HealthDataType>? grantOnRequest;
+
+  /// Health Connect's permission to read past 30 days.
+  bool historyAvailable = false;
+  bool historyAuthorized = false;
+  bool authorizeHistory = true;
+  int historyRequests = 0;
+
+  /// Every [hasPermissions] and [requestAuthorization] call, in order.
+  final List<({List<HealthDataType> types, List<HealthDataAccess>? access})>
+  permissionChecks = [];
+  final List<({List<HealthDataType> types, List<HealthDataAccess>? access})>
+  authorizationRequestCalls = [];
+
+  /// Every read of [points], with the types and the time asked for.
+  final List<({List<HealthDataType> types, DateTime from, DateTime to})>
+  pointReads = [];
 
   /// What the system prompt answers.
   bool authorize = true;
@@ -45,11 +86,22 @@ class FakeHealthAdapter implements HealthAdapter {
   Future<void> configure() async {}
 
   @override
+  Future<bool> isAvailableOnDevice(HealthDataType type) async =>
+      !unavailableTypes.contains(type);
+
+  @override
   Future<bool?> hasPermissions(
     List<HealthDataType> types, {
     List<HealthDataAccess>? permissions,
   }) async {
+    permissionChecks.add((types: types, access: permissions));
     final asksWrite = _asksWeightWrite(types, permissions);
+    final readOnly =
+        permissions == null ||
+        permissions.every((p) => p == HealthDataAccess.READ);
+    if (definiteAnswers && readOnly && grantedReads != null) {
+      return types.every(grantedReads!.contains);
+    }
     if (definiteAnswers) return !asksWrite || writeAuthorized;
     final writeOnly =
         permissions != null &&
@@ -63,10 +115,27 @@ class FakeHealthAdapter implements HealthAdapter {
     List<HealthDataAccess>? permissions,
   }) async {
     authorizationRequests++;
+    authorizationRequestCalls.add((types: types, access: permissions));
     if (authorize && _asksWeightWrite(types, permissions)) {
       writeAuthorized = true;
     }
+    if (authorize && grantedReads != null) {
+      grantedReads = {...grantedReads!, ...(grantOnRequest ?? types)};
+    }
     return authorize;
+  }
+
+  @override
+  Future<bool> isHistoryAvailable() async => historyAvailable;
+
+  @override
+  Future<bool> isHistoryAuthorized() async => historyAuthorized;
+
+  @override
+  Future<bool> requestHistoryAuthorization() async {
+    historyRequests++;
+    historyAuthorized = authorizeHistory;
+    return authorizeHistory;
   }
 
   @override
@@ -77,7 +146,17 @@ class FakeHealthAdapter implements HealthAdapter {
   }) async {
     lastReadFrom = startTime;
     if (types.contains(HealthDataType.WEIGHT)) return weights;
-    return types.contains(HealthDataType.WORKOUT) ? workouts : const [];
+    if (types.contains(HealthDataType.WORKOUT)) return workouts;
+    pointReads.add((types: types, from: startTime, to: endTime));
+    if (holdReads?.call(types, startTime) ?? false) await releaseReads.future;
+    for (final type in types) {
+      if (readErrors[type] case final error?) throw error;
+    }
+    return [
+      for (final type in types)
+        for (final p in points[type] ?? const <HealthDataPoint>[])
+          if (!p.dateTo.isBefore(startTime) && p.dateFrom.isBefore(endTime)) p,
+    ];
   }
 
   @override
