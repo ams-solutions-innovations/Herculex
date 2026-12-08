@@ -128,3 +128,45 @@
 - **Never couple separate app properties in privacy documentation.** Projects must maintain clear and distinct privacy boundaries. In-app data governance copy and web-hosted privacy policies must be project-specific and transparent ("loud and clear") without cross-referencing unrelated apps.
 
 
+## Turning health research into app logic — 2026-12-08
+
+From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep-intelligence.md)).
+
+- **Check an LLM research report against the SDK before designing on it.**
+  The Gemini report said iOS 27 exposes HRV as RMSSD. `health` 13.3.1 has
+  no iOS RMSSD type: iOS gives SDNN, Health Connect gives RMSSD. The two
+  are different measures, so they get separate baselines and are never
+  pooled. Read the plugin's `heath_data_types.dart` (sic) first.
+- **The plugin's units differ by platform.** iOS blood oxygen comes back
+  as a 0–1 fraction and Android as 0–100. Android skin temperature is
+  baseline + delta, or delta alone when the device gives no baseline.
+  Normalise in one pure function and test each quirk.
+- **A new Health type gets its own permission set.** Adding a type to the
+  set that `checkHasPermissions` checks makes Health Connect answer "not
+  granted" for everyone who connected earlier, and sync stops without a
+  word (same trap as the weight write on 2026-12-07).
+- **`loggedAt` is when food was logged, not when it was eaten.** Anything
+  that needs eating time (late meal, caffeine timing) uses `eaten_at`
+  (Phase 1B), the meal slot, or asks the user. Labs already refuses to infer
+  times from it. Worse, the old optional time row (setting
+  `nutrition_log_timestamp_v1`, off by default) *overwrote* `loggedAt`, so
+  for old rows the two meanings can't be told apart: leave them untimed,
+  never backfill. One column, one meaning.
+- **Read for every consumer before adding a value to a shared table.** A
+  `scale` pose in `progress_photos` would have gone straight into the
+  body-fat AI through `getRecentPhotos`. Grep every reader of the table,
+  not just the screen you're changing.
+- **SharedPreferences sync only through the `SyncedPreferenceKeys`
+  allowlist.** A new prefs key holding health data (tags, trials) stays
+  local only while its name matches no synced prefix (`meal_` is one).
+  Pin that with a test.
+- **Research gives directions, not thresholds.** Every constant the papers
+  don't fix goes in one params class, labelled heuristic with its reason.
+  The old `SleepScoreEngine` used an 8 h goal for everyone and fixed deep
+  and REM bands (15–25 %, 20–25 %), while the research says sleep need
+  runs 7.3–9.3 h per person and wrist-measured stages are estimates.
+- **Strain is not a diagnosis.** A higher sleeping heart rate with lower
+  HRV looks the same after alcohol, hard training, stress or the start of
+  an illness. Even in prospective studies, an illness alert was right only
+  4–10 % of the time. Look for several body systems moving together over
+  several nights, and list possible contributors instead of naming a cause.
