@@ -104,7 +104,7 @@ Phase 1B adds its own five:
 
 Rules: heart rate counts samples with `from` in `[bedtime, wakeTime)`; every other kind counts samples overlapping `[bedtime − 30 min, wakeTime + 30 min)`. Per kind, keep only samples from the source with the most samples of that kind. `source` = the heart-rate source, `hrvSource` = the HRV source, `respSource` / `spo2Source` / `tempSource` = the source kept for that kind (null when the kind has no samples). Ties go to the source that sorts first (D17). `lowestHrBpm` = lowest mean over any 30-minute window `[t, t+30 min)` starting at a sample and holding ≥3 samples. SpO₂ values ≤ 1.0 are ×100. Temperature ≥ 25 °C is `absolute`, else `delta`. HRV method from kind (`hrvSdnn` → sdnn).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```dart
 test('heart rate uses only samples between bedtime and wake time', () {
@@ -142,10 +142,10 @@ test('a night without samples is empty', () {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail** — `~/flutter-3.44/bin/flutter test test/features/health/night_biometrics_test.dart` → FAIL (file missing).
-- [ ] **Step 3: Implement** `night_biometrics.dart` per the rules above.
-- [ ] **Step 4: Run to verify they pass** — same command → `All tests passed!`
-- [ ] **Step 5: Commit** — `feat(health): aggregate overnight vitals per night`
+- [x] **Step 2: Run to verify they fail** — `~/flutter-3.44/bin/flutter test test/features/health/night_biometrics_test.dart` → FAIL (file missing).
+- [x] **Step 3: Implement** `night_biometrics.dart` per the rules above.
+- [x] **Step 4: Run to verify they pass** — same command → `All tests passed!`
+- [x] **Step 5: Commit** — `feat(health): aggregate overnight vitals per night`
 
 ### Task 2: `nightly_biometrics` table and store
 
@@ -194,7 +194,7 @@ Migration: in `test/migration_test.dart` add a replay from the v56 fixture to v5
   - `List<HealthDataType> nightVitalTypes(TargetPlatform platform)` (top-level): iOS `[HEART_RATE, HEART_RATE_VARIABILITY_SDNN, RESPIRATORY_RATE, BLOOD_OXYGEN, SLEEP_WRIST_TEMPERATURE]`; Android `[HEART_RATE, HEART_RATE_VARIABILITY_RMSSD, RESPIRATORY_RATE, BLOOD_OXYGEN, SKIN_TEMPERATURE]`. Platform from `defaultTargetPlatform`, as `health_service.dart` already does.
   - `Future<bool> requestNightVitalsAccess()`: READ only, these types only; remembers a yes in `HealthGrantStore(prefs, key: 'health_night_vitals_granted_v1')`.
   - `Future<bool> hasNightVitalsAccess()`: definite OS answer wins, else the remembered grant (HealthKit answers null for reads).
-  - `Future<int> importNightVitals({int nights = 3})`: for each stored night in the last `nights` days that has `sleep_bedtime_epoch_ms` and `sleep_waketime_epoch_ms` and is not hand-entered, reads the types in 14-day chunks, maps points to `BiometricSample` (source `'${p.sourceId}|${p.sourceName}'`, as in `_sleepSample`), aggregates, and saves non-empty nights. Returns nights written. Skips a night whose stored `readAt` is later than `wakeTime + 6 h`, except the 3 most recent nights.
+  - `Future<int> importNightVitals({int nights = 3})`: for each stored night in the last `nights` days that has `sleep_bedtime_epoch_ms` and `sleep_waketime_epoch_ms` and is not hand-entered, reads the types in 14-day chunks, maps points to `BiometricSample` (source `'${p.sourceId}|${p.sourceName}'`, as in `_sleepSample`), aggregates, and saves non-empty nights. Points that repeat across chunks (same type, source, start, end and value) are dropped before aggregating: the aggregator does not de-duplicate. Returns nights written. Skips a night whose stored `readAt` is later than `wakeTime + 6 h`, except the 3 most recent nights.
   - First run after access is granted: `importNightVitals(nights: 120)`, marked done in prefs key `health_night_vitals_backfilled_v1`.
   - `runDailySync`: when `hasNightVitalsAccess()`, `await importNightVitals()` inside `on Exception` (a failed vitals read never changes the `DailyHealthRead` result).
 
