@@ -20,8 +20,7 @@ Map<String, double> sleepHoursByNight(
 
   final hoursByDay = <String, double>{};
   void addBlock(DateTime start, DateTime end) {
-    final day = end.hour >= sleepDayCutoffHour ? end.addDays(1) : end;
-    final key = _dateIso(day);
+    final key = sleepDayOf(end);
     hoursByDay[key] =
         (hoursByDay[key] ?? 0) + end.difference(start).inMinutes / 60.0;
   }
@@ -44,7 +43,10 @@ Map<String, double> sleepHoursByNight(
   return hoursByDay;
 }
 
-String _dateIso(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
-    '${d.month.toString().padLeft(2, '0')}-'
-    '${d.day.toString().padLeft(2, '0')}';
+/// The day (`yyyy-MM-dd`) that sleep ending at [end] belongs to.
+String sleepDayOf(DateTime end) {
+  final d = end.hour >= sleepDayCutoffHour ? end.addDays(1) : end;
+  return '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}

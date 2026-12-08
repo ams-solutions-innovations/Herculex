@@ -8,6 +8,7 @@ import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
+import 'package:herculex/features/sleep/domain/wake_pattern.dart';
 
 /// Provides the active [SleepRepository] instance wired with [AppDatabase] and [Clock].
 final sleepRepositoryProvider = Provider<SleepRepository>((ref) {
@@ -26,6 +27,16 @@ final todaySleepProvider = StreamProvider<SleepRecord?>((ref) {
 /// background, often after the screen is already open.
 final sleepHistoryProvider = StreamProvider.family<List<SleepRecord>, int>(
   (ref, days) => ref.watch(sleepRepositoryProvider).watchSleepHistory(days),
+);
+
+/// How far back the weekday wake pattern looks: habits older than this are
+/// not who the user is now.
+const wakePatternDays = 180;
+
+/// When the user usually wakes on each day of the week.
+final wakePatternProvider = Provider<AsyncValue<List<WeekdayWake>>>(
+  (ref) =>
+      ref.watch(sleepHistoryProvider(wakePatternDays)).whenData(wakeByWeekday),
 );
 
 /// Currently selected calendar date in sleep analysis views.

@@ -109,6 +109,9 @@ void main() {
             ),
             todaySleepProvider.overrideWith((ref) => Stream.value(null)),
             sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+            sleepHistoryProvider(
+              wakePatternDays,
+            ).overrideWith((ref) => Stream.value([])),
             sleepLiftingCorrelationProvider.overrideWith(
               (ref) => Future.value(SleepLiftingCorrelation.empty()),
             ),

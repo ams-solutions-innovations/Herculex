@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// stays once-only across launches. Wiping local data clears it with the
 /// rest of the preferences, and the job runs again.
 class HealthSyncMarks {
-  static const _sleepHistoryKey = 'health_sleep_history_imported_v1';
+  // v2: nights carry bedtime, wake time and stages, so the history is read
+  // once more.
+  static const _sleepHistoryKey = 'health_sleep_history_imported_v2';
 
   HealthSyncMarks(SharedPreferences? prefs) : _read = (() => prefs);
 

@@ -9,7 +9,10 @@ import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/domain/health_weight_import.dart';
+import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/health/domain/sleep_nights.dart';
+import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
+import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
 part 'health_service/_sleep_nights.part.dart';
@@ -197,6 +200,7 @@ class HealthService {
     // Buffer query window by +15 min so rounded interval buckets from watches/wearables are captured
     final queryEnd = now.add(const Duration(minutes: 15));
 
+    final tonight = await _readTonight(midnight, queryEnd);
     final result = DailyHealthRead(
       dateIso: todayStr,
       steps: await _readSteps(midnight, queryEnd),
@@ -210,7 +214,7 @@ class HealthService {
         startTime: midnight,
         endTime: queryEnd,
       ),
-      sleepHours: await _readSleepHours(midnight, queryEnd),
+      sleepHours: tonight.hours,
       waterMl: await _readWaterMl(midnight, queryEnd),
       foodKcal: await _readSummedNumeric(
         types: [HealthDataType.NUTRITION],
@@ -225,7 +229,7 @@ class HealthService {
       readAt: now,
     );
 
-    await _persistDailyRead(result);
+    await _persistDailyRead(result, tonight.detail);
     _lastSyncTime = now;
     _lastDailyRead = result;
     if (_sleepBackfilledOn != todayStr) {
@@ -646,51 +650,13 @@ class HealthService {
     }
   }
 
-  /// Sleep stages that count as asleep. SLEEP_LIGHT is Apple's "Core" sleep,
-  /// the bulk of a watch's night; awake and in-bed time are not sleep.
-  static const _sleepTypes = [
-    HealthDataType.SLEEP_SESSION,
-    HealthDataType.SLEEP_ASLEEP,
-    HealthDataType.SLEEP_LIGHT,
-    HealthDataType.SLEEP_DEEP,
-    HealthDataType.SLEEP_REM,
-  ];
-
-  Future<HealthRead<double>> _readSleepHours(
-    DateTime midnight,
-    DateTime endTime,
+  Future<void> _persistDailyRead(
+    DailyHealthRead result,
+    SleepNightDetail? tonight,
   ) async {
-    const types = _sleepTypes;
-    try {
-      final sleepData = await _health.getHealthDataFromTypes(
-        types: types,
-        startTime: midnight.subtract(const Duration(hours: 14)),
-        endTime: endTime,
-      );
-      final sleepHours = sleepHoursByNight(
-        sleepData.map((p) => (p.dateFrom, p.dateTo)),
-      )[_formatDateIso(midnight)];
-
-      if (sleepHours == null || sleepHours <= 0) {
-        return HealthRead<double>.empty(
-          readAt: endTime,
-          dataTypes: _typeNames(types),
-        );
-      }
-      return HealthRead<double>.available(
-        value: sleepHours,
-        readAt: endTime,
-        dataTypes: _typeNames(types),
-      );
-    } catch (error) {
-      return _failedRead<double>(error, types, endTime);
-    }
-  }
-
-  Future<void> _persistDailyRead(DailyHealthRead result) async {
     await _db.transaction(() async {
       await _applyMetricRead(result.dateIso, 'steps', result.steps);
-      await _applyMetricRead(result.dateIso, 'sleep_hours', result.sleepHours);
+      await _persistTonight(result.dateIso, result.sleepHours, tonight);
       await _applyMetricRead(result.dateIso, 'active_kcal', result.activeKcal);
       await _applyMetricRead(result.dateIso, 'resting_hr', result.restingHr);
       await _applyMetricRead(result.dateIso, 'water_ml', result.waterMl);

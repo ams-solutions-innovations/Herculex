@@ -9,6 +9,7 @@ import 'package:herculex/features/health/data/health_service.dart';
 
 import 'package:herculex/features/health/data/health_sync_marks.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
+import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -292,6 +293,150 @@ void main() {
       health.holdHistory!.complete();
       await service.pastSleepImport;
       expect((await sleepRows())['2026-12-05'], 8.0);
+    });
+
+    Future<SleepRecord?> night(String dateIso) =>
+        SleepRepository(db, clock).getSleepForDate(dateIso);
+
+    Future<List<SleepSegmentData>> segments(String dateIso) => (db.select(
+      db.sleepSegments,
+    )..where((t) => t.dateIso.equals(dateIso))).get();
+
+    Future<void> sync(HealthService s) async {
+      await s.runDailySync();
+      await s.pastSleepImport;
+    }
+
+    // 23:00 light, 02:00 deep, 03:00 awake, 03:30 REM until 06:30.
+    List<HealthDataPoint> staged(int day) => [
+      _stage(
+        HealthDataType.SLEEP_LIGHT,
+        DateTime(2026, 12, day - 1, 23),
+        DateTime(2026, 12, day, 2),
+      ),
+      _stage(
+        HealthDataType.SLEEP_DEEP,
+        DateTime(2026, 12, day, 2),
+        DateTime(2026, 12, day, 3),
+      ),
+      _stage(
+        HealthDataType.SLEEP_AWAKE,
+        DateTime(2026, 12, day, 3),
+        DateTime(2026, 12, day, 3, 30),
+      ),
+      _stage(
+        HealthDataType.SLEEP_REM,
+        DateTime(2026, 12, day, 3, 30),
+        DateTime(2026, 12, day, 6, 30),
+      ),
+    ];
+
+    test('past nights and today keep their times and stages', () async {
+      health.points
+        ..clear()
+        ..addAll([...staged(5), ...staged(7)]);
+      await sync(service);
+
+      for (final day in ['2026-12-05', '2026-12-07']) {
+        final record = (await night(day))!;
+        final dayOfMonth = int.parse(day.substring(8));
+        expect(record.totalHours, 7.0, reason: day);
+        expect(record.bedtime, DateTime(2026, 12, dayOfMonth - 1, 23));
+        expect(record.wakeTime, DateTime(2026, 12, dayOfMonth, 6, 30));
+        expect(record.stages!.deepMinutes, 60);
+        expect(record.stages!.remMinutes, 180);
+        expect(record.stages!.lightMinutes, 180);
+        expect(record.stages!.awakeMinutes, 30);
+        expect((await segments(day)).map((s) => s.stage), [
+          'light',
+          'deep',
+          'awake',
+          'rem',
+        ]);
+      }
+    });
+
+    test(
+      'nights imported without times get them, keeping their hours',
+      () async {
+        await db
+            .into(db.healthSamples)
+            .insert(
+              HealthSamplesCompanion.insert(
+                dateIso: '2026-12-05',
+                kind: 'sleep_hours',
+                value: 7.9,
+              ),
+            );
+        await sync(service);
+
+        final record = (await night('2026-12-05'))!;
+        expect(record.totalHours, 7.9);
+        expect(record.wakeTime, DateTime(2026, 12, 5, 7));
+      },
+    );
+
+    test('a hand-entered night gets nothing from Health', () async {
+      health.points
+        ..clear()
+        ..addAll([...staged(5), ...staged(7)]);
+      final repo = SleepRepository(db, clock);
+      await repo.saveManualSleep(dateIso: '2026-12-05', totalHours: 6);
+      await repo.saveManualSleep(
+        dateIso: '2026-12-07',
+        totalHours: 6,
+        deepHours: 1,
+      );
+      await sync(service);
+
+      for (final day in ['2026-12-05', '2026-12-07']) {
+        final record = (await night(day))!;
+        expect(record.totalHours, 6, reason: day);
+        expect(record.wakeTime, isNull, reason: day);
+        expect(await segments(day), isEmpty, reason: day);
+      }
+    });
+
+    test("today's hand entry survives a day Health has no sleep for", () async {
+      health.points.clear();
+      await SleepRepository(
+        db,
+        clock,
+      ).saveManualSleep(dateIso: '2026-12-07', totalHours: 6);
+      await sync(service);
+
+      expect((await night('2026-12-07'))!.totalHours, 6);
+    });
+
+    test('a night stored while still asleep is completed later', () async {
+      health.points
+        ..clear()
+        ..addAll(staged(7).take(2));
+      await sync(serviceAt(DateTime(2026, 12, 7, 3)));
+      expect((await night('2026-12-07'))!.wakeTime, DateTime(2026, 12, 7, 3));
+
+      health.points
+        ..clear()
+        ..addAll(staged(7));
+      // The next day: only the backfill looks at last night again.
+      await sync(serviceAt(DateTime(2026, 12, 8, 12)));
+
+      final record = (await night('2026-12-07'))!;
+      expect(record.totalHours, 7.0);
+      expect(record.wakeTime, DateTime(2026, 12, 7, 6, 30));
+      expect(await segments('2026-12-07'), hasLength(4));
+    });
+
+    test('deleting a night removes its stages too', () async {
+      health.points
+        ..clear()
+        ..addAll(staged(5));
+      await sync(service);
+
+      await SleepRepository(db, clock).deleteSleepForDate('2026-12-05');
+
+      expect(await night('2026-12-05'), isNull);
+      expect(await segments('2026-12-05'), isEmpty);
     });
   });
 }

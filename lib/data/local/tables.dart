@@ -1253,6 +1253,19 @@ class HealthSamples extends Table {
   RealColumn get value => real()();
 }
 
+/// The stages of a night as the health store recorded them. Device-only like
+/// [HealthSamples]: never synced, and read again from the health store.
+@DataClassName('SleepSegmentData')
+class SleepSegments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The day the night belongs to, as [HealthSamples.dateIso].
+  TextColumn get dateIso => text()();
+  TextColumn get stage => text()(); // deep | rem | light | awake
+  DateTimeColumn get startAt => dateTime()();
+  DateTimeColumn get endAt => dateTime()();
+}
+
 @DataClassName('CycleLogData')
 class CycleLogs extends Table with SyncColumns, SyncTombstone {
   IntColumn get id => integer().autoIncrement()();

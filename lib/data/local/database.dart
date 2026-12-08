@@ -54,6 +54,7 @@ part 'database.g.dart';
     AdaptationOverrides,
     ExternalEvents,
     HealthSamples,
+    SleepSegments,
     CycleLogs,
     CycleSettings,
     JointPainLogs,
@@ -126,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor) : seedFoodCatalogue = false;
 
   @override
-  int get schemaVersion => 55;
+  int get schemaVersion => 56;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1441,6 +1442,15 @@ class AppDatabase extends _$AppDatabase {
         await addIconIfMissing(programDays, programDays.icon);
         await addIconIfMissing(workoutTemplates, workoutTemplates.icon);
         await installSyncTriggers(this);
+      }
+      if (from < 56 && to >= 56) {
+        final exists = await customSelect(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'sleep_segments'",
+        ).getSingleOrNull();
+        if (exists == null) {
+          await m.createTable(sleepSegments);
+        }
       }
     },
     // RB-04 Phase 3: this is the only place PRAGMA foreign_keys = ON is

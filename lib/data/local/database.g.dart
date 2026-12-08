@@ -27512,6 +27512,351 @@ class HealthSamplesCompanion extends UpdateCompanion<HealthSampleData> {
   }
 }
 
+class $SleepSegmentsTable extends SleepSegments
+    with TableInfo<$SleepSegmentsTable, SleepSegmentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SleepSegmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateIsoMeta = const VerificationMeta(
+    'dateIso',
+  );
+  @override
+  late final GeneratedColumn<String> dateIso = GeneratedColumn<String>(
+    'date_iso',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+    'stage',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startAtMeta = const VerificationMeta(
+    'startAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startAt = GeneratedColumn<DateTime>(
+    'start_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endAtMeta = const VerificationMeta('endAt');
+  @override
+  late final GeneratedColumn<DateTime> endAt = GeneratedColumn<DateTime>(
+    'end_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, dateIso, stage, startAt, endAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sleep_segments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SleepSegmentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date_iso')) {
+      context.handle(
+        _dateIsoMeta,
+        dateIso.isAcceptableOrUnknown(data['date_iso']!, _dateIsoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateIsoMeta);
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+        _stageMeta,
+        stage.isAcceptableOrUnknown(data['stage']!, _stageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stageMeta);
+    }
+    if (data.containsKey('start_at')) {
+      context.handle(
+        _startAtMeta,
+        startAt.isAcceptableOrUnknown(data['start_at']!, _startAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startAtMeta);
+    }
+    if (data.containsKey('end_at')) {
+      context.handle(
+        _endAtMeta,
+        endAt.isAcceptableOrUnknown(data['end_at']!, _endAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SleepSegmentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SleepSegmentData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dateIso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_iso'],
+      )!,
+      stage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stage'],
+      )!,
+      startAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}start_at'],
+      )!,
+      endAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}end_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SleepSegmentsTable createAlias(String alias) {
+    return $SleepSegmentsTable(attachedDatabase, alias);
+  }
+}
+
+class SleepSegmentData extends DataClass
+    implements Insertable<SleepSegmentData> {
+  final int id;
+
+  /// The day the night belongs to, as [HealthSamples.dateIso].
+  final String dateIso;
+  final String stage;
+  final DateTime startAt;
+  final DateTime endAt;
+  const SleepSegmentData({
+    required this.id,
+    required this.dateIso,
+    required this.stage,
+    required this.startAt,
+    required this.endAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date_iso'] = Variable<String>(dateIso);
+    map['stage'] = Variable<String>(stage);
+    map['start_at'] = Variable<DateTime>(startAt);
+    map['end_at'] = Variable<DateTime>(endAt);
+    return map;
+  }
+
+  SleepSegmentsCompanion toCompanion(bool nullToAbsent) {
+    return SleepSegmentsCompanion(
+      id: Value(id),
+      dateIso: Value(dateIso),
+      stage: Value(stage),
+      startAt: Value(startAt),
+      endAt: Value(endAt),
+    );
+  }
+
+  factory SleepSegmentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SleepSegmentData(
+      id: serializer.fromJson<int>(json['id']),
+      dateIso: serializer.fromJson<String>(json['dateIso']),
+      stage: serializer.fromJson<String>(json['stage']),
+      startAt: serializer.fromJson<DateTime>(json['startAt']),
+      endAt: serializer.fromJson<DateTime>(json['endAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dateIso': serializer.toJson<String>(dateIso),
+      'stage': serializer.toJson<String>(stage),
+      'startAt': serializer.toJson<DateTime>(startAt),
+      'endAt': serializer.toJson<DateTime>(endAt),
+    };
+  }
+
+  SleepSegmentData copyWith({
+    int? id,
+    String? dateIso,
+    String? stage,
+    DateTime? startAt,
+    DateTime? endAt,
+  }) => SleepSegmentData(
+    id: id ?? this.id,
+    dateIso: dateIso ?? this.dateIso,
+    stage: stage ?? this.stage,
+    startAt: startAt ?? this.startAt,
+    endAt: endAt ?? this.endAt,
+  );
+  SleepSegmentData copyWithCompanion(SleepSegmentsCompanion data) {
+    return SleepSegmentData(
+      id: data.id.present ? data.id.value : this.id,
+      dateIso: data.dateIso.present ? data.dateIso.value : this.dateIso,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      startAt: data.startAt.present ? data.startAt.value : this.startAt,
+      endAt: data.endAt.present ? data.endAt.value : this.endAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SleepSegmentData(')
+          ..write('id: $id, ')
+          ..write('dateIso: $dateIso, ')
+          ..write('stage: $stage, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dateIso, stage, startAt, endAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SleepSegmentData &&
+          other.id == this.id &&
+          other.dateIso == this.dateIso &&
+          other.stage == this.stage &&
+          other.startAt == this.startAt &&
+          other.endAt == this.endAt);
+}
+
+class SleepSegmentsCompanion extends UpdateCompanion<SleepSegmentData> {
+  final Value<int> id;
+  final Value<String> dateIso;
+  final Value<String> stage;
+  final Value<DateTime> startAt;
+  final Value<DateTime> endAt;
+  const SleepSegmentsCompanion({
+    this.id = const Value.absent(),
+    this.dateIso = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.startAt = const Value.absent(),
+    this.endAt = const Value.absent(),
+  });
+  SleepSegmentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String dateIso,
+    required String stage,
+    required DateTime startAt,
+    required DateTime endAt,
+  }) : dateIso = Value(dateIso),
+       stage = Value(stage),
+       startAt = Value(startAt),
+       endAt = Value(endAt);
+  static Insertable<SleepSegmentData> custom({
+    Expression<int>? id,
+    Expression<String>? dateIso,
+    Expression<String>? stage,
+    Expression<DateTime>? startAt,
+    Expression<DateTime>? endAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dateIso != null) 'date_iso': dateIso,
+      if (stage != null) 'stage': stage,
+      if (startAt != null) 'start_at': startAt,
+      if (endAt != null) 'end_at': endAt,
+    });
+  }
+
+  SleepSegmentsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dateIso,
+    Value<String>? stage,
+    Value<DateTime>? startAt,
+    Value<DateTime>? endAt,
+  }) {
+    return SleepSegmentsCompanion(
+      id: id ?? this.id,
+      dateIso: dateIso ?? this.dateIso,
+      stage: stage ?? this.stage,
+      startAt: startAt ?? this.startAt,
+      endAt: endAt ?? this.endAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dateIso.present) {
+      map['date_iso'] = Variable<String>(dateIso.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (startAt.present) {
+      map['start_at'] = Variable<DateTime>(startAt.value);
+    }
+    if (endAt.present) {
+      map['end_at'] = Variable<DateTime>(endAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SleepSegmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('dateIso: $dateIso, ')
+          ..write('stage: $stage, ')
+          ..write('startAt: $startAt, ')
+          ..write('endAt: $endAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CycleLogsTable extends CycleLogs
     with TableInfo<$CycleLogsTable, CycleLogData> {
   @override
@@ -54953,6 +55298,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $AdaptationOverridesTable(this);
   late final $ExternalEventsTable externalEvents = $ExternalEventsTable(this);
   late final $HealthSamplesTable healthSamples = $HealthSamplesTable(this);
+  late final $SleepSegmentsTable sleepSegments = $SleepSegmentsTable(this);
   late final $CycleLogsTable cycleLogs = $CycleLogsTable(this);
   late final $CycleSettingsTable cycleSettings = $CycleSettingsTable(this);
   late final $JointPainLogsTable jointPainLogs = $JointPainLogsTable(this);
@@ -55069,6 +55415,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     adaptationOverrides,
     externalEvents,
     healthSamples,
+    sleepSegments,
     cycleLogs,
     cycleSettings,
     jointPainLogs,
@@ -78936,6 +79283,204 @@ typedef $$HealthSamplesTableProcessedTableManager =
       HealthSampleData,
       PrefetchHooks Function()
     >;
+typedef $$SleepSegmentsTableCreateCompanionBuilder =
+    SleepSegmentsCompanion Function({
+      Value<int> id,
+      required String dateIso,
+      required String stage,
+      required DateTime startAt,
+      required DateTime endAt,
+    });
+typedef $$SleepSegmentsTableUpdateCompanionBuilder =
+    SleepSegmentsCompanion Function({
+      Value<int> id,
+      Value<String> dateIso,
+      Value<String> stage,
+      Value<DateTime> startAt,
+      Value<DateTime> endAt,
+    });
+
+class $$SleepSegmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $SleepSegmentsTable> {
+  $$SleepSegmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startAt => $composableBuilder(
+    column: $table.startAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endAt => $composableBuilder(
+    column: $table.endAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SleepSegmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SleepSegmentsTable> {
+  $$SleepSegmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startAt => $composableBuilder(
+    column: $table.startAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endAt => $composableBuilder(
+    column: $table.endAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SleepSegmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SleepSegmentsTable> {
+  $$SleepSegmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateIso =>
+      $composableBuilder(column: $table.dateIso, builder: (column) => column);
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startAt =>
+      $composableBuilder(column: $table.startAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endAt =>
+      $composableBuilder(column: $table.endAt, builder: (column) => column);
+}
+
+class $$SleepSegmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SleepSegmentsTable,
+          SleepSegmentData,
+          $$SleepSegmentsTableFilterComposer,
+          $$SleepSegmentsTableOrderingComposer,
+          $$SleepSegmentsTableAnnotationComposer,
+          $$SleepSegmentsTableCreateCompanionBuilder,
+          $$SleepSegmentsTableUpdateCompanionBuilder,
+          (
+            SleepSegmentData,
+            BaseReferences<
+              _$AppDatabase,
+              $SleepSegmentsTable,
+              SleepSegmentData
+            >,
+          ),
+          SleepSegmentData,
+          PrefetchHooks Function()
+        > {
+  $$SleepSegmentsTableTableManager(_$AppDatabase db, $SleepSegmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SleepSegmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SleepSegmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SleepSegmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dateIso = const Value.absent(),
+                Value<String> stage = const Value.absent(),
+                Value<DateTime> startAt = const Value.absent(),
+                Value<DateTime> endAt = const Value.absent(),
+              }) => SleepSegmentsCompanion(
+                id: id,
+                dateIso: dateIso,
+                stage: stage,
+                startAt: startAt,
+                endAt: endAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dateIso,
+                required String stage,
+                required DateTime startAt,
+                required DateTime endAt,
+              }) => SleepSegmentsCompanion.insert(
+                id: id,
+                dateIso: dateIso,
+                stage: stage,
+                startAt: startAt,
+                endAt: endAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SleepSegmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SleepSegmentsTable,
+      SleepSegmentData,
+      $$SleepSegmentsTableFilterComposer,
+      $$SleepSegmentsTableOrderingComposer,
+      $$SleepSegmentsTableAnnotationComposer,
+      $$SleepSegmentsTableCreateCompanionBuilder,
+      $$SleepSegmentsTableUpdateCompanionBuilder,
+      (
+        SleepSegmentData,
+        BaseReferences<_$AppDatabase, $SleepSegmentsTable, SleepSegmentData>,
+      ),
+      SleepSegmentData,
+      PrefetchHooks Function()
+    >;
 typedef $$CycleLogsTableCreateCompanionBuilder =
     CycleLogsCompanion Function({
       Value<String?> syncUuid,
@@ -97275,6 +97820,8 @@ class $AppDatabaseManager {
       $$ExternalEventsTableTableManager(_db, _db.externalEvents);
   $$HealthSamplesTableTableManager get healthSamples =>
       $$HealthSamplesTableTableManager(_db, _db.healthSamples);
+  $$SleepSegmentsTableTableManager get sleepSegments =>
+      $$SleepSegmentsTableTableManager(_db, _db.sleepSegments);
   $$CycleLogsTableTableManager get cycleLogs =>
       $$CycleLogsTableTableManager(_db, _db.cycleLogs);
   $$CycleSettingsTableTableManager get cycleSettings =>
