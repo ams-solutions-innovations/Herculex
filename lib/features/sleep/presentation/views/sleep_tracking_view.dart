@@ -9,6 +9,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
@@ -35,9 +36,31 @@ class SleepTrackingView extends ConsumerStatefulWidget {
   ConsumerState<SleepTrackingView> createState() => _SleepTrackingViewState();
 }
 
-class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
+class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
+    with WidgetsBindingObserver {
   bool _isSyncing = false;
   double _horizontalDragDistance = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Tonight's outlook only exists from 15:00, and nothing re-reads the report
+  /// as the clock passes it: coming back to the page reads it again (D32).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(sleepIntelligenceProvider);
+    }
+  }
 
   String _formatDateIso(DateTime dt) {
     return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
@@ -67,6 +90,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
   Future<void> _syncHealthData() async {
     setState(() => _isSyncing = true);
     await ref.read(healthServiceProvider).runDailySync();
+    await ref.read(sleepOutlookRescheduleProvider)();
     if (!mounted) return;
     setState(() => _isSyncing = false);
   }

@@ -173,8 +173,9 @@ Stream<R> _combineLatest<A, B, R>(
 // ── Today and tonight ──────────────────────────────────────────────────────
 
 /// The usual bedtime of tonight as a moment: before noon on the clock it falls
-/// after midnight, so on tomorrow's date.
-DateTime? _usualBedtimeTonight(SleepRhythm rhythm, DateTime now) {
+/// after midnight, so on tomorrow's date. Null while the rhythm has no usual
+/// bedtime.
+DateTime? usualBedtimeTonight(SleepRhythm rhythm, DateTime now) {
   final minute = rhythm.usualBedtimeMinute;
   if (minute == null) return null;
   final day = minute >= 12 * 60 ? now : now.addDays(1);
@@ -199,7 +200,7 @@ final tonightExposuresProvider = FutureProvider<Set<DayExposure>>((ref) async {
       .watch(dayInputsRepositoryProvider)
       .forNights(
         [tomorrow],
-        bedtimes: {tomorrow: _usualBedtimeTonight(rhythm, now)},
+        bedtimes: {tomorrow: usualBedtimeTonight(rhythm, now)},
       );
   return exposuresFor(inputs[tomorrow]!, norms);
 });
@@ -280,7 +281,7 @@ final sleepIntelligenceProvider =
                   0,
                   usualWake % 1440,
                 ),
-          usualBedtime: _usualBedtimeTonight(rhythm, now),
+          usualBedtime: usualBedtimeTonight(rhythm, now),
           use24h: use24h,
         );
       }

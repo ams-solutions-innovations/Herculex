@@ -48,6 +48,7 @@ import 'package:herculex/features/shell/desktop_app_shell.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/rail_tools.dart';
 import 'package:herculex/features/shell/router_location_builder.dart';
+import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payload.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/data/pending_supplement_action_queue.dart';
 import 'package:herculex/features/supplements/data/supplement_repository.dart';
@@ -189,6 +190,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
           final payload = launchDetails.notificationResponse?.payload;
           if (WeeklyReportDeepLink.launchedByWeeklyReport(launchDetails)) {
             await _openWeeklyReport();
+          } else if (isSleepOutlookPayload(payload)) {
+            await _openSleepOutlook();
           } else if (isSupplementPayload(payload)) {
             final suppId = supplementIdFromPayload(payload);
             if (suppId != null) {
@@ -1029,6 +1032,16 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     router.push(AppPaths.weeklyReport(week.isoYear, week.isoWeek));
   }
 
+  /// Navigation only: the sleep page reads the outlook itself.
+  Future<void> _openSleepOutlook() async {
+    if (!mounted) {
+      return;
+    }
+    final router = ref.read(routerProvider);
+    router.go(AppRoutes.app);
+    unawaited(router.push(AppRoutes.sleep));
+  }
+
   Future<void> _drainPendingWeeklyReportOpen() async {
     final prefs = ref.read(sharedPreferencesProvider);
     if (await PendingWeeklyReportOpenQueue.take(prefs)) {
@@ -1162,6 +1175,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       WorkoutNotificationService.onFastingScheduleTap =
           _handleFastingScheduleTap;
       WorkoutNotificationService.onWeeklyReportTap = _openWeeklyReport;
+      WorkoutNotificationService.onSleepOutlookTap = _openSleepOutlook;
       WorkoutNotificationService.onSupplementAction = _handleSupplementAction;
       WorkoutNotificationService.onSupplementTap = _handleSupplementTap;
     }

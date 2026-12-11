@@ -394,3 +394,10 @@ String patternDirection(PersonalPattern p) =>
     p.outcome == PatternOutcome.bedtime
     ? (p.delta > 0 ? 'later' : 'earlier')
     : (p.delta > 0 ? 'higher' : 'lower');
+
+/// One sentence about what the user's own nights say about an evening like
+/// today's, for the outlook card and the evening notification.
+String expectedPatternLine(PersonalPattern p) =>
+    'After ${p.exposure.phrase}, your ${p.outcome.label} has been about '
+    '${p.delta.abs().round()} ${p.outcome.unit} ${patternDirection(p)} '
+    '(${p.nOnEffectSide} of ${p.nWith} nights).';

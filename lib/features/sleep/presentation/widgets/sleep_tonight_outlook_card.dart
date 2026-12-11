@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -21,11 +20,6 @@ class SleepTonightOutlookCard extends StatelessWidget {
 
   final TonightOutlook outlook;
   final bool use24h;
-
-  String _expectedLine(PersonalPattern p) =>
-      'After ${p.exposure.phrase}, your ${p.outcome.label} has been about '
-      '${p.delta.abs().round()} ${p.outcome.unit} ${patternDirection(p)} '
-      '(${p.nOnEffectSide} of ${p.nWith} nights).';
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +57,7 @@ class SleepTonightOutlookCard extends StatelessWidget {
             _Line(
               icon: Icons.insights_rounded,
               color: hx.warning,
-              text: _expectedLine(p),
+              text: expectedPatternLine(p),
             ),
           ],
           for (final note in outlook.research) ...[

@@ -338,6 +338,23 @@ class NotificationSettingsView extends ConsumerWidget {
             ],
           ],
         ),
+        const SizedBox(height: 12),
+
+        // ── Tonight's sleep outlook: one alert, two hours before the usual
+        // bedtime. The text is built on this phone from the day's logs. ─────
+        HxSettingsCard(
+          children: [
+            _SettingsSwitchTile(
+              icon: Icons.bedtime_outlined,
+              title: "Tonight's sleep outlook",
+              subtitle:
+                  'Two hours before your usual bedtime, what your day means '
+                  'for tonight.',
+              value: settings.sleepOutlookEnabled,
+              onChanged: notifier.setSleepOutlookEnabled,
+            ),
+          ],
+        ),
       ],
     );
   }

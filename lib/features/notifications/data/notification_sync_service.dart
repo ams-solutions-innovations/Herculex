@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 
 /// Coordinates and synchronizes all local notifications (meals, supplements,
@@ -28,6 +29,8 @@ class NotificationSyncService with WidgetsBindingObserver {
       // repeating time notification cannot skip just today's occurrence.
       // Re-arm daily notifications whenever the app returns to the foreground.
       unawaited(_syncSupplements());
+      // The day's food and training may have changed what tonight holds.
+      unawaited(_syncSleepOutlook());
     }
   }
 
@@ -54,6 +57,9 @@ class NotificationSyncService with WidgetsBindingObserver {
           prev?.weeklyReportTimeHHMM != next.weeklyReportTimeHHMM) {
         _syncWeeklyReport();
       }
+      if (prev?.sleepOutlookEnabled != next.sleepOutlookEnabled) {
+        _syncSleepOutlook();
+      }
     });
 
     _ref.listen(mealSlotsProvider, (_, _) => _syncMeals());
@@ -72,6 +78,7 @@ class NotificationSyncService with WidgetsBindingObserver {
       _syncFastingSchedules(),
       _syncDailyLog(),
       _syncWeeklyReport(),
+      _syncSleepOutlook(),
     ]);
   }
 
@@ -124,6 +131,12 @@ class NotificationSyncService with WidgetsBindingObserver {
       final settings = _ref.read(notificationSettingsProvider);
       final scheduler = _ref.read(dailyLogNotificationSchedulerProvider);
       await scheduler.reschedule(settings);
+    } catch (_) {}
+  }
+
+  Future<void> _syncSleepOutlook() async {
+    try {
+      await _ref.read(sleepOutlookRescheduleProvider)();
     } catch (_) {}
   }
 
