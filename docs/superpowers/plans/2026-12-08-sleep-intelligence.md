@@ -1,6 +1,6 @@
 # Sleep Intelligence — Implementation Plan
 
-> **Handoff, 2026-12-11:** Merged to master and pushed: Phase 1, its review fixes, Tasks 20–21 (migration v58 applied to production) and the Phase 2 engine (Tasks 6–14, `55ddc918`). **Next, in this order (D21):** Phase 3 (Tasks 15–17, branch `feature/sleep-intel-ui`, then build and install on the iPhone) → Tasks 22–24 → Task 18 → Task 19. Phase 2 left `sleepIntelligenceProvider(nightIso)` ready for the UI; decisions D22–D32 describe its rules.
+> **Handoff, 2026-12-12:** Merged to master and pushed: Phase 1, its review fixes, Tasks 20–21 (migration v58 applied to production), the Phase 2 engine (Tasks 6–14) and Phase 3 (Tasks 15–17, merge `e4ca4730`; full suite 5059 passed, 9 skipped, 0 failed before the review fixes). **Next, in this order (D21):** iPhone install of Phase 3 → Tasks 22–24 (`feature/timeline-weigh-ins`) → Task 18 → Task 19. Decisions D22–D38 describe the engine and UI rules.
 >
 > Rulings and deferred minors: `~/AMSSolutions/Herculex-work/.superpowers/sdd/2026-12-08-sleep-intelligence/progress.md` (git-ignored, keep it).
 
@@ -71,6 +71,12 @@
 | D30 | The weekend shift is an absolute size, so its copy says "shifted by about {h} h compared with weekdays", not "later" | Ours, 2026-12-11 |
 | D31 | A pattern insight gets advice and a trial exposure only when its direction is the worse one; a better-direction pattern is reported without advice | Ours, 2026-12-11 |
 | D32 | `sleepIntelligenceProvider` builds the outlook when the page is read at or after 15:00 for today's night; nothing re-reads it as the clock passes 15:00, so the page invalidates it on resume | Ours, 2026-12-11 |
+| D33 | The personal score never exceeds the share of the need slept (`min(sum, durationFraction × 100)`); the tier-only cap was dropped. Descriptions claim no rhythm or "usual" night, since a hand-entered night hands every other part to duration | Review, 2026-12-12 |
+| D34 | `sleepScoreProvider` is null while its context loads and falls back to the population formula on error; `todaySleepScoreProvider` lives in `sleep_intelligence_providers.dart`; the context reads nights directly so the dashboard does not wait for the pattern search | Ours, 2026-12-12 |
+| D35 | Deep and REM baselines come from the newest 28 earlier non-manual nights, at least 14 needed, unwell and travel nights excluded | Ours, 2026-12-12 |
+| D36 | The evening alert fires once at usual bedtime − 2 h (21:00 unknown); when that time has passed it moves to tomorrow with the generic text. Rescheduled after sync, resume and a setting change; reschedules number themselves so the last wins, and the switch is read again after the report. A report without an outlook is read again after 15:00 | Review, 2026-12-12 |
+| D37 | The correlation copy avoids "detected" (the copy guard bans it): "A strong/moderate link between …" | Ours, 2026-12-12 |
+| D38 | The vitals access sheet has one button, "Continue"; a refusal never blocks and the prompt stays available. The prompt refreshes on resume | Ours, 2026-12-12 |
 
 ## Unattended run (D9)
 
@@ -717,8 +723,8 @@ Copy (exact templates; `{}` filled by the composer, numbers rounded: minutes and
   - Titles: optimal "Great night", prime "Good night", fair "OK night", deficit "Short on recovery", critical "Rough night". Descriptions without CNS, injury, hormone or clinical wording. The gauge shows "Herculex estimate" and the top 3 contributions as chips.
   - `SleepWeightliftingImpact`: user-facing strings drop injury risk, growth hormone, cortisol and clinical wording; percentage values are labelled "estimate".
 
-- [ ] **Step 1: Failing tests** — `'a night at need with usual vitals scores at least 90'`, `'missing vitals move their points to duration'`, `'contributions add up to the score'`, `'without context the old scoring still runs'`, `'no sleep string mentions injury, hormones or clinical claims'` (scan `lib/features/sleep/**/*.dart` string literals for `injury`, `growth hormone`, `cortisol`, `clinical`, `deprivation` and `SleepClaimGuard.patterns`; skip `sleep_claim_guard.dart`, D12).
-- [ ] **Steps 2–4** (also `test/features/dashboard` for the dashboard sleep card). **Step 5: Commit** — `fix(sleep): personal score and honest wording`
+- [x] **Step 1: Failing tests** — `'a night at need with usual vitals scores at least 90'`, `'missing vitals move their points to duration'`, `'contributions add up to the score'`, `'without context the old scoring still runs'`, `'no sleep string mentions injury, hormones or clinical claims'` (scan `lib/features/sleep/**/*.dart` string literals for `injury`, `growth hormone`, `cortisol`, `clinical`, `deprivation` and `SleepClaimGuard.patterns`; skip `sleep_claim_guard.dart`, D12).
+- [x] **Steps 2–4** (also `test/features/dashboard` for the dashboard sleep card). **Step 5: Commit** — `fix(sleep): personal score and honest wording`
 
 ### Task 16: Sleep page sections
 
@@ -734,8 +740,8 @@ Page order: date navigator → hero gauge with contributions → Tonight's outlo
 
 Vitals access sheet: title "See what your nights do to your body", body listing HRV, breathing rate, blood oxygen and wrist temperature, one button "Continue". A refusal closes the sheet and never blocks.
 
-- [ ] **Step 1: Failing widget tests** — `'outlook card shows from 15:00 on today only'`, `'insights show at most three until expanded'`, `'tapping a tag saves it for the selected night'`, `'vitals card shows the usual range'`, `'vitals card shows nights left while learning'`, `'no access shows the add vitals card and its sheet has one Continue button'`, `'patterns card shows how many nights back each pattern'`, `'the dashboard sleep card shows the top insight'`.
-- [ ] **Steps 2–4** (plus `test/permission_wording_guard_test.dart`, `dart run tool/check_structure.dart`). **Step 5: Commit** — `feat(sleep): coaching sections on the sleep page`
+- [x] **Step 1: Failing widget tests** — `'outlook card shows from 15:00 on today only'`, `'insights show at most three until expanded'`, `'tapping a tag saves it for the selected night'`, `'vitals card shows the usual range'`, `'vitals card shows nights left while learning'`, `'no access shows the add vitals card and its sheet has one Continue button'`, `'patterns card shows how many nights back each pattern'`, `'the dashboard sleep card shows the top insight'`.
+- [x] **Steps 2–4** (plus `test/permission_wording_guard_test.dart`, `dart run tool/check_structure.dart`). **Step 5: Commit** — `feat(sleep): coaching sections on the sleep page`
 
 ### Task 17: Evening outlook notification
 
@@ -747,8 +753,8 @@ Vitals access sheet: title "See what your nights do to your body", body listing 
 **Interfaces:**
 - Produces: `class SleepOutlookNotificationScheduler { static const channelId = 'sleep_outlook'; static const notifId = 4101; Future<void> reschedule({required bool enabled, required TonightOutlook? outlook, required DateTime? usualBedtime, required DateTime now}); Future<void> cancel(); }`. Fires once today at `usualBedtime − 2 h` (21:00 when unknown); skipped when that time has passed. Title "Tonight's sleep outlook". Body: the first expected pattern's sentence, else "Aim for bed by {HH:MM}.", else "Your sleep outlook for tonight is ready." Tapping opens `AppRoutes.sleep`.
 
-- [ ] **Step 1: Failing tests** — `'schedules two hours before the usual bedtime'`, `'falls back to 21:00'`, `'does nothing when disabled or the time has passed'`, `'body uses the first expected pattern'`.
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): evening outlook notification`
+- [x] **Step 1: Failing tests** — `'schedules two hours before the usual bedtime'`, `'falls back to 21:00'`, `'does nothing when disabled or the time has passed'`, `'body uses the first expected pattern'`.
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): evening outlook notification`
 - [ ] **Phase 3 close:** full verification, a device check on the founder's iPhone and an Android phone (vitals import, page renders with real data) if one is reachable, otherwise listed as a founder step in the final report; merge `feature/sleep-intel-ui` to master.
 
 ---
