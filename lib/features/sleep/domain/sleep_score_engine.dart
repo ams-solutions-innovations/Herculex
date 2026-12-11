@@ -1,6 +1,8 @@
 // Engine for calculating the sleep score.
 // Pure Dart: no Flutter or Drift dependencies.
 
+import 'dart:math' as math;
+
 import 'package:herculex/features/sleep/domain/intelligence/circular_time.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
@@ -189,13 +191,13 @@ class SleepScoreEngine {
           ),
     ]..sort((a, b) => b.points.compareTo(a.points));
 
-    final total = contributions.fold(0.0, (sum, c) => sum + c.points);
-    return _scored(
-      total.round().clamp(0, 100),
-      contributions,
-      shortNight:
-          durationFraction < SleepIntelligenceParams.scoreShortNightFraction,
+    // Sleeping 5 of 8 hours cannot score above 62 however steady the rest of
+    // the night was: the score never exceeds the share of the need slept.
+    final total = math.min(
+      contributions.fold(0.0, (sum, c) => sum + c.points),
+      durationFraction * 100,
     );
+    return _scored(total.round().clamp(0, 100), contributions);
   }
 
   /// 1 at z ≤ 0 in the good direction, 0 at [SleepIntelligenceParams.scoreZeroZ]
@@ -336,22 +338,15 @@ class SleepScoreEngine {
 
   // ── Tiers ──────────────────────────────────────────────────────────────
 
-  /// A night well short of the need is never called good, however steady the
-  /// rest of it was ([shortNight]): the number stays as it is, the tier does
-  /// not climb past "OK night".
   static SleepRecoveryScore _scored(
     int score,
-    List<ScoreContribution> contributions, {
-    bool shortNight = false,
-  }) {
-    final (category, title, description) = switch (shortNight && score >= 75
-        ? 60
-        : score) {
+    List<ScoreContribution> contributions,
+  ) {
+    final (category, title, description) = switch (score) {
       >= 90 => (
         SleepRecoveryCategory.optimal,
         'Great night',
-        'A full night and a steady rhythm. You are well set up for a hard '
-            'session.',
+        'A full night. You are well set up for a hard session.',
       ),
       >= 75 => (
         SleepRecoveryCategory.prime,
@@ -361,11 +356,8 @@ class SleepScoreEngine {
       >= 60 => (
         SleepRecoveryCategory.fair,
         'OK night',
-        shortNight
-            ? 'Short of what you need, though the rest of the night looked '
-                  'usual. Stop a rep or two before failure.'
-            : 'A little short of what you need. Train as planned, but stop a '
-                  'rep or two before failure.',
+        'A little short of what you need. Train as planned, but stop a rep or '
+            'two before failure.',
       ),
       >= 40 => (
         SleepRecoveryCategory.deficit,

@@ -1,4 +1,6 @@
 // lib/features/sleep/presentation/views/sleep_tracking_view.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
@@ -8,9 +10,11 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
+import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
@@ -45,6 +49,19 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // A report built in the morning has no outlook; once it is past 15:00 the
+    // page reads it again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final now = ref.read(clockProvider).now();
+      final today = sleepIntelligenceProvider(_formatDateIso(now));
+      if (now.hour >= SleepIntelligenceParams.outlookFromHour &&
+          ref.exists(today) &&
+          ref.read(today).hasValue &&
+          ref.read(today).requireValue.outlook == null) {
+        ref.invalidate(today);
+      }
+    });
   }
 
   @override
@@ -59,6 +76,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(sleepIntelligenceProvider);
+      // Access may have been granted in the Health app's own settings.
+      ref.invalidate(nightVitalsAccessProvider);
     }
   }
 
@@ -89,8 +108,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   Future<void> _syncHealthData() async {
     setState(() => _isSyncing = true);
+    // Taken before the awaits: the page may be gone by the time they finish.
+    final rescheduleOutlook = ref.read(sleepOutlookRescheduleProvider);
     await ref.read(healthServiceProvider).runDailySync();
-    await ref.read(sleepOutlookRescheduleProvider)();
+    unawaited(rescheduleOutlook());
     if (!mounted) return;
     setState(() => _isSyncing = false);
   }
@@ -180,7 +201,9 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
           // ── What the engine found ────────────────────────────────────────────
           if (report != null) ...[
-            if (isToday && report.outlook != null) ...[
+            if (isToday &&
+                report.outlook != null &&
+                SleepTonightOutlookCard.hasContent(report.outlook!)) ...[
               SleepTonightOutlookCard(outlook: report.outlook!, use24h: use24h),
               const SizedBox(height: 24),
             ],

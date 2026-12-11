@@ -21,6 +21,13 @@ class SleepTonightOutlookCard extends StatelessWidget {
   final TonightOutlook outlook;
   final bool use24h;
 
+  /// Whether there is anything to put on the card: a bedtime, a debt worth a
+  /// line, or something expected or suggested.
+  static bool hasContent(TonightOutlook outlook) =>
+      outlook.suggestedBedtime != null ||
+      outlook.debtHours >= _minDebtHours ||
+      !outlook.isEmpty;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

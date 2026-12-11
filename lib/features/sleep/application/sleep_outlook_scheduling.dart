@@ -6,6 +6,7 @@ import 'package:herculex/features/notifications/application/notification_setting
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 
 /// How long the evening alert waits for the day's report before it settles
@@ -19,28 +20,41 @@ const _reportTimeout = Duration(seconds: 20);
 /// Held in a provider so a [Ref] and a `WidgetRef` can both call it:
 /// `ref.read(sleepOutlookRescheduleProvider)()`.
 final sleepOutlookRescheduleProvider = Provider<Future<void> Function()>((ref) {
+  // Each call takes a number; a run that finds a newer one started while it
+  // waited for the report stands down, so the last call always wins.
+  var latestCall = 0;
   return () async {
+    final call = ++latestCall;
     try {
       final scheduler = ref.read(sleepOutlookNotificationSchedulerProvider);
-      final enabled = ref
-          .read(notificationSettingsProvider)
-          .sleepOutlookEnabled;
+      bool enabledNow() =>
+          ref.read(notificationSettingsProvider).sleepOutlookEnabled;
       final now = ref.read(clockProvider).now();
+      final today = sleepIntelligenceProvider(dateIso(now));
 
       SleepIntelligenceReport? report;
-      if (enabled) {
+      if (enabledNow()) {
+        // A report built before the outlook exists (it starts at 15:00) is
+        // kept by the provider; read it again once the hour has come.
+        if (now.hour >= SleepIntelligenceParams.outlookFromHour &&
+            ref.exists(today) &&
+            ref.read(today).hasValue &&
+            ref.read(today).requireValue.outlook == null) {
+          ref.invalidate(today);
+        }
         try {
-          report = await ref
-              .read(sleepIntelligenceProvider(dateIso(now)).future)
-              .timeout(_reportTimeout);
+          report = await ref.read(today.future).timeout(_reportTimeout);
         } catch (_) {
           // No report: the alert still goes out, with the generic text.
         }
       }
+      // The switch may have been turned off while the report was building.
+      if (call != latestCall) return;
+      final enabled = enabledNow();
       await scheduler.reschedule(
         enabled: enabled,
-        outlook: report?.outlook,
-        usualBedtime: report == null
+        outlook: enabled ? report?.outlook : null,
+        usualBedtime: !enabled || report == null
             ? null
             : usualBedtimeTonight(report.rhythm, now),
         now: now,

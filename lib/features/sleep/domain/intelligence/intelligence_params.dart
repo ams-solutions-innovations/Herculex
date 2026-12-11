@@ -222,10 +222,6 @@ abstract final class SleepIntelligenceParams {
   static const double scoreVitalsPoints = 15.0;
   static const double scoreStagePoints = 10.0;
 
-  /// Below this share of the need a night is never rated better than "OK",
-  /// however steady the rest of it was (heuristic).
-  static const double scoreShortNightFraction = 0.75;
-
   /// A bedtime this close to the usual earns every point; the points fall
   /// linearly to none at [scoreZeroBedtimeMin] (heuristic).
   static const int scoreFullBedtimeMin = 30;

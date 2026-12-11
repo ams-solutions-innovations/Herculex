@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
@@ -5,10 +7,12 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:herculex/features/notifications/data/notification_sync_service.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
+import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/data/sleep_outlook_notification_scheduler.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
 import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payload.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
@@ -17,6 +21,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../support/fake_clock.dart';
+import '../../support/sleep_report_fixture.dart';
 import '../../support/test_database.dart';
 import '../notifications/notification_schedulers_test.dart'
     show FakeLocalNotificationsPlugin;
@@ -117,11 +122,34 @@ void main() {
     );
   });
 
-  test('does nothing when the time has passed', () async {
-    await run(at: DateTime(2026, 12, 9, 21, 30));
+  test(
+    'moves to tomorrow, with the generic text, once tonight has passed',
+    () async {
+      await run(
+        at: DateTime(2026, 12, 9, 21, 30),
+        outlook: _outlook(bedtime: DateTime(2026, 12, 9, 22, 30)),
+      );
 
-    expect(plugin.scheduledCalls, isEmpty);
-  });
+      final call = plugin.scheduledCalls.single;
+      expect(call['scheduledDate'], tz.TZDateTime(tz.local, 2026, 12, 10, 21));
+      expect(call['body'], 'Your sleep outlook for tonight is ready.');
+    },
+  );
+
+  test(
+    'a passed time at a known bedtime moves to the same time tomorrow',
+    () async {
+      await run(
+        at: DateTime(2026, 12, 9, 22),
+        usualBedtime: DateTime(2026, 12, 9, 23),
+      );
+
+      expect(
+        plugin.scheduledCalls.single['scheduledDate'],
+        tz.TZDateTime(tz.local, 2026, 12, 10, 21),
+      );
+    },
+  );
 
   test('clears an earlier alert before it schedules', () async {
     await run();
@@ -190,26 +218,31 @@ void main() {
     late AppDatabase db;
     late ProviderContainer container;
     late FakeLocalNotificationsPlugin fake;
+    late SharedPreferences prefs;
+
+    ProviderContainer make([List<Override> extra = const []]) =>
+        ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            clockProvider.overrideWithValue(FakeClock(now)),
+            localNotificationsPluginProvider.overrideWithValue(fake),
+            // The real notifier would ask the system for permission.
+            notificationSettingsProvider.overrideWith(
+              (ref) => NotificationSettingsNotifier(
+                ref.watch(notificationSettingsRepositoryProvider),
+              ),
+            ),
+            ...extra,
+          ],
+        );
 
     setUp(() async {
       db = await openTestDatabase();
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      prefs = await SharedPreferences.getInstance();
       fake = FakeLocalNotificationsPlugin();
-      container = ProviderContainer(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          clockProvider.overrideWithValue(FakeClock(now)),
-          localNotificationsPluginProvider.overrideWithValue(fake),
-          // The real notifier would ask the system for permission.
-          notificationSettingsProvider.overrideWith(
-            (ref) => NotificationSettingsNotifier(
-              ref.watch(notificationSettingsRepositoryProvider),
-            ),
-          ),
-        ],
-      );
+      container = make();
     });
 
     tearDown(() async {
@@ -253,6 +286,94 @@ void main() {
         );
       },
     );
+
+    test(
+      'turning the switch off while the report builds leaves no alert',
+      () async {
+        final gate = Completer<SleepIntelligenceReport>();
+        container.dispose();
+        container = make([
+          sleepIntelligenceProvider.overrideWith((ref, iso) => gate.future),
+        ]);
+        final notifier = container.read(notificationSettingsProvider.notifier);
+        await notifier.setSleepOutlookEnabled(true);
+
+        final pending = container.read(sleepOutlookRescheduleProvider)();
+        await notifier.setSleepOutlookEnabled(false);
+        gate.complete(buildSleepReport());
+        await pending;
+
+        expect(alerts(), isEmpty);
+      },
+    );
+
+    test('two reschedules in a row set one alert, the last one', () async {
+      final gate = Completer<SleepIntelligenceReport>();
+      container.dispose();
+      container = make([
+        sleepIntelligenceProvider.overrideWith((ref, iso) => gate.future),
+      ]);
+      await container
+          .read(notificationSettingsProvider.notifier)
+          .setSleepOutlookEnabled(true);
+
+      final reschedule = container.read(sleepOutlookRescheduleProvider);
+      final first = reschedule();
+      final second = reschedule();
+      gate.complete(buildSleepReport());
+      await Future.wait([first, second]);
+
+      expect(alerts(), hasLength(1));
+    });
+
+    test(
+      'a morning report without an outlook is read again after 15:00',
+      () async {
+        var builds = 0;
+        container.dispose();
+        container = make([
+          sleepIntelligenceProvider.overrideWith((ref, iso) async {
+            builds++;
+            return builds == 1
+                ? buildSleepReport()
+                : buildSleepReport(outlook: _outlook(expected: [_pattern()]));
+          }),
+        ]);
+        await container
+            .read(notificationSettingsProvider.notifier)
+            .setSleepOutlookEnabled(true);
+        // The page or the dashboard read it in the morning.
+        await container.read(sleepIntelligenceProvider('2026-12-09').future);
+
+        await container.read(sleepOutlookRescheduleProvider)();
+
+        expect(builds, 2);
+        expect(
+          alerts().single['body'],
+          'After alcohol, your sleeping heart rate has been about 6 bpm higher '
+          '(6 of 8 nights).',
+        );
+      },
+    );
+
+    test('a report that already has its outlook is not read again', () async {
+      var builds = 0;
+      container.dispose();
+      container = make([
+        sleepIntelligenceProvider.overrideWith((ref, iso) async {
+          builds++;
+          return buildSleepReport(outlook: _outlook(expected: [_pattern()]));
+        }),
+      ]);
+      await container
+          .read(notificationSettingsProvider.notifier)
+          .setSleepOutlookEnabled(true);
+      await container.read(sleepIntelligenceProvider('2026-12-09').future);
+
+      await container.read(sleepOutlookRescheduleProvider)();
+
+      expect(builds, 1);
+    });
 
     test('the sync service follows the setting', () async {
       container.read(notificationSyncServiceProvider);

@@ -8,15 +8,11 @@ import 'package:herculex/features/sleep/application/night_vitals_access_provider
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
-import 'package:herculex/features/sleep/domain/intelligence/hrv_trend.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
-import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
-import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
-import 'package:herculex/features/sleep/domain/intelligence/strain_assessment.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
@@ -31,6 +27,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_vitals_card.d
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
+import '../../support/sleep_report_fixture.dart';
 
 SleepInsight _insight(int n) => SleepInsight(
   id: 'i$n',
@@ -47,28 +44,12 @@ SleepIntelligenceReport _report({
   List<PersonalPattern> patterns = const [],
   List<MetricDeviation> deviations = const [],
   Set<DayExposure> dayBefore = const {},
-}) => SleepIntelligenceReport(
-  night: null,
-  deviations: deviations,
-  strain: const StrainAssessment(
-    level: StrainLevel.steady,
-    systems: {},
-    strainNightsInWindow: 0,
-    drivers: [],
-    possibleContributors: {},
-  ),
-  hrv: const HrvTrend(status: HrvTrendStatus.insufficient, series: []),
-  rhythm: const SleepRhythm(),
-  debt: const SleepDebtResult(
-    debtHours: 0,
-    debtHoursWeekAgo: 0,
-    series: [],
-    missingNights: 0,
-  ),
-  patterns: patterns,
-  dayBefore: dayBefore,
+}) => buildSleepReport(
   insights: insights,
   outlook: outlook,
+  patterns: patterns,
+  deviations: deviations,
+  dayBefore: dayBefore,
 );
 
 PersonalPattern _pattern({
@@ -430,6 +411,28 @@ void main() {
         tester,
         reports: {'2026-12-08': _report(outlook: outlook)},
         selected: DateTime(2026, 12, 8),
+      );
+      expect(find.byType(SleepTonightOutlookCard), findsNothing);
+    });
+
+    testWidgets('an outlook with nothing to show draws no card', (
+      tester,
+    ) async {
+      final empty = TonightOutlook(
+        exposuresToday: const {},
+        expected: const [],
+        research: const [],
+        suggestedBedtime: null,
+        debtHours: 0.2,
+        suggestions: const [],
+      );
+      expect(SleepTonightOutlookCard.hasContent(empty), isFalse);
+      expect(SleepTonightOutlookCard.hasContent(outlook), isTrue);
+
+      await pumpPage(
+        tester,
+        reports: {'2026-12-09': _report(outlook: empty)},
+        selected: DateTime(2026, 12, 9),
       );
       expect(find.byType(SleepTonightOutlookCard), findsNothing);
     });

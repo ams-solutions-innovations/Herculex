@@ -8,7 +8,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Schedules the opt-in evening alert with tonight's sleep outlook, once, two
 /// hours before the usual bedtime. Rescheduled whenever the day's data may
-/// have changed; it never runs Dart work when it fires.
+/// have changed; it never runs Dart work when it fires. When tonight's time
+/// has passed the alert moves to tomorrow with the generic text, so an app
+/// left closed for a day still gets one.
 class SleepOutlookNotificationScheduler {
   static const channelId = 'sleep_outlook';
   static const notifId = 4101;
@@ -26,9 +28,10 @@ class SleepOutlookNotificationScheduler {
 
   SleepOutlookNotificationScheduler(this._plugin);
 
-  /// Clears the alert, then sets tonight's unless [enabled] is false or its
-  /// time has already passed. [usualBedtime] is the clock time of tonight's
-  /// usual bedtime on the date it falls on (after midnight it is tomorrow's).
+  /// Clears the alert, then sets tonight's unless [enabled] is false; if
+  /// tonight's time has already passed, tomorrow's goes in with the generic
+  /// text. [usualBedtime] is the clock time of tonight's usual bedtime on the
+  /// date it falls on (after midnight it is tomorrow's).
   Future<void> reschedule({
     required bool enabled,
     required TonightOutlook? outlook,
@@ -44,7 +47,7 @@ class SleepOutlookNotificationScheduler {
         : usualBedtime.subtract(_leadTime);
     // Wall-clock components on both sides, as the other schedulers do, so a
     // DST change cannot move the hour.
-    final scheduled = tz.TZDateTime(
+    var scheduled = tz.TZDateTime(
       tz.local,
       fire.year,
       fire.month,
@@ -60,7 +63,19 @@ class SleepOutlookNotificationScheduler {
       now.hour,
       now.minute,
     );
-    if (!scheduled.isAfter(today)) return;
+    var generic = false;
+    if (!scheduled.isAfter(today)) {
+      // Tomorrow's outlook is not known yet: the same time, the generic text.
+      scheduled = tz.TZDateTime(
+        tz.local,
+        fire.year,
+        fire.month,
+        fire.day + 1,
+        fire.hour,
+        fire.minute,
+      );
+      generic = true;
+    }
 
     const androidDetails = AndroidNotificationDetails(
       channelId,
@@ -75,7 +90,7 @@ class SleepOutlookNotificationScheduler {
       presentBadge: false,
       presentSound: true,
     );
-    final body = _body(outlook, use24h);
+    final body = generic ? _readyBody : _body(outlook, use24h);
 
     Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
       notifId,

@@ -260,16 +260,60 @@ void main() {
       expect(score.description, 'No sleep was recorded for this night.');
     });
 
-    test('a night well short of need is never called good', () {
+    test('the score never exceeds the share of the need slept', () {
+      for (final hours in [1.0, 3.0, 5.0, 6.24]) {
+        final score = SleepScoreEngine.calculate(
+          _night(hours: hours),
+          context: _usual(),
+        );
+        expect(score.score, lessThanOrEqualTo((hours / 8 * 100).round()));
+      }
+    });
+
+    test(
+      'a 5 h night against 8 h is not called good, whatever else was usual',
+      () {
+        final score = SleepScoreEngine.calculate(
+          _night(hours: 5.0),
+          context: _usual(),
+        );
+        expect(score.score, lessThanOrEqualTo(63));
+        expect(score.category.index, greaterThanOrEqualTo(2));
+        expect(score.title, isNot('Good night'));
+        expect(score.title, isNot('Great night'));
+      },
+    );
+
+    test('a very short night reads as short on recovery or worse', () {
       final score = SleepScoreEngine.calculate(
-        _night(hours: 5.0),
+        _night(hours: 3.0),
         context: _usual(),
       );
-      // Everything else was usual, so the number stays high, the tier does not.
-      expect(score.score, greaterThanOrEqualTo(75));
-      expect(score.category, SleepRecoveryCategory.fair);
-      expect(score.title, 'OK night');
-      expect(score.description, startsWith('Short of what you need'));
+      expect(score.score, lessThanOrEqualTo(38));
+      expect(
+        score.category,
+        anyOf(SleepRecoveryCategory.deficit, SleepRecoveryCategory.critical),
+      );
+    });
+
+    test('a night at 78% of need cannot be a great night', () {
+      final score = SleepScoreEngine.calculate(
+        _night(hours: 6.24),
+        context: _usual(),
+      );
+      expect(score.score, lessThanOrEqualTo(78));
+      expect(score.title, isNot('Great night'));
+    });
+
+    test('descriptions claim nothing the night did not measure', () {
+      for (final hours in [3.0, 5.0, 6.5, 8.0]) {
+        final d = SleepScoreEngine.calculate(
+          _night(hours: hours),
+          context: _usual(),
+        ).description;
+        expect(d, isNot(contains('rhythm')));
+        expect(d, isNot(contains('looked usual')));
+      }
     });
 
     test('a night close to need keeps its tier', () {
