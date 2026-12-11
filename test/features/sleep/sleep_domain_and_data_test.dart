@@ -137,12 +137,11 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.peak));
-      expect(impact.cnsReadinessPercent, equals(100));
+      expect(impact.readinessPercent, equals(100));
       expect(impact.volumeFactor, greaterThanOrEqualTo(1.0));
-      expect(impact.injuryRisk, equals(InjuryRiskLevel.low));
+      expect(impact.statusBadge, 'FULL CAPACITY');
       expect(impact.tacticalTips, isNotEmpty);
-      expect(impact.cnsExplanation, contains('motor unit'));
-      expect(impact.muscleRepairExplanation, contains('HGH'));
+      expect(impact.alertnessExplanation, contains('alertness'));
     });
 
     test('evaluates cautious readiness on 6h sleep', () {
@@ -152,11 +151,29 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.cautious));
-      expect(impact.cnsReadinessPercent, equals(75));
+      expect(impact.readinessPercent, equals(75));
       expect(impact.volumeFactor, lessThan(1.0));
-      expect(impact.injuryRisk, equals(InjuryRiskLevel.moderate));
       expect(impact.statusBadge, contains('15%'));
+      expect(impact.headline, 'A short night: ease volume back');
     });
+
+    test(
+      'a night of 7h or more that misses a high goal is not called short',
+      () {
+        final impact = SleepWeightliftingEngine.evaluate(
+          sleepHours: 8.5,
+          sleepDebt: 2.5,
+        );
+
+        expect(impact.readinessLevel, equals(LiftingReadinessLevel.cautious));
+        expect(impact.headline, startsWith('Short of your goal'));
+        expect(impact.alertnessExplanation, contains('8.5 h'));
+        expect(
+          impact.alertnessExplanation,
+          contains('2.5 h short of your goal'),
+        );
+      },
+    );
 
     test('evaluates compromised readiness on <5.5h sleep', () {
       final impact = SleepWeightliftingEngine.evaluate(
@@ -165,10 +182,10 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.compromised));
-      expect(impact.cnsReadinessPercent, equals(60));
+      expect(impact.readinessPercent, equals(60));
       expect(impact.volumeFactor, lessThanOrEqualTo(0.75));
-      expect(impact.injuryRisk, equals(InjuryRiskLevel.high));
       expect(impact.maxRecommendedRpe, lessThanOrEqualTo(7.5));
+      expect(impact.statusBadge, 'TAKE IT EASY - CUT VOLUME 25%');
     });
   });
 

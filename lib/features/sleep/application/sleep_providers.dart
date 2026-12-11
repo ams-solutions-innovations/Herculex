@@ -9,7 +9,6 @@ import 'package:herculex/features/sleep/data/sleep_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
-import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/domain/wake_pattern.dart';
@@ -140,37 +139,17 @@ final selectedSleepRecordProvider = StreamProvider<SleepRecord?>((ref) {
   return ref.watch(sleepRepositoryProvider).watchSleepForDate(dateIso);
 });
 
-/// Computes the physiological [SleepRecoveryScore] for today's sleep session.
-final todaySleepScoreProvider = Provider<SleepRecoveryScore?>((ref) {
-  final sleepAsync = ref.watch(todaySleepProvider);
-  final target = ref.watch(sleepTargetHoursProvider);
-  final record = sleepAsync.valueOrNull;
-  if (record == null) {
-    return null;
-  }
-  final adjusted = record.targetHours == target
-      ? record
-      : record.copyWith(targetHours: target);
-  return SleepScoreEngine.calculate(adjusted);
-});
-
-/// Computes the athletic and neuromuscular impact of today's sleep on weightlifting.
-final todayWeightliftingImpactProvider = Provider<SleepWeightliftingImpact>((
+/// What last night means for today's lifting, or null while no night is
+/// recorded: there is nothing to base a suggestion on.
+final todayWeightliftingImpactProvider = Provider<SleepWeightliftingImpact?>((
   ref,
 ) {
-  final sleepAsync = ref.watch(todaySleepProvider);
-  final target = ref.watch(sleepTargetHoursProvider);
-  final record = sleepAsync.valueOrNull;
-
-  if (record == null) {
-    // No night recorded: a neutral full night, not the goal, so a short goal
-    // never reads as a short night.
-    return SleepWeightliftingEngine.evaluate(
-      sleepHours: SleepGoalController.defaultHours,
-    );
-  }
-
-  return liftingImpactFor(record, goalHours: target);
+  final record = ref.watch(todaySleepProvider).valueOrNull;
+  if (record == null) return null;
+  return liftingImpactFor(
+    record,
+    goalHours: ref.watch(sleepTargetHoursProvider),
+  );
 });
 
 /// Lifting adjustments for a recorded night, its debt measured against the

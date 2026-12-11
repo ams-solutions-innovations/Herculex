@@ -6,8 +6,8 @@ import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
-import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
@@ -78,18 +78,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
 
     final record = selectedRecordAsync.valueOrNull;
 
-    // Evaluate score and impact for the selected date's record if available
-    final score = record != null
-        ? SleepScoreEngine.calculate(
-            record.targetHours == targetHours
-                ? record
-                : record.copyWith(targetHours: targetHours),
-          )
-        : (isToday ? ref.watch(todaySleepScoreProvider) : null);
-
-    final impact = record != null
-        ? liftingImpactFor(record, goalHours: targetHours)
-        : ref.watch(todayWeightliftingImpactProvider);
+    // The score and the lifting suggestion both need a recorded night.
+    final score = record == null ? null : ref.watch(sleepScoreProvider(record));
+    final impact = record == null
+        ? null
+        : liftingImpactFor(record, goalHours: targetHours);
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -152,9 +145,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
             const SizedBox(height: 24),
           ],
 
-          // ── Weightlifting & CNS Impact Card ──────────────────────────────────
-          SleepWeightliftingImpactCard(impact: impact),
-          const SizedBox(height: 24),
+          // ── What last night means for lifting ────────────────────────────────
+          if (impact != null) ...[
+            SleepWeightliftingImpactCard(impact: impact),
+            const SizedBox(height: 24),
+          ],
 
           // ── Sleep Stages & Physiological Cycles ──────────────────────────────
           SleepStagesBreakdownCard(record: record),

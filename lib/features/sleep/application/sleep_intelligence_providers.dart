@@ -25,8 +25,11 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
+import 'package:herculex/features/sleep/domain/intelligence/stage_baseline.dart';
 import 'package:herculex/features/sleep/domain/intelligence/strain_assessment.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
+import 'package:herculex/features/sleep/domain/sleep_record.dart';
+import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
 import 'package:herculex/features/sleep/domain/wake_pattern.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -306,3 +309,72 @@ final sleepIntelligenceProvider =
         outlook: outlook,
       );
     });
+
+// ── The score ──────────────────────────────────────────────────────────────
+
+/// What the score needs to judge the night [nightIso] against the user's own
+/// normal. It reads the nights, not the whole report, so a screen that only
+/// wants the score does not wait for the pattern search.
+final sleepScoreContextProvider =
+    FutureProvider.family<SleepScoreContext, String>((ref, nightIso) async {
+      final now = ref.watch(clockProvider).now();
+      final needHours = ref.watch(sleepTargetHoursProvider);
+      ref.watch(_sleepTagWritesProvider);
+      final nights = await ref.watch(nightFeaturesProvider.future);
+      final exclude = _offNights(
+        ref
+            .watch(sleepTagsRepositoryProvider)
+            .allSince(dateIso(now.addDays(-sleepIntelligenceDays))),
+      );
+      final night = nights.where((n) => n.dateIso == nightIso).firstOrNull;
+      return SleepScoreContext(
+        needHours: needHours,
+        deviations: night == null
+            ? const <MetricDeviation>[]
+            : deviationsFor(night, nights, excludeDates: exclude),
+        usualBedtimeMinute: computeRhythm(
+          nights,
+          asOfIso: nightIso,
+        ).usualBedtimeMinute,
+        deepBaseline: stageBaseline(
+          nights,
+          beforeIso: nightIso,
+          minutesOf: (n) => n.deepMin,
+          excludeDates: exclude,
+        ),
+        remBaseline: stageBaseline(
+          nights,
+          beforeIso: nightIso,
+          minutesOf: (n) => n.remMin,
+          excludeDates: exclude,
+        ),
+      );
+    });
+
+/// The score for [record] against the user's goal and their own normal. Null
+/// while that normal is still being read, so the number never jumps from the
+/// population formula to the personal one. If it cannot be read, the
+/// population formula stands in.
+final sleepScoreProvider = Provider.family<SleepRecoveryScore?, SleepRecord>((
+  ref,
+  record,
+) {
+  final need = ref.watch(sleepTargetHoursProvider);
+  return ref
+      .watch(sleepScoreContextProvider(record.dateIso))
+      .when(
+        data: (context) => SleepScoreEngine.calculate(
+          record.copyWith(targetHours: need),
+          context: context,
+        ),
+        loading: () => null,
+        error: (_, _) =>
+            SleepScoreEngine.calculate(record.copyWith(targetHours: need)),
+      );
+});
+
+/// The score of today's night, once there is one.
+final todaySleepScoreProvider = Provider<SleepRecoveryScore?>((ref) {
+  final record = ref.watch(todaySleepProvider).valueOrNull;
+  return record == null ? null : ref.watch(sleepScoreProvider(record));
+});
