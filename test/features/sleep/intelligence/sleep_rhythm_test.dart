@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
 import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
 
 import 'fixtures.dart';
 
