@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show GeneratedDatabase, Variable;
+import 'package:herculex/data/local/local_wipe_generation.dart';
 import 'package:herculex/services/platform/widget_sync_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -29,6 +30,9 @@ Future<void> wipeAllLocalUserData(
   GeneratedDatabase db, {
   Directory? documentsDirectory,
 }) async {
+  // Before the transaction: a background import that has not yet committed
+  // then writes nothing (see LocalWipeGeneration).
+  LocalWipeGeneration.advance();
   final docs = await _resolveDocsDir(documentsDirectory);
   await _deleteReferencedPhotoFiles(db, docs);
   await _deleteSandboxSubdirectory(docs, physiquePhotoFolderName);

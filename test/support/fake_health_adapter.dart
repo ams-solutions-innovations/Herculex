@@ -22,6 +22,13 @@ class FakeHealthAdapter
   bool Function(List<HealthDataType> types, DateTime from)? holdReads;
   final Completer<void> releaseReads = Completer<void>();
 
+  /// Called as a read of [points] starts, before it is answered.
+  void Function(List<HealthDataType> types, DateTime from)? duringRead;
+
+  /// Whether Herculex is on screen. Health Connect refuses a read from an app
+  /// in the background, and the plugin answers it with no readings.
+  bool inForeground = true;
+
   /// Types this phone cannot record (skin temperature on many Android phones).
   Set<HealthDataType> unavailableTypes = {};
 
@@ -149,6 +156,8 @@ class FakeHealthAdapter
     if (types.contains(HealthDataType.WORKOUT)) return workouts;
     pointReads.add((types: types, from: startTime, to: endTime));
     if (holdReads?.call(types, startTime) ?? false) await releaseReads.future;
+    duringRead?.call(types, startTime);
+    if (!inForeground) return const [];
     for (final type in types) {
       if (readErrors[type] case final error?) throw error;
     }

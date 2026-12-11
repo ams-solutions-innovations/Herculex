@@ -87,7 +87,8 @@ Future<Map<String, NightBiometrics>> storedNightVitals(
     n.dateIso: n,
 };
 
-/// A service whose grants and marks live in [prefs], as in the app.
+/// A service whose grants and marks live in [prefs], as in the app, on
+/// screen whenever [health] is.
 HealthService nightVitalsService(
   AppDatabase db,
   FakeClock clock,
@@ -103,6 +104,7 @@ HealthService nightVitalsService(
     key: HealthGrantStore.nightVitalsKey,
   ),
   marks: HealthSyncMarks(prefs),
+  isAppInForeground: () => health.inForeground,
 );
 
 extension NightVitalsFakeHealth on FakeHealthAdapter {

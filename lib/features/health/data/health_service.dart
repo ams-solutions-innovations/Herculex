@@ -4,6 +4,7 @@ import 'package:health/health.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/data/local/local_wipe_generation.dart';
 import 'package:herculex/features/health/data/health_adapter.dart';
 import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_sync_marks.dart';
@@ -18,6 +19,7 @@ import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
 part 'health_service/_night_vitals.part.dart';
+part 'health_service/_night_vitals_catch_up.part.dart';
 part 'health_service/_sleep_nights.part.dart';
 part 'health_service/_weight_write.part.dart';
 part 'health_service/_weight_samples.part.dart';
@@ -29,6 +31,10 @@ class HealthService {
   final HealthGrantStore _grants;
   final HealthGrantStore _nightVitalsGrants;
   final HealthSyncMarks _marks;
+
+  /// Whether the app is on screen now. Health Connect refuses a read from an
+  /// app in the background and the plugin answers it with no readings.
+  final bool Function() _isAppInForeground;
   final Map<String, Future<bool>> _pendingWorkoutExports = {};
   DateTime? _lastSyncTime;
   DailyHealthRead? _lastDailyRead;
@@ -40,17 +46,23 @@ class HealthService {
   /// The vitals read reaching past the last few nights, run behind the sync.
   Future<void>? _nightVitalsCatchUp;
 
+  /// The last nights' vitals read, until done (it can outlast the sync).
+  Future<void>? _nightVitalsDaily;
+
+  /// The day the 30-night vitals pass last ran (`yyyy-MM-dd`).
+  String? _nightVitalsSweptOn;
+
   /// Completes when the past-nights import [runDailySync] started is done.
   Future<void> get pastSleepImport => _pastSleepImport ?? Future.value();
 
   Future<void> _importPastSleep(String todayIso) async {
+    final generation = LocalWipeGeneration.current;
     try {
-      if (_marks.sleepHistoryImported) {
-        await backfillSleepNights();
-      } else {
-        await importSleepHistory();
-        await _marks.markSleepHistoryImported();
-      }
+      final history = !_marks.sleepHistoryImported;
+      await (history ? importSleepHistory() : backfillSleepNights());
+      // Read for an account wiped since: the next one starts over.
+      if (LocalWipeGeneration.changedSince(generation)) return;
+      if (history) await _marks.markSleepHistoryImported();
       _sleepBackfilledOn = todayIso;
     } catch (error) {
       // Past nights are a bonus: today's read is already saved. Tried again
@@ -66,10 +78,14 @@ class HealthService {
     HealthGrantStore grants = const HealthGrantStore.none(),
     HealthGrantStore nightVitalsGrants = const HealthGrantStore.none(),
     HealthSyncMarks marks = const HealthSyncMarks.none(),
+    bool Function() isAppInForeground = _alwaysInForeground,
   }) : _health = health ?? PluginHealthAdapter(),
        _grants = grants,
        _nightVitalsGrants = nightVitalsGrants,
-       _marks = marks;
+       _marks = marks,
+       _isAppInForeground = isAppInForeground;
+
+  static bool _alwaysInForeground() => true;
 
   DateTime? get lastSyncTime => _lastSyncTime;
   DailyHealthRead? get lastDailyRead => _lastDailyRead;

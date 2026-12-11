@@ -74,7 +74,10 @@ extension HealthSleepNights on HealthService {
     );
   }
 
+  /// Throws [LocalDataWipedException], writing nothing, when the local data
+  /// is wiped while it reads.
   Future<int> _importSleepNights({required DateTime from}) async {
+    final generation = LocalWipeGeneration.current;
     final today = _clock.now().dateOnly;
     await _health.configure();
     // A night that crosses a read boundary comes back from both reads.
@@ -102,6 +105,7 @@ extension HealthSleepNights on HealthService {
     final details = sleepNightDetails(points.values.map(_sleepSample));
 
     return _db.transaction(() async {
+      LocalWipeGeneration.ensureUnchangedSince(generation);
       final stored = await _storedNights();
       var written = 0;
       for (final MapEntry(key: dateIso, value: hours) in byNight.entries) {
