@@ -104,7 +104,7 @@ definitions and already have the columns.
 
 Migrations are written by the executor and applied by `npx supabase db push --remote`
 (CLI 3.x targets a local Docker database unless you pass `--remote`; same for
-`migration list`). All through `20261206170000_workout_program_icons_v55` are applied (2026-12-08);
+`migration list`). All through `20261208120000_meal_and_weigh_in_times_v58` are applied (2026-12-11);
 check `supabase migration list` before assuming anything else is outstanding.
 
 ## Gotchas
