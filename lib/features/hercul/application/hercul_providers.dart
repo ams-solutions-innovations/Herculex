@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/error/error_log.dart';
@@ -18,6 +16,7 @@ import 'package:herculex/features/hercul/domain/hercul_context.dart';
 import 'package:herculex/features/hercul/domain/hercul_engine.dart';
 import 'package:herculex/features/hercul/domain/hercul_rule.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
+import 'package:herculex/features/nutrition/domain/alcohol_estimate.dart';
 import 'package:herculex/features/physique/application/effective_goal_provider.dart';
 import 'package:herculex/features/profile/domain/anthropometry.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
@@ -778,78 +777,16 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
   );
 });
 
-double _estimateEntryAlcoholGrams(dynamic entry, double kcal, dynamic macros) {
-  // 1. Check explicit alcohol micronutrient key if present
-  try {
-    final microsJson = entry.snapshotMicrosJson as String?;
-    if (microsJson != null && microsJson.isNotEmpty) {
-      final decoded = jsonDecode(microsJson);
-      if (decoded is Map) {
-        for (final k in const ['alcohol', 'ethanol', 'alcohol_g']) {
-          final v = decoded[k];
-          if (v is num && v > 0) return v.toDouble();
-        }
-      }
-    }
-  } catch (e, st) {
-    _recordSkippedSignal(e, st);
-  }
-
-  // 2. Check food/recipe name for alcoholic beverages
-  final name = ((entry.snapshotName as String?) ?? '').toLowerCase();
-  const alcoholKeywords = [
-    'beer',
-    'wine',
-    'vodka',
-    'whiskey',
-    'whisky',
-    'bourbon',
-    'gin',
-    'rum',
-    'tequila',
-    'cocktail',
-    'margarita',
-    'mojito',
-    'cider',
-    'prosecco',
-    'champagne',
-    'ipa',
-    'lager',
-    'stout',
-    'ale',
-    'liquor',
-    'liqueur',
-    'brandy',
-    'cognac',
-    'schnapps',
-    'sake',
-    'soju',
-    'alcohol',
-  ];
-
-  final matchesKeyword = alcoholKeywords.any((kw) {
-    if (kw == 'ale' || kw == 'gin' || kw == 'rum' || kw == 'ipa') {
-      return RegExp('\\b$kw\\b').hasMatch(name);
-    }
-    return name.contains(kw);
-  });
-
-  final macroKcal =
-      (macros.proteinG as double) * 4.0 +
-      (macros.carbsG as double) * 4.0 +
-      (macros.fatG as double) * 9.0;
-  final unattributedKcal = kcal - macroKcal;
-
-  if (matchesKeyword) {
-    if (unattributedKcal > 25) {
-      return unattributedKcal / 7.0;
-    }
-    // Fallback estimate if macros absorbed the calories
-    return kcal > 0 ? (kcal * 0.6) / 7.0 : 14.0;
-  }
-
-  return 0.0;
-}
+double _estimateEntryAlcoholGrams(dynamic entry, double kcal, dynamic macros) =>
+    estimateAlcoholGrams(
+      microsJson: entry.snapshotMicrosJson as String?,
+      name: entry.snapshotName as String?,
+      kcal: kcal,
+      proteinG: macros.proteinG as double,
+      carbsG: macros.carbsG as double,
+      fatG: macros.fatG as double,
+      onSkippedSignal: _recordSkippedSignal,
+    );
 
 final herculMessagesProvider = FutureProvider<List<HerculMessage>>((ref) async {
   final rules = await ref.watch(herculRulesProvider.future);
