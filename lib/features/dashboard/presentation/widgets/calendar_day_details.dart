@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
@@ -123,7 +124,7 @@ class CalendarDayDetails extends ConsumerWidget {
               return _SessionRow(
                 title: title,
                 icon: icon,
-                time: DateFormat('HH:mm').format(session.startedAt),
+                time: formatClockTime(context, session.startedAt),
                 onTap: () => context.push(AppPaths.workoutHistory(session.id)),
               );
             }(),

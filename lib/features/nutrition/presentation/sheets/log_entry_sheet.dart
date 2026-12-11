@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -13,13 +16,14 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
-import 'package:herculex/features/nutrition/application/nutrient_settings_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/food_insights.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal_slots.dart';
+import 'package:herculex/features/nutrition/domain/meal_time.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/custom_food_form_sheet.dart';
+import 'package:herculex/features/nutrition/presentation/sheets/eaten_at_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart';
 import 'package:intl/intl.dart';
 
@@ -150,8 +154,8 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   /// How many of [_quantity] portions were eaten.
   double _servings = 1;
 
-  /// Time of day, when the timestamp field is enabled in settings.
-  TimeOfDay? _time;
+  /// When it was eaten, if the user said (null = not set).
+  DateTime? _eatenAt;
 
   /// Extra days this entry should also be copied to ("Add to multiple days").
   final Set<DateTime> _extraDays = {};
@@ -195,7 +199,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
       // Keep historical entries editable as they were logged. Old data may
       // use a unit that newer serving rules no longer offer by default.
       _selectedUnit = savedUnit;
-      _time = TimeOfDay.fromDateTime(entry.loggedAt);
+      _eatenAt = entry.eatenAt;
     } else {
       _quantity = TextEditingController(
         text: _food != null
@@ -335,7 +339,8 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
         gramsOverride: grams ?? (unit == 'g' ? total : null),
         portionAmount: total,
         portionUnit: unit,
-        loggedAt: _loggedAtOn(widget.date),
+        eatenAt: _eatenAt,
+        clearEatenAt: _eatenAt == null,
       );
     } else {
       for (final date in {widget.date, ..._extraDays}) {
@@ -347,7 +352,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             grams: grams ?? (_selectedUnit == 'g' ? total : null),
             portionAmount: total,
             portionUnit: _selectedUnit,
-            loggedAt: _loggedAtOn(date),
+            eatenAt: _eatenAtOn(date),
           );
         } else if (widget.recipe != null) {
           await repo.logRecipe(
@@ -355,7 +360,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             mealKey: _mealKey,
             recipeId: widget.recipe!.id,
             servings: total,
-            loggedAt: _loggedAtOn(date),
+            eatenAt: _eatenAtOn(date),
           );
         }
       }
@@ -384,10 +389,39 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     Navigator.of(context).pop(true);
   }
 
-  DateTime? _loggedAtOn(DateTime date) {
-    final t = _time;
-    if (t == null) return null;
-    return DateTime(date.year, date.month, date.day, t.hour, t.minute);
+  String _eatenAtLabel(BuildContext context) {
+    final eaten = _eatenAt;
+    if (eaten == null) return 'Not set';
+    final day = eaten.dateOnly;
+    final note = day.isAfter(widget.date.dateOnly)
+        ? ' (after midnight)'
+        : day.isBefore(widget.date.dateOnly)
+        ? ' (day before)'
+        : '';
+    return '${formatClockTime(context, eaten)}$note';
+  }
+
+  Future<void> _pickEatenAt() async {
+    final choice = await EatenAtPickerSheet.show(
+      context,
+      diaryDate: widget.date,
+      now: ref.read(clockProvider).now(),
+      current: _eatenAt,
+    );
+    if (choice != null && mounted) setState(() => _eatenAt = choice.eatenAt);
+  }
+
+  /// The eating time for the copy on [date]: as picked on this sheet's own
+  /// day, the same wall-clock time on the others.
+  DateTime? _eatenAtOn(DateTime date) {
+    final eaten = _eatenAt;
+    if (eaten == null || date.dateOnly == widget.date.dateOnly) return eaten;
+    return eatenAtFor(
+      diaryDate: date,
+      hour: eaten.hour,
+      minute: eaten.minute,
+      now: ref.read(clockProvider).now(),
+    );
   }
 
   Future<void> _delete() async {
@@ -666,8 +700,6 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     final availableUnits = baseAvailableUnits.contains(_selectedUnit)
         ? baseAvailableUnits
         : [_selectedUnit, ...baseAvailableUnits];
-    final timestampEnabled =
-        !widget.isIngredient && ref.watch(logTimestampEnabledProvider);
 
     final currentMealLabel = mealSlots
         .firstWhere(
@@ -858,7 +890,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                       label: 'Serving Size',
                       value:
                           '${val.text.isEmpty ? '0' : val.text} ${isFood ? _selectedUnit : 'servings'}',
-                      showDivider: timestampEnabled,
+                      showDivider: !widget.isIngredient,
                       onTap: () => _showServingSizePicker(
                         context,
                         isFood,
@@ -867,18 +899,12 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                     );
                   },
                 ),
-                if (timestampEnabled)
+                if (!widget.isIngredient)
                   _SettingsRow(
-                    label: 'Time',
-                    value: _time == null ? 'Set time' : _time!.format(context),
+                    label: 'Eaten at',
+                    value: _eatenAtLabel(context),
                     showDivider: false,
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: _time ?? TimeOfDay.now(),
-                      );
-                      if (picked != null) setState(() => _time = picked);
-                    },
+                    onTap: _pickEatenAt,
                   ),
               ],
             ),

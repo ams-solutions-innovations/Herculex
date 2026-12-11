@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
@@ -165,7 +166,9 @@ class _Subtitle extends StatelessWidget {
     );
 
     final parts = <String>[];
-    if (row.hasStartTime) parts.add(row.startTimeLabel!);
+    if (row.hasStartTime) {
+      parts.add(formatMinuteOfDay(context, row.startTimeMinutes!));
+    }
     if (row.template != null) {
       parts.add(row.template!.name);
     } else if (row.isEmpty) {

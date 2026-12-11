@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -35,9 +36,11 @@ class ActiveFastPanel extends ConsumerWidget {
         ? null
         : (elapsed.inSeconds / target.inSeconds).clamp(0.0, 1.0);
 
-    final format = DateFormat('HH:mm (MMM d)');
-    final startedStr = format.format(active.startedAt);
-    final targetEndStr = format.format(active.startedAt.add(target));
+    final day = DateFormat('MMM d');
+    String stamp(DateTime t) =>
+        '${formatClockTime(context, t)} (${day.format(t)})';
+    final startedStr = stamp(active.startedAt);
+    final targetEndStr = stamp(active.startedAt.add(target));
 
     return Column(
       children: [

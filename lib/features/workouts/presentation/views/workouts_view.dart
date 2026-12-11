@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_content_width.dart';
@@ -1508,7 +1509,7 @@ class _SessionTile extends ConsumerWidget {
           subtitle: Text(
             [
               DateFormat('EEE, MMM d').format(session.startedAt),
-              DateFormat('HH:mm').format(session.startedAt),
+              formatClockTime(context, session.startedAt),
               if (durationStr.isNotEmpty) durationStr,
             ].join(' • '),
             style: theme.textTheme.bodySmall?.copyWith(

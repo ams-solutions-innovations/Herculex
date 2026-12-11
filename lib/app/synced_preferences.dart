@@ -8,6 +8,7 @@ import 'package:herculex/features/nutrition/application/goals_providers.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrient_settings_provider.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
+import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/workouts/application/performance_hint_mode_provider.dart';
@@ -37,6 +38,7 @@ abstract final class SyncedPreferenceKeys {
     QuickLoadStepNotifier.prefsKey,
     'supplements_config_v1',
     SleepGoalController.prefsKey,
+    ClockFormatNotifier.prefsKey,
   };
 
   static const prefixes = <String>[
@@ -73,6 +75,7 @@ final List<ProviderOrFamily> _preferenceReaders = [
   quickLoadStepProvider,
   supplementRepositoryProvider,
   sleepTargetHoursProvider,
+  clockFormatProvider,
 ];
 
 /// The [SyncedPreferencesBridge] that mirrors the account's synced keys, and

@@ -186,7 +186,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Chest Volume'), findsOneWidget);
-    expect(find.text('Chest & Triceps Hypertrophy • 15:30'), findsOneWidget);
+    // The test phone is on a 12-hour clock.
+    expect(find.text('Chest & Triceps Hypertrophy • 3:30 PM'), findsOneWidget);
     expect(
       find.text('Barbell Bench Press'),
       findsNWidgets(2),

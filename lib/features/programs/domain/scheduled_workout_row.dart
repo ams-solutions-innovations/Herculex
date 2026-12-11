@@ -46,7 +46,8 @@ class ScheduledWorkoutRow {
   int? get startTimeMinutes => schedule.startTimeMinutes;
   bool get hasStartTime => startTimeMinutes != null;
 
-  /// "HH:mm", or null when [hasStartTime] is false.
+  /// The start as a 24-hour "07:30", or null when [hasStartTime] is false. The
+  /// screens show it on the app's clock with `formatMinuteOfDay` instead.
   String? get startTimeLabel {
     final minutes = startTimeMinutes;
     if (minutes == null) return null;

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/sheets/device_calendar_picker_sheet.dart';
@@ -180,13 +181,13 @@ class _CalendarSettingsViewState extends ConsumerState<CalendarSettingsView> {
     return ok == true;
   }
 
-  static String _lastSynced(DateTime? at, DateTime now) {
+  static String _lastSynced(BuildContext context, DateTime? at, DateTime now) {
     if (at == null) return 'Not yet';
     final sameDay =
         at.year == now.year && at.month == now.month && at.day == now.day;
     return sameDay
-        ? 'Today, ${DateFormat.Hm().format(at)}'
-        : DateFormat('d MMM, HH:mm').format(at);
+        ? 'Today, ${formatClockTime(context, at)}'
+        : '${DateFormat('d MMM').format(at)}, ${formatClockTime(context, at)}';
   }
 
   @override
@@ -198,6 +199,7 @@ class _CalendarSettingsViewState extends ConsumerState<CalendarSettingsView> {
     final connection = ref.watch(calendarConnectionProvider);
     final sync = ref.watch(calendarSyncControllerProvider);
     final lastSync = _lastSynced(
+      context,
       ref.watch(lastCalendarSyncTimestampProvider),
       ref.watch(clockProvider).now(),
     );

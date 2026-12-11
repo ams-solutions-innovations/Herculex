@@ -142,7 +142,7 @@ final List<SyncTableSpec> syncTableSpecs = [
     dateTimeColumns: ['started_at', 'ended_at'],
   ),
   const SyncTableSpec('fasting_schedules'),
-  const SyncTableSpec('body_measurements'),
+  const SyncTableSpec('body_measurements', dateTimeColumns: ['measured_at']),
   const SyncTableSpec('cycle_logs'),
   const SyncTableSpec('cycle_settings', dateTimeColumns: ['last_period_start']),
   const SyncTableSpec('joint_pain_logs', dateTimeColumns: ['logged_at']),
@@ -272,7 +272,7 @@ final List<SyncTableSpec> syncTableSpecs = [
       ),
       const SimpleFk(localColumn: 'recipe_id', parentTable: 'recipes'),
     ],
-    dateTimeColumns: const ['logged_at'],
+    dateTimeColumns: const ['logged_at', 'eaten_at'],
   ),
 
   const SyncTableSpec(

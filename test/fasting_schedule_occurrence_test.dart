@@ -156,11 +156,6 @@ void main() {
   });
 
   group('formatting', () {
-    test('formatStartTime pads hour and minute', () {
-      expect(formatStartTime(5 * 60 + 3), '05:03');
-      expect(formatStartTime(20 * 60), '20:00');
-    });
-
     test('formatDaysOfWeek recognizes the named presets', () {
       expect(formatDaysOfWeek(0), 'Never');
       expect(formatDaysOfWeek(kAllWeekdays), 'Every day');

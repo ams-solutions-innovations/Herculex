@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -196,7 +197,7 @@ class _ScheduleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${formatStartTime(schedule.startTimeMinutes)} · '
+                      '${formatMinuteOfDay(context, schedule.startTimeMinutes)} · '
                       '${formatDaysOfWeek(schedule.daysOfWeek)}',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -212,7 +213,8 @@ class _ScheduleCard extends StatelessWidget {
                     if (next != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        'Next: ${DateFormat('E, MMM d · HH:mm').format(next)}',
+                        'Next: ${DateFormat('E, MMM d').format(next)} · '
+                        '${formatClockTime(context, next)}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: hx.domainFasting,
                         ),

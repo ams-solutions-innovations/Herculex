@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -26,7 +27,8 @@ class HealthSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              DateFormat('EEEE, MMM d, yyyy · HH:mm').format(session.startedAt),
+              '${DateFormat('EEEE, MMM d, yyyy').format(session.startedAt)} · '
+              '${formatClockTime(context, session.startedAt)}',
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: HxSpace.x2),

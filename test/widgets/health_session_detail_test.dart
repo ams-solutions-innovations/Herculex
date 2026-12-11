@@ -75,12 +75,10 @@ void main() {
       expect(find.text('Recorded by Strava'), findsOneWidget);
       expect(find.text('Distance: 7.23 km'), findsOneWidget);
       expect(find.text('40 min · 410 kcal'), findsOneWidget);
-      expect(find.text('Tuesday, Dec 1, 2026 · 07:00'), findsOneWidget);
+      // The test phone is on a 12-hour clock.
+      expect(find.text('Tuesday, Dec 1, 2026 · 7:00 AM'), findsOneWidget);
       expect(find.byTooltip(_syncTooltip), findsNothing);
-      expect(
-        find.byKey(const ValueKey('workout-report-card')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('workout-report-card')), findsNothing);
       expect(
         find.text('No exercises recorded for this session.'),
         findsNothing,
@@ -101,10 +99,7 @@ void main() {
 
     await open(tester, id, () async {
       expect(find.byTooltip(_syncTooltip), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('workout-report-card')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('workout-report-card')), findsOneWidget);
       expect(
         find.text('No exercises recorded for this session.'),
         findsOneWidget,

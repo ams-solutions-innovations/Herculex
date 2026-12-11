@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -184,10 +185,12 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
     BuildContext context,
     FastingSessionData session,
   ) async {
-    final format = DateFormat('yyyy-MM-dd HH:mm');
-    final startedStr = format.format(session.startedAt);
+    final day = DateFormat('yyyy-MM-dd');
+    String stamp(DateTime t) =>
+        '${day.format(t)} ${formatClockTime(context, t)}';
+    final startedStr = stamp(session.startedAt);
     final endedStr = session.endedAt != null
-        ? format.format(session.endedAt!)
+        ? stamp(session.endedAt!)
         : 'Ongoing';
     final duration = session.endedAt != null
         ? session.endedAt!.difference(session.startedAt)

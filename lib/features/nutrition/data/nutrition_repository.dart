@@ -554,8 +554,40 @@ class NutritionRepository {
     final iso = dateIso(date);
     return (_db.select(_db.foodEntries)
           ..where((t) => t.dateIso.equals(iso))
-          ..orderBy([(t) => OrderingTerm(expression: t.loggedAt)]))
+          // The time it was eaten when the user said, else when it was logged.
+          ..orderBy([
+            (t) => OrderingTerm(expression: coalesce([t.eatenAt, t.loggedAt])),
+          ]))
         .watch();
+  }
+
+  /// Non-deleted entries with an eating time in `[from, to)`, earliest first.
+  /// Entries without one never appear: a meal's time is never guessed from
+  /// when it was logged.
+  Future<List<FoodEntryData>> timedEntriesBetween(DateTime from, DateTime to) =>
+      (_db.select(_db.foodEntries)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.eatenAt.isBiggerOrEqualValue(from) &
+                  t.eatenAt.isSmallerThanValue(to),
+            )
+            ..orderBy([(t) => OrderingTerm(expression: t.eatenAt)]))
+          .get();
+
+  /// The days among [dateIsos] with at least one non-deleted entry that has no
+  /// eating time.
+  Future<Set<String>> datesWithUntimedEntries(Set<String> dateIsos) async {
+    if (dateIsos.isEmpty) return {};
+    final rows =
+        await (_db.select(_db.foodEntries)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.eatenAt.isNull() &
+                  t.dateIso.isIn(dateIsos),
+            ))
+            .get();
+    return {for (final r in rows) r.dateIso};
   }
 
   Future<void> logFood({
@@ -568,6 +600,7 @@ class NutritionRepository {
     String? portionUnit,
     double servings = 1,
     DateTime? loggedAt,
+    DateTime? eatenAt,
   }) async {
     final resolvedMeal = mealKey ?? meal?.name ?? Meal.snack.name;
     final amount = portionAmount ?? grams;
@@ -599,6 +632,7 @@ class NutritionRepository {
             // UTC, which drifts entries onto the wrong calendar day for users
             // behind UTC and corrupts recentFoods' loggedAt cutoff.
             loggedAt: Value(loggedAt ?? _clock.now()),
+            eatenAt: Value(eatenAt),
             snapshotBasis: food == null
                 ? const Value.absent()
                 : Value(food.referenceBasis),
@@ -688,6 +722,7 @@ class NutritionRepository {
     required int recipeId,
     required double servings,
     DateTime? loggedAt,
+    DateTime? eatenAt,
   }) async {
     final resolvedMeal = mealKey ?? meal?.name ?? Meal.snack.name;
     // RB-05: freeze the recipe's per-serving nutrition onto the entry, same
@@ -707,6 +742,7 @@ class NutritionRepository {
             recipeId: Value(recipeId),
             servings: Value(servings),
             loggedAt: Value(loggedAt ?? _clock.now()),
+            eatenAt: Value(eatenAt),
             snapshotBasis: per == null
                 ? const Value.absent()
                 : const Value('recipe serving'),
@@ -754,6 +790,7 @@ class NutritionRepository {
     String? name,
     bool isFullDay = false,
     DateTime? loggedAt,
+    DateTime? eatenAt,
   }) async {
     if (kcal < 0 || kcal.isNaN || kcal.isInfinite) return;
     final resolvedProtein =
@@ -775,6 +812,7 @@ class NutritionRepository {
             meal: resolvedMeal,
             servings: const Value(1),
             loggedAt: Value(loggedAt ?? _clock.now()),
+            eatenAt: Value(eatenAt),
             snapshotBasis: Value(isFullDay ? quickAddDayBasis : quickAddBasis),
             snapshotName: Value(resolvedName),
             snapshotKcal: Value(kcal),
@@ -834,6 +872,8 @@ class NutritionRepository {
     String? portionUnit,
     String? mealKey,
     DateTime? loggedAt,
+    DateTime? eatenAt,
+    bool clearEatenAt = false,
   }) async {
     await (_db.update(_db.foodEntries)..where((t) => t.id.equals(id))).write(
       FoodEntriesCompanion(
@@ -849,6 +889,9 @@ class NutritionRepository {
             : const Value.absent(),
         meal: mealKey != null ? Value(mealKey) : const Value.absent(),
         loggedAt: loggedAt != null ? Value(loggedAt) : const Value.absent(),
+        eatenAt: clearEatenAt
+            ? const Value(null)
+            : (eatenAt != null ? Value(eatenAt) : const Value.absent()),
       ),
     );
   }
@@ -1563,7 +1606,7 @@ class NutritionRepository {
         double matchScore = 0.0;
 
         // Hour proximity score (max 6 points for exact hour, decaying up to ±2 hours)
-        final entryHour = e.loggedAt.hour;
+        final entryHour = (e.eatenAt ?? e.loggedAt).hour;
         final rawDiff = (entryHour - hour).abs();
         final hourDiff = rawDiff > 12 ? 24 - rawDiff : rawDiff;
         if (hourDiff == 0) {

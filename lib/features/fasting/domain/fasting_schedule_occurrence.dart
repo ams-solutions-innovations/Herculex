@@ -98,12 +98,6 @@ List<DateTime> nextOccurrences({
   return result;
 }
 
-String formatStartTime(int startTimeMinutes) {
-  final hour = (startTimeMinutes ~/ 60) % 24;
-  final minute = startTimeMinutes % 60;
-  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
-}
-
 /// Compact display for a set of selected weekdays, e.g. "Weekdays",
 /// "Weekends", "Every day", or "Mon · Wed · Fri".
 String formatDaysOfWeek(int daysOfWeek) {

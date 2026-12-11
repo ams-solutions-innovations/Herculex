@@ -8,6 +8,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/features/nutrition/data/speech_to_text_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/settings/presentation/widgets/stt_language_picker.dart';
+import 'package:herculex/features/settings/presentation/widgets/time_format_tile.dart';
 import 'package:herculex/features/workouts/application/workout_bubble_controller.dart';
 import 'package:herculex/services/platform/workout_bubble_service.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -127,6 +128,8 @@ class PreferencesSettingsView extends ConsumerWidget {
               chevron: true,
               onTap: () => context.push(AppRoutes.goals),
             ),
+            const HxSettingsDivider(),
+            const TimeFormatTile(),
           ],
         ),
         const SizedBox(height: 24),

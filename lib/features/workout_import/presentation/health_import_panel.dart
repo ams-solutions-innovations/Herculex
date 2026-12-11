@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/health_import_providers.dart';
@@ -127,7 +128,7 @@ class _Choose extends ConsumerWidget {
                   value: state.selected.contains(workout.externalId),
                   onChanged: (_) => controller.toggle(workout.externalId!),
                   title: Text(workout.title),
-                  subtitle: Text(healthWorkoutSummary(workout)),
+                  subtitle: Text(healthWorkoutSummary(context, workout)),
                 ),
             ],
           ),
@@ -151,10 +152,10 @@ class _Choose extends ConsumerWidget {
   }
 }
 
-/// "Tue, Dec 1 · 07:00 · 40 min · 410 kcal".
-String healthWorkoutSummary(ImportedWorkout workout) => [
+/// "Tue, Dec 1 · 07:00 · 40 min · 410 kcal", the time on the app's clock.
+String healthWorkoutSummary(BuildContext context, ImportedWorkout workout) => [
   DateFormat.MMMEd().format(workout.startedAt),
-  DateFormat.Hm().format(workout.startedAt),
+  formatClockTime(context, workout.startedAt),
   '${workout.endedAt.difference(workout.startedAt).inMinutes} min',
   if (workout.caloriesKcal case final kcal?) '$kcal kcal',
 ].join(' · ');

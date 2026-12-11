@@ -9,6 +9,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -525,9 +526,11 @@ class FastingTimerWidget extends ConsumerWidget {
               ? null
               : (elapsed.inSeconds / target.inSeconds).clamp(0.0, 1.0);
 
-          final format = DateFormat('HH:mm');
-          final startedStr = format.format(active.startedAt);
-          final targetEndStr = format.format(active.startedAt.add(target));
+          final startedStr = formatClockTime(context, active.startedAt);
+          final targetEndStr = formatClockTime(
+            context,
+            active.startedAt.add(target),
+          );
 
           String durationString(Duration duration) {
             final hours = duration.inHours.abs().toString().padLeft(2, '0');
@@ -793,9 +796,10 @@ class FastingTimerWidget extends ConsumerWidget {
                             nextFast.nextOccurrence.year == now.year &&
                             nextFast.nextOccurrence.month == now.month &&
                             nextFast.nextOccurrence.day == now.day + 1;
-                        final timeStr = DateFormat(
-                          'HH:mm',
-                        ).format(nextFast.nextOccurrence);
+                        final timeStr = formatClockTime(
+                          context,
+                          nextFast.nextOccurrence,
+                        );
                         final dayLabel = isToday
                             ? 'Today at'
                             : (isTomorrow

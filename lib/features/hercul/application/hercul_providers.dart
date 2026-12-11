@@ -627,7 +627,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
               mealLower.contains('evening') ||
               mealLower.contains('night') ||
               mealLower.contains('bed') ||
-              e.loggedAt.hour >= 20;
+              (e.eatenAt?.hour ?? 0) >= 20;
           if (isLateMeal) {
             lateCarbsYest += macros.carbsG;
           }
