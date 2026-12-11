@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
