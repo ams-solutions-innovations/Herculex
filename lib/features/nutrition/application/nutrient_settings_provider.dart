@@ -60,25 +60,6 @@ final micronutrientsVisibleProvider =
       MicronutrientsVisibleNotifier.new,
     );
 
-/// Whether the food-logging form offers a time-of-day field (§3). Off by
-/// default — most users only care which day a food landed on, and an extra
-/// required decision slows down every single log.
-class LogTimestampNotifier extends Notifier<bool> {
-  static const _prefsKey = 'nutrition_log_timestamp_v1';
-
-  @override
-  bool build() =>
-      ref.watch(sharedPreferencesProvider).getBool(_prefsKey) ?? false;
-
-  Future<void> set(bool enabled) async {
-    await ref.read(sharedPreferencesProvider).setBool(_prefsKey, enabled);
-    state = enabled;
-  }
-}
-
-final logTimestampEnabledProvider =
-    NotifierProvider<LogTimestampNotifier, bool>(LogTimestampNotifier.new);
-
 final nutrientDefinitionsByIdProvider =
     Provider<Map<String, NutrientDefinition>>((ref) {
       return {

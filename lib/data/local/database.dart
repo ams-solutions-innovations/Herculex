@@ -130,7 +130,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor) : seedFoodCatalogue = false;
 
   @override
-  int get schemaVersion => 57;
+  int get schemaVersion => 58;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1463,6 +1463,25 @@ class AppDatabase extends _$AppDatabase {
         if (exists == null) {
           await m.createTable(nightlyBiometrics);
         }
+      }
+      if (from < 58 && to >= 58) {
+        // Fixtures sit on both sides of this step: some are too narrow to
+        // have the table, others already build it from current definitions.
+        Future<void> addIfMissing(
+          TableInfo<Table, dynamic> table,
+          GeneratedColumn column,
+        ) async {
+          final existing = await customSelect(
+            "SELECT name FROM pragma_table_info('${table.actualTableName}')",
+          ).get();
+          if (existing.isEmpty) return;
+          final names = existing.map((row) => row.read<String>('name')).toSet();
+          if (!names.contains(column.$name)) await m.addColumn(table, column);
+        }
+
+        await addIfMissing(foodEntries, foodEntries.eatenAt);
+        await addIfMissing(bodyMeasurements, bodyMeasurements.measuredAt);
+        await installSyncTriggers(this);
       }
     },
     // RB-04 Phase 3: this is the only place PRAGMA foreign_keys = ON is

@@ -60,24 +60,6 @@ class MealSlotsView extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
           ),
-          child: SwitchListTile(
-            value: ref.watch(logTimestampEnabledProvider),
-            onChanged: (v) =>
-                ref.read(logTimestampEnabledProvider.notifier).set(v),
-            secondary: Icon(Icons.schedule_rounded, color: hx.primary),
-            title: const Text('Ask for time when logging'),
-            subtitle: const Text(
-              'Adds an optional time-of-day field to the food entry form.',
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: hx.surfaceContainer,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
-          ),
           child: SwitchListTile.adaptive(
             value: ref.watch(micronutrientsVisibleProvider),
             onChanged: (v) =>

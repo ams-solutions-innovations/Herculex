@@ -14048,6 +14048,17 @@ class $FoodEntriesTable extends FoodEntries
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _eatenAtMeta = const VerificationMeta(
+    'eatenAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> eatenAt = GeneratedColumn<DateTime>(
+    'eaten_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _snapshotBasisMeta = const VerificationMeta(
     'snapshotBasis',
   );
@@ -14229,6 +14240,7 @@ class $FoodEntriesTable extends FoodEntries
     portionAmount,
     portionUnit,
     loggedAt,
+    eatenAt,
     snapshotBasis,
     snapshotName,
     snapshotBrand,
@@ -14349,6 +14361,12 @@ class $FoodEntriesTable extends FoodEntries
       context.handle(
         _loggedAtMeta,
         loggedAt.isAcceptableOrUnknown(data['logged_at']!, _loggedAtMeta),
+      );
+    }
+    if (data.containsKey('eaten_at')) {
+      context.handle(
+        _eatenAtMeta,
+        eatenAt.isAcceptableOrUnknown(data['eaten_at']!, _eatenAtMeta),
       );
     }
     if (data.containsKey('snapshot_basis')) {
@@ -14551,6 +14569,10 @@ class $FoodEntriesTable extends FoodEntries
         DriftSqlType.dateTime,
         data['${effectivePrefix}logged_at'],
       )!,
+      eatenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}eaten_at'],
+      ),
       snapshotBasis: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}snapshot_basis'],
@@ -14641,6 +14663,10 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
   final double? portionAmount;
   final String? portionUnit;
   final DateTime loggedAt;
+
+  /// When it was eaten, if the user said; null = unknown, never guess from
+  /// [loggedAt], which is only when it was logged (v58).
+  final DateTime? eatenAt;
   final String? snapshotBasis;
   final String? snapshotName;
   final String? snapshotBrand;
@@ -14677,6 +14703,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
     this.portionAmount,
     this.portionUnit,
     required this.loggedAt,
+    this.eatenAt,
     this.snapshotBasis,
     this.snapshotName,
     this.snapshotBrand,
@@ -14728,6 +14755,9 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
       map['portion_unit'] = Variable<String>(portionUnit);
     }
     map['logged_at'] = Variable<DateTime>(loggedAt);
+    if (!nullToAbsent || eatenAt != null) {
+      map['eaten_at'] = Variable<DateTime>(eatenAt);
+    }
     if (!nullToAbsent || snapshotBasis != null) {
       map['snapshot_basis'] = Variable<String>(snapshotBasis);
     }
@@ -14810,6 +14840,9 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
           ? const Value.absent()
           : Value(portionUnit),
       loggedAt: Value(loggedAt),
+      eatenAt: eatenAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eatenAt),
       snapshotBasis: snapshotBasis == null && nullToAbsent
           ? const Value.absent()
           : Value(snapshotBasis),
@@ -14878,6 +14911,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
       portionAmount: serializer.fromJson<double?>(json['portionAmount']),
       portionUnit: serializer.fromJson<String?>(json['portionUnit']),
       loggedAt: serializer.fromJson<DateTime>(json['loggedAt']),
+      eatenAt: serializer.fromJson<DateTime?>(json['eatenAt']),
       snapshotBasis: serializer.fromJson<String?>(json['snapshotBasis']),
       snapshotName: serializer.fromJson<String?>(json['snapshotName']),
       snapshotBrand: serializer.fromJson<String?>(json['snapshotBrand']),
@@ -14925,6 +14959,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
       'portionAmount': serializer.toJson<double?>(portionAmount),
       'portionUnit': serializer.toJson<String?>(portionUnit),
       'loggedAt': serializer.toJson<DateTime>(loggedAt),
+      'eatenAt': serializer.toJson<DateTime?>(eatenAt),
       'snapshotBasis': serializer.toJson<String?>(snapshotBasis),
       'snapshotName': serializer.toJson<String?>(snapshotName),
       'snapshotBrand': serializer.toJson<String?>(snapshotBrand),
@@ -14962,6 +14997,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
     Value<double?> portionAmount = const Value.absent(),
     Value<String?> portionUnit = const Value.absent(),
     DateTime? loggedAt,
+    Value<DateTime?> eatenAt = const Value.absent(),
     Value<String?> snapshotBasis = const Value.absent(),
     Value<String?> snapshotName = const Value.absent(),
     Value<String?> snapshotBrand = const Value.absent(),
@@ -14996,6 +15032,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
         : this.portionAmount,
     portionUnit: portionUnit.present ? portionUnit.value : this.portionUnit,
     loggedAt: loggedAt ?? this.loggedAt,
+    eatenAt: eatenAt.present ? eatenAt.value : this.eatenAt,
     snapshotBasis: snapshotBasis.present
         ? snapshotBasis.value
         : this.snapshotBasis,
@@ -15058,6 +15095,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
           ? data.portionUnit.value
           : this.portionUnit,
       loggedAt: data.loggedAt.present ? data.loggedAt.value : this.loggedAt,
+      eatenAt: data.eatenAt.present ? data.eatenAt.value : this.eatenAt,
       snapshotBasis: data.snapshotBasis.present
           ? data.snapshotBasis.value
           : this.snapshotBasis,
@@ -15123,6 +15161,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
           ..write('portionAmount: $portionAmount, ')
           ..write('portionUnit: $portionUnit, ')
           ..write('loggedAt: $loggedAt, ')
+          ..write('eatenAt: $eatenAt, ')
           ..write('snapshotBasis: $snapshotBasis, ')
           ..write('snapshotName: $snapshotName, ')
           ..write('snapshotBrand: $snapshotBrand, ')
@@ -15158,6 +15197,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
     portionAmount,
     portionUnit,
     loggedAt,
+    eatenAt,
     snapshotBasis,
     snapshotName,
     snapshotBrand,
@@ -15192,6 +15232,7 @@ class FoodEntryData extends DataClass implements Insertable<FoodEntryData> {
           other.portionAmount == this.portionAmount &&
           other.portionUnit == this.portionUnit &&
           other.loggedAt == this.loggedAt &&
+          other.eatenAt == this.eatenAt &&
           other.snapshotBasis == this.snapshotBasis &&
           other.snapshotName == this.snapshotName &&
           other.snapshotBrand == this.snapshotBrand &&
@@ -15224,6 +15265,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
   final Value<double?> portionAmount;
   final Value<String?> portionUnit;
   final Value<DateTime> loggedAt;
+  final Value<DateTime?> eatenAt;
   final Value<String?> snapshotBasis;
   final Value<String?> snapshotName;
   final Value<String?> snapshotBrand;
@@ -15254,6 +15296,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
     this.portionAmount = const Value.absent(),
     this.portionUnit = const Value.absent(),
     this.loggedAt = const Value.absent(),
+    this.eatenAt = const Value.absent(),
     this.snapshotBasis = const Value.absent(),
     this.snapshotName = const Value.absent(),
     this.snapshotBrand = const Value.absent(),
@@ -15285,6 +15328,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
     this.portionAmount = const Value.absent(),
     this.portionUnit = const Value.absent(),
     this.loggedAt = const Value.absent(),
+    this.eatenAt = const Value.absent(),
     this.snapshotBasis = const Value.absent(),
     this.snapshotName = const Value.absent(),
     this.snapshotBrand = const Value.absent(),
@@ -15317,6 +15361,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
     Expression<double>? portionAmount,
     Expression<String>? portionUnit,
     Expression<DateTime>? loggedAt,
+    Expression<DateTime>? eatenAt,
     Expression<String>? snapshotBasis,
     Expression<String>? snapshotName,
     Expression<String>? snapshotBrand,
@@ -15348,6 +15393,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
       if (portionAmount != null) 'portion_amount': portionAmount,
       if (portionUnit != null) 'portion_unit': portionUnit,
       if (loggedAt != null) 'logged_at': loggedAt,
+      if (eatenAt != null) 'eaten_at': eatenAt,
       if (snapshotBasis != null) 'snapshot_basis': snapshotBasis,
       if (snapshotName != null) 'snapshot_name': snapshotName,
       if (snapshotBrand != null) 'snapshot_brand': snapshotBrand,
@@ -15387,6 +15433,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
     Value<double?>? portionAmount,
     Value<String?>? portionUnit,
     Value<DateTime>? loggedAt,
+    Value<DateTime?>? eatenAt,
     Value<String?>? snapshotBasis,
     Value<String?>? snapshotName,
     Value<String?>? snapshotBrand,
@@ -15418,6 +15465,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
       portionAmount: portionAmount ?? this.portionAmount,
       portionUnit: portionUnit ?? this.portionUnit,
       loggedAt: loggedAt ?? this.loggedAt,
+      eatenAt: eatenAt ?? this.eatenAt,
       snapshotBasis: snapshotBasis ?? this.snapshotBasis,
       snapshotName: snapshotName ?? this.snapshotName,
       snapshotBrand: snapshotBrand ?? this.snapshotBrand,
@@ -15482,6 +15530,9 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
     }
     if (loggedAt.present) {
       map['logged_at'] = Variable<DateTime>(loggedAt.value);
+    }
+    if (eatenAt.present) {
+      map['eaten_at'] = Variable<DateTime>(eatenAt.value);
     }
     if (snapshotBasis.present) {
       map['snapshot_basis'] = Variable<String>(snapshotBasis.value);
@@ -15558,6 +15609,7 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntryData> {
           ..write('portionAmount: $portionAmount, ')
           ..write('portionUnit: $portionUnit, ')
           ..write('loggedAt: $loggedAt, ')
+          ..write('eatenAt: $eatenAt, ')
           ..write('snapshotBasis: $snapshotBasis, ')
           ..write('snapshotName: $snapshotName, ')
           ..write('snapshotBrand: $snapshotBrand, ')
@@ -37087,6 +37139,17 @@ class $BodyMeasurementsTable extends BodyMeasurements
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _measuredAtMeta = const VerificationMeta(
+    'measuredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> measuredAt = GeneratedColumn<DateTime>(
+    'measured_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     syncUuid,
@@ -37097,6 +37160,7 @@ class $BodyMeasurementsTable extends BodyMeasurements
     dateIso,
     metric,
     value,
+    measuredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -37161,6 +37225,12 @@ class $BodyMeasurementsTable extends BodyMeasurements
     } else if (isInserting) {
       context.missing(_valueMeta);
     }
+    if (data.containsKey('measured_at')) {
+      context.handle(
+        _measuredAtMeta,
+        measuredAt.isAcceptableOrUnknown(data['measured_at']!, _measuredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -37202,6 +37272,10 @@ class $BodyMeasurementsTable extends BodyMeasurements
         DriftSqlType.double,
         data['${effectivePrefix}value'],
       )!,
+      measuredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}measured_at'],
+      ),
     );
   }
 
@@ -37221,6 +37295,10 @@ class BodyMeasurementData extends DataClass
   final String dateIso;
   final String metric;
   final double value;
+
+  /// When the measurement was taken, if known; null = unknown (profile edits,
+  /// rows from before v58). Only weigh-ins set it (v58).
+  final DateTime? measuredAt;
   const BodyMeasurementData({
     this.syncUuid,
     this.updatedAt,
@@ -37230,6 +37308,7 @@ class BodyMeasurementData extends DataClass
     required this.dateIso,
     required this.metric,
     required this.value,
+    this.measuredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -37250,6 +37329,9 @@ class BodyMeasurementData extends DataClass
     map['date_iso'] = Variable<String>(dateIso);
     map['metric'] = Variable<String>(metric);
     map['value'] = Variable<double>(value);
+    if (!nullToAbsent || measuredAt != null) {
+      map['measured_at'] = Variable<DateTime>(measuredAt);
+    }
     return map;
   }
 
@@ -37271,6 +37353,9 @@ class BodyMeasurementData extends DataClass
       dateIso: Value(dateIso),
       metric: Value(metric),
       value: Value(value),
+      measuredAt: measuredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(measuredAt),
     );
   }
 
@@ -37288,6 +37373,7 @@ class BodyMeasurementData extends DataClass
       dateIso: serializer.fromJson<String>(json['dateIso']),
       metric: serializer.fromJson<String>(json['metric']),
       value: serializer.fromJson<double>(json['value']),
+      measuredAt: serializer.fromJson<DateTime?>(json['measuredAt']),
     );
   }
   @override
@@ -37302,6 +37388,7 @@ class BodyMeasurementData extends DataClass
       'dateIso': serializer.toJson<String>(dateIso),
       'metric': serializer.toJson<String>(metric),
       'value': serializer.toJson<double>(value),
+      'measuredAt': serializer.toJson<DateTime?>(measuredAt),
     };
   }
 
@@ -37314,6 +37401,7 @@ class BodyMeasurementData extends DataClass
     String? dateIso,
     String? metric,
     double? value,
+    Value<DateTime?> measuredAt = const Value.absent(),
   }) => BodyMeasurementData(
     syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
@@ -37323,6 +37411,7 @@ class BodyMeasurementData extends DataClass
     dateIso: dateIso ?? this.dateIso,
     metric: metric ?? this.metric,
     value: value ?? this.value,
+    measuredAt: measuredAt.present ? measuredAt.value : this.measuredAt,
   );
   BodyMeasurementData copyWithCompanion(BodyMeasurementsCompanion data) {
     return BodyMeasurementData(
@@ -37334,6 +37423,9 @@ class BodyMeasurementData extends DataClass
       dateIso: data.dateIso.present ? data.dateIso.value : this.dateIso,
       metric: data.metric.present ? data.metric.value : this.metric,
       value: data.value.present ? data.value.value : this.value,
+      measuredAt: data.measuredAt.present
+          ? data.measuredAt.value
+          : this.measuredAt,
     );
   }
 
@@ -37347,7 +37439,8 @@ class BodyMeasurementData extends DataClass
           ..write('id: $id, ')
           ..write('dateIso: $dateIso, ')
           ..write('metric: $metric, ')
-          ..write('value: $value')
+          ..write('value: $value, ')
+          ..write('measuredAt: $measuredAt')
           ..write(')'))
         .toString();
   }
@@ -37362,6 +37455,7 @@ class BodyMeasurementData extends DataClass
     dateIso,
     metric,
     value,
+    measuredAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -37374,7 +37468,8 @@ class BodyMeasurementData extends DataClass
           other.id == this.id &&
           other.dateIso == this.dateIso &&
           other.metric == this.metric &&
-          other.value == this.value);
+          other.value == this.value &&
+          other.measuredAt == this.measuredAt);
 }
 
 class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
@@ -37386,6 +37481,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
   final Value<String> dateIso;
   final Value<String> metric;
   final Value<double> value;
+  final Value<DateTime?> measuredAt;
   const BodyMeasurementsCompanion({
     this.syncUuid = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -37395,6 +37491,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
     this.dateIso = const Value.absent(),
     this.metric = const Value.absent(),
     this.value = const Value.absent(),
+    this.measuredAt = const Value.absent(),
   });
   BodyMeasurementsCompanion.insert({
     this.syncUuid = const Value.absent(),
@@ -37405,6 +37502,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
     required String dateIso,
     required String metric,
     required double value,
+    this.measuredAt = const Value.absent(),
   }) : dateIso = Value(dateIso),
        metric = Value(metric),
        value = Value(value);
@@ -37417,6 +37515,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
     Expression<String>? dateIso,
     Expression<String>? metric,
     Expression<double>? value,
+    Expression<DateTime>? measuredAt,
   }) {
     return RawValuesInsertable({
       if (syncUuid != null) 'sync_uuid': syncUuid,
@@ -37427,6 +37526,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
       if (dateIso != null) 'date_iso': dateIso,
       if (metric != null) 'metric': metric,
       if (value != null) 'value': value,
+      if (measuredAt != null) 'measured_at': measuredAt,
     });
   }
 
@@ -37439,6 +37539,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
     Value<String>? dateIso,
     Value<String>? metric,
     Value<double>? value,
+    Value<DateTime?>? measuredAt,
   }) {
     return BodyMeasurementsCompanion(
       syncUuid: syncUuid ?? this.syncUuid,
@@ -37449,6 +37550,7 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
       dateIso: dateIso ?? this.dateIso,
       metric: metric ?? this.metric,
       value: value ?? this.value,
+      measuredAt: measuredAt ?? this.measuredAt,
     );
   }
 
@@ -37479,6 +37581,9 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
     if (value.present) {
       map['value'] = Variable<double>(value.value);
     }
+    if (measuredAt.present) {
+      map['measured_at'] = Variable<DateTime>(measuredAt.value);
+    }
     return map;
   }
 
@@ -37492,7 +37597,8 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurementData> {
           ..write('id: $id, ')
           ..write('dateIso: $dateIso, ')
           ..write('metric: $metric, ')
-          ..write('value: $value')
+          ..write('value: $value, ')
+          ..write('measuredAt: $measuredAt')
           ..write(')'))
         .toString();
   }
@@ -70064,6 +70170,7 @@ typedef $$FoodEntriesTableCreateCompanionBuilder =
       Value<double?> portionAmount,
       Value<String?> portionUnit,
       Value<DateTime> loggedAt,
+      Value<DateTime?> eatenAt,
       Value<String?> snapshotBasis,
       Value<String?> snapshotName,
       Value<String?> snapshotBrand,
@@ -70096,6 +70203,7 @@ typedef $$FoodEntriesTableUpdateCompanionBuilder =
       Value<double?> portionAmount,
       Value<String?> portionUnit,
       Value<DateTime> loggedAt,
+      Value<DateTime?> eatenAt,
       Value<String?> snapshotBasis,
       Value<String?> snapshotName,
       Value<String?> snapshotBrand,
@@ -70221,6 +70329,11 @@ class $$FoodEntriesTableFilterComposer
 
   ColumnFilters<DateTime> get loggedAt => $composableBuilder(
     column: $table.loggedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get eatenAt => $composableBuilder(
+    column: $table.eatenAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -70415,6 +70528,11 @@ class $$FoodEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get eatenAt => $composableBuilder(
+    column: $table.eatenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get snapshotBasis => $composableBuilder(
     column: $table.snapshotBasis,
     builder: (column) => ColumnOrderings(column),
@@ -70588,6 +70706,9 @@ class $$FoodEntriesTableAnnotationComposer
   GeneratedColumn<DateTime> get loggedAt =>
       $composableBuilder(column: $table.loggedAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get eatenAt =>
+      $composableBuilder(column: $table.eatenAt, builder: (column) => column);
+
   GeneratedColumn<String> get snapshotBasis => $composableBuilder(
     column: $table.snapshotBasis,
     builder: (column) => column,
@@ -70752,6 +70873,7 @@ class $$FoodEntriesTableTableManager
                 Value<double?> portionAmount = const Value.absent(),
                 Value<String?> portionUnit = const Value.absent(),
                 Value<DateTime> loggedAt = const Value.absent(),
+                Value<DateTime?> eatenAt = const Value.absent(),
                 Value<String?> snapshotBasis = const Value.absent(),
                 Value<String?> snapshotName = const Value.absent(),
                 Value<String?> snapshotBrand = const Value.absent(),
@@ -70782,6 +70904,7 @@ class $$FoodEntriesTableTableManager
                 portionAmount: portionAmount,
                 portionUnit: portionUnit,
                 loggedAt: loggedAt,
+                eatenAt: eatenAt,
                 snapshotBasis: snapshotBasis,
                 snapshotName: snapshotName,
                 snapshotBrand: snapshotBrand,
@@ -70814,6 +70937,7 @@ class $$FoodEntriesTableTableManager
                 Value<double?> portionAmount = const Value.absent(),
                 Value<String?> portionUnit = const Value.absent(),
                 Value<DateTime> loggedAt = const Value.absent(),
+                Value<DateTime?> eatenAt = const Value.absent(),
                 Value<String?> snapshotBasis = const Value.absent(),
                 Value<String?> snapshotName = const Value.absent(),
                 Value<String?> snapshotBrand = const Value.absent(),
@@ -70844,6 +70968,7 @@ class $$FoodEntriesTableTableManager
                 portionAmount: portionAmount,
                 portionUnit: portionUnit,
                 loggedAt: loggedAt,
+                eatenAt: eatenAt,
                 snapshotBasis: snapshotBasis,
                 snapshotName: snapshotName,
                 snapshotBrand: snapshotBrand,
@@ -86538,6 +86663,7 @@ typedef $$BodyMeasurementsTableCreateCompanionBuilder =
       required String dateIso,
       required String metric,
       required double value,
+      Value<DateTime?> measuredAt,
     });
 typedef $$BodyMeasurementsTableUpdateCompanionBuilder =
     BodyMeasurementsCompanion Function({
@@ -86549,6 +86675,7 @@ typedef $$BodyMeasurementsTableUpdateCompanionBuilder =
       Value<String> dateIso,
       Value<String> metric,
       Value<double> value,
+      Value<DateTime?> measuredAt,
     });
 
 class $$BodyMeasurementsTableFilterComposer
@@ -86597,6 +86724,11 @@ class $$BodyMeasurementsTableFilterComposer
 
   ColumnFilters<double> get value => $composableBuilder(
     column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get measuredAt => $composableBuilder(
+    column: $table.measuredAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -86649,6 +86781,11 @@ class $$BodyMeasurementsTableOrderingComposer
     column: $table.value,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get measuredAt => $composableBuilder(
+    column: $table.measuredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BodyMeasurementsTableAnnotationComposer
@@ -86683,6 +86820,11 @@ class $$BodyMeasurementsTableAnnotationComposer
 
   GeneratedColumn<double> get value =>
       $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get measuredAt => $composableBuilder(
+    column: $table.measuredAt,
+    builder: (column) => column,
+  );
 }
 
 class $$BodyMeasurementsTableTableManager
@@ -86730,6 +86872,7 @@ class $$BodyMeasurementsTableTableManager
                 Value<String> dateIso = const Value.absent(),
                 Value<String> metric = const Value.absent(),
                 Value<double> value = const Value.absent(),
+                Value<DateTime?> measuredAt = const Value.absent(),
               }) => BodyMeasurementsCompanion(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -86739,6 +86882,7 @@ class $$BodyMeasurementsTableTableManager
                 dateIso: dateIso,
                 metric: metric,
                 value: value,
+                measuredAt: measuredAt,
               ),
           createCompanionCallback:
               ({
@@ -86750,6 +86894,7 @@ class $$BodyMeasurementsTableTableManager
                 required String dateIso,
                 required String metric,
                 required double value,
+                Value<DateTime?> measuredAt = const Value.absent(),
               }) => BodyMeasurementsCompanion.insert(
                 syncUuid: syncUuid,
                 updatedAt: updatedAt,
@@ -86759,6 +86904,7 @@ class $$BodyMeasurementsTableTableManager
                 dateIso: dateIso,
                 metric: metric,
                 value: value,
+                measuredAt: measuredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

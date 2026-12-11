@@ -623,6 +623,10 @@ class FoodEntries extends Table with SyncColumns, SyncTombstone {
   TextColumn get portionUnit => text().nullable()();
   DateTimeColumn get loggedAt => dateTime().withDefault(currentDateAndTime)();
 
+  /// When it was eaten, if the user said; null = unknown, never guess from
+  /// [loggedAt], which is only when it was logged (v58).
+  DateTimeColumn get eatenAt => dateTime().nullable()();
+
   // ── RB-05 nutrition snapshot ──
   // Frozen at log time so historical totals never move when the catalogue is
   // edited or a food is deleted. These hold the food's *per-basis* nutrition
@@ -1722,6 +1726,10 @@ class BodyMeasurements extends Table with SyncColumns, SyncTombstone {
   TextColumn get dateIso => text()();
   TextColumn get metric => text()();
   RealColumn get value => real()();
+
+  /// When the measurement was taken, if known; null = unknown (profile edits,
+  /// rows from before v58). Only weigh-ins set it (v58).
+  DateTimeColumn get measuredAt => dateTime().nullable()();
 }
 
 /// Progress photo pointer. [filePath] is a device-local path under the app
