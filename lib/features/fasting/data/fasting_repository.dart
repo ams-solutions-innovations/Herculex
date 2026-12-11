@@ -150,6 +150,17 @@ class FastingRepository {
   Future<List<FastingSessionData>> history({int limit = 50}) =>
       _historyQuery(limit).get();
 
+  /// Non-deleted fasts that started at or after [from], the running one
+  /// included.
+  Future<List<FastingSessionData>> sessionsStartedSince(DateTime from) =>
+      (_db.select(_db.fastingSessions)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() & t.startedAt.isBiggerOrEqualValue(from),
+            )
+            ..orderBy([(t) => OrderingTerm(expression: t.startedAt)]))
+          .get();
+
   Future<int> currentStreak() async {
     final completedSessions =
         await (_db.select(_db.fastingSessions)

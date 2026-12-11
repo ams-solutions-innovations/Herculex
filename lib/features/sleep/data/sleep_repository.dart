@@ -58,6 +58,19 @@ class SleepRepository {
   Stream<List<SleepRecord>> watchSleepHistory(int days) =>
       _historyQuery(days).watch().map(_recordsFrom);
 
+  /// The day's step count, by `dateIso`, for every day on or after [fromIso]
+  /// that has one.
+  Future<Map<String, double>> stepsByDate(String fromIso) async {
+    final rows =
+        await (_db.select(_db.healthSamples)..where(
+              (t) =>
+                  t.kind.equals('steps') &
+                  t.dateIso.isBiggerOrEqualValue(fromIso),
+            ))
+            .get();
+    return {for (final r in rows) r.dateIso: r.value};
+  }
+
   /// Every health sample, again on every write.
   Stream<List<HealthSampleData>> watchSamples() =>
       _db.select(_db.healthSamples).watch();
@@ -209,9 +222,13 @@ class SleepRepository {
     double? restingHr;
     DateTime? bedtime;
     DateTime? wakeTime;
+    var isManual = false;
 
     for (final s in samples) {
       switch (s.kind) {
+        case SleepKinds.manual:
+          isManual = true;
+          break;
         case 'sleep_hours':
           totalHours = s.value;
           break;
@@ -262,6 +279,7 @@ class SleepRepository {
       lightHours: lightHours,
       awakeHours: awakeHours,
       restingHr: restingHr,
+      isManual: isManual,
     );
   }
 

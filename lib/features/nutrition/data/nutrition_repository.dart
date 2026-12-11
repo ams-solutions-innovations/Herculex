@@ -575,6 +575,17 @@ class NutritionRepository {
             ..orderBy([(t) => OrderingTerm(expression: t.eatenAt)]))
           .get();
 
+  /// Every non-deleted entry filed under one of [dateIsos], earliest first.
+  Future<List<FoodEntryData>> entriesForDates(Set<String> dateIsos) async {
+    if (dateIsos.isEmpty) return const [];
+    return (_db.select(_db.foodEntries)
+          ..where((t) => t.deletedAt.isNull() & t.dateIso.isIn(dateIsos))
+          ..orderBy([
+            (t) => OrderingTerm(expression: coalesce([t.eatenAt, t.loggedAt])),
+          ]))
+        .get();
+  }
+
   /// The days among [dateIsos] with at least one non-deleted entry that has no
   /// eating time.
   Future<Set<String>> datesWithUntimedEntries(Set<String> dateIsos) async {
