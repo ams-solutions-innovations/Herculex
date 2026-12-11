@@ -36,7 +36,8 @@ class MetricDeviation {
 
 /// Which device (and method) a vitals value came from. Nights are only
 /// compared when this matches (D17): a baseline never mixes two devices.
-String? _sourceKey(NightFeatures n, SleepMetric m) {
+/// Null for metrics that do not depend on a device.
+String? sourceKeyFor(NightFeatures n, SleepMetric m) {
   final v = n.vitals;
   switch (m) {
     case SleepMetric.totalSleep:
@@ -86,12 +87,12 @@ MetricDeviation _deviation(
     return MetricDeviation(metric: m, status: DeviationStatus.missing);
   }
 
-  final source = _sourceKey(night, m);
+  final source = sourceKeyFor(night, m);
   final history = <double>[];
   for (final n in newestFirst) {
     if (history.length >= SleepIntelligenceParams.baselineNights) break;
     final v = n.valueOf(m);
-    if (v != null && _sourceKey(n, m) == source) history.add(v);
+    if (v != null && sourceKeyFor(n, m) == source) history.add(v);
   }
 
   if (history.length < SleepIntelligenceParams.minBaselineNights) {

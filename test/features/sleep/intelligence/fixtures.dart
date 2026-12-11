@@ -118,3 +118,52 @@ NightFeatures withHrv(
     ),
   );
 }
+
+/// [n] with some numbers moved: handy for planting an effect in a few nights.
+NightFeatures adjust(
+  NightFeatures n, {
+  double hrDelta = 0,
+  double hrvFactor = 1,
+  double deepDelta = 0,
+  double sleepDelta = 0,
+  int bedShiftMin = 0,
+  String? hrSource,
+}) {
+  final v = n.vitals;
+  return NightFeatures(
+    dateIso: n.dateIso,
+    isManual: n.isManual,
+    totalSleepMin: n.totalSleepMin + sleepDelta,
+    bedtime: n.bedtime?.add(Duration(minutes: bedShiftMin)),
+    wakeTime: n.wakeTime,
+    awakeMin: n.awakeMin,
+    deepMin: n.deepMin == null ? null : n.deepMin! + deepDelta,
+    remMin: n.remMin,
+    lightMin: n.lightMin,
+    vitals: v == null
+        ? null
+        : NightBiometrics(
+            dateIso: v.dateIso,
+            source: hrSource ?? v.source,
+            hrvSource: v.hrvSource,
+            respSource: v.respSource,
+            spo2Source: v.spo2Source,
+            tempSource: v.tempSource,
+            sleepingHrBpm: v.sleepingHrBpm == null
+                ? null
+                : v.sleepingHrBpm! + hrDelta,
+            lowestHrBpm: v.lowestHrBpm,
+            hrSamples: v.hrSamples,
+            hrvMs: v.hrvMs == null ? null : v.hrvMs! * hrvFactor,
+            hrvMethod: v.hrvMethod,
+            hrvSamples: v.hrvSamples,
+            respRateRpm: v.respRateRpm,
+            respSamples: v.respSamples,
+            spo2Pct: v.spo2Pct,
+            spo2Samples: v.spo2Samples,
+            tempC: v.tempC,
+            tempKind: v.tempKind,
+            tempSamples: v.tempSamples,
+          ),
+  );
+}
