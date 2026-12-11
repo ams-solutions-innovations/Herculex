@@ -327,5 +327,30 @@ void main() {
       final chart = tester.widget<LineChart>(find.byType(LineChart));
       expect(chart.data.extraLinesData.horizontalLines.single.y, 7.5);
     });
+
+    testWidgets('the trend has room above the longest goal line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SleepGradientTrendChart(
+              history: [
+                SleepRecord.fromHours(dateIso: '2026-12-08', totalHours: 6),
+              ],
+              targetHours: SleepGoalController.maxHours,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // fl_chart leaves out a line outside minY..maxY without a word.
+      final chart = tester.widget<LineChart>(find.byType(LineChart));
+      expect(
+        chart.data.maxY,
+        greaterThanOrEqualTo(SleepGoalController.maxHours + 0.5),
+      );
+    });
   });
 }

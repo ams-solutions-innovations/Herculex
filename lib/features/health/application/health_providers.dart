@@ -1,4 +1,6 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import 'package:herculex/app/providers.dart';
@@ -25,8 +27,21 @@ final healthServiceProvider = Provider<HealthService>((ref) {
       key: HealthGrantStore.nightVitalsKey,
     ),
     marks: HealthSyncMarks.lazy(() => ref.read(sharedPreferencesProvider)),
+    isAppInForeground: _appOnScreen,
   );
 });
+
+/// Whether Herculex is on screen. Health Connect refuses a read from an app
+/// in the background and answers it with no readings and no error, so on
+/// Android the overnight vitals import counts such a read as not done. Other
+/// platforms have no such rule.
+bool _appOnScreen() {
+  if (defaultTargetPlatform != TargetPlatform.android) return true;
+  final state = WidgetsBinding.instance.lifecycleState;
+  return state == null ||
+      state == AppLifecycleState.resumed ||
+      state == AppLifecycleState.inactive;
+}
 
 final todayHealthSamplesProvider = StreamProvider<List<HealthSampleData>>((
   ref,

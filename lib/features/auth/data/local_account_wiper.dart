@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show GeneratedDatabase;
 import 'package:herculex/data/local/local_data_wipe.dart';
+import 'package:herculex/data/local/local_wipe_generation.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/features/auth/data/device_scoped_preferences.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
@@ -35,6 +36,10 @@ class LocalAccountWiper {
   /// [DeviceScopedPreferenceKeys]). Clear All Data and deletion pass false:
   /// they sign out first and leave nothing behind.
   Future<void> wipe({required bool keepDeviceScoped}) async {
+    // Before the preferences, not only before the tables: a background
+    // import finishing in between must not set its once-only marks in the
+    // next account's preferences (see LocalWipeGeneration).
+    LocalWipeGeneration.advance();
     await _wipePreferences(keepDeviceScoped: keepDeviceScoped);
 
     // Tells the router, through the profile stream, that there is no profile
