@@ -209,9 +209,13 @@ class SleepRepository {
     double? restingHr;
     DateTime? bedtime;
     DateTime? wakeTime;
+    var isManual = false;
 
     for (final s in samples) {
       switch (s.kind) {
+        case SleepKinds.manual:
+          isManual = true;
+          break;
         case 'sleep_hours':
           totalHours = s.value;
           break;
@@ -262,6 +266,7 @@ class SleepRepository {
       lightHours: lightHours,
       awakeHours: awakeHours,
       restingHr: restingHr,
+      isManual: isManual,
     );
   }
 

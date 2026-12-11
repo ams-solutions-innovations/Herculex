@@ -97,6 +97,10 @@ class SleepRecord {
   final double? restingHr;
   final double targetHours;
 
+  /// True for a night the user entered by hand: it has no recorded times or
+  /// vitals to compare, so only its duration is judged.
+  final bool isManual;
+
   const SleepRecord({
     required this.dateIso,
     required this.totalHours,
@@ -105,6 +109,7 @@ class SleepRecord {
     this.stages,
     this.restingHr,
     this.targetHours = 8.0,
+    this.isManual = false,
   });
 
   /// Accumulated sleep debt relative to target hours (minimum 0).
@@ -144,6 +149,7 @@ class SleepRecord {
     double? awakeHours,
     double? restingHr,
     double targetHours = 8.0,
+    bool isManual = false,
   }) {
     final hasStages =
         deepHours != null ||
@@ -168,6 +174,7 @@ class SleepRecord {
       stages: stageBreakdown,
       restingHr: restingHr,
       targetHours: targetHours,
+      isManual: isManual,
     );
   }
 
@@ -183,6 +190,7 @@ class SleepRecord {
     double? awakeHours,
     double? restingHr,
     double targetHours = 8.0,
+    bool isManual = false,
   }) {
     return SleepRecord.fromHours(
       dateIso: dateIso,
@@ -195,6 +203,7 @@ class SleepRecord {
       awakeHours: awakeHours,
       restingHr: restingHr,
       targetHours: targetHours,
+      isManual: isManual,
     );
   }
 
@@ -206,6 +215,7 @@ class SleepRecord {
     SleepStageBreakdown? stages,
     double? restingHr,
     double? targetHours,
+    bool? isManual,
   }) {
     return SleepRecord(
       dateIso: dateIso ?? this.dateIso,
@@ -215,6 +225,7 @@ class SleepRecord {
       stages: stages ?? this.stages,
       restingHr: restingHr ?? this.restingHr,
       targetHours: targetHours ?? this.targetHours,
+      isManual: isManual ?? this.isManual,
     );
   }
 
@@ -229,7 +240,8 @@ class SleepRecord {
           wakeTime == other.wakeTime &&
           stages == other.stages &&
           restingHr == other.restingHr &&
-          targetHours == other.targetHours;
+          targetHours == other.targetHours &&
+          isManual == other.isManual;
 
   @override
   int get hashCode => Object.hash(
@@ -240,6 +252,7 @@ class SleepRecord {
     stages,
     restingHr,
     targetHours,
+    isManual,
   );
 
   @override
