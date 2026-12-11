@@ -20,11 +20,15 @@ class SleepHeroGauge extends StatefulWidget {
   final SleepRecoveryScore? score;
   final double targetHours;
 
+  /// Average sleep on weekend nights, shown in the goal sheet as a hint.
+  final double? freeDayAverageHours;
+
   const SleepHeroGauge({
     super.key,
     required this.record,
     required this.score,
     this.targetHours = 8.0,
+    this.freeDayAverageHours,
   });
 
   @override
@@ -196,7 +200,10 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 button: true,
                 hint: 'Change sleep goal',
                 child: InkWell(
-                  onTap: () => SleepGoalSheet.show(context),
+                  onTap: () => SleepGoalSheet.show(
+                    context,
+                    freeDayAverageHours: widget.freeDayAverageHours,
+                  ),
                   borderRadius: BorderRadius.circular(HxRadius.sm),
                   child: _buildMiniMetric(
                     label: 'DURATION',

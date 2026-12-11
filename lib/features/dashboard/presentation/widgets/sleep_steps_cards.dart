@@ -22,6 +22,14 @@ class SleepDashboardCard extends ConsumerWidget {
     final score = ref.watch(todaySleepScoreProvider);
     final target = ref.watch(sleepTargetHoursProvider);
     final record = sleep.valueOrNull;
+    // The most important finding about last night, once the engine has one.
+    final topInsight = record == null
+        ? null
+        : ref
+              .watch(sleepIntelligenceProvider(record.dateIso))
+              .valueOrNull
+              ?.insights
+              .firstOrNull;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -81,8 +89,9 @@ class SleepDashboardCard extends ConsumerWidget {
               Text(
                 record == null
                     ? 'Sync or log last night’s sleep'
-                    : 'Goal ${NumberFormat('0.##').format(target)} h'
-                          '${score == null ? '' : ' · ${score.score}% recovery'}',
+                    : topInsight?.title ??
+                          'Goal ${NumberFormat('0.##').format(target)} h'
+                              '${score == null ? '' : ' · score ${score.score}'}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.secondary,
                 ),

@@ -277,10 +277,7 @@ SleepInsight _pattern(
   DateTime? usualBedtime,
   bool use24h,
 ) {
-  final isBedtime = p.outcome == PatternOutcome.bedtime;
-  final direction = isBedtime
-      ? (p.delta > 0 ? 'later' : 'earlier')
-      : (p.delta > 0 ? 'higher' : 'lower');
+  final direction = patternDirection(p);
   final body = StringBuffer(
     'On your ${p.nWith} nights after ${p.exposure.phrase}, your '
     '${p.outcome.label} was ${p.delta.abs().round()} ${p.outcome.unit} '
@@ -289,7 +286,7 @@ SleepInsight _pattern(
   );
   if (p.outcome.isEstimate) body.write(' Stage numbers are estimates.');
   return SleepInsight(
-    id: 'pattern-${p.exposure.name}-${p.outcome.name}',
+    id: patternInsightId(p),
     kind: InsightKind.pattern,
     certainty: InsightCertainty.pattern,
     priority: yesterday ? _patternYesterdayPriority : _patternPriority,
@@ -370,3 +367,30 @@ List<SleepInsight> _calibrating(
     ),
   ];
 }
+
+// ── Shared with the sleep page ──────────────────────────────────────────────
+
+/// The id of the insight written for [p], so a card showing the pattern can
+/// find its sentence.
+String patternInsightId(PersonalPattern p) =>
+    'pattern-${p.exposure.name}-${p.outcome.name}';
+
+/// The metric's name as the page writes it.
+String metricLabel(SleepMetric m) => _metricCopy[m]!.label;
+
+/// A stored metric value in the unit the page shows (hours for total sleep,
+/// ms for HRV, which is stored as ln-ms).
+double metricShownValue(SleepMetric m, double stored) => _shown(m, stored);
+
+/// The night's value with its unit, `58 ms`.
+String metricValueText(MetricDeviation d) => _value(d);
+
+/// The user's usual range with its unit, `52–64 ms`.
+String metricRangeText(MetricDeviation d) => _range(d);
+
+/// How the user's nights after the pattern's exposure differ: `later` or
+/// `earlier` for bedtime, `higher` or `lower` for everything else (D13).
+String patternDirection(PersonalPattern p) =>
+    p.outcome == PatternOutcome.bedtime
+    ? (p.delta > 0 ? 'later' : 'earlier')
+    : (p.delta > 0 ? 'higher' : 'lower');

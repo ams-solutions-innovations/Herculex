@@ -5,14 +5,24 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_hrv_trend_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_insights_section.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_patterns_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_rhythm_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_stages_breakdown_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_tonight_outlook_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_vitals_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_wake_pattern_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 import 'package:intl/intl.dart';
@@ -77,6 +87,9 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
     final wakePattern = ref.watch(wakePatternProvider).valueOrNull;
 
     final record = selectedRecordAsync.valueOrNull;
+    final nightIso = _formatDateIso(selectedDate);
+    final report = ref.watch(sleepIntelligenceProvider(nightIso)).valueOrNull;
+    final use24h = ref.watch(use24HourClockProvider);
 
     // The score and the lifting suggestion both need a recorded night.
     final score = record == null ? null : ref.watch(sleepScoreProvider(record));
@@ -122,7 +135,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
               ManualSleepEntrySheet.show(
                 context,
                 initialRecord: record,
-                dateIso: _formatDateIso(selectedDate),
+                dateIso: nightIso,
               );
             },
           ),
@@ -137,11 +150,42 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
             record: record,
             score: score,
             targetHours: targetHours,
+            freeDayAverageHours: report?.debt.freeDayAverageHours,
           ),
           const SizedBox(height: 24),
 
-          if (wakePattern != null) ...[
-            SleepWakePatternCard(pattern: wakePattern, today: now),
+          // ── What the engine found ────────────────────────────────────────────
+          if (report != null) ...[
+            if (isToday && report.outlook != null) ...[
+              SleepTonightOutlookCard(outlook: report.outlook!, use24h: use24h),
+              const SizedBox(height: 24),
+            ],
+            SleepInsightsSection(insights: report.insights),
+            if (report.insights.isNotEmpty) const SizedBox(height: 24),
+            SleepEveningTagsRow(
+              nightIso: nightIso,
+              dayBefore: report.dayBefore,
+              use24h: use24h,
+            ),
+            const SizedBox(height: 24),
+            SleepVitalsSection(deviations: report.deviations),
+            const SizedBox(height: 24),
+            SleepHrvTrendCard(trend: report.hrv),
+            const SizedBox(height: 24),
+            SleepRhythmCard(
+              rhythm: report.rhythm,
+              debt: report.debt,
+              use24h: use24h,
+              onEditGoal: () => SleepGoalSheet.show(
+                context,
+                freeDayAverageHours: report.debt.freeDayAverageHours,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SleepPatternsCard(
+              patterns: report.patterns,
+              insights: report.insights,
+            ),
             const SizedBox(height: 24),
           ],
 
@@ -171,12 +215,27 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView> {
           ),
           const SizedBox(height: 24),
 
+          if (wakePattern != null) ...[
+            SleepWakePatternCard(pattern: wakePattern, today: now),
+            const SizedBox(height: 24),
+          ],
+
           // ── Empirical Sleep vs. Workout RPE Correlation Chart ────────────────
           correlationAsync.when(
             data: (correlation) =>
                 SleepLiftingCorrelationChart(correlation: correlation),
             loading: () => const SizedBox.shrink(),
             error: (_, _) => const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "Herculex compares you with your own history. It's coaching, not "
+            'a medical device.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: context.hx.onSurfaceVariant,
+              fontSize: 11,
+            ),
           ),
           const SizedBox(height: 32),
         ],
