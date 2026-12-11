@@ -52,11 +52,12 @@ Future<int> syncHealthWeights(Ref ref, {bool asked = false}) async {
         for (final sample in samples) healthWeightDay(sample.at),
       }),
     );
-    for (final MapEntry(key: dateIso, value: kg) in toImport.entries) {
+    for (final MapEntry(key: dateIso, value: weight) in toImport.entries) {
       await repo.logMeasurement(
         dateIso: dateIso,
         metric: 'bodyweight',
-        value: kg,
+        value: weight.kg,
+        measuredAt: weight.at,
       );
     }
     if (toImport.isNotEmpty) ref.invalidate(latestBodyweightProvider);

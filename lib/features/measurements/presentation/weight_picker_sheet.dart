@@ -3,16 +3,20 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
+import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 part 'weight_picker_sheet/_painter.part.dart';
 
 /// Modal bottom sheet with an animated semicircular scale dial ("pol kroga tehtnice")
-/// for logging bodyweight, styled to match Herculex's frosted glass design UI.
+/// for logging bodyweight and the time it was taken, styled to match
+/// Herculex's frosted glass design UI.
 class WeightPickerSheet extends ConsumerStatefulWidget {
   final double? initialKg;
   final double? previousKg;
@@ -25,9 +29,9 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
     this.title,
   });
 
-  /// Shows the weight picker sheet and returns the selected weight in kilograms,
-  /// or null if dismissed.
-  static Future<double?> show(
+  /// Shows the weight picker sheet and returns the weigh-in (the weight in
+  /// kilograms and when it was taken), or null if dismissed.
+  static Future<WeighInInput?> show(
     BuildContext context, {
     double? initialKg,
     double? previousKg,
@@ -36,7 +40,7 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
     // A field left focused behind the sheet would take the keyboard back when
     // the sheet closes.
     FocusManager.instance.primaryFocus?.unfocus();
-    return showModalBottomSheet<double>(
+    return showModalBottomSheet<WeighInInput>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -71,6 +75,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   bool _isManualEditing = false;
   late TextEditingController _manualInputCtrl;
   final FocusNode _manualInputFocus = FocusNode();
+  late final WeighInExtrasController _extras;
 
   double get _minWeight => _isMetric ? 20.0 : 45.0;
   double get _maxWeight => _isMetric ? 300.0 : 660.0;
@@ -81,6 +86,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     super.initState();
     final fmt = ref.read(weightFormatProvider);
     _isMetric = fmt.isMetric;
+    _extras = WeighInExtrasController(ref.read(clockProvider).now());
 
     final targetKg = widget.initialKg ?? 75.0;
     _currentDisplayWeight = _toDisplay(targetKg).clamp(_minWeight, _maxWeight);
@@ -128,6 +134,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     _stepController.dispose();
     _manualInputCtrl.dispose();
     _manualInputFocus.dispose();
+    _extras.dispose();
     super.dispose();
   }
 
@@ -153,9 +160,9 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   }
 
   /// Releases the number pad before the sheet goes, so it does not stay up.
-  void _close([double? resultKg]) {
+  void _close([WeighInInput? result]) {
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context).pop(resultKg);
+    Navigator.of(context).pop(result);
   }
 
   void _updateWeightFromAnimation(double value) {
@@ -521,7 +528,12 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                       ),
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 8),
+                  WeighInExtras(
+                    controller: _extras,
+                    now: ref.read(clockProvider).now,
+                  ),
+                  const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
@@ -548,7 +560,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                           child: FilledButton.icon(
                             onPressed: () {
                               Haptics.medium();
-                              _close(_toKg(weightToSave));
+                              _close(_extras.toInput(_toKg(weightToSave)));
                             },
                             icon: const Icon(Icons.check_rounded, size: 20),
                             label: Text(

@@ -523,15 +523,15 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
       final profile = ref.read(profileProvider).valueOrNull;
       final kg = latestKg ?? profile?.weightKg;
       if (!context.mounted) return;
-      final value = await WeightPickerSheet.show(
+      final input = await WeightPickerSheet.show(
         context,
         initialKg: kg,
         previousKg: latestKg,
         title: 'Log $_label',
       );
-      if (value != null && value > 0) {
+      if (input != null && input.kg > 0) {
         Haptics.medium();
-        await logBodyweight(ref, value);
+        await logBodyweight(ref, input);
       }
       return;
     }

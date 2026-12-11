@@ -65,10 +65,10 @@ void main() {
               body: Builder(
                 builder: (context) => ElevatedButton(
                   onPressed: () async {
-                    loggedKg = await WeightPickerSheet.show(
+                    loggedKg = (await WeightPickerSheet.show(
                       context,
                       initialKg: 75.0,
-                    );
+                    ))?.kg;
                   },
                   child: const Text('Open'),
                 ),
@@ -158,11 +158,11 @@ void main() {
               body: Builder(
                 builder: (context) => ElevatedButton(
                   onPressed: () async => results.add(
-                    await WeightPickerSheet.show(
+                    (await WeightPickerSheet.show(
                       context,
                       initialKg: 80.0,
                       previousKg: previousKg,
-                    ),
+                    ))?.kg,
                   ),
                   child: const Text('Open'),
                 ),

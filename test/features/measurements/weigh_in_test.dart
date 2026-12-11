@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:health/health.dart';
+import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/health/data/health_grant_store.dart';
+import 'package:herculex/features/health/data/health_service.dart';
+import 'package:herculex/features/measurements/application/log_bodyweight.dart';
+import 'package:herculex/features/measurements/data/measurements_repository.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
+import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/fake_clock.dart';
+import '../../support/fake_health_adapter.dart';
+import '../../support/test_database.dart';
+
+void main() {
+  group('resolveWeighInTime', () {
+    test('a weigh-in time later than now means yesterday', () {
+      final at = resolveWeighInTime(
+        now: DateTime(2026, 12, 8, 0, 10),
+        hour: 23,
+        minute: 50,
+      );
+
+      expect(at, DateTime(2026, 12, 7, 23, 50));
+    });
+
+    test('a time that has already happened today stays today', () {
+      expect(
+        resolveWeighInTime(now: DateTime(2026, 12, 8, 9), hour: 7, minute: 12),
+        DateTime(2026, 12, 8, 7, 12),
+      );
+    });
+
+    test('this very minute is not in the future', () {
+      expect(
+        resolveWeighInTime(
+          now: DateTime(2026, 12, 8, 9, 30),
+          hour: 9,
+          minute: 30,
+        ),
+        DateTime(2026, 12, 8, 9, 30),
+      );
+    });
+
+    test('the first day of a month steps back into the last one', () {
+      expect(
+        resolveWeighInTime(
+          now: DateTime(2026, 12, 1, 0, 5),
+          hour: 23,
+          minute: 0,
+        ),
+        DateTime(2026, 11, 30, 23),
+      );
+    });
+  });
+
+  group('saving a weigh-in', () {
+    final now = DateTime(2026, 12, 8, 0, 10);
+    late AppDatabase db;
+    late FakeHealthAdapter health;
+
+    setUp(() async {
+      db = await openTestDatabase();
+      health = FakeHealthAdapter();
+    });
+    tearDown(() => db.close());
+
+    Future<void> log(WidgetTester tester, WeighInInput input) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final grants = HealthGrantStore(prefs);
+      await grants.remember(true);
+      final clock = FakeClock(now);
+      late WidgetRef widgetRef;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(clock),
+            platformCapabilitiesProvider.overrideWithValue(
+              const PlatformCapabilities(
+                isWeb: false,
+                platform: TargetPlatform.iOS,
+              ),
+            ),
+            measurementsRepositoryProvider.overrideWithValue(
+              MeasurementsRepository(db),
+            ),
+            healthServiceProvider.overrideWithValue(
+              HealthService(db, clock, health: health, grants: grants),
+            ),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              widgetRef = ref;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        await logBodyweight(widgetRef, input);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+    }
+
+    Future<List<BodyMeasurementData>> rows(WidgetTester tester) async =>
+        (await tester.runAsync(() => db.select(db.bodyMeasurements).get()))!;
+
+    testWidgets('a weigh-in stores its time and mirrors it to Health at that '
+        'time', (tester) async {
+      final at = DateTime(2026, 12, 7, 23, 50);
+      await log(tester, WeighInInput(kg: 82.4, measuredAt: at));
+
+      final logged = await rows(tester);
+      expect(logged.map((r) => (r.dateIso, r.value, r.measuredAt)), [
+        ('2026-12-07', 82.4, at),
+      ]);
+      expect(health.writes, [
+        (type: HealthDataType.WEIGHT, value: 82.4, at: at),
+      ]);
+    });
+
+    testWidgets('re-logging the same day replaces the value and the time', (
+      tester,
+    ) async {
+      await log(
+        tester,
+        WeighInInput(kg: 82.4, measuredAt: DateTime(2026, 12, 7, 7, 15)),
+      );
+      final later = DateTime(2026, 12, 7, 21, 40);
+      await log(tester, WeighInInput(kg: 81.9, measuredAt: later));
+
+      final logged = await rows(tester);
+      expect(logged, hasLength(1));
+      expect(logged.single.value, 81.9);
+      expect(logged.single.measuredAt, later);
+    });
+  });
+
+  group('without a time', () {
+    late AppDatabase db;
+    late MeasurementsRepository repo;
+
+    setUp(() async {
+      db = await openTestDatabase();
+      repo = MeasurementsRepository(db);
+    });
+    tearDown(() => db.close());
+
+    test('a weight without a time stores null and does not crash', () async {
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 82,
+      );
+
+      final row = (await db.select(db.bodyMeasurements).get()).single;
+      expect(row.value, 82);
+      expect(row.measuredAt, isNull);
+    });
+
+    test('a new value without a time is a new, untimed weigh-in', () async {
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 82,
+        measuredAt: DateTime(2026, 12, 7, 7, 15),
+      );
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 81.5,
+      );
+
+      final row = (await db.select(db.bodyMeasurements).get()).single;
+      expect(row.value, 81.5);
+      expect(row.measuredAt, isNull);
+    });
+
+    test('correcting a value keeps the time it was taken', () async {
+      final at = DateTime(2026, 12, 7, 7, 15);
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 82,
+        measuredAt: at,
+      );
+      final id = (await db.select(db.bodyMeasurements).get()).single.id;
+
+      await repo.updateMeasurement(id: id, value: 81.8);
+
+      final row = (await db.select(db.bodyMeasurements).get()).single;
+      expect(row.value, 81.8);
+      expect(row.measuredAt, at);
+    });
+  });
+
+  group('the weight sheet', () {
+    final now = DateTime(2026, 12, 7, 8, 30);
+
+    Future<List<WeighInInput?>> open(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final results = <WeighInInput?>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            clockProvider.overrideWithValue(FakeClock(now)),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () async => results.add(
+                    await WeightPickerSheet.show(context, initialKg: 80),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      return results;
+    }
+
+    testWidgets('shows when the weight was taken, by default now', (
+      tester,
+    ) async {
+      await open(tester);
+
+      expect(find.text('Weighed at'), findsOneWidget);
+      expect(find.text('8:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('saving hands back the weight and that time', (tester) async {
+      final results = await open(tester);
+
+      await tester.tap(find.text('Save 80.0 kg'));
+      await tester.pumpAndSettle();
+
+      expect(results.single?.kg, closeTo(80, 0.001));
+      expect(results.single?.measuredAt, now);
+    });
+
+    testWidgets('cancelling hands back nothing', (tester) async {
+      final results = await open(tester);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(results, [null]);
+    });
+  });
+}

@@ -4,10 +4,17 @@ import 'package:herculex/features/health/domain/health_weight_import.dart';
 HealthWeightSample _at(int day, int hour, double kg, [int minute = 0]) =>
     HealthWeightSample(at: DateTime(2026, 8, day, hour, minute), kg: kg);
 
+/// The weights chosen, by day.
 Map<String, double> _plan(
   List<HealthWeightSample> samples, {
   Set<String> taken = const {},
-}) => healthWeightsToImport(samples: samples, daysWithBodyweight: taken);
+}) => {
+  for (final e in healthWeightsToImport(
+    samples: samples,
+    daysWithBodyweight: taken,
+  ).entries)
+    e.key: e.value.kg,
+};
 
 void main() {
   test('the newest sample of a day wins', () {
@@ -51,5 +58,14 @@ void main() {
     expect(_plan([HealthWeightSample(at: local.toUtc(), kg: 80.2)]), {
       '2026-08-12': 80.2,
     });
+  });
+
+  test('a day keeps the time of the sample it takes its weight from', () {
+    final chosen = healthWeightsToImport(
+      samples: [_at(12, 21, 80.9), _at(12, 7, 80.2, 12)],
+      daysWithBodyweight: const {},
+    );
+
+    expect(chosen['2026-08-12']?.at, DateTime(2026, 8, 12, 21));
   });
 }

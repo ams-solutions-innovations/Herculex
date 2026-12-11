@@ -109,10 +109,14 @@ class MeasurementsRepository {
   /// existing row.  Keeping its sync identity is important: deleting and
   /// re-inserting could leave an old value visible on another device while
   /// its delete and replacement were being synced independently.
+  ///
+  /// [measuredAt] is when it was taken. A null one is written as null, also
+  /// over an earlier time: a new value without a time is an untimed weigh-in.
   Future<void> logMeasurement({
     required String dateIso,
     required String metric,
     required double value,
+    DateTime? measuredAt,
   }) async {
     if (!value.isFinite || value <= 0) {
       throw ArgumentError.value(
@@ -145,6 +149,7 @@ class MeasurementsRepository {
                 dateIso: dateIso,
                 metric: metric,
                 value: value,
+                measuredAt: Value(measuredAt),
               ),
             );
       } else {
@@ -152,7 +157,11 @@ class MeasurementsRepository {
         await (_db.update(
           _db.bodyMeasurements,
         )..where((t) => t.id.equals(matching.first.id))).write(
-          BodyMeasurementsCompanion(value: Value(value), updatedAt: Value(now)),
+          BodyMeasurementsCompanion(
+            value: Value(value),
+            measuredAt: Value(measuredAt),
+            updatedAt: Value(now),
+          ),
         );
         for (final duplicate in matching.skip(1)) {
           await (_db.update(
