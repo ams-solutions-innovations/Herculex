@@ -1,8 +1,6 @@
 # Sleep Intelligence — Implementation Plan
 
-> **Handoff, 2026-12-09:** Phase 1 (Tasks 1–5) is merged (`f0b1fdb3`) and pushed. The run stopped there to save the founder's weekly usage limit. **Next:**
-> 1. Before Phase 3 calls `requestNightVitalsAccess`, finish the Phase 1 review fixes. Partial, unverified work is in `git stash` ("phase1 fix wave: partial"). Items: a daily 30-night catch-up for nights older than 3 days; on Android, a read made with the app in the background counts as a temporary failure; one overall deadline on the daily vitals pass; a wipe-generation guard so a running import cannot write after a wipe; the trend chart's `maxY` includes the goal; a test that `nightly_biometrics` never syncs.
-> 2. Then, in this order (D21): Tasks 20–21 → Phase 2 (6–14) → Phase 3 (15–17) → Tasks 22–24 → Task 18 → Task 19.
+> **Handoff, 2026-12-11:** Merged to master and pushed: Phase 1, its review fixes, Tasks 20–21 (migration v58 applied to production) and the Phase 2 engine (Tasks 6–14, `55ddc918`). **Next, in this order (D21):** Phase 3 (Tasks 15–17, branch `feature/sleep-intel-ui`, then build and install on the iPhone) → Tasks 22–24 → Task 18 → Task 19. Phase 2 left `sleepIntelligenceProvider(nightIso)` ready for the UI; decisions D22–D32 describe its rules.
 >
 > Rulings and deferred minors: `~/AMSSolutions/Herculex-work/.superpowers/sdd/2026-12-08-sleep-intelligence/progress.md` (git-ignored, keep it).
 
@@ -62,6 +60,17 @@
 | D19 | There is no "delete night" action in the app (`deleteSleepForDate` has no UI caller). None is added: Task 5's tag cleanup lives in `deleteSleepForDate` beside the vitals cleanup. A hand-edited night keeps its stored vitals row; `joinNights` ignores vitals on manual nights | Ours, 2026-12-08 |
 | D20 | Add `READ_HEALTH_DATA_HISTORY` (Android only, third manifest permission beyond D2), requested after the vitals prompt. Without it Health Connect answers with nothing older than 30 days before the first grant, so the planned 120-night back-fill cannot work. Declining it only shortens the back-fill | Ours under D9, 2026-12-08: founder can remove it |
 | D21 | Sleep analysis moves ahead of the weigh-in work: Tasks 20–21 (which it needs) → 6–14 → 15–17 → 22–24 → 18 → 19. Apply the v58 migration as soon as Task 21 merges, before any install | Founder asked for trends and patterns first, 2026-12-09 |
+| D22 | `PatternOutcome` gains a fifth constructor field `madFloor` (heuristic per outcome, e.g. 15 min total sleep, 3 ms HRV), so a very steady history cannot turn a small wobble into a huge effect in MADs | Ours, 2026-12-11 |
+| D23 | Strain rules: two metrics in one system count as `single`, two systems as `strain`; `persistent` needs tonight to be a strain night too; `possibleContributors` is empty when steady | Ours, 2026-12-11 |
+| D24 | A manual night counts for duration only (`NightFeatures.valueOf` returns total sleep and nothing else); the bedtime outcome is the circular offset from the window's circular mean bedtime | Ours, 2026-12-11 |
+| D25 | Exposure rules: late session = session end after bedtime − 4 h; hard session is judged per session; heavy lower body sums squat/hinge/lunge sets across the day; rest day is the complement of training day; the `lateWorkout` tag adds late and hard session | Ours, 2026-12-11 |
+| D26 | `personalPatternsProvider` runs its permutation tests with `compute` (inline on web), not `Isolate.run`: the app also builds for web | Ours, 2026-12-11 |
+| D27 | Day inputs: a night's day is `nightIso − 1`. Food and sessions that sit in the 18 h before bedtime also count for that night when they are filed on the next diary day (a 00:30 snack); food eaten after bedtime does not. A session never closed ends at its last completed set, else at its start. Late caffeine = timed entries from bedtime − 9 h to bedtime plus untimed dinner/snack entries; `lastMealAt` comes only from entries with an eating time | Ours, 2026-12-11 |
+| D28 | Providers: `nightFeaturesProvider` joins two drift streams; `dayInputsProvider` → `personalNormsProvider` → `dayExposuresProvider`. Tag writes reach them through a counter provider that emits nothing until the first write: watching a stream that emits during a build left a lazily read future waiting forever | Ours, 2026-12-11 |
+| D29 | Tonight's outlook: `isEmpty` ignores the suggested bedtime (the sleep-debt section already shows it); a research note is held back while the user has any pattern, in either direction, for the exposures it covers | Ours, 2026-12-11 |
+| D30 | The weekend shift is an absolute size, so its copy says "shifted by about {h} h compared with weekdays", not "later" | Ours, 2026-12-11 |
+| D31 | A pattern insight gets advice and a trial exposure only when its direction is the worse one; a better-direction pattern is reported without advice | Ours, 2026-12-11 |
+| D32 | `sleepIntelligenceProvider` builds the outlook when the page is read at or after 15:00 for today's night; nothing re-reads it as the clock passes 15:00, so the page invalidates it on resume | Ours, 2026-12-11 |
 
 ## Unattended run (D9)
 
@@ -285,9 +294,9 @@ Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the
   - `class ClockFormatNotifier extends Notifier<ClockFormat> { static const prefsKey = 'clock_format_v1'; Future<void> set(ClockFormat format); }`, `clockFormatProvider`
   - `class ClockFormatScope extends ConsumerWidget { const ClockFormatScope({required Widget child}); }`: re-provides `MediaQuery` with `alwaysUse24HourFormat: use24hFor(pref, platformUses24h: MediaQuery.alwaysUse24HourFormatOf(context))`. Every `TimeOfDay.format(context)` and `showTimePicker` below it follows the setting with no further change.
 
-- [ ] **Step 1: Failing tests** — `'system follows the platform'`, `'12-hour shows 18:05 as 6:05 PM'`, `'24-hour shows 6:05 PM as 18:05'`, `'an unknown stored id falls back to system'`, `'clock format survives a new provider container'`, `'clock format syncs across devices'` (`SyncedPreferenceKeys.isSynced('clock_format_v1')` is true), widget: `'ClockFormatScope makes TimeOfDay.format use 24 hours'` (platform 12 h, setting 24 h, `TimeOfDay(hour: 18, minute: 5).format(context)` renders `18:05`).
-- [ ] **Step 2: Run → FAIL.** **Step 3: Implement**, then the sweep. **Step 4:** `~/flutter-3.44/bin/flutter test test/core test/features/settings test/features/analytics test/features/fasting test/features/dashboard test/features/workouts` → pass; `grep -rn "HH:mm\|h:mm\|\.jm()\|\.Hm()" lib --include='*.dart'` → only `clock_format.dart`, `clock_text.dart` and the `use24h` branch.
-- [ ] **Step 5: Commit** — `feat(settings): 12-hour or 24-hour clock across the app`
+- [x] **Step 1: Failing tests** — `'system follows the platform'`, `'12-hour shows 18:05 as 6:05 PM'`, `'24-hour shows 6:05 PM as 18:05'`, `'an unknown stored id falls back to system'`, `'clock format survives a new provider container'`, `'clock format syncs across devices'` (`SyncedPreferenceKeys.isSynced('clock_format_v1')` is true), widget: `'ClockFormatScope makes TimeOfDay.format use 24 hours'` (platform 12 h, setting 24 h, `TimeOfDay(hour: 18, minute: 5).format(context)` renders `18:05`).
+- [x] **Step 2: Run → FAIL.** **Step 3: Implement**, then the sweep. **Step 4:** `~/flutter-3.44/bin/flutter test test/core test/features/settings test/features/analytics test/features/fasting test/features/dashboard test/features/workouts` → pass; `grep -rn "HH:mm\|h:mm\|\.jm()\|\.Hm()" lib --include='*.dart'` → only `clock_format.dart`, `clock_text.dart` and the `use24h` branch.
+- [x] **Step 5: Commit** — `feat(settings): 12-hour or 24-hour clock across the app`
 
 ### Task 21: Optional eating time on food entries (schema 58)
 
@@ -315,7 +324,7 @@ Spec §8 has the rules and the founder's example: a fast from 19:00 to 15:00 the
   - `EatenAtPickerSheet.show(BuildContext context, {required DateTime diaryDate, required DateTime now, DateTime? current})` → `Future<({DateTime? eatenAt})?>`: null = cancelled; `(eatenAt: null)` = "Clear time". When the diary date is today it offers quick choices "Just now", "30 min ago", "1 h ago", "2 h ago", "3 h ago"; on every date it offers "Pick time…" (`showTimePicker`, then `eatenAtFor`).
   - Migration SQL, exactly: `alter table public.food_entries add column if not exists eaten_at timestamptz;` and `alter table public.body_measurements add column if not exists measured_at timestamptz;`
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```dart
 test('a time before 04:00 lands on the next calendar day', () {
@@ -334,9 +343,9 @@ test('the v58 migration adds eaten_at and measured_at', ...); // SQL text test
 ```
 Migration: in `test/migration_test.dart` add a replay from the newest fixture to v58 that asserts both columns exist.
 
-- [ ] **Step 2: Run → FAIL.** **Step 3: Implement**, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`), schema dump and generate (CLAUDE.md).
-- [ ] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/nutrition test/features/hercul test/sync test/migration_test.dart test/meal_and_weigh_in_times_supabase_migration_test.dart` plus the `test/schema_v2*.dart` files → pass. `test/sync/supabase_sync_parity_test.dart` must pass: it compares drift columns with the migrations.
-- [ ] **Step 5: Commit** — `feat(nutrition): optional eating time on food entries (schema 58)`
+- [x] **Step 2: Run → FAIL.** **Step 3: Implement**, codegen (`~/flutter-3.44/bin/dart run build_runner build --delete-conflicting-outputs`), schema dump and generate (CLAUDE.md).
+- [x] **Step 4: Verify** — `~/flutter-3.44/bin/flutter test test/features/nutrition test/features/hercul test/sync test/migration_test.dart test/meal_and_weigh_in_times_supabase_migration_test.dart` plus the `test/schema_v2*.dart` files → pass. `test/sync/supabase_sync_parity_test.dart` must pass: it compares drift columns with the migrations.
+- [x] **Step 5: Commit** — `feat(nutrition): optional eating time on food entries (schema 58)`
 
 ### Task 22: Weigh-in time
 
@@ -465,7 +474,7 @@ Everything in this phase is pure Dart under `lib/features/sleep/domain/intellige
   - `class RobustBaseline { const RobustBaseline({required double median, required double mad, required int n}); factory RobustBaseline.of(List<double> values); double z(double x, {required double madFloor}); ({double low, double high}) usualRange({required double madFloor}); }` (formulas in spec §4).
   - `int minuteOfDay(DateTime t)`, `double circularMeanMinutes(List<int> m)` (result in [0, 1440)), `double circularSdMinutes(List<int> m)`, `int circularDiffMinutes(int a, int b)` (signed, [−720, 720)), `int midpointMinuteOfDay(DateTime start, DateTime end)` (D14).
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```dart
 expect(median([3, 1, 2]), 2);  expect(median([1, 2, 3, 4]), 2.5);
@@ -479,7 +488,7 @@ expect(circularSdMinutes([1380, 60]), closeTo(60, 3));
 test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Review Focus 3
 ```
 
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): robust statistics and circular time for sleep intelligence`
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): robust statistics and circular time for sleep intelligence`
 
 ### Task 7: Night features and deviations from your normal
 
@@ -497,8 +506,8 @@ test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Revie
   - `class MetricDeviation { SleepMetric metric; double? value; RobustBaseline? baseline; double? z; DeviationStatus status; int nightsUntilReady; ({double low, double high})? usualRange; }`
   - `List<MetricDeviation> deviationsFor(NightFeatures night, List<NightFeatures> earlier, {Set<String> excludeDates = const {}})`: the history per metric is the newest 28 earlier nights with a value, and for vitals only nights with the same source for that signal (heart rate: `source`; HRV: `hrvSource` and `hrvMethod`; breathing: `respSource`; SpO₂: `spo2Source`; temperature: `tempSource` and `tempKind`) (D17). `excludeDates` = nights tagged `unwell` or `travel` (the caller passes them).
 
-- [ ] **Step 1: Failing tests** — `'needs 14 earlier nights before judging a metric'` (13 → calibrating, `nightsUntilReady == 1`), `'sleeping heart rate well above usual is high'`, `'a new device starts its own baseline'` (28 nights 'watchA', tonight 'ringB' → sleepingHr calibrating, totalSleep still judged), `'sdnn and rmssd never share a baseline'`, `'a missing value is missing, not normal'`, `'a manual night is judged on duration only'` (Review Focus 4), `'unwell nights are left out of the baseline'`.
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compare each night with the user's own normal`
+- [x] **Step 1: Failing tests** — `'needs 14 earlier nights before judging a metric'` (13 → calibrating, `nightsUntilReady == 1`), `'sleeping heart rate well above usual is high'`, `'a new device starts its own baseline'` (28 nights 'watchA', tonight 'ringB' → sleepingHr calibrating, totalSleep still judged), `'sdnn and rmssd never share a baseline'`, `'a missing value is missing, not normal'`, `'a manual night is judged on duration only'` (Review Focus 4), `'unwell nights are left out of the baseline'`.
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compare each night with the user's own normal`
 
 ### Task 8: Rhythm and sleep debt
 
@@ -513,7 +522,7 @@ test('a day sleep from 08:00 to 15:00 has its midpoint at 11:30', ...); // Revie
   - `class SleepDebtResult { double debtHours; double debtHoursWeekAgo; List<({String dateIso, double debtHours})> series; int missingNights; double? freeDayAverageHours; }`
   - `SleepDebtResult computeSleepDebt(List<NightFeatures> nights, {required double needHours, required String asOfIso})`, recursion in spec §4. `freeDayAverageHours` = mean total sleep of Sat/Sun nights in the last 28 (≥2). `debtHoursWeekAgo` = the same recursion as of seven nights earlier, over its own 14-night window.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```dart
 test('identical 23:00-07:00 nights give SRI 100', ...);
@@ -530,7 +539,7 @@ test('a missing night only decays the debt', ...); // missingNights == 1
 test('a manual night without times still counts for debt', ...);
 ```
 
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): sleep regularity, weekend shift and decaying sleep debt`
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): sleep regularity, weekend shift and decaying sleep debt`
 
 ### Task 9: Day exposures (what happened before each night)
 
@@ -549,8 +558,8 @@ test('a manual night without times still counts for debt', ...);
   - `class PersonalNorms { double? dinnerKcalP75, dinnerCarbsP75, dinnerFatP75, sodiumP75, kcalP25, tonnageP75, stepsP75; }`; `PersonalNorms personalNorms(List<DayInputs> history)` (each needs `minNormDays` days with that input).
   - `Set<DayExposure> exposuresFor(DayInputs day, PersonalNorms norms)` with the rules: lateSession = a session ending < 4 h before `bedtime`; hardSession = `sessionRpe ≥ 8` or `hardSets ≥ 6`; heavyLowerBody = `lowerBodyCompoundSets ≥ 6`; highVolume = tonnage ≥ P75; alcohol = `alcoholG ≥ 14`; lateCaffeine = `lateCaffeineMg ≥ 50`; lateMeal = `lastMealAt` within `lateMealHours` before `bedtime` (or the tag); heavyDinner / highCarbDinner / highFatDinner / highSodium = ≥ P75 **and** ≥ the absolute minimum; lowCalorieDay = `0 < kcal ≤ P25`; highSteps = steps ≥ P75; lutealPhase = `cyclePhase == 'luteal'`; tags map one-to-one, plus tag `alcohol` → alcohol, `lateCaffeine` → lateCaffeine, `lateWorkout` → lateSession + hardSession; restDay = no session and not tagged `lateWorkout`.
 
-- [ ] **Step 1: Failing tests** — one per rule, including `'a session ending 3 h before bed is late, 5 h is not'`, `'threshold exposures stay off until 14 days of history'`, `'a big dinner must clear both the personal P75 and 700 kcal'`, `'the late workout tag counts as late and hard'`, `'a timed meal 2 h before bed is a late meal, 4 h is not'`, `'untimed food is never a late meal'` (Review Focus 6).
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): classify the day before each night`
+- [x] **Step 1: Failing tests** — one per rule, including `'a session ending 3 h before bed is late, 5 h is not'`, `'threshold exposures stay off until 14 days of history'`, `'a big dinner must clear both the personal P75 and 700 kcal'`, `'the late workout tag counts as late and hard'`, `'a timed meal 2 h before bed is a late meal, 4 h is not'`, `'untimed food is never a late meal'` (Review Focus 6).
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): classify the day before each night`
 
 ### Task 10: HRV trend and overnight strain
 
@@ -568,8 +577,8 @@ test('a manual night without times still counts for debt', ...);
   - `class StrainAssessment { StrainLevel level; Set<StrainSystem> systems; int strainNightsInWindow; List<MetricDeviation> drivers; Set<DayExposure> possibleContributors; }`
   - `StrainAssessment assessStrain({required List<MetricDeviation> tonight, required List<List<MetricDeviation>> previousNights, required Set<DayExposure> dayBefore})`. `previousNights` = the 2 nights before, newest first. `possibleContributors` = `dayBefore` ∩ {alcohol, lateSession, hardSession, heavyLowerBody, highVolume, heavyDinner, highSodium, lateCaffeine, lateMeal, lutealPhase, stress, travel, unwell}.
 
-- [ ] **Step 1: Failing tests** — HRV: `'needs 5 of the last 7 nights'`, `'needs 21 baseline nights'`, `'a week above the band is aboveRange'`, `'below the band with a narrower spread is belowRangeNarrowing'`, `'below the band with a wider spread is belowRangeUnstable'`, `'a change of HRV source restarts the trend'` (Review Focus 1). Strain: `'one high metric is single'`, `'higher heart rate and higher temperature is strain'`, `'two strain nights of three is persistent'`, `'calibrating metrics never count'`, `'alcohol the evening before is a possible contributor'`.
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): HRV trend and multi-signal overnight strain`
+- [x] **Step 1: Failing tests** — HRV: `'needs 5 of the last 7 nights'`, `'needs 21 baseline nights'`, `'a week above the band is aboveRange'`, `'below the band with a narrower spread is belowRangeNarrowing'`, `'below the band with a wider spread is belowRangeUnstable'`, `'a change of HRV source restarts the trend'` (Review Focus 1). Strain: `'one high metric is single'`, `'higher heart rate and higher temperature is strain'`, `'two strain nights of three is persistent'`, `'calibrating metrics never count'`, `'alcohol the evening before is a possible contributor'`.
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): HRV trend and multi-signal overnight strain`
 
 ### Task 11: Personal patterns
 
@@ -587,7 +596,7 @@ test('a manual night without times still counts for debt', ...);
   - `class PersonalPattern { DayExposure exposure; PatternOutcome outcome; int nWith; int nWithout; double medianWith; double medianWithout; double delta; double effectMads; double consistency; int nOnEffectSide; double pValue; PatternStrength strength; bool get isWorse; }`
   - `List<PersonalPattern> findPersonalPatterns({required List<NightFeatures> nights, required Map<String, Set<DayExposure>> exposuresByNight, required String asOfIso})`, spec §4, sorted by `|effectMads|` descending. Vitals outcomes use only nights from the dominant source in the window; `bedtime` outcome = `circularDiffMinutes(bedtime, circular mean bedtime of the window)`; HRV compared in ms.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```dart
 test('permutation p is small for clearly separated groups', ...); // < 0.01
@@ -607,7 +616,7 @@ test('vitals from a second device are left out', ...);
 test('results are identical across runs', ...); // same input twice → same list
 ```
 
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): find the user's own sleep patterns`
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): find the user's own sleep patterns`
 
 ### Task 12: Day inputs from the app's own logs + engine providers
 
@@ -622,8 +631,8 @@ test('results are identical across runs', ...); // same input twice → same lis
   - `class DayInputsRepository { Future<List<DayInputs>> forNights(List<String> nightIsos, {required Map<String, DateTime?> bedtimes}); }`. Lower-body compound = `movementPattern` in `{squat, hinge, lunge}`; hard set = `rpeX10 ≥ 80`; a night's day is `nightIso − 1`.
   - Providers: `nightFeaturesProvider` (`StreamProvider<List<NightFeatures>>`, 180 nights), `dayExposuresProvider` (`FutureProvider<Map<String, Set<DayExposure>>>`, keyed by night, norms from the same 180 days), `personalPatternsProvider` (`FutureProvider<List<PersonalPattern>>`, computed with `Isolate.run`).
 
-- [ ] **Step 1: Failing tests** — `'alcohol estimate keeps today\'s behaviour'` (pin before moving: explicit `alcohol` micro of 20 g → 20; "Lager" by name with its kcal → the current function's value; "Ginger tea" → 0, since `gin` only matches as a whole word), `'dinner and snack slots make the dinner totals'`, `'untimed caffeine in the dinner slot is late caffeine'`, `'coffee eaten at 16:00 before a 23:00 bedtime is late caffeine, at 13:00 it is not'`, `'a snack at 00:30 filed on the next diary day still counts for the night before'`, `'food logged at 23:00 without an eating time never sets lastMealAt'`, `'a squat session ending at 21:30 before a 23:00 bedtime is late and heavy lower body'`, `'a fast running past bedtime is an overnight fast'`, `'tags reach the exposures'`, provider: `'patterns refresh when a night is written'`.
-- [ ] **Steps 2–4** (also run `test/features/hercul`). **Step 5: Commit** — `feat(sleep): build day inputs from training, food, fasting, steps, cycle and tags`
+- [x] **Step 1: Failing tests** — `'alcohol estimate keeps today\'s behaviour'` (pin before moving: explicit `alcohol` micro of 20 g → 20; "Lager" by name with its kcal → the current function's value; "Ginger tea" → 0, since `gin` only matches as a whole word), `'dinner and snack slots make the dinner totals'`, `'untimed caffeine in the dinner slot is late caffeine'`, `'coffee eaten at 16:00 before a 23:00 bedtime is late caffeine, at 13:00 it is not'`, `'a snack at 00:30 filed on the next diary day still counts for the night before'`, `'food logged at 23:00 without an eating time never sets lastMealAt'`, `'a squat session ending at 21:30 before a 23:00 bedtime is late and heavy lower body'`, `'a fast running past bedtime is an overnight fast'`, `'tags reach the exposures'`, provider: `'patterns refresh when a night is written'`.
+- [x] **Steps 2–4** (also run `test/features/hercul`). **Step 5: Commit** — `feat(sleep): build day inputs from training, food, fasting, steps, cycle and tags`
 
 ### Task 13: Tonight's outlook
 
@@ -656,8 +665,8 @@ test('results are identical across runs', ...); // same input twice → same lis
   - `class TonightOutlook { Set<DayExposure> exposuresToday; List<PersonalPattern> expected; List<ResearchNote> research; DateTime? suggestedBedtime; double debtHours; List<OutlookSuggestion> suggestions; bool get isEmpty; }`
   - `TonightOutlook buildTonightOutlook({required Set<DayExposure> exposuresToday, required List<PersonalPattern> patterns, required SleepDebtResult debt, required double needHours, required DateTime? usualWakeTomorrow, required DateTime? usualBedtime, required bool use24h})`: `expected` = worse-direction patterns for today's exposures, top 3 by `|effectMads|`; `research` = notes for today's exposures without a personal pattern; bedtime per spec §4 (null when the usual wake is unknown).
 
-- [ ] **Step 1: Failing tests** — `'expected effects come from today\'s exposures only'`, `'better-direction patterns are not warnings'`, `'research notes stand in until a personal pattern exists'`, `'suggested bedtime covers need plus at most one hour of debt'` (wake 07:00, need 8 h, debt 3 h → 21:45), `'caffeine cut-off is nine hours before the usual bedtime'`, `'a quiet day gives an empty outlook'`.
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): tonight's outlook with suggestions`
+- [x] **Step 1: Failing tests** — `'expected effects come from today\'s exposures only'`, `'better-direction patterns are not warnings'`, `'research notes stand in until a personal pattern exists'`, `'suggested bedtime covers need plus at most one hour of debt'` (wake 07:00, need 8 h, debt 3 h → 21:45), `'caffeine cut-off is nine hours before the usual bedtime'`, `'a quiet day gives an empty outlook'`.
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): tonight's outlook with suggestions`
 
 ### Task 14: Insights, copy and the claim guard
 
@@ -685,9 +694,9 @@ Copy (exact templates; `{}` filled by the composer, numbers rounded: minutes and
 - rhythm (50, measured): bedtime SD ≥ 45 min: "Your bedtime moved by about ±{sd} min over the last two weeks." suggestion "Keep bedtime within 30 minutes, weekends included."; weekend shift ≥ 60 min: "Your weekend sleep runs {h} h later than on weekdays."; research `regularity`.
 - calibrating (10): "Learning your normal: {n} more nights before heart rate, HRV and breathing are judged."
 
-- [ ] **Step 1: Failing tests** — `'the guard catches each banned phrase'` (one string per pattern), `'every template passes the claim guard'` (render each kind with fixture data), `'pattern sentences pass the causal language guard'`, `'strain lists yesterday\'s alcohol'`, `'insights are sorted by priority'`, `'a calibrating user gets the calibrating insight and no vitals insights'`, `'a pattern about yesterday outranks other patterns'`.
-- [ ] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compose sleep insights with honest wording`
-- [ ] **Phase 2 close:** full verification, merge `feature/sleep-intel-engine` to master.
+- [x] **Step 1: Failing tests** — `'the guard catches each banned phrase'` (one string per pattern), `'every template passes the claim guard'` (render each kind with fixture data), `'pattern sentences pass the causal language guard'`, `'strain lists yesterday\'s alcohol'`, `'insights are sorted by priority'`, `'a calibrating user gets the calibrating insight and no vitals insights'`, `'a pattern about yesterday outranks other patterns'`.
+- [x] **Steps 2–4.** **Step 5: Commit** — `feat(sleep): compose sleep insights with honest wording`
+- [x] **Phase 2 close:** full verification, merge `feature/sleep-intel-engine` to master.
 
 ---
 
