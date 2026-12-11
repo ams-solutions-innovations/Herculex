@@ -10,17 +10,25 @@ import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 
-/// Animated circular/arc recovery gauge displaying the composite sleep recovery score (0-100).
+/// Animated arc gauge for the sleep score (0-100): an estimate, with the parts
+/// that made it up.
+/// How many parts of the score the gauge lists.
+const _chipCount = 3;
+
 class SleepHeroGauge extends StatefulWidget {
   final SleepRecord? record;
   final SleepRecoveryScore? score;
   final double targetHours;
+
+  /// Average sleep on weekend nights, shown in the goal sheet as a hint.
+  final double? freeDayAverageHours;
 
   const SleepHeroGauge({
     super.key,
     required this.record,
     required this.score,
     this.targetHours = 8.0,
+    this.freeDayAverageHours,
   });
 
   @override
@@ -92,7 +100,7 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'SLEEP RECOVERY INDEX',
+                'SLEEP SCORE',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: AppColors.secondary,
                   letterSpacing: 1.2,
@@ -162,7 +170,7 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                           ),
                         ),
                         Text(
-                          'RECOVERY SCORE',
+                          'HERCULEX ESTIMATE',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.secondary,
                             letterSpacing: 1.0,
@@ -177,6 +185,11 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
               },
             ),
           ),
+          if (widget.score != null &&
+              widget.score!.contributions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildContributionChips(theme, widget.score!.contributions),
+          ],
           const SizedBox(height: 20),
 
           // Secondary metrics row
@@ -187,7 +200,10 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 button: true,
                 hint: 'Change sleep goal',
                 child: InkWell(
-                  onTap: () => SleepGoalSheet.show(context),
+                  onTap: () => SleepGoalSheet.show(
+                    context,
+                    freeDayAverageHours: widget.freeDayAverageHours,
+                  ),
                   borderRadius: BorderRadius.circular(HxRadius.sm),
                   child: _buildMiniMetric(
                     label: 'DURATION',
@@ -237,6 +253,40 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
           ),
         ],
       ),
+    );
+  }
+
+  /// The parts of the score that gave the most points; one that earned under
+  /// 60 % of its share is tinted, so the page shows what held the score back.
+  Widget _buildContributionChips(
+    ThemeData theme,
+    List<ScoreContribution> contributions,
+  ) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final c in contributions.take(_chipCount))
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color:
+                  (c.points < c.max * 0.6
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF6366F1))
+                      .withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(HxRadius.sm),
+            ),
+            child: Text(
+              '${c.label} ${c.points.round()}/${c.max.round()}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontSize: 10,
+              ),
+            ),
+          ),
+      ],
     );
   }
 

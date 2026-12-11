@@ -1,23 +1,83 @@
-// Engine for calculating physiological sleep recovery scores.
+// Engine for calculating the sleep score.
 // Pure Dart: no Flutter or Drift dependencies.
 
+import 'dart:math' as math;
+
+import 'package:herculex/features/sleep/domain/intelligence/circular_time.dart';
+import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
+import 'package:herculex/features/sleep/domain/intelligence/robust_stats.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
-/// Qualitative recovery tier derived from the composite sleep score.
+/// Qualitative tier derived from the composite sleep score.
 enum SleepRecoveryCategory { optimal, prime, fair, deficit, critical }
 
-/// Evaluated sleep score with clinical/physiological tier and actionable guidance.
+/// What one part of the score contributed: [points] out of [max].
+class ScoreContribution {
+  const ScoreContribution({
+    required this.label,
+    required this.points,
+    required this.max,
+  });
+
+  final String label;
+  final double points;
+  final double max;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScoreContribution &&
+          label == other.label &&
+          points == other.points &&
+          max == other.max;
+
+  @override
+  int get hashCode => Object.hash(label, points, max);
+}
+
+/// What the score needs to know about the user to judge a night against their
+/// own normal rather than against population numbers.
+class SleepScoreContext {
+  const SleepScoreContext({
+    required this.needHours,
+    this.deviations = const [],
+    this.usualBedtimeMinute,
+    this.deepBaseline,
+    this.remBaseline,
+  });
+
+  /// The sleep the user aims for, in hours.
+  final double needHours;
+
+  /// The night's metrics against the user's own baselines.
+  final List<MetricDeviation> deviations;
+
+  /// Minutes since midnight of the usual bedtime.
+  final int? usualBedtimeMinute;
+
+  /// The user's own deep and REM minutes, when they have enough nights.
+  final RobustBaseline? deepBaseline;
+  final RobustBaseline? remBaseline;
+}
+
+/// Evaluated sleep score, a tier and short guidance.
 class SleepRecoveryScore {
   final int score;
   final SleepRecoveryCategory category;
   final String title;
   final String description;
 
+  /// What each part of the score gave, largest part first. Empty for the
+  /// population formula, which has no parts to show.
+  final List<ScoreContribution> contributions;
+
   const SleepRecoveryScore({
     required this.score,
     required this.category,
     required this.title,
     required this.description,
+    this.contributions = const [],
   });
 
   @override
@@ -28,39 +88,185 @@ class SleepRecoveryScore {
           score == other.score &&
           category == other.category &&
           title == other.title &&
-          description == other.description;
+          description == other.description &&
+          _sameContributions(contributions, other.contributions);
 
   @override
-  int get hashCode => Object.hash(score, category, title, description);
+  int get hashCode =>
+      Object.hash(score, category, title, description, contributions.length);
 
   @override
   String toString() =>
       'SleepRecoveryScore(score: $score, category: ${category.name}, title: "$title")';
 }
 
-/// Pure calculation engine for determining athletic sleep recovery.
+bool _sameContributions(List<ScoreContribution> a, List<ScoreContribution> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// The sleep score: a 0–100 estimate that shows what moved it.
 ///
-/// Weighting criteria:
-/// - Duration vs target hours: up to 50 points
-/// - Deep sleep percentage (optimal 15-25%): up to 25 points
-/// - REM sleep percentage (optimal 20-25%): up to 15 points
-/// - Sleep debt penalty: up to -15 points
-/// - Efficiency / excessive awake penalty: up to -15 points
+/// With a [SleepScoreContext] the night is judged against the user's own
+/// normal: duration against their need (45 points), time awake against their
+/// usual (15), bedtime against their usual (15), sleeping heart rate and HRV
+/// against their usual (15) and the stages against their own (10). A part
+/// without data hands its points to duration, so a night at need with nothing
+/// else known still scores well. Without a context the population formula
+/// runs as it always did.
 class SleepScoreEngine {
   const SleepScoreEngine._();
 
-  /// Calculates a [SleepRecoveryScore] (0 to 100) from a [SleepRecord].
-  static SleepRecoveryScore calculate(SleepRecord record) {
+  static SleepRecoveryScore calculate(
+    SleepRecord record, {
+    SleepScoreContext? context,
+  }) {
     if (record.totalHours <= 0.0) {
       return const SleepRecoveryScore(
         score: 0,
         category: SleepRecoveryCategory.critical,
-        title: 'Critical Deprivation',
-        description:
-            'Zero or negligible sleep recorded. Central nervous system drive and motor control are severely impaired.',
+        title: 'Rough night',
+        description: 'No sleep was recorded for this night.',
       );
     }
+    return context == null ? _population(record) : _personal(record, context);
+  }
 
+  // ── Personal ───────────────────────────────────────────────────────────
+
+  static SleepRecoveryScore _personal(
+    SleepRecord record,
+    SleepScoreContext context,
+  ) {
+    final need = context.needHours > 0
+        ? context.needHours
+        : (record.targetHours > 0 ? record.targetHours : 8.0);
+    final durationFraction = (record.totalHours / need).clamp(0.0, 1.0);
+
+    // Each part is a share of its points in [0, 1], or null without data.
+    final parts = <({String label, double max, double? share})>[
+      (
+        label: 'Time awake',
+        max: SleepIntelligenceParams.scoreAwakePoints,
+        share: _awakeShare(context),
+      ),
+      (
+        label: 'Bedtime',
+        max: SleepIntelligenceParams.scoreBedtimePoints,
+        share: _bedtimeShare(record, context),
+      ),
+      (
+        label: 'Heart rate and HRV',
+        max: SleepIntelligenceParams.scoreVitalsPoints,
+        share: _vitalsShare(context),
+      ),
+      (
+        label: 'Stages (estimate)',
+        max: SleepIntelligenceParams.scoreStagePoints,
+        share: _stageShare(record, context),
+      ),
+    ];
+
+    final handedToDuration = parts
+        .where((part) => part.share == null)
+        .fold(0.0, (sum, part) => sum + part.max);
+    final durationMax =
+        SleepIntelligenceParams.scoreDurationPoints + handedToDuration;
+
+    final contributions = <ScoreContribution>[
+      ScoreContribution(
+        label: 'Duration',
+        points: durationFraction * durationMax,
+        max: durationMax,
+      ),
+      for (final part in parts)
+        if (part.share != null)
+          ScoreContribution(
+            label: part.label,
+            points: part.share! * part.max,
+            max: part.max,
+          ),
+    ]..sort((a, b) => b.points.compareTo(a.points));
+
+    // Sleeping 5 of 8 hours cannot score above 62 however steady the rest of
+    // the night was: the score never exceeds the share of the need slept.
+    final total = math.min(
+      contributions.fold(0.0, (sum, c) => sum + c.points),
+      durationFraction * 100,
+    );
+    return _scored(total.round().clamp(0, 100), contributions);
+  }
+
+  /// 1 at z ≤ 0 in the good direction, 0 at [SleepIntelligenceParams.scoreZeroZ]
+  /// in the bad one, linear between.
+  static double _share(double badDirectionZ) =>
+      1.0 -
+      (badDirectionZ / SleepIntelligenceParams.scoreZeroZ).clamp(0.0, 1.0);
+
+  static double? _zOf(SleepScoreContext context, SleepMetric metric) {
+    for (final d in context.deviations) {
+      if (d.metric == metric) return d.z;
+    }
+    return null;
+  }
+
+  static double? _awakeShare(SleepScoreContext context) {
+    final z = _zOf(context, SleepMetric.awake);
+    return z == null ? null : _share(z);
+  }
+
+  static double? _bedtimeShare(SleepRecord record, SleepScoreContext context) {
+    final bed = record.bedtime;
+    final usual = context.usualBedtimeMinute;
+    if (record.isManual || bed == null || usual == null) return null;
+    final off = circularDiffMinutes(minuteOfDay(bed), usual).abs();
+    const full = SleepIntelligenceParams.scoreFullBedtimeMin;
+    const zero = SleepIntelligenceParams.scoreZeroBedtimeMin;
+    if (off <= full) return 1.0;
+    if (off >= zero) return 0.0;
+    return (zero - off) / (zero - full);
+  }
+
+  static double? _vitalsShare(SleepScoreContext context) {
+    final hrZ = _zOf(context, SleepMetric.sleepingHr);
+    final hrvZ = _zOf(context, SleepMetric.hrv);
+    final shares = [
+      // A higher sleeping heart rate and a lower HRV are the bad directions.
+      if (hrZ != null) _share(hrZ),
+      if (hrvZ != null) _share(-hrvZ),
+    ];
+    if (shares.isEmpty) return null;
+    return shares.reduce((a, b) => a + b) / shares.length;
+  }
+
+  static double? _stageShare(SleepRecord record, SleepScoreContext context) {
+    final stages = record.stages;
+    if (stages == null || stages.totalSleepMinutes <= 0) return null;
+    // Only a shortfall costs points: more deep or REM than usual is not a
+    // problem.
+    double? shortfall(RobustBaseline? baseline, double minutes) =>
+        baseline == null
+        ? null
+        : _share(
+            -baseline.z(
+              minutes,
+              madFloor: SleepIntelligenceParams.stageMadFloorMin,
+            ),
+          );
+    final shares = [
+      ?shortfall(context.deepBaseline, stages.deepMinutes),
+      ?shortfall(context.remBaseline, stages.remMinutes),
+    ];
+    if (shares.isEmpty) return null;
+    return shares.reduce((a, b) => a + b) / shares.length;
+  }
+
+  // ── Population ─────────────────────────────────────────────────────────
+
+  static SleepRecoveryScore _population(SleepRecord record) {
     final target = record.targetHours > 0 ? record.targetHours : 8.0;
     final durationRatio = (record.totalHours / target).clamp(0.0, 1.5);
 
@@ -125,55 +331,53 @@ class SleepScoreEngine {
     }
     efficiencyPenalty = efficiencyPenalty.clamp(0.0, 15.0);
 
-    // Composite Calculation
     final rawScore =
         durationPts + deepPts + remPts - debtPenalty - efficiencyPenalty;
-    final score = rawScore.round().clamp(0, 100);
-
-    return _scoreToCategory(score);
+    return _scored(rawScore.round().clamp(0, 100), const []);
   }
 
-  static SleepRecoveryScore _scoreToCategory(int score) {
-    if (score >= 90) {
-      return SleepRecoveryScore(
-        score: score,
-        category: SleepRecoveryCategory.optimal,
-        title: 'Optimal Recovery',
-        description:
-            'Peak neuromuscular recovery; prime central nervous system state for maximum intensity, volume, and PR attempts.',
-      );
-    } else if (score >= 75) {
-      return SleepRecoveryScore(
-        score: score,
-        category: SleepRecoveryCategory.prime,
-        title: 'Prime Recovery',
-        description:
-            'Solid physiological and cognitive restoration. Full training capacity available with dependable motor unit recruitment.',
-      );
-    } else if (score >= 60) {
-      return SleepRecoveryScore(
-        score: score,
-        category: SleepRecoveryCategory.fair,
-        title: 'Fair Recovery',
-        description:
-            'Moderate recovery deficit. Complete programmed working sets, but avoid grinding sets to absolute muscular failure.',
-      );
-    } else if (score >= 40) {
-      return SleepRecoveryScore(
-        score: score,
-        category: SleepRecoveryCategory.deficit,
-        title: 'Recovery Deficit',
-        description:
-            'Substantial sleep debt detected. Neural drive is blunted; recommend trimming session volume by 15-20%.',
-      );
-    } else {
-      return SleepRecoveryScore(
-        score: score,
-        category: SleepRecoveryCategory.critical,
-        title: 'Critical Deprivation',
-        description:
-            'Severe sleep debt and central fatigue. Elevated injury risk; prioritize active recovery, a deload session, or rest.',
-      );
-    }
+  // ── Tiers ──────────────────────────────────────────────────────────────
+
+  static SleepRecoveryScore _scored(
+    int score,
+    List<ScoreContribution> contributions,
+  ) {
+    final (category, title, description) = switch (score) {
+      >= 90 => (
+        SleepRecoveryCategory.optimal,
+        'Great night',
+        'A full night. You are well set up for a hard session.',
+      ),
+      >= 75 => (
+        SleepRecoveryCategory.prime,
+        'Good night',
+        'A solid night. Train as planned.',
+      ),
+      >= 60 => (
+        SleepRecoveryCategory.fair,
+        'OK night',
+        'A little short of what you need. Train as planned, but stop a rep or '
+            'two before failure.',
+      ),
+      >= 40 => (
+        SleepRecoveryCategory.deficit,
+        'Short on recovery',
+        'Well short of what you need. Consider trimming today\'s volume by '
+            '15–20%.',
+      ),
+      _ => (
+        SleepRecoveryCategory.critical,
+        'Rough night',
+        'Very little sleep. An easy session or a rest day is the better '
+            'call today.',
+      ),
+    };
+    return SleepRecoveryScore(
+      score: score,
+      category: category,
+      title: title,
+      description: description,
+      contributions: contributions,
+    );
   }
 }

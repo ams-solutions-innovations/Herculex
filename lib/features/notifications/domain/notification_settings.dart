@@ -27,6 +27,9 @@ class NotificationSettings {
   final bool weeklyReportEnabled;
   final String weeklyReportTimeHHMM;
 
+  // ── Sleep outlook (evening, before the usual bedtime) ─────────────────────
+  final bool sleepOutlookEnabled;
+
   const NotificationSettings({
     this.mealRemindersEnabled = true,
     this.mealTimes = defaultMealTimes,
@@ -41,6 +44,7 @@ class NotificationSettings {
     this.dailyLogTimeHHMM = '21:00',
     this.weeklyReportEnabled = false,
     this.weeklyReportTimeHHMM = '18:00',
+    this.sleepOutlookEnabled = false,
   });
 
   static const Map<String, String> defaultMealTimes = {
@@ -80,6 +84,7 @@ class NotificationSettings {
     String? dailyLogTimeHHMM,
     bool? weeklyReportEnabled,
     String? weeklyReportTimeHHMM,
+    bool? sleepOutlookEnabled,
   }) {
     return NotificationSettings(
       mealRemindersEnabled: mealRemindersEnabled ?? this.mealRemindersEnabled,
@@ -103,6 +108,7 @@ class NotificationSettings {
       dailyLogTimeHHMM: dailyLogTimeHHMM ?? this.dailyLogTimeHHMM,
       weeklyReportEnabled: weeklyReportEnabled ?? this.weeklyReportEnabled,
       weeklyReportTimeHHMM: weeklyReportTimeHHMM ?? this.weeklyReportTimeHHMM,
+      sleepOutlookEnabled: sleepOutlookEnabled ?? this.sleepOutlookEnabled,
     );
   }
 
@@ -121,6 +127,7 @@ class NotificationSettings {
       'dailyLogTimeHHMM': dailyLogTimeHHMM,
       'weeklyReportEnabled': weeklyReportEnabled,
       'weeklyReportTimeHHMM': weeklyReportTimeHHMM,
+      'sleepOutlookEnabled': sleepOutlookEnabled,
     };
   }
 
@@ -157,6 +164,9 @@ class NotificationSettings {
       weeklyReportTimeHHMM: json['weeklyReportTimeHHMM'] is String
           ? json['weeklyReportTimeHHMM'] as String
           : '18:00',
+      sleepOutlookEnabled: json['sleepOutlookEnabled'] is bool
+          ? json['sleepOutlookEnabled'] as bool
+          : false,
     );
   }
 

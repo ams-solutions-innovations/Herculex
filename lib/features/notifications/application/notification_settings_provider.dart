@@ -9,6 +9,7 @@ import 'package:herculex/features/notifications/data/meal_notification_scheduler
 import 'package:herculex/features/notifications/data/notification_settings_repository.dart';
 import 'package:herculex/features/notifications/data/weekly_report_notification_scheduler.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
+import 'package:herculex/features/sleep/data/sleep_outlook_notification_scheduler.dart';
 import 'package:herculex/features/supplements/data/supplement_notification_scheduler.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
 
@@ -56,6 +57,7 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
       s.restTimerAlertsEnabled,
       s.dailyLogReminderEnabled,
       s.weeklyReportEnabled,
+      s.sleepOutlookEnabled,
     ];
     final old = switches(before);
     final now = switches(after);
@@ -117,6 +119,10 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
   Future<void> setWeeklyReportTime(String timeHHMM) async {
     await update(state.copyWith(weeklyReportTimeHHMM: timeHHMM));
   }
+
+  Future<void> setSleepOutlookEnabled(bool enabled) async {
+    await update(state.copyWith(sleepOutlookEnabled: enabled));
+  }
 }
 
 final notificationSettingsProvider =
@@ -162,5 +168,12 @@ final supplementNotificationSchedulerProvider =
       return SupplementNotificationScheduler(
         ref.watch(localNotificationsPluginProvider),
         clock: ref.watch(clockProvider),
+      );
+    });
+
+final sleepOutlookNotificationSchedulerProvider =
+    Provider<SleepOutlookNotificationScheduler>((ref) {
+      return SleepOutlookNotificationScheduler(
+        ref.watch(localNotificationsPluginProvider),
       );
     });

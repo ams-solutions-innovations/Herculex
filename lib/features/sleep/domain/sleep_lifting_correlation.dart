@@ -189,13 +189,13 @@ class SleepLiftingCorrelation {
       if (slope < 0) {
         return 'Strong inverse correlation (R² = $r2Str): Each additional hour of sleep is strongly associated with lower perceived effort (RPE) on working sets.';
       } else {
-        return 'Strong correlation detected between sleep duration and perceived exertion (R² = $r2Str).';
+        return 'A strong link between sleep duration and perceived exertion (R² = $r2Str).';
       }
     } else if (r2 >= 0.25) {
       if (slope < 0) {
         return 'Moderate correlation (R² = $r2Str): Longer sleep consistently corresponds with reduced perceived effort during top sets.';
       } else {
-        return 'Moderate correlation detected between sleep and session RPE (R² = $r2Str).';
+        return 'A moderate link between sleep and session RPE (R² = $r2Str).';
       }
     } else {
       return 'Weak correlation (R² = $r2Str): Session RPE is currently influenced more by exercise selection and programming than sleep duration alone.';
@@ -216,13 +216,13 @@ class SleepLiftingCorrelation {
       if (slope > 0) {
         return 'Strong positive correlation (R² = $r2Str): Optimal sleep consistently enables significantly higher total tonnage moved.';
       } else {
-        return 'Strong correlation detected between sleep hours and workout tonnage (R² = $r2Str).';
+        return 'A strong link between sleep hours and workout tonnage (R² = $r2Str).';
       }
     } else if (r2 >= 0.25) {
       if (slope > 0) {
         return 'Moderate correlation (R² = $r2Str): Well-rested days correspond with higher volume completion.';
       } else {
-        return 'Moderate correlation detected between sleep duration and tonnage (R² = $r2Str).';
+        return 'A moderate link between sleep duration and tonnage (R² = $r2Str).';
       }
     } else {
       return 'Weak correlation (R² = $r2Str): Session tonnage is primarily dictated by scheduled workout templates rather than nightly sleep fluctuation.';

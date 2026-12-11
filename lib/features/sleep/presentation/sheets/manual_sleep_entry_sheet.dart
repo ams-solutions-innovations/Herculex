@@ -162,7 +162,7 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'DEEP SLEEP (RESTORE)',
+                  'DEEP SLEEP',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.secondary,
                     letterSpacing: 1.0,
@@ -192,7 +192,7 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'REM SLEEP (CNS DRIVE)',
+                  'REM SLEEP',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.secondary,
                     letterSpacing: 1.0,

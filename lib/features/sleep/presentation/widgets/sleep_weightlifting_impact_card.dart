@@ -5,7 +5,8 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 
-/// Comprehensive card explaining exact athletic impact on weightlifting and training.
+/// What last night's sleep suggests for today's lifting. Rule-based estimates,
+/// labelled as such, never measurements.
 class SleepWeightliftingImpactCard extends StatelessWidget {
   final SleepWeightliftingImpact impact;
 
@@ -33,7 +34,7 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
       case LiftingReadinessLevel.cautious:
         return Icons.warning_amber_rounded;
       case LiftingReadinessLevel.compromised:
-        return Icons.dangerous_rounded;
+        return Icons.bedtime_rounded;
     }
   }
 
@@ -122,9 +123,9 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   color: context.hx.outlineVariant.withValues(alpha: 0.4),
                 ),
                 _buildMetricCol(
-                  label: 'CNS DRIVE',
-                  value: '${impact.cnsReadinessPercent}%',
-                  subtitle: 'Rate coding',
+                  label: 'ALERTNESS',
+                  value: '${impact.readinessPercent}%',
+                  subtitle: 'Estimate',
                   color: const Color(0xFF8B5CF6),
                   theme: theme,
                 ),
@@ -134,9 +135,9 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   color: context.hx.outlineVariant.withValues(alpha: 0.4),
                 ),
                 _buildMetricCol(
-                  label: '1RM CAPACITY',
+                  label: 'STRENGTH',
                   value: '${impact.strengthCapacityPercent}%',
-                  subtitle: 'Neural output',
+                  subtitle: 'Estimate',
                   color: const Color(0xFF06B6D4),
                   theme: theme,
                 ),
@@ -157,9 +158,9 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Physiology section: CNS & Tissue Breakdown
+          // What the night means for focus and recovery
           Text(
-            'PHYSIOLOGICAL IMPACT',
+            'WHAT IT MEANS FOR TRAINING',
             style: theme.textTheme.labelSmall?.copyWith(
               color: AppColors.secondary,
               letterSpacing: 1.0,
@@ -169,15 +170,15 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           _buildPhysioCard(
-            title: 'Neural Motor Unit Recruitment',
-            description: impact.cnsExplanation,
+            title: 'Alertness and coordination',
+            description: impact.alertnessExplanation,
             icon: Icons.psychology_rounded,
             color: const Color(0xFF8B5CF6),
             theme: theme,
           ),
           const SizedBox(height: 10),
           _buildPhysioCard(
-            title: 'Growth Hormone & Tissue Synthesis',
+            title: 'Recovery',
             description: impact.muscleRepairExplanation,
             icon: Icons.healing_rounded,
             color: const Color(0xFF10B981),
@@ -185,9 +186,9 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Actionable Pre-Workout Recommendations
+          // Suggestions for today's session
           Text(
-            'TACTICAL PRE-WORKOUT PROTOCOL',
+            'SUGGESTIONS FOR TODAY',
             style: theme.textTheme.labelSmall?.copyWith(
               color: AppColors.secondary,
               letterSpacing: 1.0,
@@ -228,6 +229,16 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Estimates from simple rules about your sleep, not measurements. '
+            'Adjust to how you feel.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.tertiary,
+              fontSize: 10,
+              height: 1.3,
             ),
           ),
         ],

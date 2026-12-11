@@ -14,4 +14,9 @@ enum SleepTag {
   final String id;
 
   final String label;
+
+  /// The label as the user's clock setting would write it: the caffeine tag
+  /// names its hour.
+  String labelFor({required bool use24h}) =>
+      this == SleepTag.lateCaffeine && use24h ? 'Caffeine after 14:00' : label;
 }

@@ -1,0 +1,283 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
+import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_vitals_access_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
+
+/// The overnight signals the card lists, in this order.
+const _vitalMetrics = [
+  SleepMetric.sleepingHr,
+  SleepMetric.lowestHr,
+  SleepMetric.hrv,
+  SleepMetric.respRate,
+  SleepMetric.spo2,
+  SleepMetric.temperature,
+];
+
+/// The vitals card with the access state behind it: it asks for the vitals
+/// from a tap, and keeps offering to until they are given.
+class SleepVitalsSection extends ConsumerWidget {
+  const SleepVitalsSection({super.key, required this.deviations});
+
+  final List<MetricDeviation> deviations;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasAccess = ref.watch(nightVitalsAccessProvider).valueOrNull;
+    return SleepVitalsCard(
+      deviations: deviations,
+      // Unknown (still asking the health app) is treated as given, so the
+      // prompt does not flash up.
+      hasAccess: hasAccess ?? true,
+      onAddVitals: () async {
+        if (await SleepVitalsAccessSheet.show(context)) {
+          await requestNightVitals(ref);
+        }
+      },
+    );
+  }
+}
+
+/// Each overnight signal against the user's own usual: the value, a bar with
+/// their usual range, and what it says. A signal still learning its normal
+/// says how many nights are left.
+class SleepVitalsCard extends StatelessWidget {
+  const SleepVitalsCard({
+    super.key,
+    required this.deviations,
+    required this.hasAccess,
+    required this.onAddVitals,
+  });
+
+  final List<MetricDeviation> deviations;
+  final bool hasAccess;
+  final VoidCallback onAddVitals;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final shown = [
+      for (final m in _vitalMetrics)
+        for (final d in deviations)
+          if (d.metric == m && d.status != DeviationStatus.missing) d,
+    ];
+
+    return GlassContainer(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SleepSectionTitle('VITALS VS YOUR NORMAL'),
+          const SizedBox(height: 12),
+          if (shown.isEmpty)
+            Text(
+              hasAccess
+                  ? 'No overnight vitals were recorded for this night.'
+                  : 'Overnight vitals show how your body handled the night.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: hx.onSurfaceVariant,
+              ),
+            ),
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            _VitalRow(deviation: shown[i]),
+          ],
+          if (!hasAccess) ...[
+            const SizedBox(height: 14),
+            _AddVitals(onTap: onAddVitals),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AddVitals extends StatelessWidget {
+  const _AddVitals({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: HxRadius.mdAll,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: HxRadius.mdAll,
+          border: Border.all(color: hx.domainRecovery.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.add_circle_outline_rounded, color: hx.domainRecovery),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Add overnight vitals',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'HRV, breathing, blood oxygen and wrist temperature, '
+                    'against your own usual.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: hx.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VitalRow extends StatelessWidget {
+  const _VitalRow({required this.deviation});
+
+  final MetricDeviation deviation;
+
+  String get _status => switch (deviation.status) {
+    DeviationStatus.normal => 'In your usual range',
+    DeviationStatus.high => 'Higher than usual',
+    DeviationStatus.low => 'Lower than usual',
+    DeviationStatus.calibrating => _learning(deviation.nightsUntilReady),
+    DeviationStatus.missing => '',
+  };
+
+  /// A signal with no earlier nights from this device is new to Herculex.
+  static String _learning(int nightsLeft) =>
+      nightsLeft >= SleepIntelligenceParams.minBaselineNights
+      ? 'New device or first nights: learning your normal ($nightsLeft more '
+            'nights)'
+      : 'Learning your normal: $nightsLeft more nights';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final d = deviation;
+    final off = d.isOff;
+    final statusColor = off ? hx.warning : hx.onSurfaceVariant;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(metricLabel(d.metric), style: theme.textTheme.bodyMedium),
+            Text(
+              metricValueText(d),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        if (d.usualRange != null) ...[
+          const SizedBox(height: 6),
+          _RangeBar(deviation: d),
+          const SizedBox(height: 4),
+          Text(
+            'Your usual: ${metricRangeText(d)}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: hx.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
+        ],
+        Text(
+          _status,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: statusColor,
+            fontSize: 11,
+            fontWeight: off ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A track with the user's usual range lit and a dot for tonight's value.
+class _RangeBar extends StatelessWidget {
+  const _RangeBar({required this.deviation});
+
+  final MetricDeviation deviation;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final d = deviation;
+    final low = metricShownValue(d.metric, d.usualRange!.low);
+    final high = metricShownValue(d.metric, d.usualRange!.high);
+    final value = metricShownValue(d.metric, d.value!);
+    // The scale reaches a little past the usual range, and further when the
+    // night's value sits outside it.
+    final pad = (high - low) * 0.5;
+    final min = (value < low ? value : low) - pad;
+    final max = (value > high ? value : high) + pad;
+    double at(double v) => ((v - min) / (max - min)).clamp(0.0, 1.0);
+
+    return SizedBox(
+      height: 14,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth;
+          return Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  color: hx.outlineVariant.withValues(alpha: 0.35),
+                  borderRadius: HxRadius.pillAll,
+                ),
+              ),
+              Positioned(
+                left: at(low) * width,
+                width: (at(high) - at(low)) * width,
+                child: Container(
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: hx.domainRecovery.withValues(alpha: 0.5),
+                    borderRadius: HxRadius.pillAll,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: at(value) * width - 6,
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: d.isOff ? hx.warning : hx.domainRecovery,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: hx.onSurface, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

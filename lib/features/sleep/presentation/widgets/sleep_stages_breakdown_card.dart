@@ -4,7 +4,8 @@ import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
-/// Card showing segmented sleep stages (Deep, REM, Light, Awake) with physical and CNS benefits.
+/// Card showing segmented sleep stages (Deep, REM, Light, Awake). Stage splits
+/// from a wearable are estimates, and the card says so.
 class SleepStagesBreakdownCard extends StatelessWidget {
   final SleepRecord? record;
 
@@ -150,7 +151,7 @@ class SleepStagesBreakdownCard extends StatelessWidget {
                 duration: _formatMins(deepMins),
                 percent:
                     '${(deepMins / (totalMins > 0 ? totalMins : 1) * 100).round()}%',
-                benefit: 'HGH & Tissue Repair',
+                benefit: 'Physical recovery',
                 color: const Color(0xFF6366F1),
                 theme: theme,
               ),
@@ -159,7 +160,7 @@ class SleepStagesBreakdownCard extends StatelessWidget {
                 duration: _formatMins(remMins),
                 percent:
                     '${(remMins / (totalMins > 0 ? totalMins : 1) * 100).round()}%',
-                benefit: 'CNS Motor Recruitment',
+                benefit: 'Mental recovery',
                 color: const Color(0xFFA855F7),
                 theme: theme,
               ),
@@ -168,7 +169,7 @@ class SleepStagesBreakdownCard extends StatelessWidget {
                 duration: _formatMins(lightMins),
                 percent:
                     '${(lightMins / (totalMins > 0 ? totalMins : 1) * 100).round()}%',
-                benefit: 'Metabolic Clearance',
+                benefit: 'Lighter sleep',
                 color: const Color(0xFF06B6D4),
                 theme: theme,
               ),
@@ -183,6 +184,16 @@ class SleepStagesBreakdownCard extends StatelessWidget {
               ),
             ],
           ),
+          if (hasStages) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Stage times are estimated by your device and can be off.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.tertiary,
+                fontSize: 10,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -163,29 +163,29 @@ void main() {
       container.listen(todayWeightliftingImpactProvider, (_, _) {});
       await container.read(todaySleepProvider.future);
       expect(
-        container.read(todayWeightliftingImpactProvider).readinessLevel,
+        container.read(todayWeightliftingImpactProvider)?.readinessLevel,
         LiftingReadinessLevel.normal,
       );
 
       await container.read(sleepTargetHoursProvider.notifier).set(10);
 
       expect(
-        container.read(todayWeightliftingImpactProvider).readinessLevel,
+        container.read(todayWeightliftingImpactProvider)?.readinessLevel,
         LiftingReadinessLevel.cautious,
       );
     });
 
-    // A short goal must not read as a short night when none was recorded.
-    test('with no night recorded the goal changes nothing', () async {
+    // No night, no suggestion: a short goal must not read as a short night,
+    // and nothing may claim full capacity from an empty page.
+    test('with no night recorded there is no suggestion at all', () async {
       container.listen(todayWeightliftingImpactProvider, (_, _) {});
       await container.read(todaySleepProvider.future);
 
+      expect(container.read(todayWeightliftingImpactProvider), isNull);
+
       await container.read(sleepTargetHoursProvider.notifier).set(5);
 
-      expect(
-        container.read(todayWeightliftingImpactProvider),
-        SleepWeightliftingEngine.evaluate(sleepHours: 8.0),
-      );
+      expect(container.read(todayWeightliftingImpactProvider), isNull);
     });
   });
 

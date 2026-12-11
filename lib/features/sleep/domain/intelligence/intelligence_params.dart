@@ -208,4 +208,31 @@ abstract final class SleepIntelligenceParams {
 
   /// How far before bed a last meal is looked for (heuristic).
   static const int lateMealLookbackHours = 18;
+
+  // --- Personal score ----------------------------------------------------
+
+  /// Points a night can earn (heuristic; they add up to 100): duration against
+  /// the user's need, time awake against their usual, bedtime against their
+  /// usual, sleeping heart rate and HRV against their usual, and the stages
+  /// against their own. Stages are the smallest part because wrist devices
+  /// estimate them poorly (spec §0).
+  static const double scoreDurationPoints = 45.0;
+  static const double scoreAwakePoints = 15.0;
+  static const double scoreBedtimePoints = 15.0;
+  static const double scoreVitalsPoints = 15.0;
+  static const double scoreStagePoints = 10.0;
+
+  /// A bedtime this close to the usual earns every point; the points fall
+  /// linearly to none at [scoreZeroBedtimeMin] (heuristic).
+  static const int scoreFullBedtimeMin = 30;
+  static const int scoreZeroBedtimeMin = 120;
+
+  /// Robust z, in the bad direction, at which a part of the score is worth
+  /// nothing; zero or better in the good direction earns every point
+  /// (heuristic).
+  static const double scoreZeroZ = 2.0;
+
+  /// Smallest spread, in minutes, a user's own deep or REM history may have
+  /// (heuristic; about a device's own resolution).
+  static const double stageMadFloorMin = 5.0;
 }

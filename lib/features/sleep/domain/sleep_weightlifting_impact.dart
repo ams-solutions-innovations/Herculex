@@ -1,36 +1,32 @@
-// Physiological evaluation of sleep duration on strength training and CNS readiness.
-// Pure Dart: no Flutter or Drift dependencies.
+// What a night's sleep means for today's lifting: a rule-based suggestion, not a
+// measurement. Pure Dart: no Flutter or Drift dependencies.
 
 /// Readiness tier for weightlifting and high-intensity resistance training.
 enum LiftingReadinessLevel { peak, normal, cautious, compromised }
 
-/// Relative injury risk associated with neuromuscular fatigue and altered proprioception.
-enum InjuryRiskLevel { low, moderate, elevated, high }
-
-/// Detailed physiological impact profile of sleep on resistance training.
+/// A suggested training adjustment for a night of sleep. The percentages are
+/// rough estimates from simple rules, shown as such.
 class SleepWeightliftingImpact {
   final LiftingReadinessLevel readinessLevel;
   final double volumeFactor;
-  final int cnsReadinessPercent;
+  final int readinessPercent;
   final int strengthCapacityPercent;
   final double maxRecommendedRpe;
-  final InjuryRiskLevel injuryRisk;
   final String statusBadge;
   final String headline;
-  final String cnsExplanation;
+  final String alertnessExplanation;
   final String muscleRepairExplanation;
   final List<String> tacticalTips;
 
   const SleepWeightliftingImpact({
     required this.readinessLevel,
     required this.volumeFactor,
-    required this.cnsReadinessPercent,
+    required this.readinessPercent,
     required this.strengthCapacityPercent,
     required this.maxRecommendedRpe,
-    required this.injuryRisk,
     required this.statusBadge,
     required this.headline,
-    required this.cnsExplanation,
+    required this.alertnessExplanation,
     required this.muscleRepairExplanation,
     required this.tacticalTips,
   });
@@ -42,39 +38,45 @@ class SleepWeightliftingImpact {
           runtimeType == other.runtimeType &&
           readinessLevel == other.readinessLevel &&
           volumeFactor == other.volumeFactor &&
-          cnsReadinessPercent == other.cnsReadinessPercent &&
+          readinessPercent == other.readinessPercent &&
           strengthCapacityPercent == other.strengthCapacityPercent &&
           maxRecommendedRpe == other.maxRecommendedRpe &&
-          injuryRisk == other.injuryRisk &&
           statusBadge == other.statusBadge &&
           headline == other.headline &&
-          cnsExplanation == other.cnsExplanation &&
+          alertnessExplanation == other.alertnessExplanation &&
           muscleRepairExplanation == other.muscleRepairExplanation;
 
   @override
   int get hashCode => Object.hash(
     readinessLevel,
     volumeFactor,
-    cnsReadinessPercent,
+    readinessPercent,
     strengthCapacityPercent,
     maxRecommendedRpe,
-    injuryRisk,
     statusBadge,
     headline,
-    cnsExplanation,
+    alertnessExplanation,
     muscleRepairExplanation,
   );
 
   @override
   String toString() =>
-      'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, CNS: $cnsReadinessPercent%, badge: "$statusBadge")';
+      'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, '
+      '$readinessPercent%, badge: "$statusBadge")';
 }
 
-/// Evaluation engine translating nightly sleep telemetry into weightlifting adjustments.
+/// Hours of sleep from which a night is treated as a normal one however far it
+/// sits from the user's goal (heuristic: the common adult range starts here).
+const _enoughSleepHours = 7.0;
+
+/// Evaluation engine translating a night of sleep into weightlifting
+/// adjustments.
 class SleepWeightliftingEngine {
   const SleepWeightliftingEngine._();
 
-  /// Evaluates sleep metrics to produce actionable strength training adjustments.
+  /// Evaluates sleep metrics to produce actionable strength training
+  /// adjustments. [sleepDebt] is how many hours the night fell short of the
+  /// user's goal.
   static SleepWeightliftingImpact evaluate({
     required double sleepHours,
     double? deepSleepHours,
@@ -98,6 +100,7 @@ class SleepWeightliftingEngine {
     if (sleepHours >= 5.5) {
       return _buildCautiousImpact(
         sleepHours: sleepHours,
+        shortOfGoal: effectiveDebt,
         deepHours: deepSleepHours,
         restingHr: restingHr,
       );
@@ -112,97 +115,112 @@ class SleepWeightliftingEngine {
 
   static SleepWeightliftingImpact _buildPeakImpact({double? restingHr}) {
     final tips = [
-      'Capitalize on peak CNS readiness: prioritize primary compound lifts and heavy working sets early in the workout.',
-      'Working sets up to RPE 9.0-9.5 (1 RIR) are cleared for top compound lifts.',
-      'Full programmed volume is recommended; consider adding a high-yield accessory set if feeling primed.',
-      'Maintain standard 3-5 minute inter-set rest intervals on compound lifts.',
+      'Make the most of a good night: do the main compound lifts and heavy '
+          'working sets early in the session.',
+      'Working sets up to RPE 9.0-9.5 (1 rep in reserve) are fine on the top '
+          'compound lifts.',
+      'Full programmed volume is recommended; add a high-yield accessory set '
+          'if you feel good.',
+      'Keep your usual 3-5 minute rests on compound lifts.',
     ];
 
     if (restingHr != null && restingHr > 75.0) {
       tips.add(
-        'Resting HR is slightly elevated; extend movement-specific warmups by 2 minutes.',
+        'Resting heart rate is a little high; add 2 minutes of '
+        'movement-specific warm-up.',
       );
     }
 
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.peak,
       volumeFactor: 1.05,
-      cnsReadinessPercent: 100,
+      readinessPercent: 100,
       strengthCapacityPercent: 100,
       maxRecommendedRpe: 9.5,
-      injuryRisk: InjuryRiskLevel.low,
-      statusBadge: 'FULL CAPACITY (100%)',
-      headline: 'Peak Neuromuscular Drive & Maximal Output',
-      cnsExplanation:
-          'Complete slow-wave and REM sleep cycles restored cortical excitability and cleared accumulated adenosine. '
-          'High-threshold motor unit recruitment, action potential rate coding, and neuromuscular synchronization are operating at peak efficiency.',
+      statusBadge: 'FULL CAPACITY',
+      headline: 'Well rested: full training capacity',
+      alertnessExplanation:
+          'A full night supports alertness, reaction time and coordination, '
+          'which suits heavy and technical lifting today.',
       muscleRepairExplanation:
-          'Full-duration stage 3/4 NREM sleep triggered maximal nocturnal Human Growth Hormone (HGH) secretion pulses. '
-          'Muscle protein synthesis (MPS) and myofibrillar repair are complete, fully restoring contractile tissue.',
+          'Enough sleep gives your body the time it uses to recover from '
+          'recent training.',
       tacticalTips: tips,
     );
   }
 
   static SleepWeightliftingImpact _buildNormalImpact({double? restingHr}) {
     final tips = [
-      'Execute programmed working sets and prescribed loads without modification.',
-      'Dedicate 5-8 minutes to specific movement warmups to fully prime neuromuscular pathways.',
-      'Cap top working sets at RPE 8.5-9.0 (1-2 RIR); avoid unplanned grinding sets to technical failure.',
-      'Maintain consistent intra-workout hydration and electrolyte balance.',
+      'Run the programmed working sets and loads without changes.',
+      'Spend 5-8 minutes on movement-specific warm-ups.',
+      'Keep top working sets at RPE 8.5-9.0 (1-2 reps in reserve); avoid '
+          'unplanned grinding sets to failure.',
+      'Drink to thirst during the session.',
     ];
 
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.normal,
       volumeFactor: 1.00,
-      cnsReadinessPercent: 90,
+      readinessPercent: 90,
       strengthCapacityPercent: 98,
       maxRecommendedRpe: 9.0,
-      injuryRisk: InjuryRiskLevel.low,
-      statusBadge: 'NORMAL CAPACITY (95%)',
-      headline: 'Solid Training Capacity & Central Drive',
-      cnsExplanation:
-          'Sufficient acetylcholine and dopamine resynthesis supports baseline neural drive. '
-          'Proprioceptive feedback and motor unit firing rates remain stable across conventional training intensities.',
+      statusBadge: 'NORMAL CAPACITY',
+      headline: 'Solid night: train as planned',
+      alertnessExplanation:
+          'Sleep was close to what most people need, so focus and '
+          'coordination should be close to your usual.',
       muscleRepairExplanation:
-          'Adequate slow-wave sleep achieved baseline tissue turnover and glycogen replenishment. '
-          'Muscular fatigue recovery is well within typical limits.',
+          'Recovery from recent training should be within your usual range.',
       tacticalTips: tips,
     );
   }
 
   static SleepWeightliftingImpact _buildCautiousImpact({
     required double sleepHours,
+    required double shortOfGoal,
     double? deepHours,
     double? restingHr,
   }) {
+    // A night of 7 hours or more is not short; it only falls short of a high
+    // goal, and the copy must say so.
+    final onlyShortOfGoal = sleepHours >= _enoughSleepHours;
     final tips = [
-      'Trim 1-2 accessory sets per exercise or drop back-off volume by 15-20%.',
-      'Cap intensity strictly at RPE 8.0 (keep 2-3 reps in reserve) to protect the central nervous system.',
-      'Extend rest intervals by 60-90 seconds between heavy compound sets to ensure complete phosphocreatine resynthesis.',
-      'Consider cluster sets (short 15-20s intra-set pauses) to maintain movement velocity without accumulating excessive fatigue.',
+      'Trim 1-2 accessory sets per exercise or drop back-off volume by '
+          '15-20%.',
+      'Cap intensity at RPE 8.0 (keep 2-3 reps in reserve).',
+      'Add 60-90 seconds of rest between heavy compound sets.',
+      'Consider cluster sets (short 15-20 second pauses inside a set) to '
+          'keep bar speed up without piling on fatigue.',
     ];
 
     if (deepHours != null && deepHours < 0.75) {
       tips.add(
-        'Deep sleep was below 45 minutes; be mindful of delayed core stabilizer engagement on squats/deadlifts.',
+        'Your device logged under 45 minutes of deep sleep (an estimate); '
+        'take extra care with technique on squats and deadlifts.',
       );
     }
 
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.cautious,
       volumeFactor: 0.85,
-      cnsReadinessPercent: 75,
+      readinessPercent: 75,
       strengthCapacityPercent: 95,
       maxRecommendedRpe: 8.0,
-      injuryRisk: InjuryRiskLevel.moderate,
-      statusBadge: 'CNS DEFICIT - CUT VOLUME 15%',
-      headline: 'Mild Central Fatigue - Autoregulate Volume',
-      cnsExplanation:
-          'Partial sleep restriction attenuates central drive and motor cortex excitability due to incomplete adenosine clearance. '
-          'Rate of force development (RFD) is blunted, slowing peak barbell velocity by approximately 5-10%.',
+      statusBadge: 'EASE OFF - CUT VOLUME 15%',
+      headline: onlyShortOfGoal
+          ? 'Short of your goal: ease volume back a little'
+          : 'A short night: ease volume back',
+      alertnessExplanation: onlyShortOfGoal
+          ? 'You slept ${sleepHours.toStringAsFixed(1)} h, about '
+                '${shortOfGoal.toStringAsFixed(1)} h short of your goal. '
+                'That is enough for most people, so this is a small '
+                'adjustment.'
+          : 'Less sleep than you need usually means lower alertness and '
+                'slower reactions, so heavy lifts can feel harder than they '
+                'are.',
       muscleRepairExplanation:
-          'Truncated slow-wave duration lowered nighttime HGH secretion and elevated morning cortisol. '
-          'Myofibrillar repair is incomplete, resulting in heightened perceived muscle soreness.',
+          'With less sleep, recovery from recent training is likely to be '
+          'slower, and soreness may feel worse.',
       tacticalTips: tips,
     );
   }
@@ -211,29 +229,31 @@ class SleepWeightliftingEngine {
     required double sleepHours,
     double? restingHr,
   }) {
-    final isCritical = sleepHours < 4.5;
     final tips = [
-      'Avoid maximal 1-3RM attempts and ballistic compound lifts (heavy cleans, maximum deadlifts).',
-      'Substitute free-weight axial loading with chest-supported machines or leg press to reduce lumbar strain.',
-      'Reduce total working sets by 25-30% and leave at least 3-4 reps in reserve (max RPE 7.0-7.5).',
-      'Prioritize mobility, gentle warmups, and post-workout nutrition over chasing volume.',
+      'Skip maximal 1-3 rep attempts and ballistic lifts such as heavy cleans '
+          'and max deadlifts.',
+      'Swap heavy free-weight loading of the spine for chest-supported '
+          'machines or the leg press.',
+      'Cut total working sets by 25-30% and keep at least 3-4 reps in '
+          'reserve (max RPE 7.0-7.5).',
+      'Put mobility, an easy warm-up and a good meal ahead of chasing '
+          'volume.',
     ];
 
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.compromised,
       volumeFactor: 0.75,
-      cnsReadinessPercent: 60,
+      readinessPercent: 60,
       strengthCapacityPercent: 92,
       maxRecommendedRpe: 7.5,
-      injuryRisk: isCritical ? InjuryRiskLevel.high : InjuryRiskLevel.elevated,
-      statusBadge: 'CNS COMPROMISED - CUT VOLUME 25%',
-      headline: 'Substantial Neuromuscular Impairment - Deload Advised',
-      cnsExplanation:
-          'Substantial sleep deprivation impairs neural conduction velocity, blunts high-threshold motor unit recruitment, and slows motor reaction times. '
-          'Dynamic spinal stabilization and proprioception under heavy axial load are severely compromised.',
+      statusBadge: 'TAKE IT EASY - CUT VOLUME 25%',
+      headline: 'Very short night: keep today easy',
+      alertnessExplanation:
+          'After this little sleep, attention and reaction time usually '
+          'drop, and heavy or technical lifts take more out of you.',
       muscleRepairExplanation:
-          'Suppressed nocturnal anabolism and elevated systemic catabolic markers elevate tissue vulnerability. '
-          'Risk of micro-trauma exceeding the physiological recovery threshold is significantly heightened.',
+          'Recovery from recent training is likely to lag, so extra volume '
+          'today adds more fatigue than progress.',
       tacticalTips: tips,
     );
   }
