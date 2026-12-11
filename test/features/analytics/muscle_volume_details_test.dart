@@ -309,6 +309,7 @@ void main() {
         muscle: 'Chest',
         asOf: now,
         timeframe: VolumeTimeframe.allTime,
+        use24h: true,
       );
 
       expect(detail.muscle, equals('Chest'));

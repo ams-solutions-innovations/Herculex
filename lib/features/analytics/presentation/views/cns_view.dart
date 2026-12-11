@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/cns_providers.dart';
@@ -702,7 +703,9 @@ class _SessionImpactTileState extends State<_SessionImpactTile> {
     final hasResidual = session.hasActiveResidualFatigue;
     final residualPct = (session.currentResidualFatigue * 100).round();
 
-    final dateStr = DateFormat('E, d. MMM · HH:mm').format(session.sessionDate);
+    final dateStr =
+        '${DateFormat('E, d. MMM').format(session.sessionDate)} · '
+        '${formatClockTime(context, session.sessionDate)}';
     final hoursAgo = DateTime.now().difference(session.sessionDate).inHours;
     final timeAgoStr = hoursAgo < 24
         ? '${hoursAgo}h ago'

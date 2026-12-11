@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
@@ -525,9 +526,11 @@ class FastingTimerWidget extends ConsumerWidget {
               ? null
               : (elapsed.inSeconds / target.inSeconds).clamp(0.0, 1.0);
 
-          final format = DateFormat('HH:mm');
-          final startedStr = format.format(active.startedAt);
-          final targetEndStr = format.format(active.startedAt.add(target));
+          final startedStr = formatClockTime(context, active.startedAt);
+          final targetEndStr = formatClockTime(
+            context,
+            active.startedAt.add(target),
+          );
 
           String durationString(Duration duration) {
             final hours = duration.inHours.abs().toString().padLeft(2, '0');
@@ -793,9 +796,10 @@ class FastingTimerWidget extends ConsumerWidget {
                             nextFast.nextOccurrence.year == now.year &&
                             nextFast.nextOccurrence.month == now.month &&
                             nextFast.nextOccurrence.day == now.day + 1;
-                        final timeStr = DateFormat(
-                          'HH:mm',
-                        ).format(nextFast.nextOccurrence);
+                        final timeStr = formatClockTime(
+                          context,
+                          nextFast.nextOccurrence,
+                        );
                         final dayLabel = isToday
                             ? 'Today at'
                             : (isTomorrow

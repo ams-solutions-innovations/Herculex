@@ -1,10 +1,10 @@
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/analytics/domain/weekly_muscle_volume.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
-import 'package:intl/intl.dart';
 
 enum VolumeTimeframe {
   thisWeek('This Week'),
@@ -358,6 +358,7 @@ abstract final class MuscleVolumeAnalyticsEngine {
     required String muscle,
     required DateTime asOf,
     required VolumeTimeframe timeframe,
+    required bool use24h,
   }) {
     final (start, end) = timeframe.dateRange(asOf);
 
@@ -501,7 +502,7 @@ abstract final class MuscleVolumeAnalyticsEngine {
       workoutItems.add(
         MuscleWorkoutSessionItem(
           sessionId: sessionId,
-          sessionName: _formatSessionName(session),
+          sessionName: _formatSessionName(session, use24h: use24h),
           date: session.startedAt,
           sessionRpe: session.sessionRpe,
           muscleTonnageKg: sessionTonnage,
@@ -542,9 +543,12 @@ abstract final class MuscleVolumeAnalyticsEngine {
     );
   }
 
-  static String _formatSessionName(WorkoutSessionData session) {
+  static String _formatSessionName(
+    WorkoutSessionData session, {
+    required bool use24h,
+  }) {
     final name = session.name?.trim() ?? '';
     if (name.isNotEmpty) return name;
-    return 'Workout • ${DateFormat('HH:mm').format(session.startedAt)}';
+    return 'Workout • ${clockText(session.startedAt, use24h: use24h)}';
   }
 }

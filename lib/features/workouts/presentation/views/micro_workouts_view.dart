@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
@@ -14,7 +15,6 @@ import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/mini_workout_sparkles.dart';
-import 'package:intl/intl.dart';
 
 /// Full-featured Mini (Micro) Workouts tracking and management page.
 class MicroWorkoutsView extends ConsumerStatefulWidget {
@@ -459,7 +459,6 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
     MicroWorkoutsRepository repo,
   ) {
     final hx = context.hx;
-    final timeFormat = DateFormat('HH:mm');
 
     return logsAsync.when(
       data: (logs) {
@@ -519,7 +518,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${log.reps} reps ${log.weightKg > 0 ? "(+${log.weightKg.toStringAsFixed(1)} kg)" : ""} • ${timeFormat.format(log.completedAt)}',
+                            '${log.reps} reps ${log.weightKg > 0 ? "(+${log.weightKg.toStringAsFixed(1)} kg)" : ""} • ${formatClockTime(context, log.completedAt)}',
                             style: TextStyle(
                               fontSize: 12,
                               color: hx.onSurfaceVariant,

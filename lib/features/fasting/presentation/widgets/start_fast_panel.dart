@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
@@ -35,9 +36,9 @@ class StartFastPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    final format = DateFormat('HH:mm (MMM d)');
     final startTimeDisplay = customStartTime != null
-        ? format.format(customStartTime!)
+        ? '${formatClockTime(context, customStartTime!)} '
+              '(${DateFormat('MMM d').format(customStartTime!)})'
         : "Now";
 
     final isQuick = selectedPlan == FastingPlan.quickFast;

@@ -53,7 +53,7 @@ class MissedWorkoutCard extends ConsumerWidget {
             for (final workout in workouts.take(_listed)) ...[
               Text(workout.activity, style: theme.textTheme.titleMedium),
               Text(
-                healthWorkoutSummary(workout.toImported()),
+                healthWorkoutSummary(context, workout.toImported()),
                 style: theme.textTheme.bodyMedium,
               ),
               if (single && workout.appName.isNotEmpty)

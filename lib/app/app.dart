@@ -43,6 +43,7 @@ import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/quick_scan_food.dart';
+import 'package:herculex/features/settings/presentation/widgets/clock_format_scope.dart';
 import 'package:herculex/features/shell/desktop_app_shell.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/rail_tools.dart';
@@ -1301,7 +1302,9 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
                   child: KeyboardDismisser(
                     // iOS number pads have no return key.
                     showDoneBar: _caps.isIOS,
-                    child: child ?? const SizedBox.shrink(),
+                    child: ClockFormatScope(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

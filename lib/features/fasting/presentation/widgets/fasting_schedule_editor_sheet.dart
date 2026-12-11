@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -202,7 +203,8 @@ class _FastingScheduleEditorSheetState
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  DateFormat('E, MMM d · HH:mm').format(occurrence),
+                  '${DateFormat('E, MMM d').format(occurrence)} · '
+                  '${formatClockTime(context, occurrence)}',
                   style: theme.textTheme.bodySmall,
                 ),
               ),

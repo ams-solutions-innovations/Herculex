@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_content_width.dart';
@@ -152,10 +153,7 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
               ),
             ),
             // The calendar has a side panel, so it takes the whole tab.
-            _tabChild(
-              active: _segment == 2,
-              child: const TrainingBlocksView(),
-            ),
+            _tabChild(active: _segment == 2, child: const TrainingBlocksView()),
           ],
         ),
       ),
@@ -170,9 +168,9 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
     final labelStyle = theme.textTheme.labelMedium;
     final fontSize = labelStyle?.fontSize ?? 12;
     final lineHeight = labelStyle?.height ?? 1.33;
-    final scaledText = MediaQuery.textScalerOf(context).scale(
-      fontSize * lineHeight,
-    );
+    final scaledText = MediaQuery.textScalerOf(
+      context,
+    ).scale(fontSize * lineHeight);
     // HxTopTabs inner padding (8 + 20) + outer vertical padding (6 + 14) + safety margin.
     return 52 + scaledText.ceilToDouble();
   }
@@ -213,11 +211,7 @@ class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
       alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: HxTopTabs(
-          labels: labels,
-          index: index,
-          onChanged: onChanged,
-        ),
+        child: HxTopTabs(labels: labels, index: index, onChanged: onChanged),
       ),
     );
   }
@@ -1508,7 +1502,7 @@ class _SessionTile extends ConsumerWidget {
           subtitle: Text(
             [
               DateFormat('EEE, MMM d').format(session.startedAt),
-              DateFormat('HH:mm').format(session.startedAt),
+              formatClockTime(context, session.startedAt),
               if (durationStr.isNotEmpty) durationStr,
             ].join(' • '),
             style: theme.textTheme.bodySmall?.copyWith(

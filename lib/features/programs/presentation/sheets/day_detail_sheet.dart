@@ -7,6 +7,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -467,7 +468,7 @@ class _SessionCard extends ConsumerWidget {
             Expanded(
               child: Text(
                 row.hasStartTime
-                    ? 'Starts at ${row.startTimeLabel}'
+                    ? 'Starts at ${formatMinuteOfDay(context, row.startTimeMinutes!)}'
                     : 'No start time set',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.secondary,

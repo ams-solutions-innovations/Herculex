@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -432,7 +433,7 @@ class _WorkoutSessionCard extends StatelessWidget {
     final hx = context.hx;
 
     final dateStr = DateFormat('EEEE, MMM d, yyyy').format(session.date);
-    final timeStr = DateFormat('HH:mm').format(session.date);
+    final timeStr = formatClockTime(context, session.date);
     final relDate = _relativeDate(session.date);
 
     return HxCard(

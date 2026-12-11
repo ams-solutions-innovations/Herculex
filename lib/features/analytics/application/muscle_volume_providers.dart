@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/muscle_volume_details.dart';
+import 'package:herculex/features/settings/application/clock_format_provider.dart';
 
 enum MuscleVolumeSort {
   volumeDesc('Highest Volume'),
@@ -77,5 +78,6 @@ final muscleVolumeDetailProvider =
         muscle: muscle,
         asOf: asOf,
         timeframe: timeframe,
+        use24h: ref.watch(use24HourClockProvider),
       );
     });

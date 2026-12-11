@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:herculex/features/workouts/domain/calendar_service.dart';
 import 'package:intl/intl.dart';
@@ -59,7 +60,7 @@ class _DuplicatesDialog extends StatefulWidget {
 
 class _DuplicatesDialogState extends State<_DuplicatesDialog> {
   final _selected = <String>{};
-  static final _when = DateFormat('EEE d MMM, HH:mm');
+  static final _day = DateFormat('EEE d MMM');
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +85,8 @@ class _DuplicatesDialogState extends State<_DuplicatesDialog> {
                     subtitle: Text(
                       event.start == null
                           ? group.marker
-                          : _when.format(event.start!.toLocal()),
+                          : '${_day.format(event.start!.toLocal())}, '
+                                '${formatClockTime(context, event.start!.toLocal())}',
                     ),
                     value: _selected.contains(event.id),
                     onChanged: (value) => setState(() {

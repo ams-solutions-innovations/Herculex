@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
+import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
@@ -254,9 +255,8 @@ class WorkoutHistoryView extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          DateFormat(
-                            'EEEE, MMM d, yyyy · HH:mm',
-                          ).format(session.startedAt),
+                          '${DateFormat('EEEE, MMM d, yyyy').format(session.startedAt)} · '
+                          '${formatClockTime(context, session.startedAt)}',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: AppColors.secondary,
                             fontWeight: FontWeight.w500,
@@ -747,9 +747,10 @@ class _ExerciseBlock extends ConsumerWidget {
                           if (completedSets[i].completedAt != null) ...[
                             const Spacer(),
                             Text(
-                              DateFormat(
-                                'HH:mm',
-                              ).format(completedSets[i].completedAt!),
+                              formatClockTime(
+                                context,
+                                completedSets[i].completedAt!,
+                              ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: AppColors.secondary,
                               ),
