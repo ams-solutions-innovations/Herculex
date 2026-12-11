@@ -76,3 +76,45 @@ List<NightFeatures> syntheticNights({
       }(),
   ];
 }
+
+/// [n] with its HRV (and where it came from) replaced.
+NightFeatures withHrv(
+  NightFeatures n, {
+  double? ms,
+  String? source,
+  HrvMethod? method,
+}) {
+  final v = n.vitals!;
+  return NightFeatures(
+    dateIso: n.dateIso,
+    isManual: n.isManual,
+    totalSleepMin: n.totalSleepMin,
+    bedtime: n.bedtime,
+    wakeTime: n.wakeTime,
+    awakeMin: n.awakeMin,
+    deepMin: n.deepMin,
+    remMin: n.remMin,
+    lightMin: n.lightMin,
+    vitals: NightBiometrics(
+      dateIso: v.dateIso,
+      source: v.source,
+      hrvSource: source ?? v.hrvSource,
+      respSource: v.respSource,
+      spo2Source: v.spo2Source,
+      tempSource: v.tempSource,
+      sleepingHrBpm: v.sleepingHrBpm,
+      lowestHrBpm: v.lowestHrBpm,
+      hrSamples: v.hrSamples,
+      hrvMs: ms ?? v.hrvMs,
+      hrvMethod: method ?? v.hrvMethod,
+      hrvSamples: v.hrvSamples,
+      respRateRpm: v.respRateRpm,
+      respSamples: v.respSamples,
+      spo2Pct: v.spo2Pct,
+      spo2Samples: v.spo2Samples,
+      tempC: v.tempC,
+      tempKind: v.tempKind,
+      tempSamples: v.tempSamples,
+    ),
+  );
+}
