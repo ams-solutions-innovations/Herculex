@@ -166,8 +166,9 @@ class _Subtitle extends StatelessWidget {
     );
 
     final parts = <String>[];
-    if (row.hasStartTime)
+    if (row.hasStartTime) {
       parts.add(formatMinuteOfDay(context, row.startTimeMinutes!));
+    }
     if (row.template != null) {
       parts.add(row.template!.name);
     } else if (row.isEmpty) {

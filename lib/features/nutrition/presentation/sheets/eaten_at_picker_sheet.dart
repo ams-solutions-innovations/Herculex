@@ -58,6 +58,7 @@ class EatenAtPickerSheet extends StatelessWidget {
         diaryDate: diaryDate,
         hour: picked.hour,
         minute: picked.minute,
+        now: now,
       ),
     ));
   }

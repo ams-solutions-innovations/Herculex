@@ -33,6 +33,58 @@ void main() {
     );
   });
 
+  group('with the current time', () {
+    test('a small-hours time already past on today\'s diary stays today', () {
+      // 02:00 on 8 December, diary open on 8 December, user picks 01:15.
+      expect(
+        eatenAtFor(
+          diaryDate: diary,
+          hour: 1,
+          minute: 15,
+          now: DateTime(2026, 12, 8, 2),
+        ),
+        DateTime(2026, 12, 8, 1, 15),
+      );
+    });
+
+    test('yesterday\'s diary seen after midnight still rolls forward', () {
+      // 10:00 on 9 December, diary open on 8 December, user picks 00:30.
+      expect(
+        eatenAtFor(
+          diaryDate: diary,
+          hour: 0,
+          minute: 30,
+          now: DateTime(2026, 12, 9, 10),
+        ),
+        DateTime(2026, 12, 9, 0, 30),
+      );
+    });
+
+    test('a diary day still to come keeps the rollover', () {
+      expect(
+        eatenAtFor(
+          diaryDate: DateTime(2026, 12, 9),
+          hour: 0,
+          minute: 30,
+          now: DateTime(2026, 12, 8, 23),
+        ),
+        DateTime(2026, 12, 10, 0, 30),
+      );
+    });
+
+    test('hours from 04:00 never move, whatever the current time', () {
+      expect(
+        eatenAtFor(
+          diaryDate: diary,
+          hour: 22,
+          minute: 0,
+          now: DateTime(2026, 12, 8, 2),
+        ),
+        DateTime(2026, 12, 8, 22),
+      );
+    });
+  });
+
   test('the rollover crosses a month and a daylight-saving change', () {
     expect(
       eatenAtFor(diaryDate: DateTime(2026, 12, 31), hour: 0, minute: 15),

@@ -392,9 +392,13 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   String _eatenAtLabel(BuildContext context) {
     final eaten = _eatenAt;
     if (eaten == null) return 'Not set';
-    final afterMidnight = eaten.dateOnly.isAfter(widget.date.dateOnly);
-    return '${formatClockTime(context, eaten)}'
-        '${afterMidnight ? ' (after midnight)' : ''}';
+    final day = eaten.dateOnly;
+    final note = day.isAfter(widget.date.dateOnly)
+        ? ' (after midnight)'
+        : day.isBefore(widget.date.dateOnly)
+        ? ' (day before)'
+        : '';
+    return '${formatClockTime(context, eaten)}$note';
   }
 
   Future<void> _pickEatenAt() async {
@@ -412,7 +416,12 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   DateTime? _eatenAtOn(DateTime date) {
     final eaten = _eatenAt;
     if (eaten == null || date.dateOnly == widget.date.dateOnly) return eaten;
-    return eatenAtFor(diaryDate: date, hour: eaten.hour, minute: eaten.minute);
+    return eatenAtFor(
+      diaryDate: date,
+      hour: eaten.hour,
+      minute: eaten.minute,
+      now: ref.read(clockProvider).now(),
+    );
   }
 
   Future<void> _delete() async {

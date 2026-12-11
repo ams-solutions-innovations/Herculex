@@ -153,7 +153,10 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
               ),
             ),
             // The calendar has a side panel, so it takes the whole tab.
-            _tabChild(active: _segment == 2, child: const TrainingBlocksView()),
+            _tabChild(
+              active: _segment == 2,
+              child: const TrainingBlocksView(),
+            ),
           ],
         ),
       ),
@@ -168,9 +171,9 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
     final labelStyle = theme.textTheme.labelMedium;
     final fontSize = labelStyle?.fontSize ?? 12;
     final lineHeight = labelStyle?.height ?? 1.33;
-    final scaledText = MediaQuery.textScalerOf(
-      context,
-    ).scale(fontSize * lineHeight);
+    final scaledText = MediaQuery.textScalerOf(context).scale(
+      fontSize * lineHeight,
+    );
     // HxTopTabs inner padding (8 + 20) + outer vertical padding (6 + 14) + safety margin.
     return 52 + scaledText.ceilToDouble();
   }
@@ -211,7 +214,11 @@ class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
       alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: HxTopTabs(labels: labels, index: index, onChanged: onChanged),
+        child: HxTopTabs(
+          labels: labels,
+          index: index,
+          onChanged: onChanged,
+        ),
       ),
     );
   }

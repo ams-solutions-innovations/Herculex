@@ -141,7 +141,7 @@ class _FastingScheduleEditorSheetState
           _tile(
             context,
             icon: Icons.schedule_rounded,
-            label: formatStartTime(_startTimeMinutes),
+            label: formatMinuteOfDay(context, _startTimeMinutes),
             onTap: _pickTime,
           ),
           const SizedBox(height: 20),

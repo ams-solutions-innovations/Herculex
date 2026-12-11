@@ -197,7 +197,7 @@ class _ScheduleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${formatStartTime(schedule.startTimeMinutes)} · '
+                      '${formatMinuteOfDay(context, schedule.startTimeMinutes)} · '
                       '${formatDaysOfWeek(schedule.daysOfWeek)}',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
