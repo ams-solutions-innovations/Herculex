@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-07T12:00:00.000Z"
+last_updated: "2026-12-12T12:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,30 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-12 (sleep intelligence finished)
+
+Outside the GSD phases: no ROADMAP phase changed. Plan:
+`docs/superpowers/plans/2026-12-08-sleep-intelligence.md` (decisions D1–D49).
+
+- **Merged to master and pushed**, in order: Phase 1 and its review fixes,
+  Tasks 20–21 (clock format, meal times; Supabase migration v58 applied to
+  production), the Phase 2 engine (Tasks 6–14), Phase 3 UI (Tasks 15–17,
+  `e4ca4730`), weigh-in day, time, photos and fasted/fed context (Tasks 22–24,
+  `afedde59`), the Herculex AI sleep coach (Task 18, `823267ca`) and 10-night
+  sleep trials (Task 19, `117f66c9`).
+- **Deployed:** `gemini-analyze` is at version 34 on production. The live copy
+  was older than git (D42), so this deploy also shipped the labs kind, the
+  transport and the multi-photo check-in validation that git already had.
+- **Verified:** `flutter test` 5197 passed, 9 skipped, 0 failed; analyze 0
+  errors / 0 warnings (173 infos); check_structure 62; Deno 126 passed.
+- **Installed on the iPhone:** the weigh-ins build earlier; the final build
+  (sleep coach and trials) was started last, see the final report.
+- **Founder steps left:** phone checks of the sleep page, the weigh-in sheet
+  and the 12/24-hour clock; the Android phone; an "Ask Herculex AI" tap.
+- **Seen, not fixed (older):** `PrefValueCodec` still encodes a whole double as
+  an int, so a setting synced from the web build could crash `getDouble` on a
+  phone. Inferred from code, not reproduced.
 
 ## Session update — 2026-12-09 (sleep intelligence, Phase 1 of 6)
 

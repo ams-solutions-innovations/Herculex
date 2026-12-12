@@ -185,3 +185,45 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
 - **Check the weekly usage limit before a multi-agent run.** One implementer
   plus one reviewer per task cost about 300–500k tokens a task; five tasks and
   one phase review used the rest of a nearly full week.
+
+## Sleep intelligence build — 2026-12-12
+
+- **Production can run older code than git.** The live `gemini-analyze` had
+  no transport, no labs kind and an older check-in validation. Download it
+  (`functions download … --use-api`) and diff before any deploy; here every
+  live-only line traced to a commit git had already replaced.
+- **Supabase CLI.** 3.6.0 does not see the stored login: use
+  `npx supabase@3.5.0`. In agent mode a deploy stops with a consent error until
+  it is re-run with `--yes` (the person's standing permission covers it).
+- **A reply check built for another contract is not strict enough.** The
+  weekly report's number check allows the integers 0–60 and reads numbers out
+  of id strings. For the sleep coach that let `22:22`, `30 min`, "2 nights"
+  (from `spo2`), `5,6`, fullwidth digits and "two drinks" through. Read numbers
+  from numeric values only, require every clock time to be in the payload,
+  refuse decimal commas, non-ASCII digits and spelled-out quantities, and
+  NFKC-normalise first. The banned-phrase list needs the curly apostrophe too.
+- **Two copies of one list drift.** The banned phrases live in Dart and in the
+  Edge Function; a Deno test now reads the Dart file and compares them.
+- **A refusal should not cost a quota unit twice.** The guard's 422 spent one
+  of five daily units; one regeneration inside the same unit is cheap.
+- **Cached AI text needs a basis.** A reply stored per night went stale when
+  evening tags or the outlook changed. Store what it was written from and show
+  it only while that still matches. Capture the `ProviderContainer` before the
+  await so a reply that arrives after the page closed is still kept.
+- **New `DateTime` columns go in `dateTimeColumns`** of the sync table specs,
+  or they sync as the wrong type.
+- **The physique legacy migration runs on every launch** and moves every
+  `progress_photos` row: a new photo pose (the scale photo) has to be excluded
+  there, in the gallery and in the AI scan.
+- **Riverpod.** Reading a lazy provider, or invalidating one while it builds,
+  hangs: check `ref.exists` and `hasValue` first. `WidgetRef` and `Ref` are
+  different types, so cross-caller functions are exposed as a
+  `Provider<Future<void> Function()>`.
+- **exFAT SSD.** `._*` files inside `.git` give "non-monotonic index" errors;
+  delete them before every git command there. `flutter test` does not run on
+  the SSD at all: build and test in a worktree on the internal disk.
+- **The no-verify hook** blocks a `git commit` command that also holds a `-n…`
+  token (even `find -name`). Run the commit on its own.
+- **Structure checks catch UI habits:** `showSnackBar` is refused (use
+  `AppNotice`, and let a test run the notice's timer out), and a file past 600
+  lines is a violation, so a new interface can force a split.
