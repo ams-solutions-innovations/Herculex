@@ -65,7 +65,7 @@ abstract final class AppRoutes {
   // Analytics
   static const insights = '/insights';
   static const labs = '/labs';
-  static const herculInsights = '/hercul-insights';
+  static const herculInsights = '/labs/insights';
   static const cns = '/cns';
   static const recovery = '/recovery';
   static const personalRecords = '/personal-records';

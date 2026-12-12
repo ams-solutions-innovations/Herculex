@@ -1,5 +1,6 @@
 import 'package:herculex/features/hercul/domain/hercul_context.dart';
 import 'package:herculex/features/hercul/domain/hercul_rule.dart';
+import 'package:herculex/features/hercul/domain/hercul_rule_check.dart';
 
 /// Matches authored rules against the user's data and renders the copy.
 ///
@@ -67,6 +68,23 @@ abstract final class HerculEngine {
     }
     return out;
   }
+
+  /// What [rule] saw and whether it would fire, clause by clause — the same
+  /// tests [evaluate] runs, reported instead of acted on.
+  static RuleCheck check({
+    required HerculRule rule,
+    required HerculContext context,
+    HerculTone tone = HerculTone.normal,
+    DateTime? lastFiredAt,
+  }) => RuleCheck(
+    rule: rule,
+    clauses: RuleClause.of(rule, context),
+    matched:
+        _hasRequiredSignals(rule, context) &&
+        rule.when.every((c) => c.evaluate(context) == true),
+    coolingDown: _isCoolingDown(rule, lastFiredAt, context.now),
+    text: render(rule.copy[tone]!, context),
+  );
 
   static bool _isCoolingDown(HerculRule rule, DateTime? last, DateTime now) {
     if (last == null || rule.cooldownDays <= 0) return false;

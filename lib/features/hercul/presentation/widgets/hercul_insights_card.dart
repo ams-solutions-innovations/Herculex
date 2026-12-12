@@ -8,7 +8,7 @@ import 'package:herculex/features/hercul/application/hercul_providers.dart';
 import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
 import 'package:herculex/features/hercul/presentation/views/hercul_insights_report_view.dart';
 
-/// Non-scrollable glance widget for Hercul Insights on the Dashboard.
+/// Non-scrollable glance card for Hercul Insights at the top of Labs.
 ///
 /// Displays a 4-tier glance status (`Great`, `Good`, `Not Good`, `Bad`),
 /// physiological quick-metrics (Water Retention, Lifting Load, Regeneration),

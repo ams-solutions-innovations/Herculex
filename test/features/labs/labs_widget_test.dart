@@ -4,11 +4,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/features/hercul/application/hercul_providers.dart';
+import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
+import 'package:herculex/features/hercul/domain/hercul_context.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
 import 'package:herculex/features/labs/domain/labs_models.dart';
 import 'package:herculex/features/labs/presentation/labs_view.dart';
 
+/// Labs opens with Hercul Insights; tests give it a ready report so nothing
+/// reads the database.
+final _insights = herculInsightsReportProvider.overrideWith(
+  (ref) async => HerculInsightsReport.build(
+    context: HerculContext(now: DateTime(2026, 10, 16)),
+    messages: const [],
+  ),
+);
+
 void main() {
+  testWidgets('Hercul Insights is the first thing in Labs', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          _insights,
+        ],
+        child: MaterialApp(theme: AppTheme.darkTheme, home: const LabsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final insights = tester.getTopLeft(find.text('Hercul Insights'));
+    final setUp = tester.getTopLeft(find.text('Set up my Labs'));
+    expect(insights.dy, lessThan(setUp.dy));
+  });
   testWidgets(
     'opt-in screen uses existing theme and exposes granular consent',
     (tester) async {
@@ -16,7 +46,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            _insights,
+          ],
           child: MaterialApp(theme: AppTheme.darkTheme, home: const LabsView()),
         ),
       );
@@ -51,6 +84,7 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             labsConsentProvider.overrideWithValue(consent),
             labsSnapshotProvider(30).overrideWith((ref) async => snapshot),
+            _insights,
           ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,

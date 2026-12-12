@@ -18,6 +18,7 @@ import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
+part 'health_service/_diagnostics.part.dart';
 part 'health_service/_night_vitals.part.dart';
 part 'health_service/_night_vitals_catch_up.part.dart';
 part 'health_service/_sleep_nights.part.dart';

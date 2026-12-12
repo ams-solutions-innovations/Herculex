@@ -1683,7 +1683,7 @@
     },
     "cta": {
       "type": "route",
-      "value": "/hercul-insights"
+      "value": "/labs/insights"
     }
   },
   {
@@ -1710,7 +1710,7 @@
     },
     "cta": {
       "type": "route",
-      "value": "/hercul-insights"
+      "value": "/labs/insights"
     }
   },
   {

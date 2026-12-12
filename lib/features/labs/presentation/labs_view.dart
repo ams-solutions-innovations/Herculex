@@ -12,6 +12,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
+import 'package:herculex/features/hercul/presentation/widgets/hercul_insights_card.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
 import 'package:herculex/features/labs/data/labs_ai_service.dart';
 import 'package:herculex/features/labs/domain/labs_engine.dart';
@@ -120,6 +121,8 @@ class _LabsViewState extends ConsumerState<LabsView> {
           ),
         ],
         children: [
+          const HerculInsightsCard(),
+          const SizedBox(height: 16),
           if (result == null)
             ..._intro(context)
           else ...[

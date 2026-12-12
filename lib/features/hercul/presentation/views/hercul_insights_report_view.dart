@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/features/hercul/application/hercul_providers.dart';
 import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
 import 'package:herculex/features/hercul/domain/hercul_rule.dart';
-import 'package:herculex/features/labs/application/labs_providers.dart';
+import 'package:herculex/features/hercul/presentation/views/hercul_rule_check_view.dart';
 
 /// Dedicated full-screen Hercul Insights Report page.
 ///
 /// Kept visual and short: overall status, four dimension tiles (details one
-/// tap away), a compact list of lifestyle drivers, a Labs shortcut and the
-/// few insights that are firing right now.
+/// tap away), a compact list of lifestyle drivers and the few insights that
+/// are firing right now. It sits under Labs.
 class HerculInsightsReportView extends ConsumerStatefulWidget {
   const HerculInsightsReportView({super.key});
 
@@ -48,6 +47,17 @@ class _HerculInsightsReportViewState
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Rule check',
+            icon: const Icon(Icons.checklist_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const HerculRuleCheckView(),
+              ),
+            ),
+          ),
+        ],
       ),
       body: reportAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -109,10 +119,6 @@ class _HerculInsightsReportViewState
                     _SectionTitle('Drivers'),
                     const SizedBox(height: 8),
                     _DriversCard(factors: report.factors),
-                    if (labsEnabled) ...[
-                      const SizedBox(height: 12),
-                      const _LabsTile(),
-                    ],
                     for (final msg in report.messages.skip(2)) ...[
                       _ReportMessageCard(message: msg),
                       const SizedBox(height: 8),
@@ -582,63 +588,6 @@ class _DriversCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Shortcut into the Labs feature, with this week's finding count when Labs
-/// is switched on.
-class _LabsTile extends ConsumerWidget {
-  const _LabsTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final hx = context.hx;
-    final enabled = ref.watch(labsConsentProvider).enabled;
-    final count = enabled
-        ? ref.watch(labsSnapshotProvider(7)).valueOrNull?.findings.length
-        : null;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () => context.push(AppRoutes.labs),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: hx.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.science_outlined, size: 20, color: hx.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Labs',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Text(
-              !enabled
-                  ? 'Turn on'
-                  : count == null
-                  ? ''
-                  : count == 0
-                  ? 'Nothing flagged'
-                  : '$count this week',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: hx.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: hx.onSurfaceVariant),
-          ],
-        ),
       ),
     );
   }

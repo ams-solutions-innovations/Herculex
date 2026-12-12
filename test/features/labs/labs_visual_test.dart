@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/features/hercul/application/hercul_providers.dart';
+import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
+import 'package:herculex/features/hercul/domain/hercul_context.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
 import 'package:herculex/features/labs/domain/labs_engine.dart';
 import 'package:herculex/features/labs/domain/labs_models.dart';
@@ -68,6 +71,12 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             labsConsentProvider.overrideWithValue(consent),
             labsSnapshotProvider(30).overrideWith((ref) async => snapshot),
+            herculInsightsReportProvider.overrideWith(
+              (ref) async => HerculInsightsReport.build(
+                context: HerculContext(now: DateTime(2026, 10, 16)),
+                messages: const [],
+              ),
+            ),
           ],
           child: MaterialApp(
             theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,

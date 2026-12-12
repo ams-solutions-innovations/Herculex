@@ -13,6 +13,7 @@ import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/hercul/data/hercul_repository.dart';
 import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
 import 'package:herculex/features/hercul/domain/hercul_context.dart';
+import 'package:herculex/features/hercul/domain/hercul_data_guards.dart';
 import 'package:herculex/features/hercul/domain/hercul_engine.dart';
 import 'package:herculex/features/hercul/domain/hercul_rule.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -77,6 +78,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
   final scalars = <String, double>{};
   final series = <String, Map<String, double>>{};
   final labels = <String, String>{};
+  final withheld = <String, String>{};
 
   if (profile != null) {
     if (profile.heightCm != null) {
@@ -126,6 +128,12 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
       labels[HerculSignals.cnsStatus] = 'FRESH';
     }
   }
+
+  // How much data stands behind the numbers below; see HerculDataGuards.
+  var sleepNights = 0;
+  var weighInDates = const <String>[];
+  var nutritionDays7d = 0;
+  var nutritionDays14d = 0;
 
   double? avgMuscleRecovery;
   if (recovery != null && recovery.isNotEmpty) {
@@ -401,6 +409,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
     try {
       final sleepRepo = ref.watch(sleepRepositoryProvider);
       final sleepHistory = await sleepRepo.getSleepHistory(7);
+      sleepNights = sleepHistory.where((r) => r.totalHours > 0).length;
       if (sleepHistory.isNotEmpty) {
         final todayIso = DateFormat('yyyy-MM-dd').format(today);
         final yesterdayIso = DateFormat('yyyy-MM-dd').format(yesterday);
@@ -423,6 +432,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
     try {
       final measurementsRepo = ref.watch(measurementsRepositoryProvider);
       final weights = await measurementsRepo.watchMetric('bodyweight').first;
+      weighInDates = [for (final w in weights) w.dateIso];
       if (weights.isNotEmpty) {
         final latest = weights.last.value;
         scalars[HerculSignals.weightKg] = latest;
@@ -559,8 +569,10 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
       final baseline = ref.read(baselineTargetsProvider);
       final start14 = today.addDays(-14);
       final start7 = today.addDays(-7);
+      // Yesterday backwards: today is still being eaten, and a breakfast
+      // counted as a whole day read as "far under target" every morning.
       final history14 = await nutritionRepo
-          .watchDailyTotalsForRange(start14, today)
+          .watchDailyTotalsForRange(start14, yesterday)
           .first;
 
       if (history14.isNotEmpty) {
@@ -590,6 +602,10 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
         }
 
         scalars[HerculSignals.daysLogged7d] = count7.toDouble();
+        nutritionDays7d = count7;
+        nutritionDays14d = history14.values
+            .where((t) => t.kcal > 0 || t.proteinG > 0)
+            .length;
         if (count14 > 0) {
           scalars[HerculSignals.kcalPct14d] = sumKcalPct14 / count14;
         }
@@ -671,6 +687,31 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
     } catch (e, st) {
       _recordSkippedSignal(e, st);
     }
+
+    // Before the composites and the rules: a number built from too little
+    // data is taken out, so nothing speaks from it.
+    final guarded = HerculDataGuards.apply(
+      HerculContext(scalars: scalars, series: series, now: now),
+      HerculDataDepth(
+        nutritionDays7d: nutritionDays7d,
+        nutritionDays14d: nutritionDays14d,
+        sleepNights7d: sleepNights,
+        weighInDates: weighInDates,
+        firstSessionAt: trainingSnapshot?.sets
+            .map((s) => s.session.startedAt)
+            .fold<DateTime?>(
+              null,
+              (first, at) => first == null || at.isBefore(first) ? at : first,
+            ),
+      ),
+    );
+    scalars
+      ..clear()
+      ..addAll(guarded.scalars);
+    series
+      ..clear()
+      ..addAll(guarded.series);
+    withheld.addAll(guarded.withheld);
 
     // ── Composite Water Retention Index (-100 to +100) & Regeneration Score (0–100) ──
     double waterIdx = 0;
@@ -773,6 +814,7 @@ final herculContextProvider = FutureProvider<HerculContext>((ref) async {
     scalars: scalars,
     series: series,
     labels: labels,
+    withheld: withheld,
     now: now,
   );
 });
