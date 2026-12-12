@@ -9,6 +9,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
+import 'package:herculex/features/measurements/presentation/weigh_in_context_label.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
 import 'package:herculex/features/physique/application/goal_target_provider.dart';
@@ -830,11 +831,18 @@ class _HistoryTile extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        subtitle: Text(
-          formattedDate,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.secondary,
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              formattedDate,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.secondary,
+              ),
+            ),
+            if (row.metric == 'bodyweight')
+              WeighInContextLabel(measuredAt: row.measuredAt),
+          ],
         ),
         onTap: onEdit,
         trailing: Row(

@@ -6,6 +6,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
+import 'package:herculex/features/fasting/presentation/widgets/food_free_window_rows.dart';
 import 'package:intl/intl.dart';
 
 /// Recent sessions, deletable three ways: swipe, the detail sheet's delete
@@ -246,6 +247,9 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
               subtitle: Text(
                 '${duration.inHours}h ${duration.inMinutes % 60}m',
               ),
+            ),
+            FoodFreeWindowRows(
+              fast: (start: session.startedAt, end: session.endedAt),
             ),
             const SizedBox(height: 16),
             Row(
