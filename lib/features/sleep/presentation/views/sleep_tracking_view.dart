@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -15,8 +16,11 @@ import 'package:herculex/features/sleep/application/sleep_intelligence_providers
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
@@ -117,6 +121,26 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     setState(() => _isSyncing = false);
   }
 
+  /// Asks, then starts a "try it for 10 nights" trial for [pattern].
+  Future<void> _tryPattern(PersonalPattern pattern) async {
+    // Taken before the awaits: the page may be gone by the time they finish.
+    final notices = AppNotice.of(context);
+    final controller = ref.read(sleepTrialProvider.notifier);
+    if (!await SleepTrialSheet.show(context, pattern)) return;
+    final trial = await controller.start(
+      avoid: pattern.exposure,
+      outcome: pattern.outcome,
+    );
+    if (trial == null) {
+      notices.show('A trial is already running.', kind: AppNoticeKind.info);
+    } else {
+      notices.show(
+        'Trial started: no ${pattern.exposure.phrase} for '
+        '${trial.nights} nights.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -136,6 +160,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     final nightIso = _formatDateIso(selectedDate);
     final report = ref.watch(sleepIntelligenceProvider(nightIso)).valueOrNull;
     final use24h = ref.watch(use24HourClockProvider);
+    // One trial at a time: nothing new is offered while one is running.
+    final canTry =
+        ref.watch(sleepTrialProgressProvider).valueOrNull?.result.status !=
+        TrialStatus.running;
 
     // The score and the lifting suggestion both need a recorded night.
     final score = record == null ? null : ref.watch(sleepScoreProvider(record));
@@ -205,7 +233,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
             if (isToday &&
                 report.outlook != null &&
                 SleepTonightOutlookCard.hasContent(report.outlook!)) ...[
-              SleepTonightOutlookCard(outlook: report.outlook!, use24h: use24h),
+              SleepTonightOutlookCard(
+                outlook: report.outlook!,
+                use24h: use24h,
+                onTry: canTry ? _tryPattern : null,
+              ),
               const SizedBox(height: 24),
             ],
             SleepInsightsSection(insights: report.insights),
@@ -233,6 +265,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
             SleepPatternsCard(
               patterns: report.patterns,
               insights: report.insights,
+              onTry: canTry ? _tryPattern : null,
             ),
             const SizedBox(height: 24),
             if (SleepCoachCard.shouldShow(report)) ...[

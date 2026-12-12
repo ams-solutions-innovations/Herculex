@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -16,10 +17,15 @@ class SleepTonightOutlookCard extends StatelessWidget {
     super.key,
     required this.outlook,
     required this.use24h,
+    this.onTry,
   });
 
   final TonightOutlook outlook;
   final bool use24h;
+
+  /// "Try it for 10 nights" under a warning the user can act on. Hidden while
+  /// null.
+  final void Function(PersonalPattern pattern)? onTry;
 
   /// Whether there is anything to put on the card: a bedtime, a debt worth a
   /// line, or something expected or suggested.
@@ -66,6 +72,14 @@ class SleepTonightOutlookCard extends StatelessWidget {
               color: hx.warning,
               text: expectedPatternLine(p),
             ),
+            if (onTry != null && p.exposure.canAvoid)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => onTry!(p),
+                  child: const Text('Try it for 10 nights'),
+                ),
+              ),
           ],
           for (final note in outlook.research) ...[
             const SizedBox(height: 10),

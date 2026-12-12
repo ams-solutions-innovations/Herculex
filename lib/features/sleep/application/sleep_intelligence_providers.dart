@@ -15,9 +15,11 @@ import 'package:herculex/features/settings/application/clock_format_provider.dar
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/data/day_inputs_repository.dart';
 import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
+import 'package:herculex/features/sleep/data/sleep_trial_repository.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/hrv_trend.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
 import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
@@ -25,6 +27,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/domain/intelligence/stage_baseline.dart';
 import 'package:herculex/features/sleep/domain/intelligence/strain_assessment.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
@@ -306,10 +309,82 @@ final sleepIntelligenceProvider =
           dayBefore: dayBefore,
           needHours: needHours,
           use24h: use24h,
+          // The trial belongs to today's page: an older night would show
+          // where the trial stands now, not where it stood then.
+          trial: nightIso == dateIso(now)
+              ? await ref.watch(sleepTrialProgressProvider.future)
+              : null,
         ),
         outlook: outlook,
       );
     });
+
+// ── Trials ──────────────────────────────────────────────────────────────────
+
+/// How long a finished trial's result stays on the page (heuristic).
+const _trialResultShownDays = 14;
+
+final sleepTrialRepositoryProvider = Provider<SleepTrialRepository>(
+  (ref) => SleepTrialRepository(ref.watch(sharedPreferencesProvider)),
+);
+
+/// The one "try it for 10 nights" trial, or null.
+class SleepTrialController extends Notifier<SleepTrial?> {
+  @override
+  SleepTrial? build() => ref.watch(sleepTrialRepositoryProvider).current();
+
+  /// Starts a trial that skips [avoid] and watches [outcome], from the next
+  /// night (the one after, when today already had the exposure). Null when
+  /// the exposure is not something a person can skip, or a trial is still
+  /// running.
+  Future<SleepTrial?> start({
+    required DayExposure avoid,
+    required PatternOutcome outcome,
+  }) async {
+    if (!avoid.canAvoid) return null;
+    if (state != null) {
+      final progress = await ref.read(sleepTrialProgressProvider.future);
+      if (progress?.result.status == TrialStatus.running) return null;
+    }
+    final now = ref.read(clockProvider).now();
+    final tonight = await ref.read(tonightExposuresProvider.future);
+    // A stored trial may have changed while we waited.
+    if (state != null) {
+      final progress = await ref.read(sleepTrialProgressProvider.future);
+      if (progress?.result.status == TrialStatus.running) return null;
+    }
+    final trial = SleepTrial(
+      id: 'trial-${now.millisecondsSinceEpoch}',
+      avoid: avoid,
+      outcome: outcome,
+      startIso: addIsoDays(dateIso(now), tonight.contains(avoid) ? 2 : 1),
+    );
+    await ref.read(sleepTrialRepositoryProvider).save(trial);
+    state = trial;
+    return trial;
+  }
+}
+
+final sleepTrialProvider = NotifierProvider<SleepTrialController, SleepTrial?>(
+  SleepTrialController.new,
+);
+
+/// The trial and where it stands today; null when there is none, or its
+/// result has been on the page long enough.
+final sleepTrialProgressProvider = FutureProvider<TrialProgress?>((ref) async {
+  final trial = ref.watch(sleepTrialProvider);
+  if (trial == null) return null;
+  final today = dateIso(ref.watch(clockProvider).now());
+  if (today.compareTo(addIsoDays(trial.endIso, _trialResultShownDays)) > 0) {
+    return null;
+  }
+  final nights = await ref.watch(nightFeaturesProvider.future);
+  final exposures = await ref.watch(dayExposuresProvider.future);
+  return TrialProgress(
+    trial: trial,
+    result: evaluateTrial(trial, nights, exposures, asOfIso: today),
+  );
+});
 
 // ── The score ──────────────────────────────────────────────────────────────
 

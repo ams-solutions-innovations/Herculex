@@ -213,6 +213,14 @@ class _Candidate {
   final double pValue;
 }
 
+/// The value of [outcome] for each night of [window] that has one, by night
+/// date. Bedtime is in minutes from the window's usual bedtime, so values from
+/// one window share a frame.
+Map<String, double> outcomeValuesByNight(
+  PatternOutcome outcome,
+  List<NightFeatures> window,
+) => {for (final o in _observations(outcome, window)) o.night.dateIso: o.value};
+
 /// The night's value for [outcome] in every night that has one. Vitals come
 /// only from the dominant device of the window, so two devices never mix.
 List<_Obs> _observations(PatternOutcome outcome, List<NightFeatures> window) {

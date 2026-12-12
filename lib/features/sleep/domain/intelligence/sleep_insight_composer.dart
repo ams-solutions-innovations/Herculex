@@ -11,6 +11,7 @@ import 'package:herculex/features/sleep/domain/intelligence/research_notes.dart'
 import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/domain/intelligence/strain_assessment.dart';
 
 // Priorities: higher shows first.
@@ -24,6 +25,9 @@ const _hrvAbovePriority = 40;
 const _patternPriority = 60;
 const _patternYesterdayPriority = 75;
 const _rhythmPriority = 50;
+const _trialRunningPriority = 85;
+const _trialDonePriority = 95;
+const _trialAbandonedPriority = 70;
 const _calibratingPriority = 10;
 
 /// Debt of at least this many hours is the bigger kind (heuristic).
@@ -113,6 +117,7 @@ List<SleepInsight> composeInsights({
   required Set<DayExposure> dayBefore,
   required double needHours,
   required bool use24h,
+  TrialProgress? trial,
 }) {
   final usualBedtime = rhythm.usualBedtimeMinute == null
       ? null
@@ -124,6 +129,7 @@ List<SleepInsight> composeInsights({
     ..._hrv(hrv),
     ..._patterns(patterns, dayBefore, usualBedtime, use24h),
     ..._rhythm(rhythm),
+    if (trial != null) composeTrialInsight(trial),
     ..._calibrating(night, deviations),
   ];
   return insights..sort((a, b) {
@@ -401,3 +407,91 @@ String expectedPatternLine(PersonalPattern p) =>
     'After ${p.exposure.phrase}, your ${p.outcome.label} has been about '
     '${p.delta.abs().round()} ${p.outcome.unit} ${patternDirection(p)} '
     '(${p.nOnEffectSide} of ${p.nWith} nights).';
+
+// ── Trials ──────────────────────────────────────────────────────────────────
+
+/// What a "try it for 10 nights" trial has to say: which night it is, what
+/// changed, or why it stopped (spec §7). Differences are written as
+/// differences between the user's own nights, never as an effect.
+SleepInsight composeTrialInsight(TrialProgress progress) {
+  final trial = progress.trial;
+  final result = progress.result;
+  final phrase = trial.avoid.phrase;
+  final outcome = trial.outcome;
+
+  switch (result.status) {
+    case TrialStatus.running:
+      return SleepInsight(
+        id: 'trial',
+        kind: InsightKind.trial,
+        certainty: InsightCertainty.measured,
+        priority: _trialRunningPriority,
+        title: 'Your ${trial.nights}-night trial',
+        body: result.nightsDone == 0
+            ? 'Starts soon: no $phrase for ${trial.nights} nights.'
+            : 'Trial: no $phrase, night ${result.nightsDone} of '
+                  '${trial.nights}.',
+        evidence: [
+          if (result.nightsDone > 0)
+            'Kept ${result.nightsKept} of ${result.nightsDone} nights so far.',
+        ],
+      );
+    case TrialStatus.abandoned:
+      return SleepInsight(
+        id: 'trial',
+        kind: InsightKind.trial,
+        certainty: InsightCertainty.measured,
+        priority: _trialAbandonedPriority,
+        title: 'Your trial ended early',
+        body:
+            'Only ${result.nightsKept} of ${trial.nights} nights were '
+            'without $phrase, too few to compare.',
+      );
+    case TrialStatus.done:
+      final delta = result.delta;
+      final kept = result.nightsKept;
+      final lead =
+          'Over $kept ${kept == 1 ? 'night' : 'nights'} without $phrase, your '
+          '${outcome.label} was';
+      final String body;
+      if (delta == null) {
+        body =
+            'Over $kept ${kept == 1 ? 'night' : 'nights'} without $phrase, '
+            'there were not enough recorded nights to compare.';
+      } else if (delta.abs().round() == 0) {
+        body = '$lead about the same as the 4 weeks before.';
+      } else {
+        body =
+            '$lead ${delta.abs().round()} ${outcome.unit} '
+            '${_trialDirection(outcome, delta)} than the 4 weeks before.';
+      }
+      return SleepInsight(
+        id: 'trial',
+        kind: InsightKind.trial,
+        certainty: InsightCertainty.pattern,
+        priority: _trialDonePriority,
+        title: 'Your trial results',
+        body: body,
+        evidence: [
+          // Bedtime medians are minutes from the usual bedtime: no meaning
+          // on their own.
+          if (delta != null && outcome != PatternOutcome.bedtime)
+            'Median ${result.medianDuring!.round()} ${outcome.unit} on those '
+                'nights, ${result.medianBefore!.round()} ${outcome.unit} in '
+                'the 4 weeks before',
+          if (delta != null)
+            'A trial this short is a small sample, and other things may '
+                'have changed too.',
+          if (outcome.isEstimate) 'Stage numbers are estimates.',
+        ],
+      );
+  }
+}
+
+/// `better`/`worse` for what the user would want more or less of, and
+/// `later`/`earlier` for bedtime, which has no better side.
+String _trialDirection(PatternOutcome outcome, double delta) {
+  if (outcome == PatternOutcome.bedtime) return delta > 0 ? 'later' : 'earlier';
+  final improved = outcome.higherIsBetter ? delta > 0 : delta < 0;
+  return improved ? 'better' : 'worse';
+}
