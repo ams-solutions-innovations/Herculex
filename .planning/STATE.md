@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-12T12:00:00.000Z"
+last_updated: "2026-12-12T16:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,32 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-12 (account gate, account data choice, Labs)
+
+Outside the GSD phases: no ROADMAP phase changed. Plan:
+`docs/superpowers/plans/2026-12-12-account-gate-labs-health-fixes.md`, design:
+`docs/superpowers/specs/2026-12-12-account-gate-data-choice-design.md`.
+
+- **Merged to master and pushed** (founder's go, before the phone tests):
+  items A–G. A signed-out phone shows nothing of the app; another account is
+  asked whether to move the phone's data or clear it; a new account gets
+  onboarding; sleep shows the night's heart rate; Labs sits on the dashboard
+  with Hercul Insights inside; decimal commas work; Health has its own
+  Settings row. No schema change (still v58), nothing to deploy.
+- **Verified:** `flutter test` 5327 passed, 9 skipped, 0 failed; analyze 0
+  errors; check_structure 62; web and iOS release builds.
+- **Installed on the iPhone:** over the air, build of `b65ab564`. No Android
+  build was made.
+- **For anyone updating:** the app now needs a sign-in. Data made without an
+  account: choose "Move it to this account", not "Delete". A Google sign-in on
+  a locally built Android app needs that machine's SHA-1 registered.
+- **Founder steps left:** phone checks of the gate, the data choice and sleep
+  heart rate; mark the Hercul rules (rule check screen) before the insight
+  texts are rewritten; item H (iOS OAuth client, Android SHA-1).
+- **Seen, not fixed:** reminders stay scheduled after sign-out (supplement
+  names on the lock screen); the setup questions have no sign-out; iOS builds
+  do not embed the watch app (since `58158c00`).
 
 ## Session update — 2026-12-12 (sleep intelligence finished)
 
