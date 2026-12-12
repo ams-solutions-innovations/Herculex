@@ -192,6 +192,114 @@ Deno.test("labs_report refuses a model reply that quotes numbers", async () => {
   assertEquals(typeof r.body.requestId, "string");
 });
 
+function sleepCoachRequest(overrides: Record<string, unknown> = {}) {
+  return {
+    kind: "sleep_coach",
+    facts: {
+      need_h: 8,
+      slept_h: 6.2,
+      debt_h: 3.5,
+      strain: { level: "elevated", systems: ["autonomic"], contributors: [] },
+      deviations: [],
+      hrv_trend: "falling",
+      rhythm: { sri: 74, bedtime_sd_min: 48, weekend_shift_min: 70 },
+      patterns: [],
+      yesterday: ["alcohol"],
+      outlook: null,
+    },
+    ...overrides,
+  };
+}
+
+const sleepCoachAnswer = JSON.stringify({
+  summary: "You slept 6.2 h against 8 h, so about 3.5 h of debt is open.",
+  tonight: ["An earlier night would help pay some of it back."],
+  next_time: [],
+  extra: "dropped",
+});
+
+Deno.test("sleep_coach is limited to five a day by default", () => {
+  assertEquals(limitForKind("sleep_coach"), 5);
+});
+
+Deno.test("sleep_coach facts outside the closed contract are refused before quota", async () => {
+  const facts = { ...sleepCoachRequest().facts, dateIso: "2026-12-09" };
+  const r = await send(sleepCoachRequest({ facts }));
+  assertEquals(r.status, 400);
+  assertEquals(r.body.code, "invalid_input");
+  assertEquals(r.quotaCalls.length, 0);
+  assertEquals(r.geminiCalls.length, 0);
+});
+
+Deno.test("sleep_coach without facts is refused before quota", async () => {
+  const r = await send({ kind: "sleep_coach" });
+  assertEquals(r.status, 400);
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("sleep_coach sends only the aggregates and returns the checked reply", async () => {
+  const r = await send(sleepCoachRequest(), {
+    gemini: [reply(sleepCoachAnswer)],
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls[0].p_kind, "sleep_coach");
+  assertEquals(r.quotaCalls[0].p_daily_limit, limitForKind("sleep_coach"));
+  assert(r.geminiCalls[0].contents[0].parts[0].text.includes('"need_h":8'));
+  assertEquals(r.body.result, {
+    summary: "You slept 6.2 h against 8 h, so about 3.5 h of debt is open.",
+    tonight: ["An earlier night would help pay some of it back."],
+    next_time: [],
+  });
+  assertEquals(typeof r.body.provenance.modelVersion, "string");
+});
+
+const sleepCoachInvented = JSON.stringify({
+  summary: "You slept 5.1 h.",
+  tonight: ["Go to bed earlier."],
+  next_time: [],
+});
+
+Deno.test("sleep_coach refuses a reply that quotes a number it was not given", async () => {
+  const r = await send(sleepCoachRequest(), {
+    gemini: [reply(sleepCoachInvented), reply(sleepCoachInvented)],
+  });
+  assertEquals(r.status, 422);
+  assertEquals(r.body.code, "invalid_response");
+  assertEquals(r.body.retryable, true);
+});
+
+Deno.test("sleep_coach writes a refused reply once more for the same quota unit", async () => {
+  const r = await send(sleepCoachRequest(), {
+    gemini: [reply(sleepCoachInvented), reply(sleepCoachAnswer)],
+  });
+  assertEquals(r.status, 200);
+  assertEquals(r.geminiCalls.length, 2);
+  assertEquals(r.quotaCalls.length, 1);
+  assertEquals(r.body.result.tonight.length, 1);
+});
+
+Deno.test("sleep_coach gives up after the second refused reply", async () => {
+  const r = await send(sleepCoachRequest(), {
+    gemini: [reply(sleepCoachInvented), reply(sleepCoachInvented)],
+  });
+  assertEquals(r.status, 422);
+  assertEquals(r.geminiCalls.length, 2);
+  assertEquals(r.quotaCalls.length, 1);
+});
+
+Deno.test("sleep_coach refuses a reply that diagnoses", async () => {
+  const diagnosis = reply(JSON.stringify({
+    summary: "This looks like a sleep disorder.",
+    tonight: ["Go to bed earlier."],
+    next_time: [],
+  }));
+  const r = await send(sleepCoachRequest(), {
+    gemini: [diagnosis, diagnosis.clone()],
+  });
+  assertEquals(r.status, 422);
+  assertEquals(r.body.code, "invalid_response");
+});
+
 Deno.test("a spent member quota is typed as quota and names the feature", async () => {
   const r = await send(labsRequest(), { allowed: false });
   assertEquals(r.status, 429);

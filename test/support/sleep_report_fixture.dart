@@ -1,6 +1,7 @@
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/hrv_trend.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
+import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
@@ -16,22 +17,30 @@ SleepIntelligenceReport buildSleepReport({
   List<PersonalPattern> patterns = const [],
   List<MetricDeviation> deviations = const [],
   Set<DayExposure> dayBefore = const {},
-}) => SleepIntelligenceReport(
-  night: null,
-  deviations: deviations,
-  strain: const StrainAssessment(
+  NightFeatures? night,
+  StrainAssessment strain = const StrainAssessment(
     level: StrainLevel.steady,
     systems: {},
     strainNightsInWindow: 0,
     drivers: [],
     possibleContributors: {},
   ),
-  hrv: const HrvTrend(status: HrvTrendStatus.insufficient, series: []),
-  rhythm: const SleepRhythm(),
-  debt: const SleepDebtResult(
-    debtHours: 0,
-    debtHoursWeekAgo: 0,
+  HrvTrend hrv = const HrvTrend(
+    status: HrvTrendStatus.insufficient,
     series: [],
+  ),
+  SleepRhythm rhythm = const SleepRhythm(),
+  double debtHours = 0,
+}) => SleepIntelligenceReport(
+  night: night,
+  deviations: deviations,
+  strain: strain,
+  hrv: hrv,
+  rhythm: rhythm,
+  debt: SleepDebtResult(
+    debtHours: debtHours,
+    debtHoursWeekAgo: 0,
+    series: const [],
     missingNights: 0,
   ),
   patterns: patterns,

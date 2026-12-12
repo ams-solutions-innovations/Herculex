@@ -17,6 +17,7 @@ import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
@@ -234,6 +235,14 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
               insights: report.insights,
             ),
             const SizedBox(height: 24),
+            if (SleepCoachCard.shouldShow(report)) ...[
+              SleepCoachCard(
+                report: report,
+                nightIso: nightIso,
+                needHours: targetHours,
+              ),
+              const SizedBox(height: 24),
+            ],
           ],
 
           // ── What last night means for lifting ────────────────────────────────

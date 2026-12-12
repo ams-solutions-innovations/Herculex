@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/services/ai/ai_backend_exception.dart';
+import 'package:herculex/services/ai/ai_backends.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 export 'package:herculex/services/ai/ai_backend_exception.dart';
+export 'package:herculex/services/ai/ai_backends.dart';
 
 const dreamPhysiqueImageConsentVersion = 'dream_physique_images_v1';
 
@@ -24,18 +26,6 @@ final physiqueCheckInBackendProvider = Provider<PhysiqueCheckInBackend>((ref) {
   return const UnconfiguredGeminiBackend();
 });
 
-/// Separate from [GeminiBackend] so existing test fakes of that interface keep
-/// compiling. Returns evidence only; the AI never writes to the database.
-abstract interface class PhysiqueCheckInBackend {
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  analyzePhysiqueCheckIn({
-    required List<Map<String, dynamic>> baselineImages,
-    required List<Map<String, dynamic>> currentImages,
-    required Map<String, dynamic> context,
-    String? userNote,
-  });
-}
-
 final weeklyReportBackendProvider = Provider<WeeklyReportBackend>((ref) {
   final backend = ref.watch(geminiBackendProvider);
   if (backend is WeeklyReportBackend) {
@@ -43,13 +33,6 @@ final weeklyReportBackendProvider = Provider<WeeklyReportBackend>((ref) {
   }
   return const UnconfiguredGeminiBackend();
 });
-
-/// Separate from [GeminiBackend] so existing test fakes of that interface keep
-/// compiling. Returns evidence only; the AI never writes to the database.
-abstract interface class WeeklyReportBackend {
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  generateWeeklyReportNarrative({required Map<String, dynamic> facts});
-}
 
 abstract interface class GeminiBackend {
   Future<Map<String, dynamic>> analyzeFoodPhoto({
@@ -113,7 +96,11 @@ abstract interface class GeminiBackend {
 }
 
 class UnconfiguredGeminiBackend
-    implements GeminiBackend, PhysiqueCheckInBackend, WeeklyReportBackend {
+    implements
+        GeminiBackend,
+        PhysiqueCheckInBackend,
+        WeeklyReportBackend,
+        SleepCoachBackend {
   const UnconfiguredGeminiBackend();
 
   @override
@@ -222,6 +209,12 @@ class UnconfiguredGeminiBackend
     throw _notConfigured();
   }
 
+  @override
+  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
+  generateSleepCoach({required Map<String, dynamic> facts}) async {
+    throw _notConfigured();
+  }
+
   Exception _notConfigured() => Exception(
     'AI analysis is not configured. Build with Supabase credentials and deploy '
     'the gemini-analyze Edge Function with a server-side GEMINI_API_KEY secret.',
@@ -229,7 +222,11 @@ class UnconfiguredGeminiBackend
 }
 
 class SupabaseGeminiBackend
-    implements GeminiBackend, PhysiqueCheckInBackend, WeeklyReportBackend {
+    implements
+        GeminiBackend,
+        PhysiqueCheckInBackend,
+        WeeklyReportBackend,
+        SleepCoachBackend {
   const SupabaseGeminiBackend(this._client);
 
   final SupabaseClient _client;
@@ -458,6 +455,14 @@ class SupabaseGeminiBackend
   generateWeeklyReportNarrative({required Map<String, dynamic> facts}) async {
     // No privacyConsent: the facts are numeric aggregates, not photos.
     final data = await _invoke({'kind': 'weekly_report', 'facts': facts});
+    return _resultWithProvenance(data);
+  }
+
+  @override
+  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
+  generateSleepCoach({required Map<String, dynamic> facts}) async {
+    // No privacyConsent: the facts are numeric aggregates, not photos.
+    final data = await _invoke({'kind': 'sleep_coach', 'facts': facts});
     return _resultWithProvenance(data);
   }
 
