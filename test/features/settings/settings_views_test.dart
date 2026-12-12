@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
@@ -55,6 +56,7 @@ void main() {
     Widget view, {
     AuthSession? session,
     Profile? profile,
+    PlatformCapabilities? platform,
   }) async {
     tester.view.physicalSize = const Size(1080, 4800);
     tester.view.devicePixelRatio = 1.0;
@@ -79,6 +81,8 @@ void main() {
         levelProgressProvider.overrideWith((ref) => const Stream.empty()),
         funFactProvider.overrideWith((ref) async => null),
         effectiveTargetsProvider.overrideWith((ref, _) async => null),
+        if (platform != null)
+          platformCapabilitiesProvider.overrideWithValue(platform),
       ],
     );
     addTearDown(container.dispose);
@@ -102,6 +106,8 @@ void main() {
     for (final label in const [
       'Appearance',
       'Permissions',
+      // Tests run as an Android phone.
+      'Health',
       'Notifications',
       'Preferences',
       'Data & Library',
@@ -110,6 +116,29 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('Health sits after Permissions and names its store', (
+    tester,
+  ) async {
+    await pump(tester, const SettingsView());
+
+    final permissions = tester.getTopLeft(find.text('Permissions')).dy;
+    final health = tester.getTopLeft(find.text('Health')).dy;
+    final notifications = tester.getTopLeft(find.text('Notifications')).dy;
+    expect(health, greaterThan(permissions));
+    expect(health, lessThan(notifications));
+    expect(find.textContaining('Health Connect'), findsOneWidget);
+  });
+
+  testWidgets('the web hub has no Health row', (tester) async {
+    await pump(
+      tester,
+      const SettingsView(),
+      platform: const PlatformCapabilities.web(),
+    );
+
+    expect(find.text('Health'), findsNothing);
   });
 
   testWidgets('hub shows the signed-in email under Account', (tester) async {
@@ -245,8 +274,6 @@ void main() {
       'Body Measurements',
       'Weekly reports',
       'Import workouts',
-      // Tests run as an Android phone: the Health apps tile.
-      'Health Connect',
       'My Gyms',
       'Micro Workouts',
       'Exercise Library',
@@ -255,6 +282,8 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+    // Health has its own row on the settings hub.
+    expect(find.textContaining('Health Connect'), findsNothing);
   });
 
   group('Account', () {

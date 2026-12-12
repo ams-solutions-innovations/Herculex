@@ -19,10 +19,10 @@ class HealthAppsTile extends ConsumerWidget {
     final caps = ref.watch(platformCapabilitiesProvider);
     return HxSettingsTile(
       icon: Icons.favorite_rounded,
-      label: caps.isIOS ? 'Apple Health' : 'Health Connect',
+      label: 'Health',
       subtitle:
-          'Steps, sleep and heart rate. Workouts from other apps count '
-          'toward recovery.',
+          '${caps.isIOS ? 'Apple Health' : 'Health Connect'}: steps, sleep '
+          'and heart rate. Workouts from other apps count toward recovery.',
       chevron: true,
       onTap: () => context.push(AppRoutes.health),
     );

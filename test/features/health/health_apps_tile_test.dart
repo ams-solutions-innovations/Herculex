@@ -37,12 +37,13 @@ Future<void> _pump(WidgetTester tester, TargetPlatform platform) async {
 void main() {
   testWidgets('an iPhone names Apple Health', (tester) async {
     await _pump(tester, TargetPlatform.iOS);
-    expect(find.text('Apple Health'), findsOneWidget);
+    expect(find.text('Health'), findsOneWidget);
+    expect(find.textContaining('Apple Health'), findsOneWidget);
   });
 
   testWidgets('an Android phone names Health Connect', (tester) async {
     await _pump(tester, TargetPlatform.android);
-    expect(find.text('Health Connect'), findsOneWidget);
+    expect(find.textContaining('Health Connect'), findsOneWidget);
   });
 
   testWidgets('says workouts from other apps only feed recovery', (
@@ -56,7 +57,7 @@ void main() {
 
   testWidgets('opens the health integrations screen', (tester) async {
     await _pump(tester, TargetPlatform.iOS);
-    await tester.tap(find.text('Apple Health'));
+    await tester.tap(find.text('Health'));
     await tester.pumpAndSettle();
     expect(find.text('health integrations'), findsOneWidget);
   });
