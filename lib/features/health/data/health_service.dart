@@ -710,7 +710,10 @@ class HealthService {
       return;
     }
 
-    if (read.status == HealthReadStatus.empty) {
+    // Apple writes the day's resting heart rate late, and reads nothing once
+    // access is taken away: an empty answer there says nothing about the
+    // figure already stored.
+    if (read.status == HealthReadStatus.empty && kind != 'resting_hr') {
       await _deleteMetric(dateIso, kind);
     }
   }

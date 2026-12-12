@@ -224,6 +224,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // ── Sleep Recovery Score Gauge ───────────────────────────────────────
           SleepHeroGauge(
             record: record,
+            night: ref.watch(selectedNightBiometricsProvider).valueOrNull,
             score: score,
             targetHours: targetHours,
             freeDayAverageHours: report?.debt.freeDayAverageHours,
