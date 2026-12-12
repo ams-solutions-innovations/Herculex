@@ -16,6 +16,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/application/health_weight_sync.dart';
 import 'package:herculex/features/health/domain/health_read_state.dart';
 import 'package:herculex/features/health/presentation/health_platform_detail_view.dart';
+import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 
@@ -77,6 +78,7 @@ class _HealthIntegrationsViewState
     return HxScreenShell(
       title: 'Health & Sync',
       children: [
+        const HealthReconnectCard(),
         // ── Activity impact card ───────────────────────────────────────
         adjustmentAsync.when(
           data: (adj) => _buildImpactCard(

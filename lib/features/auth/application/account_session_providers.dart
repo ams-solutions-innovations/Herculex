@@ -29,6 +29,10 @@ class AccountSessionNotifier extends Notifier<AccountSessionState> {
   /// Runs the claim again after [AccountPhase.failed].
   Future<void> retry() async => _coordinator?.retry();
 
+  /// The answers to [AccountPhase.choosingData].
+  Future<void> moveLocalData() async => _coordinator?.moveLocalData();
+  Future<void> discardLocalData() async => _coordinator?.discardLocalData();
+
   @override
   AccountSessionState build() {
     // Nowhere to sign in to (tests, credential-less dev builds): no session
@@ -49,6 +53,10 @@ class AccountSessionNotifier extends Notifier<AccountSessionState> {
           ref.watch(platformCapabilitiesProvider).requiresInitialSync
           ? null
           : AccountSessionCoordinator.defaultFirstPullTimeout,
+      // A browser's database is a copy of the account: nothing to ask about.
+      asksAboutLocalData: !ref
+          .watch(platformCapabilitiesProvider)
+          .requiresInitialSync,
       restartScope: ref.read(accountScopeRestartProvider),
     );
     _coordinator = coordinator;

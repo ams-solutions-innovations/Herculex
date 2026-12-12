@@ -96,6 +96,47 @@ void main() {
     });
   });
 
+  group('choosing what happens to the data on the phone', () {
+    test('every location leads to the question, profile or not', () {
+      for (final location in [
+        AppRoutes.app,
+        AppRoutes.profile,
+        AppRoutes.splash,
+        AppRoutes.onboarding,
+        AppRoutes.accountSignIn,
+        AppRoutes.restoring,
+      ]) {
+        for (final profile in [_has(_profile), _has(null)]) {
+          expect(
+            _gate(AccountPhase.choosingData, location, profile: profile),
+            AppRoutes.accountDataChoice,
+          );
+        }
+      }
+    });
+
+    test('it stays up while asking and while the answer is carried out', () {
+      for (final phase in [AccountPhase.choosingData, AccountPhase.claiming]) {
+        expect(_gate(phase, AppRoutes.accountDataChoice), isNull);
+      }
+    });
+
+    test('once answered, or cancelled, the page is left', () {
+      expect(
+        _gate(AccountPhase.ready, AppRoutes.accountDataChoice),
+        AppRoutes.app,
+      );
+      expect(
+        _gate(
+          AccountPhase.signedOut,
+          AppRoutes.accountDataChoice,
+          requiresSignIn: true,
+        ),
+        AppPaths.accountSignIn(signedOut: true),
+      );
+    });
+  });
+
   group('failed (the claim could not finish)', () {
     test('everything is held on the restoring screen, which offers retry', () {
       expect(_gate(AccountPhase.failed, AppRoutes.app), AppRoutes.restoring);

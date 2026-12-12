@@ -37,6 +37,10 @@ abstract final class AppRoutes {
   static const resetPassword = '/reset-password';
   static const restoring = '/restoring';
 
+  /// The question a sign-in asks when the phone holds data that is not that
+  /// account's.
+  static const accountDataChoice = '/account/data';
+
   // Workouts
   static const workoutHistory = '/workout-history/:id';
   static const plannedWorkoutPreview = '/planned-workout-preview/:id';

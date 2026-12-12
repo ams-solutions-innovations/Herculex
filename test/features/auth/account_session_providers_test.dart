@@ -80,20 +80,30 @@ void main() {
     expect(phase(), AccountPhase.signedOut);
   });
 
-  test('a first account is adopted and goes straight to ready', () async {
+  test('an empty phone is claimed without a question', () async {
+    await build();
+
+    auth.emit(_session('a'));
+    await until(() => phase() == AccountPhase.ready);
+
+    expect(restarts, 0);
+  });
+
+  test('data made without an account is asked about, then moved', () async {
     await build();
     await container
         .read(localProfileRepositoryProvider)
         .save(_profileA, syncToLog: false);
 
     auth.emit(_session('a'));
-    await until(() => phase() == AccountPhase.ready);
+    await until(() => phase() == AccountPhase.choosingData);
+    await container.read(accountSessionProvider.notifier).moveLocalData();
 
+    expect(restarts, 1);
     expect(
       container.read(localProfileRepositoryProvider).currentProfile,
       isNotNull,
     );
-    expect(restarts, 0);
   });
 
   test('the router sees "claiming" the moment a different session exists, '
@@ -108,13 +118,13 @@ void main() {
     await until(() => phase() == AccountPhase.signedOut);
 
     auth.emit(_session('b'));
-    // One turn of the event loop: the session has reached the providers, the
-    // coordinator's claim (which reads the database) cannot have finished.
+    // One turn of the event loop: the session has reached the providers, and
+    // at no point after that is the app open on A's profile.
     await Future<void>.delayed(Duration.zero);
 
-    expect(phase(), AccountPhase.claiming);
-    // Let the switch finish before the container is torn down under it.
-    await until(() => restarts == 1);
+    expect(phase(), anyOf(AccountPhase.claiming, AccountPhase.choosingData));
+    // Let the claim finish before the container is torn down under it.
+    await until(() => phase() == AccountPhase.choosingData);
   });
 
   test(
@@ -130,6 +140,8 @@ void main() {
       await until(() => phase() == AccountPhase.signedOut);
 
       auth.emit(_session('b'));
+      await until(() => phase() == AccountPhase.choosingData);
+      await container.read(accountSessionProvider.notifier).discardLocalData();
       await until(() => restarts == 1);
 
       expect(

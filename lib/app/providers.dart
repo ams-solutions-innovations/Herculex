@@ -11,6 +11,7 @@ import 'package:herculex/features/auth/data/account_deletion_service.dart';
 import 'package:herculex/features/auth/data/auth_repository.dart';
 import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/auth/data/local_auth_repository.dart';
+import 'package:herculex/features/auth/data/local_reference_rewriter.dart';
 import 'package:herculex/features/auth/data/supabase_auth_service.dart';
 import 'package:herculex/features/auth/data/unconfigured_auth_service.dart';
 import 'package:herculex/features/auth/domain/auth_provider_service.dart';
@@ -82,6 +83,11 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     // A different account taking over the phone: database, photos and
     // preferences all go (only device-scoped keys survive).
     wipeLocalUserData: () => wiper.wipe(keepDeviceScoped: true),
+    // Ids kept in preferences and photo folder names, when the phone's data
+    // moves into an account.
+    rewriteOutsideDatabase: LocalReferenceRewriter(
+      preferences: ref.watch(sharedPreferencesProvider),
+    ).rewrite,
   );
   ref.onDispose(service.dispose);
   return service;

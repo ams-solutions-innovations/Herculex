@@ -82,7 +82,9 @@ someone signed in. Signed out means no app. A new account is always onboarded.
 
 "Has data" = a profile, or any row in a synced table (only custom rows in the
 catalogues), or any row in a phone-only table. A test pins that a freshly
-created database counts as empty.
+created database counts as empty, and another that a fresh install booted to
+the welcome page does. The one row the app makes on its own, an Archive
+template folder with nothing in it, does not count and is not moved.
 
 `SyncService.start()` stops claiming for someone else: if another account owns
 the phone it logs and does not start. No path can wipe without the choice.
@@ -141,6 +143,10 @@ uploaded when there are any. Cancel signs out and writes nothing.
    person is simply asked again.
 4. Sync starts and pushes before it pulls, so the phone's profile and settings
    win over the new account's cloud.
+5. Where the cloud allows one record per day or week (daily summaries, carb
+   cycle plans, nutrition targets) and the new account already has one, the
+   account's record wins: the pull replaces the phone's row, as nutrition
+   targets already did.
 
 Health grants and night vitals are untouched.
 

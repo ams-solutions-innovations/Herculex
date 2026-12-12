@@ -11,10 +11,10 @@ import 'package:herculex/app/router/routes.dart';
 ///
 /// On a phone the data stays where it is and the person lands on the
 /// sign-in page, which they have to get past to see it again. Unsynced
-/// changes get one push first: they would survive
-/// signing back in with the same account, but signing in with a different
-/// one removes the previous account's data from the phone, so the person is
-/// told before that can happen. [switchAccount] only changes the wording.
+/// changes get one push first: they would survive signing back in with the
+/// same account, but a different one is asked what to do with them and may
+/// clear the phone, so the person is told before that can happen.
+/// [switchAccount] only changes the wording.
 ///
 /// The web has no signed-out mode, so there signing out also removes the
 /// browser's copy of the account (see [_signOutOfBrowser]).
@@ -31,8 +31,7 @@ Future<void> confirmSignOut(
     title: switchAccount ? 'Switch account?' : 'Sign out?',
     body:
         'You’ll need to sign in again to see your data. If a different '
-        'account signs in on this phone, the data here is removed from it. '
-        'Everything already synced stays in your account.',
+        'account signs in on this phone, you’ll be asked what to do with it.',
     action: switchAccount ? 'Switch account' : 'Sign out',
   );
   if (!confirmed || !context.mounted) return;
@@ -44,9 +43,9 @@ Future<void> confirmSignOut(
       title: 'Some changes haven’t synced',
       body:
           '$unsynced change${unsynced == 1 ? '' : 's'} could not be uploaded '
-          'yet. ${unsynced == 1 ? 'It stays' : 'They stay'} on this phone, '
-          'but signing in with a different account removes '
-          '${unsynced == 1 ? 'it' : 'them'}.',
+          'yet. ${unsynced == 1 ? 'It stays' : 'They stay'} on this phone. '
+          'If a different account signs in and you keep the two separate, '
+          '${unsynced == 1 ? 'it is' : 'they are'} deleted.',
       action: 'Sign out anyway',
     );
     if (!anyway) return;

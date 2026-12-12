@@ -12,6 +12,8 @@ const _claimingExempt = <String>{
   AppRoutes.signIn,
   AppRoutes.onboarding,
   AppRoutes.restoring,
+  // Stays up, as a spinner, while the answer it just got is carried out.
+  AppRoutes.accountDataChoice,
 };
 
 /// The only pages a signed-out phone can sit on when the build has a backend:
@@ -29,6 +31,7 @@ const _leaveWhenIn = <String>{
   AppRoutes.onboarding,
   AppRoutes.signIn,
   AppRoutes.restoring,
+  AppRoutes.accountDataChoice,
 };
 
 /// The phone's gate: which account phase the phone is in, then whether a
@@ -56,6 +59,11 @@ String? phoneGateRedirect({
     case AccountPhase.restoring:
     case AccountPhase.failed:
       return location == AppRoutes.restoring ? null : AppRoutes.restoring;
+    case AccountPhase.choosingData:
+      // The data on the phone is not this account's yet: only the question.
+      return location == AppRoutes.accountDataChoice
+          ? null
+          : AppRoutes.accountDataChoice;
     case AccountPhase.signedOut:
       if (requiresSignIn) return _signedOutRedirect(location, profile);
     case AccountPhase.ghost:

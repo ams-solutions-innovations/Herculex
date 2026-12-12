@@ -91,9 +91,13 @@ void main() {
     }
   }
 
-  /// What `authSessionProvider` emitting a session does in the app.
+  /// What `authSessionProvider` emitting a session does in the app. Where the
+  /// phone asks about another account's data, the answer is "keep separate".
   Future<void> signIn(String uid) async {
     await coordinator.onSessionChanged(uid);
+    if (states.last.phase == AccountPhase.choosingData) {
+      await coordinator.discardLocalData();
+    }
     for (var i = 0; i < 300; i++) {
       if (states.last.phase == AccountPhase.ready) break;
       await Future<void>.delayed(const Duration(milliseconds: 10));

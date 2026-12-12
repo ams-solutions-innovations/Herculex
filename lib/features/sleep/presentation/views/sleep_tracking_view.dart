@@ -10,6 +10,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
@@ -218,6 +219,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // ── Date navigation bar ──────────────────────────────────────────────
           _buildDateNavigator(theme, selectedDate, isToday, now),
           const SizedBox(height: 16),
+          const HealthReconnectCard(),
 
           // ── Sleep Recovery Score Gauge ───────────────────────────────────────
           SleepHeroGauge(

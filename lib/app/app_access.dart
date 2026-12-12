@@ -54,12 +54,13 @@ Future<bool> waitForAppAccess(ProviderContainer container) async {
   return container.read(appUnlockedProvider);
 }
 
-/// Blanks the home-screen widgets of a signed-out phone and puts them back
-/// once an account is in. Claiming and restoring change nothing: an ordinary
+/// Blanks the home-screen widgets of a phone that is signed out, or asking
+/// whose its data is, and puts them back once an account is in. Claiming and restoring change nothing: an ordinary
 /// launch passes through them.
 void applyAccessToWidgets(AccountPhase phase) {
   switch (phase) {
     case AccountPhase.signedOut:
+    case AccountPhase.choosingData:
       unawaited(WidgetSyncService().block());
     case AccountPhase.ready:
     case AccountPhase.ghost:

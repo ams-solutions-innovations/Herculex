@@ -47,6 +47,13 @@ void main() {
     );
   });
 
+  test('not yet told whose the data is: locked', () async {
+    expect(
+      await unlocked(_container(phase: AccountPhase.choosingData)),
+      isFalse,
+    );
+  });
+
   test('signed in with a profile: open', () async {
     expect(await unlocked(_container(phase: AccountPhase.ready)), isTrue);
   });

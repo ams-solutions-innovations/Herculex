@@ -8,10 +8,17 @@ import 'package:herculex/data/local/local_data_wipe.dart';
 import 'package:herculex/data/local/migrations/sync_backfill.dart'
     show isCustomFilteredTableNames;
 import 'package:herculex/data/sync/catalogue_ref_prefetcher.dart';
+import 'package:herculex/data/sync/natural_keys.dart';
+import 'package:herculex/data/sync/ownership/local_data_ownership.dart';
 import 'package:herculex/data/sync/sync_backend_service.dart';
 import 'package:herculex/data/sync/sync_id_resolver.dart';
 import 'package:herculex/data/sync/sync_table_specs.dart';
 import 'package:uuid/uuid.dart';
+
+export 'package:herculex/data/sync/ownership/local_data_ownership.dart'
+    show LocalOwnershipState, movedSyncUuid;
+
+part 'sync_service/ownership.part.dart';
 
 void _log(String message) {
   developer.log(message);
@@ -80,13 +87,16 @@ class SyncService {
     Connectivity? connectivity,
     CatalogueRefPrefetcher? cataloguePrefetcher,
     Future<void> Function()? wipeLocalUserData,
+    Future<void> Function(Map<String, String> movedIds)?
+    rewriteOutsideDatabase,
   }) : _db = db,
        _backend = backend,
        _resolver = SyncIdResolver(db),
        _connectivity = connectivity ?? Connectivity(),
        _cataloguePrefetcher = cataloguePrefetcher,
        _wipeLocalUserData =
-           wipeLocalUserData ?? (() => wipeAllLocalUserData(db));
+           wipeLocalUserData ?? (() => wipeAllLocalUserData(db)),
+       _rewriteOutsideDatabase = rewriteOutsideDatabase;
 
   final GeneratedDatabase _db;
   final SyncBackendService _backend;
@@ -101,6 +111,11 @@ class SyncService {
   /// `LocalAccountWiper.wipe` (database, photos *and* SharedPreferences);
   /// the default clears the database alone, which is all this class can see.
   final Future<void> Function() _wipeLocalUserData;
+
+  /// The part of a move to another account that is outside the database
+  /// (`LocalReferenceRewriter` in the app).
+  final Future<void> Function(Map<String, String> movedIds)?
+  _rewriteOutsideDatabase;
 
   String? _userId;
   Timer? _pushTimer;
@@ -282,7 +297,15 @@ class SyncService {
       return;
     }
 
-    await claimLocalDatabaseFor(userId);
+    // Taking over another account's data is a choice the person makes (or the
+    // web's claim); starting sync never makes it for them.
+    final owner = await _readCursor(_ownerKey);
+    if (owner != null && owner != userId) {
+      _log('this phone holds another account; sync not started');
+      _emit(const SyncState(phase: SyncPhase.disabled));
+      return;
+    }
+    if (owner == null) await _writeCursor(_ownerKey, userId);
     _userId = userId;
     _lastSyncedAt = await _readLastSyncedAt();
     _setInitialPullDone(await _readCursor(_initialPullKey) != null);
@@ -362,53 +385,6 @@ class SyncService {
     await _initialPullController.close();
   }
 
-  // ── Local-database ownership ───────────────────────────────────────────
-
-  /// The local database is shared by whoever signs in on this device, and the
-  /// SQLite outbox triggers have no auth context — so an outbox drained after
-  /// an account switch would push the previous user's rows into the new
-  /// user's cloud account under the new `user_id`. Ownership is recorded in
-  /// `sync_cursors` under a reserved key (no real table is named this, and
-  /// [pullAll] only ever iterates [syncTableOrder], so the row is inert to
-  /// the rest of the sync path).
-  ///
-  /// On a uid change (`owner != null && owner != userId`), everything of the
-  /// previous account is wiped through [_wipeLocalUserData] (database, photos
-  /// and preferences in the app) so the incoming user never sees or
-  /// accidentally syncs it. When `owner == null` (first sign-in from
-  /// guest/offline mode), local data is preserved and claimed by [userId].
-  ///
-  /// Public, and idempotent, so the session coordinator can finish the claim
-  /// and the wipe before the preferences bridge attaches or the router lets
-  /// the person in; [start] repeats it and finds nothing left to do.
-  Future<LocalOwnership> claimLocalDatabaseFor(String userId) async {
-    final owner = await _readCursor(_ownerKey);
-    if (owner == userId) {
-      return LocalOwnership.owned;
-    }
-
-    if (owner == null) {
-      await _writeCursor(_ownerKey, userId);
-      return LocalOwnership.adopted;
-    }
-
-    _log(
-      'local database owner changed ($owner -> $userId); '
-      'wiping previous account local user data, outbox and cursors',
-    );
-    await _wipeLocalUserData();
-    _lastSyncedAt = null;
-    _lastRunError = null;
-    await _writeCursor(_ownerKey, userId);
-    return LocalOwnership.switched;
-  }
-
-  /// Whether this phone has completed one full pull for its owner. Read from
-  /// the cursor rather than [initialPullDone], which stays false until
-  /// [start] has run.
-  Future<bool> firstPullCompleted() async =>
-      await _readCursor(_initialPullKey) != null;
-
   /// Unquarantines any failed ops, clears any prior run error, and triggers an
   /// immediate push + pull cycle.
   Future<void> retryAll() async {
@@ -423,60 +399,6 @@ class SyncService {
     _lastRunError = null;
     await pushOnce();
     await pullAll();
-  }
-
-  /// Re-enqueues every syncable local row so the whole database is pushed to
-  /// the cloud again, then drains the outbox.
-  ///
-  /// Normal operation never needs this: the outbox triggers enqueue rows as
-  /// they are written, and [_pushOne] clears the op once the row lands. It
-  /// exists for the case where the *backend itself* changed underneath a
-  /// device — the app was repointed at a different Supabase project — so rows
-  /// carry a `synced_at` from a project that no longer holds them. Nothing in
-  /// the normal path would ever re-push those, and they would stay local
-  /// forever.
-  ///
-  /// The `WHERE` clauses mirror the trigger guards in `sync_triggers.dart`
-  /// exactly: rows with no `sync_uuid` are not syncable, and the catalogue
-  /// tables only ever push their `is_custom` rows — enqueueing a seeded
-  /// catalogue row would send both catalogue columns null and be rejected by
-  /// the Postgres check constraint (see `0007_catalogue_is_custom.sql`).
-  ///
-  /// Insertion follows [syncTableOrder] so the outbox ids ascend parent-first;
-  /// [pushOnce] orders by `created_at, id`, and every row inserted here shares
-  /// a `created_at` second, so id order is what actually decides. That matters
-  /// because Postgres rejects a child whose parent is not up yet.
-  ///
-  /// Returns the number of rows enqueued.
-  Future<int> reuploadAllLocalData() async {
-    var enqueued = 0;
-    for (final table in syncTableOrder) {
-      // `recipes` is in the is_custom list for documentation but has no such
-      // column — every recipe is user-authored. Same carve-out as the triggers.
-      final isCustomGuard =
-          (isCustomFilteredTableNames.contains(table) && table != 'recipes')
-          ? ' AND is_custom = 1'
-          : '';
-      try {
-        final result = await _db.customUpdate(
-          'INSERT INTO pending_sync_ops (entity_type, entity_id, operation, created_at) '
-          "SELECT ?, sync_uuid, 'upsert', strftime('%s','now') "
-          'FROM $table WHERE sync_uuid IS NOT NULL$isCustomGuard '
-          'ON CONFLICT(entity_type, entity_id) DO UPDATE SET '
-          "operation = 'upsert', created_at = excluded.created_at, "
-          'attempts = 0, last_error = NULL, next_retry_at = NULL',
-          variables: [Variable(table)],
-        );
-        enqueued += result;
-      } catch (e) {
-        // One unsyncable table must not abort the whole re-upload; the rest of
-        // the database is still worth getting up.
-        _log('re-upload could not enqueue $table: $e');
-      }
-    }
-    _log('re-upload enqueued $enqueued row(s)');
-    await pushOnce();
-    return enqueued;
   }
 
   Future<DateTime?> _readLastSyncedAt() async {
@@ -1414,27 +1336,27 @@ class SyncService {
       return;
     }
 
-    String? replacedTargetUuid;
-    if (table == 'nutrition_targets') {
+    final naturalKey = syncNaturalKeys[table];
+    String? replacedUuid;
+    if (naturalKey != null) {
       final existing = await _db
           .customSelect(
-            'SELECT sync_uuid FROM nutrition_targets WHERE applies_to = ? AND effective_from_date_iso = ?',
+            'SELECT sync_uuid FROM $table WHERE '
+            '${naturalKey.keys.map((c) => '$c = ?').join(' AND ')}',
             variables: [
-              Variable(remoteRow['applies_to'] as String? ?? 'global'),
-              Variable(
-                remoteRow['effective_from_date_iso'] as String? ?? '0001-01-01',
-              ),
+              for (final key in naturalKey.entries)
+                Variable(remoteRow[key.key] as String? ?? key.value),
             ],
           )
           .getSingleOrNull();
-      replacedTargetUuid = existing?.data['sync_uuid'] as String?;
-      if (replacedTargetUuid != null && replacedTargetUuid != syncUuid) {
+      replacedUuid = existing?.data['sync_uuid'] as String?;
+      if (replacedUuid != null && replacedUuid != syncUuid) {
         final localEdit = await _db
             .customSelect(
               'SELECT 1 FROM pending_sync_ops WHERE entity_type = ? AND entity_id = ? AND attempts < ?',
               variables: [
                 Variable(table),
-                Variable(replacedTargetUuid),
+                Variable(replacedUuid),
                 Variable(maxPushAttempts),
               ],
             )
@@ -1511,20 +1433,20 @@ class SyncService {
     final columns = local.keys.join(', ');
     final placeholders = List.filled(local.length, '?').join(', ');
     final updateAssignments = local.keys
-        .where((c) => c != 'sync_uuid' || table == 'nutrition_targets')
+        .where((c) => c != 'sync_uuid' || naturalKey != null)
         .map((c) => '$c = excluded.$c')
         .join(', ');
     await _db.customUpdate(
       'INSERT INTO $table ($columns) VALUES ($placeholders) '
-      'ON CONFLICT${table == 'nutrition_targets' ? '' : '(sync_uuid)'} DO UPDATE SET $updateAssignments',
+      'ON CONFLICT${naturalKey != null ? '' : '(sync_uuid)'} DO UPDATE SET $updateAssignments',
       variables: local.values.map(Variable.new).toList(),
       updates: changedTables,
     );
 
-    if (replacedTargetUuid != null && replacedTargetUuid != syncUuid) {
+    if (replacedUuid != null && replacedUuid != syncUuid) {
       await _db.customUpdate(
         'DELETE FROM pending_sync_ops WHERE entity_type = ? AND entity_id = ?',
-        variables: [Variable(table), Variable(replacedTargetUuid)],
+        variables: [Variable(table), Variable(replacedUuid)],
       );
     }
 

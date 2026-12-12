@@ -58,6 +58,32 @@ class FakeSyncBackendService implements SyncBackendService {
     final stored = Map<String, dynamic>.from(row)
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
     final rows = remoteRows.putIfAbsent(table, () => []);
+    // Cloud ids are unique across accounts and row-level security lets only
+    // the owner write one, so another account cannot take an id over.
+    if (rows.any(
+      (r) => r['id'] == stored['id'] && r['user_id'] != stored['user_id'],
+    )) {
+      throw Exception('new row violates row-level security policy');
+    }
+    // Postgres allows one of these per account and day (or week): a second id
+    // for the same one is a unique violation.
+    final naturalKey = const {
+      'daily_summaries': 'date_iso',
+      'carb_cycle_plans': 'week_start_iso',
+    }[table];
+    if (naturalKey != null &&
+        rows.any(
+          (r) =>
+              r['id'] != stored['id'] &&
+              r['user_id'] == stored['user_id'] &&
+              r[naturalKey] == stored[naturalKey],
+        )) {
+      throw const SyncBackendException(
+        SyncErrorKind.conflict,
+        'duplicate key value violates unique constraint',
+        code: '23505',
+      );
+    }
     rows.removeWhere(
       (r) =>
           r['id'] == stored['id'] ||

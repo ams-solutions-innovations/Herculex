@@ -15,6 +15,11 @@ enum AccountPhase {
   /// be shown from the profile yet: it could still be someone else's.
   claiming,
 
+  /// The phone holds data that is not this account's (another account's, or
+  /// made without one) and the person has not said what to do with it.
+  /// Nothing is synced, mirrored or shown until they do.
+  choosingData,
+
   /// This account's own data has not arrived: no profile on the phone and no
   /// completed first pull. Waiting, bounded.
   restoring,
@@ -35,19 +40,25 @@ enum AccountPhase {
 
 @immutable
 class AccountSessionState {
-  const AccountSessionState(this.phase, {this.uid});
+  const AccountSessionState(this.phase, {this.uid, this.localData});
 
   final AccountPhase phase;
+
+  /// Whose the data on the phone is; only in [AccountPhase.choosingData].
+  final LocalOwnershipState? localData;
 
   /// The account the phase is about; null when signed out.
   final String? uid;
 
   @override
   bool operator ==(Object other) =>
-      other is AccountSessionState && other.phase == phase && other.uid == uid;
+      other is AccountSessionState &&
+      other.phase == phase &&
+      other.uid == uid &&
+      other.localData == localData;
 
   @override
-  int get hashCode => Object.hash(phase, uid);
+  int get hashCode => Object.hash(phase, uid, localData);
 
   @override
   String toString() => 'AccountSessionState($phase, $uid)';
@@ -59,8 +70,9 @@ class AccountSessionState {
 ///
 /// 1. stop whatever the previous session was doing and detach the
 ///    preferences bridge, so nothing can seed or push;
-/// 2. **claim** the phone for this account, which wipes a previous account's
-///    database, photos and preferences (see `LocalAccountWiper`);
+/// 2. where the phone holds data that is not this account's, **ask**, and go
+///    on only with the answer ([moveLocalData], [discardLocalData]);
+///    otherwise **claim** it;
 /// 3. attach the bridge and start sync;
 /// 4. wait for the account's first pull only if the phone has no profile and
 ///    never completed one, then let the router decide by profile.
@@ -76,6 +88,7 @@ class AccountSessionCoordinator {
     required bool Function() hasLocalProfile,
     required void Function(AccountSessionState state) onState,
     this.firstPullTimeout = defaultFirstPullTimeout,
+    this.asksAboutLocalData = true,
     void Function()? restartScope,
   }) : _sync = sync,
        _bridge = bridge,
@@ -94,6 +107,11 @@ class AccountSessionCoordinator {
   /// Null waits for the pull for as long as it takes (the web, whose database
   /// starts empty and has its own restoring gate and retry button).
   final Duration? firstPullTimeout;
+
+  /// False where the phone's data is never worth asking about (the web, whose
+  /// browser database is a copy of the account): unowned data is adopted and
+  /// another account's is wiped.
+  final bool asksAboutLocalData;
 
   /// Called after a different account has been wiped from the phone. The app
   /// rebuilds its provider scope so no provider keeps the previous account's
@@ -140,21 +158,67 @@ class AccountSessionCoordinator {
     try {
       await _bringUp(uid, generation, stale);
     } on Object catch (error, stackTrace) {
-      // Fail closed. The phone may still hold the previous account's data, so
-      // the router keeps everything out of reach until a retry succeeds.
-      developer.log(
-        'claiming the phone failed',
-        error: error,
-        stackTrace: stackTrace,
-        name: 'AccountSessionCoordinator',
-      );
-      debugPrint('AccountSessionCoordinator: claim failed: $error');
-      if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
+      _fail(uid, error, stackTrace, stale);
     }
+  }
+
+  /// Fail closed. The phone may still hold the previous account's data, so the
+  /// router keeps everything out of reach until a retry succeeds.
+  void _fail(
+    String uid,
+    Object error,
+    StackTrace stackTrace,
+    bool Function() stale,
+  ) {
+    developer.log(
+      'claiming the phone failed',
+      error: error,
+      stackTrace: stackTrace,
+      name: 'AccountSessionCoordinator',
+    );
+    debugPrint('AccountSessionCoordinator: claim failed: $error');
+    if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
   }
 
   /// Runs the claim again after [AccountPhase.failed].
   Future<void> retry() => onSessionChanged(_state.uid);
+
+  /// The answer "move it into this account" to [AccountPhase.choosingData].
+  Future<void> moveLocalData() => _resolveLocalData(
+    (uid) => _sync.adoptLocalData(
+      uid,
+      writePreferenceRows: () async {
+        await _bridge?.writeRowsForAdoption(uid);
+      },
+    ),
+  );
+
+  /// The answer "clear the phone" to [AccountPhase.choosingData].
+  Future<void> discardLocalData() => _resolveLocalData(_sync.switchLocalDataTo);
+
+  Future<void> _resolveLocalData(
+    Future<void> Function(String uid) apply,
+  ) async {
+    final uid = _state.uid;
+    if (_state.phase != AccountPhase.choosingData || uid == null) return;
+    final generation = ++_generation;
+    bool stale() => _disposed || generation != _generation;
+    // Also what stops a second tap: the question is no longer open.
+    _emit(AccountSessionState(AccountPhase.claiming, uid: uid));
+    try {
+      await apply(uid);
+      if (stale()) return;
+      // Providers hold ids and values from before the answer.
+      final restart = _restartScope;
+      if (restart != null) {
+        restart();
+        return;
+      }
+      await _bringUp(uid, generation, stale);
+    } on Object catch (error, stackTrace) {
+      _fail(uid, error, stackTrace, stale);
+    }
+  }
 
   Future<void> _bringUp(
     String uid,
@@ -167,6 +231,24 @@ class AccountSessionCoordinator {
     await _bridge?.flush();
     await _sync.stop();
     if (stale()) return;
+
+    if (asksAboutLocalData) {
+      final localData = await _sync.inspectLocalOwnership(
+        uid,
+        hasProfile: _hasLocalProfile(),
+      );
+      if (stale()) return;
+      if (localData.needsChoice) {
+        _emit(
+          AccountSessionState(
+            AccountPhase.choosingData,
+            uid: uid,
+            localData: localData,
+          ),
+        );
+        return;
+      }
+    }
 
     final ownership = await _sync.claimLocalDatabaseFor(uid);
     if (stale()) return;

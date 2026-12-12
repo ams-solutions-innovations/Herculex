@@ -157,11 +157,12 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   /// home-screen widgets, fasting auto-start and Gym Buddy resume. None of it
   /// exists on the web.
   void _installNativeBridges() {
-    // Signed out means no access on the home and lock screens either.
+    // Signed out (or not yet told whose the data is) means no access on the
+    // home and lock screens either.
     ref.listenManual<AccountPhase>(accountPhaseProvider, (_, phase) {
       if (!ref.read(signInRequiredProvider)) return;
       applyAccessToWidgets(phase);
-      if (phase == AccountPhase.signedOut) _stopPendingWorkoutActionDrain();
+      if (_locked) _stopPendingWorkoutActionDrain();
       _syncNotification();
     }, fireImmediately: true);
     WorkoutNotificationService.onNotificationTap = () {
@@ -435,11 +436,13 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     super.dispose();
   }
 
-  /// Signed out of a build that asks for a sign-in: nothing of the data may
-  /// show outside the app.
-  bool get _signedOut =>
-      ref.read(signInRequiredProvider) &&
-      ref.read(accountPhaseProvider) == AccountPhase.signedOut;
+  /// Signed out of a build that asks for a sign-in, or signed in and not yet
+  /// told whose the phone's data is: none of it may show outside the app.
+  bool get _locked {
+    final phase = ref.read(accountPhaseProvider);
+    return ref.read(signInRequiredProvider) &&
+        (phase == AccountPhase.signedOut || phase == AccountPhase.choosingData);
+  }
 
   /// Whether something that came from outside the app may act on it. Waits
   /// out a cold start, and then a frame, so the router has left /splash before
@@ -497,7 +500,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       return;
     }
     final generation = ++_bubbleSyncGeneration;
-    if (_signedOut) {
+    if (_locked) {
       await WorkoutBubbleService.instance.hide();
       return;
     }
@@ -635,7 +638,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   void _syncNotificationNow() {
-    if (_signedOut) {
+    if (_locked) {
       WorkoutNotificationService.instance.cancel();
       unawaited(_syncBubble());
       return;
