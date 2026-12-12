@@ -33,12 +33,11 @@ previous data stays in your other account") is only true for synced data.
 separate database per account on the phone would avoid the loss, but it is a
 much larger change and not part of this design.
 
-### 3. Data that never belonged to any account
+### 3. Data that never belonged to any account: ask (your call, 2026-12-12)
 
-The plan's `needsChoice(previousOwner?)` suggests asking here too. With no
-previous account, "Keep separate" would delete the only copy.
-
-**Recommended:** adopt it silently, as today. No question, nothing lost.
+Someone who used the app without an account and now makes one can **move** the
+data into it, or **delete** it and start fresh. Deleting here removes the only
+copy, so the screen says so and confirms once more.
 
 ---
 
@@ -76,9 +75,10 @@ someone signed in. Signed out means no app. A new account is always onboarded.
 | Owner on the phone | Phone has data | Result |
 |---|---|---|
 | this account | any | continue |
-| none | any | claim it (decision 3) |
+| none | no | claim it |
+| none | yes | `choosingData`: Move or Delete |
 | another account | no | wipe leftovers and restart, as today |
-| another account | yes | `choosingData` |
+| another account | yes | `choosingData`: Move or Keep separate |
 
 "Has data" = a profile, or any row in a synced table (only custom rows in the
 catalogues), or any row in a phone-only table. A test pins that a freshly
@@ -87,8 +87,9 @@ created database counts as empty.
 `SyncService.start()` stops claiming for someone else: if another account owns
 the phone it logs and does not start. No path can wipe without the choice.
 
-The web keeps today's behaviour (switch without asking). Its database is a copy
-of the cloud, and sign-out there already warns and clears it.
+The web keeps today's behaviour (adopt unowned data, switch without asking).
+Its database is a copy of the cloud, and sign-out there already warns and clears
+it.
 
 ### Phase and screen
 
@@ -112,8 +113,19 @@ Aleksandar · 42 workouts · 310 meals · 18 weigh-ins
   Cancel and sign out
 ```
 
-"Keep them separate" asks once more, and states the number of changes that
-never uploaded when there are any. Cancel signs out and writes nothing.
+For data that never had an account, the screen shows the same counts with:
+
+```
+[ Move it to this account ]
+
+[ Delete it and start fresh ]
+  It is not in any account. This cannot be undone.
+
+  Cancel and sign out
+```
+
+Both delete buttons ask once more, and state the number of changes that never
+uploaded when there are any. Cancel signs out and writes nothing.
 
 ### Move: `adoptFor(uid)`
 
@@ -132,7 +144,7 @@ never uploaded when there are any. Cancel signs out and writes nothing.
 
 Health grants and night vitals are untouched.
 
-### Keep separate: `switchTo(uid)`
+### Keep separate or Delete: `switchTo(uid)`
 
 Today's wipe, owner write and scope restart. If Health was connected, set a
 `health_reconnect_prompt` flag after the wipe; Sleep and Health show a
@@ -157,7 +169,7 @@ dismissed.
 
 The plan's tests, plus: moved rows have new ids with parent links intact; text
 references are rewritten; a second move gives the same ids; a fresh database is
-empty; `start()` never wipes; widget commands do nothing while signed out; the
+empty; unowned data asks, and Delete removes it; `start()` never wipes; widget commands do nothing while signed out; the
 server probe's yes, no and error paths.
 
 Device test for B also checks in Supabase that the new account has the rows and
