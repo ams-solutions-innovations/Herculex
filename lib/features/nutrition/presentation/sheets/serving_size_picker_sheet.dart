@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -671,7 +672,7 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
                           final text = widget.quantityController.text
                               .trim()
                               .replaceAll(',', '.');
-                          final parsed = double.tryParse(text);
+                          final parsed = parseDecimal(text);
                           if (parsed != null &&
                               parsed >= _minAmount &&
                               parsed <= _maxAmount) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
 
@@ -61,7 +62,7 @@ class _SupplementNutrientsSheetState extends State<SupplementNutrientsSheet> {
     final out = <String, double>{};
     for (final d in trackedNutrients) {
       if (!_shown.contains(d.id)) continue;
-      final value = double.tryParse(_controllers[d.id]!.text.trim());
+      final value = parseDecimal(_controllers[d.id]!.text.trim());
       if (value != null && value > 0) out[d.id] = value;
     }
     Navigator.of(context).pop(out);

@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -296,7 +297,7 @@ class _ChainsFieldState extends ConsumerState<_ChainsField> {
   }
 
   void _commit() {
-    final v = double.tryParse(_ctrl.text);
+    final v = parseDecimal(_ctrl.text);
     ref
         .read(workoutsRepositoryProvider)
         .updateSet(setId: widget.set.id, chainsKg: v);

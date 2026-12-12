@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_pill.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -103,7 +104,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   double? _parsePositive(String raw) {
     final normalized = raw.trim().replaceAll(',', '.');
     if (normalized.isEmpty) return null;
-    final val = double.tryParse(normalized);
+    final val = parseDecimal(normalized);
     if (val == null || val.isNaN || val.isInfinite || val < 0) return null;
     return val;
   }

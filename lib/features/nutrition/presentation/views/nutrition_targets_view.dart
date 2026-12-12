@@ -6,6 +6,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -1493,9 +1494,9 @@ class _TargetEditorViewState extends ConsumerState<TargetEditorView> {
     }
 
     if (_mode == _MacroMode.percent) {
-      final pp = double.tryParse(_proteinPct.text) ?? 0;
-      final cp = double.tryParse(_carbsPct.text) ?? 0;
-      final fp = double.tryParse(_fatPct.text) ?? 0;
+      final pp = parseDecimal(_proteinPct.text) ?? 0;
+      final cp = parseDecimal(_carbsPct.text) ?? 0;
+      final fp = parseDecimal(_fatPct.text) ?? 0;
       if ((pp + cp + fp - 100).abs() > 1) {
         return null;
       }
@@ -1511,7 +1512,7 @@ class _TargetEditorViewState extends ConsumerState<TargetEditorView> {
       return null;
     }
     final bwLb = bwKg * 2.20462;
-    final gPerLb = double.tryParse(_proteinPerLb.text) ?? 1.0;
+    final gPerLb = parseDecimal(_proteinPerLb.text) ?? 1.0;
     final p = (bwLb * gPerLb).round();
     // Remaining kcal split 55% carbs / rest fat.
     final remainingKcal = kcal - p * 4;
@@ -1524,9 +1525,9 @@ class _TargetEditorViewState extends ConsumerState<TargetEditorView> {
   }
 
   double get _pctSum =>
-      (double.tryParse(_proteinPct.text) ?? 0) +
-      (double.tryParse(_carbsPct.text) ?? 0) +
-      (double.tryParse(_fatPct.text) ?? 0);
+      (parseDecimal(_proteinPct.text) ?? 0) +
+      (parseDecimal(_carbsPct.text) ?? 0) +
+      (parseDecimal(_fatPct.text) ?? 0);
 
   String get _scopeKey {
     if (_scope == 'weekday' && _weekday != null) {
@@ -2124,7 +2125,7 @@ class _CutBulkSheetState extends State<_CutBulkSheet> {
   }
 
   Future<void> _start() async {
-    final pct = double.tryParse(_pct.text);
+    final pct = parseDecimal(_pct.text);
     final interval = int.tryParse(_interval.text);
     if (pct == null || interval == null || pct <= 0 || interval <= 0) {
       AppNotice.show(

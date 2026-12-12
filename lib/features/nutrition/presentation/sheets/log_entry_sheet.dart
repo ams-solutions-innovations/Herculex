@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
@@ -9,6 +8,7 @@ import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -271,7 +271,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
 
   Future<void> _save() async {
     final textVal = _quantity.text.trim().replaceAll(',', '.');
-    final parsed = double.tryParse(textVal);
+    final parsed = parseDecimal(textVal);
     if (parsed == null || parsed <= 0) {
       AppNotice.show(
         context,
@@ -522,11 +522,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9.]'),
-                            ),
-                          ],
+                          inputFormatters: const [DecimalInputFormatter()],
                           style: Theme.of(context).textTheme.headlineMedium
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
@@ -559,7 +555,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                             ),
                           ),
                           onChanged: (val) {
-                            final parsed = double.tryParse(val.trim());
+                            final parsed = parseDecimal(val.trim());
                             if (parsed != null && parsed > 0) {
                               setState(() => _servings = parsed);
                             }

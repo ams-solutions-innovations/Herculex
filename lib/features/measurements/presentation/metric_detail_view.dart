@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -573,7 +574,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
             hintText: 'Enter value',
             suffixText: _unit,
           ),
-          onSubmitted: (v) => Navigator.pop(dialogCtx, double.tryParse(v)),
+          onSubmitted: (v) => Navigator.pop(dialogCtx, parseDecimal(v)),
         ),
         actions: [
           TextButton(
@@ -581,8 +582,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogCtx, double.tryParse(ctrl.text)),
+            onPressed: () => Navigator.pop(dialogCtx, parseDecimal(ctrl.text)),
             child: const Text('Save'),
           ),
         ],
@@ -1030,7 +1030,7 @@ class _TargetWeightSection extends ConsumerWidget {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () async {
-                    final val = double.tryParse(ctrl.text.trim());
+                    final val = parseDecimal(ctrl.text.trim());
                     if (val != null && val > 0) {
                       await saveGoalTarget(ctx, ref, val);
                     }

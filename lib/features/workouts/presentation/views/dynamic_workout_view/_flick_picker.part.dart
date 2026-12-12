@@ -103,7 +103,7 @@ class _FlickNumberPickerState extends State<_FlickNumberPicker> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           autofocus: true,
           decoration: InputDecoration(hintText: widget.label),
-          onSubmitted: (v) => Navigator.of(ctx).pop(double.tryParse(v)),
+          onSubmitted: (v) => Navigator.of(ctx).pop(parseDecimal(v)),
         ),
         actions: [
           TextButton(
@@ -111,7 +111,7 @@ class _FlickNumberPickerState extends State<_FlickNumberPicker> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(double.tryParse(ctrl.text)),
+            onPressed: () => Navigator.of(ctx).pop(parseDecimal(ctrl.text)),
             child: const Text('Save'),
           ),
         ],

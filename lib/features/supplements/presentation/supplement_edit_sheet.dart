@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
@@ -176,9 +177,9 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
     if (name.isEmpty) return;
     Haptics.light();
     final repo = ref.read(supplementRepositoryProvider);
-    final dose = double.tryParse(_doseCtrl.text.trim());
+    final dose = parseDecimal(_doseCtrl.text.trim());
     final hasDose = dose != null && dose > 0;
-    final loadingDose = double.tryParse(_loadingDoseCtrl.text.trim());
+    final loadingDose = parseDecimal(_loadingDoseCtrl.text.trim());
     final saveLoading =
         _supportsLoading && _loading && loadingDose != null && loadingDose > 0;
     final existingId = widget.existing?.id;

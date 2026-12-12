@@ -617,9 +617,7 @@ class _StatField extends StatelessWidget {
           focusNode: focusNode,
           onChanged: onChanged,
           keyboardType: keyboardType,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-          ],
+          inputFormatters: const [DecimalInputFormatter()],
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.w600,
@@ -736,9 +734,7 @@ class _BodyStatCard extends StatelessWidget {
             focusNode: focusNode,
             onChanged: onChanged,
             keyboardType: keyboardType,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-            ],
+            inputFormatters: const [DecimalInputFormatter()],
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
               fontSize: 22,

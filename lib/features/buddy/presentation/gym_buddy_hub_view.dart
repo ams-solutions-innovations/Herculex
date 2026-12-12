@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -1292,7 +1293,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                       );
                       return;
                     }
-                    final record = double.tryParse(prCtrl.text.trim()) ?? 75.0;
+                    final record = parseDecimal(prCtrl.text.trim()) ?? 75.0;
                     final key =
                         'custom_${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_')}';
 
