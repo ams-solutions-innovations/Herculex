@@ -508,4 +508,28 @@ void main() {
       );
     });
   });
+
+  group('weigh-in scale photos', () {
+    test('a scale photo is not migrated and stays where it is', () async {
+      await noHistory();
+      final path = '${cache.path}/scale.jpg';
+      File(path).writeAsBytesSync(buildJpegWithExif());
+      await db
+          .into(db.progressPhotos)
+          .insert(
+            ProgressPhotosCompanion.insert(
+              dateIso: '2026-09-01',
+              pose: 'scale',
+              filePath: path,
+            ),
+          );
+
+      await migrator().run();
+
+      expect(await legacyRows(), hasLength(1));
+      expect(await allPhotos(), isEmpty);
+      expect(await allGoals(), isEmpty);
+      expect(File(path).existsSync(), isTrue);
+    });
+  });
 }

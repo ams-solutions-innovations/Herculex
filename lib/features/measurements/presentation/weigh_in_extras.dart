@@ -1,8 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/measurements/application/weigh_in_providers.dart';
 import 'package:herculex/features/measurements/domain/weigh_in.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// What the weight sheet collects besides the weight: when it was taken (and,
 /// from the photo slots, up to two pictures). Kept out of the sheet so that
@@ -49,14 +57,26 @@ class WeighInExtrasController extends ChangeNotifier {
   );
 }
 
+/// Asks the user for a picture (camera or gallery) and returns the picked
+/// file's path, or null when nothing was picked.
+typedef WeighInPhotoPicker = Future<String?> Function(BuildContext context);
+
 /// The rows under the dial: "Weighed at" and, below it, the photo slots.
 class WeighInExtras extends StatelessWidget {
-  const WeighInExtras({super.key, required this.controller, required this.now});
+  const WeighInExtras({
+    super.key,
+    required this.controller,
+    required this.now,
+    this.pickPhoto = pickWeighInPhoto,
+  });
 
   final WeighInExtrasController controller;
 
   /// The app clock, read when the time is picked.
   final DateTime Function() now;
+
+  /// Replaceable in tests; the real one opens the camera or the gallery.
+  final WeighInPhotoPicker pickPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +85,41 @@ class WeighInExtras extends StatelessWidget {
       builder: (context, _) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
-          children: [_WeighedAtRow(controller: controller, now: now)],
+          children: [
+            _WeighedAtRow(controller: controller, now: now),
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _PhotoSlot(
+                    label: 'Scale',
+                    path: controller.scalePhotoPath,
+                    onPick: () async {
+                      final picked = await pickPhoto(context);
+                      if (picked != null) controller.scalePhotoPath = picked;
+                    },
+                    onRemove: () => controller.scalePhotoPath = null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _PhotoSlot(
+                    label: 'Body',
+                    path: controller.bodyPhotoPath,
+                    onPick: () async {
+                      final picked = await pickPhoto(context);
+                      if (picked != null) controller.bodyPhotoPath = picked;
+                    },
+                    onRemove: () => controller.bodyPhotoPath = null,
+                    footer: controller.bodyPhotoPath == null
+                        ? null
+                        : _PoseChoice(controller: controller),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -126,6 +180,195 @@ class _WeighedAtRow extends StatelessWidget {
             ),
             Icon(Icons.chevron_right_rounded, size: 18, color: hx.secondary),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Camera or gallery, then the picked file's path. A refused permission is
+/// explained with a way to Settings and reads as nothing picked.
+Future<String?> pickWeighInPhoto(BuildContext context) async {
+  Haptics.light();
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.camera_alt_rounded),
+            title: const Text('Camera'),
+            onTap: () => Navigator.pop(sheet, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_rounded),
+            title: const Text('Gallery'),
+            onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null || !context.mounted) return null;
+  final notices = AppNotice.of(context);
+  final file = await pickOrExplain(
+    notices,
+    () => ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 85,
+    ),
+  );
+  return file?.path;
+}
+
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({
+    required this.label,
+    required this.path,
+    required this.onPick,
+    required this.onRemove,
+    this.footer,
+  });
+
+  final String label;
+  final String? path;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final picked = path;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(color: hx.onSurfaceVariant),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 64,
+          child: picked == null
+              ? OutlinedButton.icon(
+                  onPressed: onPick,
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                  label: const Text('Add photo'),
+                )
+              : Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        File(picked),
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 64,
+                          height: 64,
+                          color: hx.surfaceVariant,
+                          child: Icon(
+                            Icons.image_outlined,
+                            color: hx.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove $label photo',
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: onRemove,
+                    ),
+                  ],
+                ),
+        ),
+        ?footer,
+      ],
+    );
+  }
+}
+
+class _PoseChoice extends StatelessWidget {
+  const _PoseChoice({required this.controller});
+
+  final WeighInExtrasController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        segments: const [
+          ButtonSegment(value: 'front', label: Text('Front')),
+          ButtonSegment(value: 'side', label: Text('Side')),
+          ButtonSegment(value: 'back', label: Text('Back')),
+        ],
+        selected: {controller.bodyPose},
+        onSelectionChanged: (picked) => controller.bodyPose = picked.single,
+      ),
+    );
+  }
+}
+
+/// A small photo icon on a bodyweight row that has a scale photo for its day;
+/// it opens the photo full screen. Nothing for any other row.
+class ScalePhotoButton extends ConsumerWidget {
+  const ScalePhotoButton({super.key, required this.dateIso});
+
+  final String dateIso;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stored = ref.watch(scalePhotoPathsProvider).valueOrNull?[dateIso];
+    if (stored == null) return const SizedBox.shrink();
+    return IconButton(
+      icon: const Icon(Icons.photo_outlined, size: 20),
+      color: context.hx.secondary,
+      tooltip: 'Scale photo',
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (dialog) => Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InteractiveViewer(
+                  child: Image.file(
+                    LocalPhotoStore.resolveSync(stored),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Center(
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton(
+                    tooltip: 'Close',
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    onPressed: () => Navigator.of(dialog).pop(),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

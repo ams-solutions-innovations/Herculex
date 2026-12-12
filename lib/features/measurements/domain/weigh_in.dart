@@ -1,3 +1,8 @@
+/// The pose a weigh-in's scale photo is filed under in the progress photos.
+/// It shows the scale's display, not the body, so every list of body photos
+/// leaves it out.
+const weighInScalePose = 'scale';
+
 /// What a weigh-in sheet hands back: the weight and when it was taken, plus
 /// the optional photos. Pure Dart; the photo paths are image-picker temp files.
 class WeighInInput {

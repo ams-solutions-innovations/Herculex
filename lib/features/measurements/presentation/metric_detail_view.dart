@@ -2,12 +2,14 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
+import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
 import 'package:herculex/features/physique/application/goal_target_provider.dart';
 import 'package:herculex/features/physique/presentation/save_goal_target.dart';
@@ -531,7 +533,14 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
       );
       if (input != null && input.kg > 0) {
         Haptics.medium();
-        await logBodyweight(ref, input);
+        final saved = await logBodyweight(ref, input);
+        if (saved.photosFailed > 0 && mounted) {
+          AppNotice.showWith(
+            ref,
+            'Weight saved; a photo could not be saved.',
+            kind: AppNoticeKind.info,
+          );
+        }
       }
       return;
     }
@@ -831,6 +840,8 @@ class _HistoryTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (row.metric == 'bodyweight')
+              ScalePhotoButton(dateIso: row.dateIso),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 20),
               color: AppColors.secondary,
