@@ -8,6 +8,7 @@ enum InsightKind {
   hrvTrend,
   pattern,
   rhythm,
+  trial,
   calibrating,
 }
 

@@ -41,6 +41,24 @@ enum DayExposure {
   final String label;
   final ExposureGroup group;
   final String phrase;
+
+  /// Whether a person can simply skip this for a few days, which is what a
+  /// "try it for 10 nights" trial asks (D47). Training load, body state and
+  /// what happened to the person are not offered: nobody should skip legs for
+  /// their sleep, or choose to be ill.
+  bool get canAvoid => switch (this) {
+    lateSession ||
+    alcohol ||
+    lateCaffeine ||
+    heavyDinner ||
+    highCarbDinner ||
+    highFatDinner ||
+    highSodium ||
+    lowCalorieDay ||
+    fastingOvernight ||
+    lateMeal => true,
+    _ => false,
+  };
 }
 
 /// One logged training session of the day.

@@ -20,8 +20,8 @@ class SleepPatternsCard extends StatelessWidget {
   final List<PersonalPattern> patterns;
   final List<SleepInsight> insights;
 
-  /// "Try it for 10 nights" on a pattern that goes with worse sleep. Hidden
-  /// while null.
+  /// "Try it for 10 nights" on a pattern that goes with worse sleep, for
+  /// something a person can skip. Hidden while null.
   final void Function(PersonalPattern pattern)? onTry;
 
   String _sentence(PersonalPattern p) {
@@ -59,7 +59,10 @@ class SleepPatternsCard extends StatelessWidget {
             _PatternTile(
               pattern: patterns[i],
               sentence: _sentence(patterns[i]),
-              onTry: onTry != null && patterns[i].isWorse
+              onTry:
+                  onTry != null &&
+                      patterns[i].isWorse &&
+                      patterns[i].exposure.canAvoid
                   ? () => onTry!(patterns[i])
                   : null,
             ),
