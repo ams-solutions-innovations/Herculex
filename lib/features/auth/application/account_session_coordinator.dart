@@ -24,10 +24,10 @@ enum AccountPhase {
   /// completed first pull. Waiting, bounded.
   restoring,
 
-  /// The wait ran out (offline, dropped or very slow connection). The person
-  /// is in the app, signed in, with no profile from anyone; the bundled
-  /// programs and catalogue work and whatever they log is theirs. Ends when
-  /// the pull completes.
+  /// The wait ran out (offline, dropped or very slow connection): signed in,
+  /// with no profile from anyone. The waiting page stays, now offering retry,
+  /// a new setup ([AccountSessionCoordinator.setUpAsNew]) and sign-out. Ends
+  /// when the pull completes.
   ghost,
 
   /// The phone holds this account's data (cached, pulled, or adopted).
@@ -75,7 +75,8 @@ class AccountSessionState {
 ///    otherwise **claim** it;
 /// 3. attach the bridge and start sync;
 /// 4. wait for the account's first pull only if the phone has no profile and
-///    never completed one, then let the router decide by profile.
+///    never completed one, then let the router decide by profile. The wait
+///    ends early if the server says the account has no profile to deliver.
 ///
 /// The router reads the resulting phase, so a sign-in screen can navigate the
 /// instant a session exists without ever landing in the previous account's
@@ -87,21 +88,32 @@ class AccountSessionCoordinator {
     required SyncedPreferencesBridge? bridge,
     required bool Function() hasLocalProfile,
     required void Function(AccountSessionState state) onState,
+    Future<bool> Function(String uid)? hasCloudProfile,
     this.firstPullTimeout = defaultFirstPullTimeout,
+    this.probeTimeout = defaultProbeTimeout,
     this.asksAboutLocalData = true,
     void Function()? restartScope,
   }) : _sync = sync,
        _bridge = bridge,
        _hasLocalProfile = hasLocalProfile,
+       _hasCloudProfile = hasCloudProfile,
        _onState = onState,
        _restartScope = restartScope;
 
   /// How long a phone waits for the first pull before entering ghost mode.
   static const defaultFirstPullTimeout = Duration(seconds: 8);
 
+  /// How long the "has this account a profile?" question may take.
+  static const defaultProbeTimeout = Duration(seconds: 5);
+
   final SyncService _sync;
   final SyncedPreferencesBridge? _bridge;
   final bool Function() _hasLocalProfile;
+
+  /// Asks the server whether the account has a profile; throws when it cannot
+  /// tell. Null never asks, and every new account waits for its first pull.
+  final Future<bool> Function(String uid)? _hasCloudProfile;
+  final Duration probeTimeout;
   final void Function(AccountSessionState state) _onState;
 
   /// Null waits for the pull for as long as it takes (the web, whose database
@@ -180,8 +192,17 @@ class AccountSessionCoordinator {
     if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
   }
 
-  /// Runs the claim again after [AccountPhase.failed].
+  /// Brings the account up again: after [AccountPhase.failed], or from
+  /// [AccountPhase.ghost] to start the wait over.
   Future<void> retry() => onSessionChanged(_state.uid);
+
+  /// The person's way out of a wait that ran out: go on to onboarding. Safe
+  /// if the account turns out to have a profile after all, because nothing is
+  /// mirrored before the first pull and the cloud's copy then replaces this.
+  void setUpAsNew() {
+    final uid = _state.uid;
+    if (_state.phase == AccountPhase.ghost && uid != null) _stopWaiting(uid);
+  }
 
   /// The answer "move it into this account" to [AccountPhase.choosingData].
   Future<void> moveLocalData() => _resolveLocalData(
@@ -293,6 +314,40 @@ class AccountSessionCoordinator {
         _emit(AccountSessionState(AccountPhase.ghost, uid: uid));
       });
     }
+    unawaited(_askWhetherNew(uid, stale));
+  }
+
+  /// A phone that would wait asks the server one thing: has this account a
+  /// profile at all? Only a plain "no" ends the wait; an error or a slow
+  /// answer leaves it running.
+  Future<void> _askWhetherNew(String uid, bool Function() stale) async {
+    final hasCloudProfile = _hasCloudProfile;
+    // With no timeout the wait is never cut short (the web, whose database
+    // only fills from the pull itself).
+    if (hasCloudProfile == null || firstPullTimeout == null) return;
+    try {
+      final hasOne = await hasCloudProfile(uid).timeout(probeTimeout);
+      if (!hasOne && !stale()) _stopWaiting(uid);
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'could not ask whether the account has a profile',
+        error: error,
+        stackTrace: stackTrace,
+        name: 'AccountSessionCoordinator',
+      );
+    }
+  }
+
+  /// Ends the wait without a profile, so the router opens onboarding. Does
+  /// nothing once something else has ended it.
+  void _stopWaiting(String uid) {
+    final waiting =
+        _state.phase == AccountPhase.restoring ||
+        _state.phase == AccountPhase.ghost;
+    if (!waiting) return;
+    _ghostTimer?.cancel();
+    _ghostTimer = null;
+    _emit(AccountSessionState(AccountPhase.ready, uid: uid));
   }
 
   /// The first full pull completed (possibly long after the wait ran out):
@@ -313,14 +368,7 @@ class AccountSessionCoordinator {
       await bridge.seedMissing();
     }
     if (stale()) return;
-    final waiting =
-        _state.phase == AccountPhase.restoring ||
-        _state.phase == AccountPhase.ghost;
-    if (waiting) {
-      _ghostTimer?.cancel();
-      _ghostTimer = null;
-      _emit(AccountSessionState(AccountPhase.ready, uid: uid));
-    }
+    _stopWaiting(uid);
   }
 
   Future<void> _startSync(String uid) async {
@@ -341,6 +389,12 @@ class AccountSessionCoordinator {
 
   void _emit(AccountSessionState next) {
     if (_disposed || next == _state) return;
+    // No uid: the log says what the gate did, not who was at it.
+    developer.log(
+      '${_state.phase.name} -> ${next.phase.name}'
+      '${next.localData == null ? '' : ' (${next.localData!.name})'}',
+      name: 'AccountSessionCoordinator',
+    );
     _state = next;
     _onState(next);
   }

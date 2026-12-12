@@ -77,11 +77,11 @@ String? phoneGateRedirect({
   }
 
   if (profile.asData?.value == null) {
-    // Ghost mode: signed in, nobody's profile. The app opens (bundled
-    // programs and catalogue work) rather than onboarding, which would later
-    // fight the profile the account may already have in the cloud.
+    // Ghost mode: signed in, nobody's profile, and the wait ran out. The
+    // waiting page offers the ways out; onboarding here would fight the
+    // profile the account may already have in the cloud.
     if (phase == AccountPhase.ghost) {
-      return _leaveWhenIn.contains(location) ? (from ?? AppRoutes.app) : null;
+      return location == AppRoutes.restoring ? null : AppRoutes.restoring;
     }
     // No profile yet: onboarding is the only valid destination.
     return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;

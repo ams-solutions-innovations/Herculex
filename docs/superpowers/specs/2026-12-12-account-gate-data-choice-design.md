@@ -169,7 +169,9 @@ dismissed.
   timer that page offers **Retry**, **Set up as new** and **Sign out**.
 - "Set up as new" is safe: edits are not mirrored before the first pull, so a
   cloud profile that arrives later wins and the router leaves onboarding.
-- Every phase change is written with `developer.log`.
+- Every phase change is written with `developer.log`, without the account id.
+- The web never ends its wait early: its database only fills from the pull.
+- Ghost no longer opens the app, so it leaves home-screen widgets as they were.
 
 ## Tests
 

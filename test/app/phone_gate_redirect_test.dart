@@ -259,7 +259,7 @@ void main() {
           profile: _has(null),
           requiresSignIn: true,
         ),
-        isNull,
+        AppRoutes.restoring,
       );
     });
   });
@@ -275,38 +275,32 @@ void main() {
   });
 
   group('ghost mode (signed in, nobody\'s profile)', () {
-    test('the app opens without a profile instead of onboarding', () {
+    test('never the app and never onboarding: only the waiting page', () {
       for (final location in [
         AppRoutes.splash,
         AppRoutes.onboarding,
-        AppRoutes.restoring,
         AppRoutes.signIn,
+        AppRoutes.app,
+        AppRoutes.workoutHistory,
       ]) {
         expect(
           _gate(AccountPhase.ghost, location, profile: _has(null)),
-          AppRoutes.app,
+          AppRoutes.restoring,
           reason: location,
         );
       }
     });
 
-    test('the screens inside the app are not bounced to onboarding', () {
+    test('stays on the waiting page, which offers the ways out', () {
       expect(
-        _gate(AccountPhase.ghost, AppRoutes.app, profile: _has(null)),
-        isNull,
-      );
-      expect(
-        _gate(
-          AccountPhase.ghost,
-          AppRoutes.workoutHistory,
-          profile: _has(null),
-        ),
+        _gate(AccountPhase.ghost, AppRoutes.restoring, profile: _has(null)),
         isNull,
       );
     });
 
-    test('a profile arriving mid-ghost changes nothing', () {
+    test('a profile arriving mid-ghost opens the app', () {
       expect(_gate(AccountPhase.ghost, AppRoutes.app), isNull);
+      expect(_gate(AccountPhase.ghost, AppRoutes.restoring), AppRoutes.app);
     });
   });
 }

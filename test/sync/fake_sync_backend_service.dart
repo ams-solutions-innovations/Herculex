@@ -31,6 +31,13 @@ class FakeSyncBackendService implements SyncBackendService {
   /// connection, so a test can change the account underneath it.
   Future<void>? pullGate;
 
+  /// Makes [hasPreference] throw, standing in for a server/network error.
+  bool failProbe = false;
+
+  /// When set, [hasPreference] waits for it first: a probe that is slow to
+  /// answer, or never does.
+  Future<void>? probeGate;
+
   /// How many times `SyncService.stop()` has torn this backend down.
   int disposeCount = 0;
 
@@ -121,6 +128,18 @@ class FakeSyncBackendService implements SyncBackendService {
         .where((r) => r['user_id'] == userId)
         .where((r) => DateTime.parse(r['updated_at'] as String).isAfter(since))
         .toList();
+  }
+
+  @override
+  Future<bool> hasPreference(String key, {required String userId}) async {
+    await probeGate;
+    if (failProbe) throw Exception('simulated probe failure');
+    return (remoteRows['user_preferences'] ?? const []).any(
+      (r) =>
+          r['user_id'] == userId &&
+          r['pref_key'] == key &&
+          r['deleted_at'] == null,
+    );
   }
 
   void seedRemoteRow(String table, Map<String, dynamic> row) {

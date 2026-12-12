@@ -5,6 +5,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/synced_preferences.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/features/auth/application/account_session_coordinator.dart';
+import 'package:herculex/features/profile/data/local_profile_repository.dart';
 
 /// Rebuilds the app's provider scope. The app host overrides it; the default
 /// does nothing, which keeps tests and credential-less builds in one scope.
@@ -26,8 +27,11 @@ final accountSessionProvider =
 class AccountSessionNotifier extends Notifier<AccountSessionState> {
   AccountSessionCoordinator? _coordinator;
 
-  /// Runs the claim again after [AccountPhase.failed].
+  /// Brings the account up again (failed, or a wait that ran out).
   Future<void> retry() async => _coordinator?.retry();
+
+  /// Gives up waiting and goes on to onboarding ([AccountPhase.ghost]).
+  void setUpAsNew() => _coordinator?.setUpAsNew();
 
   /// The answers to [AccountPhase.choosingData].
   Future<void> moveLocalData() async => _coordinator?.moveLocalData();
@@ -46,6 +50,9 @@ class AccountSessionNotifier extends Notifier<AccountSessionState> {
       bridge: ref.watch(syncedPreferencesBridgeProvider),
       hasLocalProfile: () =>
           ref.read(localProfileRepositoryProvider).currentProfile != null,
+      hasCloudProfile: (uid) => ref
+          .read(syncBackendServiceProvider)
+          .hasPreference(LocalProfileRepository.prefsKey, userId: uid),
       onState: (next) => state = next,
       // The web's database starts empty and has its own restoring gate with a
       // retry button; it waits for as long as it takes.

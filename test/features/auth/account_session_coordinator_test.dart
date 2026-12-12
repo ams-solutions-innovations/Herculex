@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/synced_preferences.dart';
@@ -50,12 +52,15 @@ void main() {
 
   AccountSessionCoordinator newCoordinator({
     Duration? timeout = const Duration(milliseconds: 150),
+    Duration probeTimeout = const Duration(milliseconds: 100),
     bool withRestart = false,
     SyncService? service,
     bool asks = true,
   }) => AccountSessionCoordinator(
     sync: service ?? sync,
     bridge: bridge,
+    hasCloudProfile: (uid) => backend.hasPreference(profileKey, userId: uid),
+    probeTimeout: probeTimeout,
     hasLocalProfile: () => profileRepo.currentProfile != null,
     onState: (state) {
       states.add(state);
@@ -140,6 +145,13 @@ void main() {
       'updated_at': DateTime.now().toUtc().toIso8601String(),
       'deleted_at': null,
     });
+  }
+
+  /// No connection: neither the pull nor the "has it a profile?" question gets
+  /// an answer.
+  void goOffline() {
+    backend.failPulls = true;
+    backend.failProbe = true;
   }
 
   /// B signs in on a phone that still holds A's data and keeps the two apart:
@@ -245,7 +257,7 @@ void main() {
     test('after the wait B enters with no profile from anyone', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
+      goOffline();
 
       await signInBKeepingSeparate();
       expect(phase(), AccountPhase.restoring);
@@ -259,7 +271,7 @@ void main() {
     test('a cloud profile loads when the pull finally completes', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
+      goOffline();
       await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
@@ -272,7 +284,7 @@ void main() {
 
     test('no cloud profile: ready, with none, so onboarding follows', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
+      goOffline();
       await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
@@ -285,7 +297,7 @@ void main() {
 
     test('what B sets in ghost mode is B’s and syncs afterwards', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
+      goOffline();
       await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
@@ -326,7 +338,7 @@ void main() {
     test('the app killed in ghost mode comes back to ghost mode', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
+      goOffline();
       await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
       coordinator.dispose();
@@ -345,6 +357,157 @@ void main() {
         reason: 'must not route to onboarding and overwrite the cloud profile',
       );
       await until(() => phase() == AccountPhase.ghost);
+    });
+  });
+
+  group('a new account: asking the server instead of waiting', () {
+    test('no profile there: ready at once, so onboarding follows', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true; // the pull alone would never tell
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ready);
+
+      expect(profileRepo.currentProfile, isNull);
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ghost)));
+      expect(prefs.onLocalWrite, isNull, reason: 'the pull is still out');
+    });
+
+    test('it has one there: keeps waiting for it', () async {
+      await accountAOnboardsThenSignsOut();
+      states.clear();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ready)));
+    });
+
+    test('a deleted profile row does not count as one', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.seedRemoteRow('user_preferences', {
+        'id': SyncedPreferencesBridge.syncUuidFor(userB, profileKey),
+        'user_id': userB,
+        'pref_key': profileKey,
+        'value_json': PrefValueCodec.encode(profileB.encode()),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      backend.failPulls = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ready);
+    });
+
+    test('the server cannot answer: keeps waiting', () async {
+      await accountAOnboardsThenSignsOut();
+      states.clear();
+      backend.failPulls = true;
+      backend.failProbe = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ready)));
+    });
+
+    test('an answer later than the probe timeout is ignored', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true;
+      final answer = Completer<void>();
+      backend.probeGate = answer.future;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+      answer.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(phase(), AccountPhase.ghost);
+    });
+
+    test(
+      'an answer for an account that has since left changes nothing',
+      () async {
+        await accountAOnboardsThenSignsOut();
+        backend.failPulls = true;
+        final answer = Completer<void>();
+        backend.probeGate = answer.future;
+        coordinator.dispose();
+        coordinator = newCoordinator(probeTimeout: const Duration(seconds: 5));
+
+        await signInBKeepingSeparate();
+        await coordinator.onSessionChanged(null);
+        answer.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(phase(), AccountPhase.signedOut);
+      },
+    );
+
+    test('a phone that has its profile does not ask', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failProbe = true;
+      backend.failPulls = true;
+      states.clear();
+
+      await coordinator.onSessionChanged(userA);
+
+      expect(phase(), AccountPhase.ready);
+    });
+  });
+
+  group('from ghost mode, by hand', () {
+    test('set up as new: ready with no profile, for onboarding', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true;
+      backend.failProbe = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      coordinator.setUpAsNew();
+
+      expect(phase(), AccountPhase.ready);
+      expect(profileRepo.currentProfile, isNull);
+      expect(prefs.onLocalWrite, isNull, reason: 'the pull is still out');
+    });
+
+    test("a cloud profile that arrives afterwards wins", () async {
+      await accountAOnboardsThenSignsOut();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+      backend.failProbe = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+      coordinator.setUpAsNew();
+      await prefs.setString(profileKey, profileA.encode()); // onboarding
+
+      backend.failPulls = false;
+      await sync.pullAll();
+      await until(() => profileRepo.currentProfile?.weightKg == 60);
+    });
+
+    test('set up as new does nothing in any other phase', () async {
+      await accountAOnboardsThenSignsOut();
+
+      coordinator.setUpAsNew();
+
+      expect(phase(), AccountPhase.signedOut);
+    });
+
+    test('retry starts the wait over and takes what has arrived', () async {
+      await accountAOnboardsThenSignsOut();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      backend.failPulls = false;
+      await coordinator.retry();
+      await until(() => phase() == AccountPhase.ready);
+
+      expect(profileRepo.currentProfile?.weightKg, 60);
     });
   });
 
@@ -398,7 +561,7 @@ void main() {
   group('preferences edited before the account has answered', () {
     test('are not mirrored while waiting, and are while ready', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
+      goOffline();
 
       await signInBKeepingSeparate();
       expect(prefs.onLocalWrite, isNull, reason: 'restoring');
@@ -427,7 +590,7 @@ void main() {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'deleted_at': null,
       });
-      backend.failPulls = true;
+      goOffline();
       await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
