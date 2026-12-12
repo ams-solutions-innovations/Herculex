@@ -60,6 +60,44 @@ void main() {
     });
   });
 
+  group('weighInOnDay', () {
+    test('a past day keeps the time that was picked', () {
+      expect(
+        weighInOnDay(
+          now: DateTime(2026, 12, 7, 8, 30),
+          day: DateTime(2026, 12, 4),
+          hour: 22,
+          minute: 15,
+        ),
+        DateTime(2026, 12, 4, 22, 15),
+      );
+    });
+
+    test('today with a time that has not come yet becomes this minute', () {
+      expect(
+        weighInOnDay(
+          now: DateTime(2026, 12, 7, 8, 30, 40),
+          day: DateTime(2026, 12, 7),
+          hour: 23,
+          minute: 50,
+        ),
+        DateTime(2026, 12, 7, 8, 30),
+      );
+    });
+
+    test('a day in the last year steps over the year boundary', () {
+      expect(
+        weighInOnDay(
+          now: DateTime(2026, 1, 2, 9),
+          day: DateTime(2025, 12, 31),
+          hour: 7,
+          minute: 0,
+        ),
+        DateTime(2025, 12, 31, 7),
+      );
+    });
+  });
+
   group('saving a weigh-in', () {
     final now = DateTime(2026, 12, 8, 0, 10);
     late AppDatabase db;
@@ -124,6 +162,19 @@ void main() {
       expect(health.writes, [
         (type: HealthDataType.WEIGHT, value: 82.4, at: at),
       ]);
+    });
+
+    testWidgets('a weigh-in forgotten three days ago is filed on that day', (
+      tester,
+    ) async {
+      final at = DateTime(2026, 12, 4, 7, 20);
+      await log(tester, WeighInInput(kg: 83.1, measuredAt: at));
+
+      final logged = await rows(tester);
+      expect(logged.map((r) => (r.dateIso, r.value, r.measuredAt)), [
+        ('2026-12-04', 83.1, at),
+      ]);
+      expect(health.writes.single.at, at);
     });
 
     testWidgets('re-logging the same day replaces the value and the time', (
@@ -240,6 +291,45 @@ void main() {
 
       expect(find.text('Weighed at'), findsOneWidget);
       expect(find.text('8:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('shows the day, today by default', (tester) async {
+      await open(tester);
+
+      expect(find.text('Weighed on'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+    });
+
+    testWidgets('picking an earlier day logs for that day at the same time', (
+      tester,
+    ) async {
+      final results = await open(tester);
+
+      await tester.tap(find.text('Weighed on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thu, 3 Dec'), findsOneWidget);
+      expect(find.text('8:30 AM'), findsOneWidget);
+
+      await tester.tap(find.text('Save 80.0 kg'));
+      await tester.pumpAndSettle();
+      expect(results.single?.measuredAt, DateTime(2026, 12, 3, 8, 30));
+    });
+
+    testWidgets('the day after today cannot be picked', (tester) async {
+      await open(tester);
+
+      await tester.tap(find.text('Weighed on'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('8'));
+      await tester.pumpAndSettle();
+
+      // Still the date picker, its OK button not moving the day.
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Today'), findsOneWidget);
     });
 
     testWidgets('saving hands back the weight and that time', (tester) async {

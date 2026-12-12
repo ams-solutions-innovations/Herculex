@@ -41,3 +41,17 @@ DateTime resolveWeighInTime({
       ? DateTime(now.year, now.month, now.day - 1, hour, minute)
       : today;
 }
+
+/// [day] at [hour]:[minute], never later than [now]: a weigh-in cannot be in
+/// the future, so today's time that has not come yet becomes this minute.
+DateTime weighInOnDay({
+  required DateTime now,
+  required DateTime day,
+  required int hour,
+  required int minute,
+}) {
+  final at = DateTime(day.year, day.month, day.day, hour, minute);
+  return at.isAfter(now)
+      ? DateTime(now.year, now.month, now.day, now.hour, now.minute)
+      : at;
+}

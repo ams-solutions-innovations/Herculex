@@ -11,6 +11,7 @@ import 'package:herculex/features/measurements/application/weigh_in_providers.da
 import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 
 /// What the weight sheet collects besides the weight: when it was taken (and,
 /// from the photo slots, up to two pictures). Kept out of the sheet so that
@@ -126,13 +127,38 @@ class WeighInExtras extends StatelessWidget {
   }
 }
 
+/// "Weighed on" (the day) and "Weighed at" (the time): a weigh-in forgotten
+/// yesterday, or last week, can still be logged.
 class _WeighedAtRow extends StatelessWidget {
   const _WeighedAtRow({required this.controller, required this.now});
 
   final WeighInExtrasController controller;
   final DateTime Function() now;
 
-  Future<void> _pick(BuildContext context) async {
+  /// How far back a day can be picked.
+  static const _maxDaysBack = 730;
+
+  Future<void> _pickDay(BuildContext context) async {
+    Haptics.selection();
+    final current = controller.measuredAt;
+    final today = now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(today.year, today.month, today.day - _maxDaysBack),
+      lastDate: DateTime(today.year, today.month, today.day),
+      helpText: 'Weighed on',
+    );
+    if (picked == null) return;
+    controller.measuredAt = weighInOnDay(
+      now: today,
+      day: picked,
+      hour: current.hour,
+      minute: current.minute,
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context) async {
     Haptics.selection();
     final current = controller.measuredAt;
     final picked = await showTimePicker(
@@ -140,40 +166,91 @@ class _WeighedAtRow extends StatelessWidget {
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (picked == null) return;
-    controller.measuredAt = resolveWeighInTime(
-      now: now(),
-      hour: picked.hour,
-      minute: picked.minute,
-    );
+    final today = now();
+    controller.measuredAt = _isSameDay(current, today)
+        // Today, a time later than now was last night's.
+        ? resolveWeighInTime(
+            now: today,
+            hour: picked.hour,
+            minute: picked.minute,
+          )
+        : weighInOnDay(
+            now: today,
+            day: current,
+            hour: picked.hour,
+            minute: picked.minute,
+          );
+  }
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _dayText(DateTime at) {
+    final today = now();
+    if (_isSameDay(at, today)) return 'Today';
+    if (_isSameDay(at, DateTime(today.year, today.month, today.day - 1))) {
+      return 'Yesterday';
+    }
+    return DateFormat('EEE, d MMM').format(at);
   }
 
   @override
   Widget build(BuildContext context) {
-    final hx = context.hx;
     final at = controller.measuredAt;
-    final today = now();
-    final isToday =
-        at.year == today.year && at.month == today.month && at.day == today.day;
-    final time = formatClockTime(context, at);
+    return Column(
+      children: [
+        _PickRow(
+          icon: Icons.event_rounded,
+          label: 'Weighed on',
+          value: _dayText(at),
+          onTap: () => _pickDay(context),
+        ),
+        _PickRow(
+          icon: Icons.schedule_rounded,
+          label: 'Weighed at',
+          value: formatClockTime(context, at),
+          onTap: () => _pickTime(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
     return InkWell(
-      onTap: () => _pick(context),
+      onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
-            Icon(Icons.schedule_rounded, size: 18, color: hx.secondary),
+            Icon(icon, size: 18, color: hx.secondary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Weighed at',
+                label,
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: hx.onSurfaceVariant),
               ),
             ),
             Text(
-              isToday ? time : 'Yesterday, $time',
+              value,
               style: Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
