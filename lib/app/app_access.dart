@@ -6,6 +6,7 @@ import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
+import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/services/platform/widget_sync_service.dart';
 
 /// Whether the app itself may be used right now: the router's answer for
@@ -64,6 +65,27 @@ void applyAccessToWidgets(AccountPhase phase) {
       unawaited(WidgetSyncService().block());
     case AccountPhase.ready:
       unawaited(WidgetSyncService().unblock());
+    case AccountPhase.claiming:
+    case AccountPhase.restoring:
+    case AccountPhase.ghost:
+    case AccountPhase.failed:
+      break;
+  }
+}
+
+/// The same for the watch. [feed] re-runs the watch controllers, so what comes
+/// back is read from the phone as it is now, not replayed from before.
+void applyAccessToWatch(
+  AccountPhase phase, {
+  required int Function() fastingRevision,
+  required void Function() feed,
+}) {
+  switch (phase) {
+    case AccountPhase.signedOut:
+    case AccountPhase.choosingData:
+      unawaited(WearAccessGate.block(fastingRevision: fastingRevision()));
+    case AccountPhase.ready:
+      if (WearAccessGate.unblock()) feed();
     case AccountPhase.claiming:
     case AccountPhase.restoring:
     case AccountPhase.ghost:

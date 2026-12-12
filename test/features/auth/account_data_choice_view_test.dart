@@ -122,4 +122,23 @@ void main() {
 
     expect(session.answers, ['discard']);
   });
+
+  // Moving pushes before it pulls, so it overwrites what the account has.
+  for (final localData in const [
+    LocalOwnershipState.otherAccountData,
+    LocalOwnershipState.unclaimedData,
+  ]) {
+    testWidgets('moving $localData says it replaces the account\'s profile', (
+      tester,
+    ) async {
+      await pump(tester, localData);
+
+      expect(
+        find.textContaining(
+          'profile and settings replace the ones in this account',
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 }

@@ -41,6 +41,15 @@ void main() {
         );
       }
 
+      final toWatch = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('com.example.herculex/wear'),
+        (call) async {
+          toWatch.add(call);
+          return null;
+        },
+      );
+
       // Startup reads assets (real I/O) and works the database (the test's fake
       // clock), so both have to be given turns.
       Future<void> frames(int count, {bool Function()? until}) async {
@@ -66,6 +75,14 @@ void main() {
         ),
       );
       await frames(60);
+      // Booted signed out: the watch is overwritten with nothing, which shows
+      // as a readiness with no status (the app itself always names one).
+      expect(
+        toWatch
+            .where((call) => call.method == 'syncCnsToWear')
+            .map((call) => (call.arguments as Map)['status']),
+        contains(''),
+      );
 
       bool? hasData;
       unawaited(hasLocalUserData(db).then((value) => hasData = value));

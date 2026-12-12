@@ -191,7 +191,11 @@ the old account's rows are unchanged.
   is the right choice on the way back.
 - One-per-day records that exist in both accounts follow the existing sync
   rules. I have not verified which side wins; a test will pin it.
-- Watch commands can still write while signed out.
+- The watch is blanked and what it sends is refused while the phone is signed
+  out or undecided. It keeps those entries and sends them again, so something
+  logged on a locked watch lands in whichever account is signed in next.
+- Scheduled reminders (supplement names among them) stay scheduled after
+  sign-out.
 - The ghost-mode screens become mostly unused. They stay.
 
 ## Commits

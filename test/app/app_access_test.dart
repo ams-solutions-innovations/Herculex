@@ -4,6 +4,7 @@ import 'package:herculex/app/app_access.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
+import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 
 const _profile = Profile(
@@ -36,6 +37,29 @@ ProviderContainer _container({
 /// Widgets and notification buttons reach the app without going through the
 /// router, so they ask this instead.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('signed out or undecided locks the watch; ready feeds it again', () {
+    WearSyncService.resetForTesting();
+    addTearDown(WearSyncService.resetForTesting);
+    var fed = 0;
+    void apply(AccountPhase phase) =>
+        applyAccessToWatch(phase, fastingRevision: () => 1, feed: () => fed++);
+
+    apply(AccountPhase.signedOut);
+    expect(WearAccessGate.isBlocked, isTrue);
+    // The waiting phases change nothing: an ordinary launch passes them.
+    apply(AccountPhase.claiming);
+    apply(AccountPhase.restoring);
+    expect(WearAccessGate.isBlocked, isTrue);
+    apply(AccountPhase.ready);
+    apply(AccountPhase.ready);
+    expect(WearAccessGate.isBlocked, isFalse);
+    expect(fed, 1);
+    apply(AccountPhase.choosingData);
+    expect(WearAccessGate.isBlocked, isTrue);
+  });
+
   Future<bool> unlocked(ProviderContainer container) =>
       waitForAppAccess(container);
 

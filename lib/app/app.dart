@@ -162,6 +162,15 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     ref.listenManual<AccountPhase>(accountPhaseProvider, (_, phase) {
       if (!ref.read(signInRequiredProvider)) return;
       applyAccessToWidgets(phase);
+      applyAccessToWatch(
+        phase,
+        fastingRevision: () =>
+            ref.read(wearSyncRevisionAllocatorProvider).next(),
+        feed: () {
+          ref.invalidate(wearSyncControllerProvider);
+          ref.invalidate(wearWorkoutSyncControllerProvider);
+        },
+      );
       if (_locked) _stopPendingWorkoutActionDrain();
       _syncNotification();
     }, fireImmediately: true);

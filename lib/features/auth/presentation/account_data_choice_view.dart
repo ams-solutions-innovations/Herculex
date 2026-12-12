@@ -86,9 +86,11 @@ class _Question extends ConsumerWidget {
               ? 'Move my data to this account'
               : 'Move it to this account',
           detail: ownedByAccount
-              ? 'It becomes part of this account. The other account keeps what '
-                    'it already has in the cloud.'
-              : 'It becomes part of this account.',
+              ? 'It becomes part of this account, and this phone\'s profile and '
+                    'settings replace the ones in this account. The other account '
+                    'keeps what it already has in the cloud.'
+              : 'It becomes part of this account, and this phone\'s profile and '
+                    'settings replace the ones in this account.',
           onTap: () => unawaited(session.moveLocalData()),
         ),
         const SizedBox(height: HxSpace.x5),
