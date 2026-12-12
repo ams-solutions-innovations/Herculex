@@ -10,6 +10,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
@@ -1748,7 +1749,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
     final dirty = {..._dirty};
     _dirty.removeAll(dirty);
     final metric = widget.metric;
-    final rpe = double.tryParse(_rpe.text);
+    final rpe = parseDecimal(_rpe.text);
     // Only the fields this exercise actually declares are sent. A field the
     // metric does not have stays null, which `updateSet` reads as "leave the
     // stored value alone" — a Plank never overwrites a weight, and switching
@@ -1756,11 +1757,11 @@ class _SetRowState extends ConsumerState<_SetRow> {
     // Typed display values are converted back to metric first; storage is
     // always kilograms and metres.
     final enteredWeight = dirty.contains(_weight) && metric.has(SetField.weight)
-        ? double.tryParse(_weight.text)
+        ? parseDecimal(_weight.text)
         : null;
     final enteredDistance =
         dirty.contains(_distance) && metric.has(SetField.distance)
-        ? double.tryParse(_distance.text)
+        ? parseDecimal(_distance.text)
         : null;
     final values = SetFieldValues(
       weightKg: enteredWeight == null ? null : _fmt.toKg(enteredWeight),
@@ -2320,7 +2321,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
               return;
             }
             Haptics.medium();
-            final entered = double.tryParse(_weight.text);
+            final entered = parseDecimal(_weight.text);
             final weightKg = entered != null ? _fmt.toKg(entered) : null;
             PlateCalculatorSheet.show(context, weightKg: weightKg);
           },
@@ -2420,13 +2421,12 @@ class _SetRowState extends ConsumerState<_SetRow> {
         signed: false,
       ),
       inputFormatters: [
-        FilteringTextInputFormatter.allow(
-          allowColon
-              ? RegExp(r'[0-9:]')
-              : decimal
-              ? RegExp(r'[0-9.]')
-              : RegExp(r'[0-9]'),
-        ),
+        if (decimal && !allowColon)
+          const DecimalInputFormatter()
+        else
+          FilteringTextInputFormatter.allow(
+            allowColon ? RegExp(r'[0-9:]') : RegExp(r'[0-9]'),
+          ),
       ],
       textAlign: TextAlign.center,
       style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -2459,7 +2459,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
 
   Widget _rpeField(BuildContext context) {
     final theme = Theme.of(context);
-    final val = _rpe.text.isEmpty ? null : double.tryParse(_rpe.text);
+    final val = _rpe.text.isEmpty ? null : parseDecimal(_rpe.text);
     final plannedX10 = widget.set.plannedRpeX10;
     return InkWell(
       key: _rpeFieldKey,
@@ -2501,7 +2501,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
   Future<void> _showRpeGrid(BuildContext context) async {
     final targetRpeX10 = widget.set.plannedRpeX10 ?? widget.planTarget?.rpeX10;
     final defaultRpe = targetRpeX10 != null ? targetRpeX10 / 10.0 : 8.0;
-    var selected = double.tryParse(_rpe.text) ?? defaultRpe;
+    var selected = parseDecimal(_rpe.text) ?? defaultRpe;
     selected = selected.clamp(5.0, 10.0);
     final res = await showModalBottomSheet<double?>(
       context: context,

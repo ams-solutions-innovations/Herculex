@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
@@ -173,7 +174,7 @@ class GoalsView extends ConsumerWidget {
         controller: ctrl,
         hint: 'e.g. 90.5',
         onSave: (v) {
-          final kg = double.tryParse(v);
+          final kg = parseDecimal(v);
           if (kg != null) {
             ref.read(startingWeightProvider.notifier).set(kg, DateTime.now());
           }
@@ -199,7 +200,7 @@ class GoalsView extends ConsumerWidget {
         controller: ctrl,
         hint: 'e.g. 80.0',
         onSave: (v) async {
-          final kg = double.tryParse(v);
+          final kg = parseDecimal(v);
           if (kg != null && profile != null) {
             await ref
                 .read(localProfileRepositoryProvider)
@@ -227,7 +228,7 @@ class GoalsView extends ConsumerWidget {
         controller: ctrl,
         hint: 'e.g. 75.0',
         onSave: (v) async {
-          final kg = double.tryParse(v);
+          final kg = parseDecimal(v);
           if (kg != null && kg > 0) await saveGoalTarget(context, ref, kg);
         },
       ),

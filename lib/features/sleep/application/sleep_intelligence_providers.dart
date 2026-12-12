@@ -9,6 +9,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
+import 'package:herculex/features/health/domain/night_biometrics.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
@@ -43,6 +44,13 @@ const sleepIntelligenceDays = 180;
 
 final nightBiometricsStoreProvider = Provider<NightBiometricsStore>(
   (ref) => NightBiometricsStore(ref.watch(appDatabaseProvider)),
+);
+
+/// The vitals of the night picked on the sleep page.
+final selectedNightBiometricsProvider = StreamProvider<NightBiometrics?>(
+  (ref) => ref
+      .watch(nightBiometricsStoreProvider)
+      .watchFor(dateIso(ref.watch(selectedSleepDateProvider))),
 );
 
 final dayInputsRepositoryProvider = Provider<DayInputsRepository>(

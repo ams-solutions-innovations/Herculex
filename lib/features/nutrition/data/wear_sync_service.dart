@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
+import 'package:herculex/features/fasting/domain/fasting_sync_snapshot.dart';
+
+part 'wear_sync_service/_access_gate.part.dart';
 
 enum _WatchEventType { started, updated, ended }
 
@@ -29,7 +33,7 @@ class WearSyncService {
   /// host at all and the iPhone bridge answers "not implemented" to several.
   /// Such a call returns null instead of throwing a `MissingPluginException`
   /// that the `on PlatformException` guards below would not catch.
-  static const MethodChannel _channel = OptionalMethodChannel(channelName);
+  static const MethodChannel _channel = _GatedChannel(channelName);
 
   static Function(String?, bool)? _onWatchWorkoutStarted;
   static Function(String?)? _onWatchWorkoutUpdated;
@@ -115,6 +119,8 @@ class WearSyncService {
     ServicesBinding.instance.channelBuffers.resize(channelName, 16);
 
     _channel.setMethodCallHandler((call) async {
+      // Refused, not queued: the watch and its host keep their copy.
+      if (WearAccessGate.isBlocked) return false;
       switch (call.method) {
         case 'onAppleWatchWorkoutEvent':
           final handler = onAppleWatchWorkoutEvent;
@@ -299,6 +305,7 @@ class WearSyncService {
   /// Visible for tests — the handlers and queue are process-global statics.
   @visibleForTesting
   static void resetForTesting() {
+    WearAccessGate._blocked = false;
     onAppleWatchWorkoutEvent = null;
     _onWatchWorkoutStarted = null;
     _onWatchWorkoutUpdated = null;

@@ -93,6 +93,8 @@ void main() {
       ]);
       SharedPreferences.setMockInitialValues({
         'dashboard_config_v1': config.encode(),
+        // Already past the one-time step that turns a hidden Labs tile on.
+        'dashboard_labs_promoted_v1': true,
       });
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(

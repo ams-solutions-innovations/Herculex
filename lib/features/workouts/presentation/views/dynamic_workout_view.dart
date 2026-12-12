@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';

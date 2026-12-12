@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/health/domain/night_biometrics.dart';
+import 'package:herculex/features/sleep/domain/night_heart_rate.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
@@ -23,12 +25,16 @@ class SleepHeroGauge extends StatefulWidget {
   /// Average sleep on weekend nights, shown in the goal sheet as a hint.
   final double? freeDayAverageHours;
 
+  /// The night's own vitals, whose heart rate beats the daily figure.
+  final NightBiometrics? night;
+
   const SleepHeroGauge({
     super.key,
     required this.record,
     required this.score,
     this.targetHours = 8.0,
     this.freeDayAverageHours,
+    this.night,
   });
 
   @override
@@ -239,16 +245,7 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 height: 32,
                 color: context.hx.outlineVariant.withValues(alpha: 0.4),
               ),
-              _buildMiniMetric(
-                label: 'RESTING HR',
-                value: widget.record?.restingHr != null
-                    ? '${widget.record!.restingHr!.round()} bpm'
-                    : '--',
-                subtitle: 'Nocturnal HR',
-                icon: Icons.favorite_rounded,
-                color: const Color(0xFFEF4444),
-                theme: theme,
-              ),
+              _buildHeartRate(theme),
             ],
           ),
         ],
@@ -287,6 +284,28 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildHeartRate(ThemeData theme) {
+    final rate = NightHeartRate.of(
+      lowest: widget.night?.lowestHrBpm,
+      sleeping: widget.night?.sleepingHrBpm,
+      dailyResting: widget.record?.restingHr,
+    );
+    final (label, subtitle) = switch (rate?.source) {
+      NightHeartRateSource.lowest => ('LOWEST HR', 'This night'),
+      NightHeartRateSource.sleeping => ('SLEEPING HR', 'Night average'),
+      NightHeartRateSource.dailyResting => ('RESTING HR', 'Daily reading'),
+      null => ('NIGHT HR', 'No reading'),
+    };
+    return _buildMiniMetric(
+      label: label,
+      value: rate == null ? '--' : '${rate.bpm.round()} bpm',
+      subtitle: subtitle,
+      icon: Icons.favorite_rounded,
+      color: const Color(0xFFEF4444),
+      theme: theme,
     );
   }
 

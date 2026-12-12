@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -116,7 +117,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
     final bottomPad = MediaQuery.of(context).padding.bottom + 12;
     final suffix = fmt.suffix;
 
-    final raw = double.tryParse(_ctrl.text);
+    final raw = parseDecimal(_ctrl.text);
     // Convert display value to kg for calculation.
     final totalKg = raw != null ? fmt.toKg(raw) : null;
     final plates = totalKg != null ? _calculate(totalKg) : <double, int>{};

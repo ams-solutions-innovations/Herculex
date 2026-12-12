@@ -27,7 +27,10 @@ class RestoringView extends ConsumerWidget {
     final sync = ref.watch(syncStateProvider).valueOrNull;
     final failed = sync?.phase == SyncPhase.error;
     final isWeb = ref.watch(platformCapabilitiesProvider).isWeb;
-    final claimFailed = ref.watch(accountPhaseProvider) == AccountPhase.failed;
+    final phase = ref.watch(accountPhaseProvider);
+    final claimFailed = phase == AccountPhase.failed;
+    // The wait ran out: no profile from anyone, and the person decides.
+    final gaveUp = phase == AccountPhase.ghost;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -48,6 +51,8 @@ class RestoringView extends ConsumerWidget {
                 Text(
                   claimFailed
                       ? 'Couldn’t load your account'
+                      : gaveUp
+                      ? 'Couldn’t reach your account'
                       : failed
                       ? 'Couldn’t restore your data'
                       : (isWeb
@@ -61,6 +66,10 @@ class RestoringView extends ConsumerWidget {
                   claimFailed
                       ? 'Something went wrong while switching to this account. '
                             'Nothing from the previous account is shown.'
+                      : gaveUp
+                      ? 'Check your connection and retry. If you set up as '
+                            'new and this account already has a profile, the '
+                            'saved one replaces yours when it arrives.'
                       : failed
                       ? (sync?.lastError ?? 'Check your connection and retry.')
                       : (isWeb
@@ -80,6 +89,23 @@ class RestoringView extends ConsumerWidget {
                         ref.read(accountSessionProvider.notifier).retry(),
                   ),
                   const SizedBox(height: HxSpace.x3),
+                  TextButton(
+                    onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                    child: const Text('Sign out'),
+                  ),
+                ] else if (gaveUp) ...[
+                  PremiumButton(
+                    text: 'Retry',
+                    icon: Icons.refresh_rounded,
+                    onTap: () =>
+                        ref.read(accountSessionProvider.notifier).retry(),
+                  ),
+                  const SizedBox(height: HxSpace.x3),
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(accountSessionProvider.notifier).setUpAsNew(),
+                    child: const Text('Set up as new'),
+                  ),
                   TextButton(
                     onPressed: () => ref.read(authRepositoryProvider).signOut(),
                     child: const Text('Sign out'),

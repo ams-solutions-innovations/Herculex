@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/hx_geometry.dart';
@@ -148,17 +149,17 @@ class _BarcodeProductReviewDialogState
     final brand = _brandCtrl.text.trim().isEmpty
         ? null
         : _brandCtrl.text.trim();
-    final servingGrams = double.tryParse(_gramsCtrl.text) ?? 100;
-    final portionAmount = double.tryParse(_portionCtrl.text) ?? 1;
+    final servingGrams = parseDecimal(_gramsCtrl.text) ?? 100;
+    final portionAmount = parseDecimal(_portionCtrl.text) ?? 1;
     final portionUnit = _portionUnitCtrl.text.trim().isEmpty
         ? 'serving'
         : _portionUnitCtrl.text.trim();
-    final kcalPer100g = double.tryParse(_kcalCtrl.text) ?? 0;
-    final proteinPer100g = double.tryParse(_proteinCtrl.text) ?? 0;
-    final carbsPer100g = double.tryParse(_carbsCtrl.text) ?? 0;
-    final fatPer100g = double.tryParse(_fatCtrl.text) ?? 0;
-    final fiberPer100g = double.tryParse(_fiberCtrl.text);
-    final sodiumMgPer100g = double.tryParse(_sodiumCtrl.text);
+    final kcalPer100g = parseDecimal(_kcalCtrl.text) ?? 0;
+    final proteinPer100g = parseDecimal(_proteinCtrl.text) ?? 0;
+    final carbsPer100g = parseDecimal(_carbsCtrl.text) ?? 0;
+    final fatPer100g = parseDecimal(_fatCtrl.text) ?? 0;
+    final fiberPer100g = parseDecimal(_fiberCtrl.text);
+    final sodiumMgPer100g = parseDecimal(_sodiumCtrl.text);
 
     setState(() => _saving = true);
 

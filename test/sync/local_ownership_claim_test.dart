@@ -73,12 +73,21 @@ void main() {
     expect(wipes, 1);
   });
 
-  test('start() on its own still claims, so no caller can skip it', () async {
+  test(
+    'start() claims an unowned phone, so what it syncs is recorded',
+    () async {
+      await sync.start('a');
+
+      expect(await sync.claimLocalDatabaseFor('a'), LocalOwnership.owned);
+    },
+  );
+
+  test('start() never wipes: taking over is the caller’s decision', () async {
     await sync.claimLocalDatabaseFor('a');
 
     await sync.start('b');
 
-    expect(wipes, 1);
+    expect(wipes, 0);
   });
 
   test('the first pull is not complete until a pull finishes', () async {

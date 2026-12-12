@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -381,15 +381,15 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final kcal = double.tryParse(_kcal.text.trim());
+    final kcal = parseDecimal(_kcal.text.trim());
     if (name.isEmpty || kcal == null || kcal <= 0) {
       setState(() => _error = 'Name and kcal/100g are required');
       return;
     }
     final rawBarcode = _barcode.text.trim();
-    final servingAmount = double.tryParse(_servingAmount.text.trim());
+    final servingAmount = parseDecimal(_servingAmount.text.trim());
     final servingUnit = _servingUnit.text.trim();
-    final servingGrams = double.tryParse(_servingG.text.trim());
+    final servingGrams = parseDecimal(_servingG.text.trim());
     final normalizedBarcode = rawBarcode.isEmpty
         ? null
         : normalizeBarcode(rawBarcode);
@@ -422,7 +422,7 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
 
     final microsMap = <String, double>{};
     void addIfPresent(String key, TextEditingController ctrl) {
-      final v = double.tryParse(ctrl.text.trim());
+      final v = parseDecimal(ctrl.text.trim());
       if (v != null) microsMap[key] = v;
     }
 
@@ -453,7 +453,7 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
       unit: servingUnit,
       mass: savedServingGrams,
     );
-    final fiberVal = double.tryParse(_fiber.text.trim());
+    final fiberVal = parseDecimal(_fiber.text.trim());
     final FoodData food;
     if (widget.existingFood != null) {
       food = await repo.updateCustomFood(
@@ -462,9 +462,9 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
         brand: _brand.text.trim().isEmpty ? null : _brand.text.trim(),
         barcode: normalizedBarcode?.value,
         kcalPer100g: kcal,
-        proteinPer100g: double.tryParse(_protein.text.trim()) ?? 0,
-        carbsPer100g: double.tryParse(_carbs.text.trim()) ?? 0,
-        fatPer100g: double.tryParse(_fat.text.trim()) ?? 0,
+        proteinPer100g: parseDecimal(_protein.text.trim()) ?? 0,
+        carbsPer100g: parseDecimal(_carbs.text.trim()) ?? 0,
+        fatPer100g: parseDecimal(_fat.text.trim()) ?? 0,
         fiberPer100g: fiberVal,
         servingGrams: savedServingGrams,
         servingLabel: servingLabel,
@@ -472,9 +472,9 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
         servingAmount: servingAmount,
         servingUnit: servingUnit,
         sourceMetadataJson: metadataJson,
-        sodiumMgPer100g: double.tryParse(_sodium.text.trim()),
-        potassiumMgPer100g: double.tryParse(_potassium.text.trim()),
-        cholesterolMgPer100g: double.tryParse(_cholesterol.text.trim()),
+        sodiumMgPer100g: parseDecimal(_sodium.text.trim()),
+        potassiumMgPer100g: parseDecimal(_potassium.text.trim()),
+        cholesterolMgPer100g: parseDecimal(_cholesterol.text.trim()),
       );
     } else {
       food = await repo.createCustomFood(
@@ -482,9 +482,9 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
         brand: _brand.text.trim().isEmpty ? null : _brand.text.trim(),
         barcode: normalizedBarcode?.value,
         kcalPer100g: kcal,
-        proteinPer100g: double.tryParse(_protein.text.trim()) ?? 0,
-        carbsPer100g: double.tryParse(_carbs.text.trim()) ?? 0,
-        fatPer100g: double.tryParse(_fat.text.trim()) ?? 0,
+        proteinPer100g: parseDecimal(_protein.text.trim()) ?? 0,
+        carbsPer100g: parseDecimal(_carbs.text.trim()) ?? 0,
+        fatPer100g: parseDecimal(_fat.text.trim()) ?? 0,
         fiberPer100g: fiberVal,
         servingGrams: savedServingGrams,
         servingLabel: servingLabel,
@@ -492,9 +492,9 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
         servingAmount: servingAmount,
         servingUnit: servingUnit,
         sourceMetadataJson: metadataJson,
-        sodiumMgPer100g: double.tryParse(_sodium.text.trim()),
-        potassiumMgPer100g: double.tryParse(_potassium.text.trim()),
-        cholesterolMgPer100g: double.tryParse(_cholesterol.text.trim()),
+        sodiumMgPer100g: parseDecimal(_sodium.text.trim()),
+        potassiumMgPer100g: parseDecimal(_potassium.text.trim()),
+        cholesterolMgPer100g: parseDecimal(_cholesterol.text.trim()),
       );
     }
     if (!mounted) return;
@@ -963,9 +963,7 @@ class _Field extends StatelessWidget {
           keyboardType: numeric
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
-          inputFormatters: numeric
-              ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
-              : null,
+          inputFormatters: numeric ? const [DecimalInputFormatter()] : null,
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.surfaceVariant,

@@ -6,6 +6,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/health/presentation/health_apps_tile.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 
 /// Settings hub: one row per category, each opening its own screen.
@@ -43,6 +44,7 @@ class SettingsView extends ConsumerWidget {
         .watch(platformCapabilitiesProvider)
         .hasDeviceCalendar;
     final calendar = ref.watch(calendarConnectionProvider);
+    final healthOn = ref.watch(platformCapabilitiesProvider).hasHealthPlatform;
 
     return HxScreenShell(
       title: 'Settings',
@@ -65,6 +67,10 @@ class SettingsView extends ConsumerWidget {
               chevron: true,
               onTap: () => context.push(AppRoutes.settingsPermissions),
             ),
+            if (healthOn) ...[
+              const HxSettingsDivider(),
+              const HealthAppsTile(),
+            ],
             const HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.notifications_rounded,
@@ -100,7 +106,7 @@ class SettingsView extends ConsumerWidget {
             HxSettingsTile(
               icon: Icons.folder_open_rounded,
               label: 'Data & Library',
-              subtitle: 'Health apps, sync, import, export, libraries',
+              subtitle: 'Sync, import, export, libraries',
               chevron: true,
               onTap: () => context.push(AppRoutes.settingsData),
             ),

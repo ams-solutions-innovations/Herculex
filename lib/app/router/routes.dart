@@ -37,6 +37,10 @@ abstract final class AppRoutes {
   static const resetPassword = '/reset-password';
   static const restoring = '/restoring';
 
+  /// The question a sign-in asks when the phone holds data that is not that
+  /// account's.
+  static const accountDataChoice = '/account/data';
+
   // Workouts
   static const workoutHistory = '/workout-history/:id';
   static const plannedWorkoutPreview = '/planned-workout-preview/:id';
@@ -61,7 +65,7 @@ abstract final class AppRoutes {
   // Analytics
   static const insights = '/insights';
   static const labs = '/labs';
-  static const herculInsights = '/hercul-insights';
+  static const herculInsights = '/labs/insights';
   static const cns = '/cns';
   static const recovery = '/recovery';
   static const personalRecords = '/personal-records';

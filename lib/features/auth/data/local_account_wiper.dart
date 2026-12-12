@@ -3,6 +3,8 @@ import 'package:herculex/data/local/local_data_wipe.dart';
 import 'package:herculex/data/local/local_wipe_generation.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/features/auth/data/device_scoped_preferences.dart';
+import 'package:herculex/features/health/data/health_grant_store.dart';
+import 'package:herculex/features/health/data/health_reconnect_prompt.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,7 +42,16 @@ class LocalAccountWiper {
     // import finishing in between must not set its once-only marks in the
     // next account's preferences (see LocalWipeGeneration).
     LocalWipeGeneration.advance();
+    // The health permission stays with the phone, but the wipe forgets it was
+    // given: the incoming account is asked to reconnect.
+    final reconnectHealth =
+        keepDeviceScoped &&
+        ((_preferences.getBool(HealthGrantStore.syncKey) ?? false) ||
+            (_preferences.getBool(HealthReconnectPrompt.key) ?? false));
     await _wipePreferences(keepDeviceScoped: keepDeviceScoped);
+    if (reconnectHealth) {
+      await _preferences.setBool(HealthReconnectPrompt.key, true);
+    }
 
     // Tells the router, through the profile stream, that there is no profile
     // any more. Done before the database so nothing can still read A's.

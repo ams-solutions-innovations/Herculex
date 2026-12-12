@@ -133,6 +133,11 @@ abstract interface class SyncBackendService {
   /// "skip this table", never as "delete everything local".
   Future<Set<String>> pullExistingIds(String table, {required String userId});
 
+  /// Whether [userId] has a live `user_preferences` row for [key]. One
+  /// question, asked before the first pull has answered anything: throws when
+  /// it cannot tell, so "no" always means the account really has none.
+  Future<bool> hasPreference(String key, {required String userId});
+
   /// Emits the table name whenever a Realtime change lands for it — a hint
   /// to run a delta [pull], never a payload to apply directly (per
   /// HANDOFF.md's Phase 10 design: Realtime is latency, not the source of
@@ -178,6 +183,10 @@ class NoopSyncBackendService implements SyncBackendService {
     String table, {
     required String userId,
   }) async => const <String>{};
+
+  @override
+  Future<bool> hasPreference(String key, {required String userId}) async =>
+      false;
 
   @override
   Stream<String> realtimeHints(List<String> tables, {required String userId}) =>

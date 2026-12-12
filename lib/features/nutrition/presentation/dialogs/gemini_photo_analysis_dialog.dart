@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -127,15 +128,15 @@ class _GeminiPhotoAnalysisDialogState
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
 
-    final servingGrams = double.tryParse(_gramsCtrl.text) ?? 100;
-    final portionAmount = double.tryParse(_portionCtrl.text) ?? 1;
+    final servingGrams = parseDecimal(_gramsCtrl.text) ?? 100;
+    final portionAmount = parseDecimal(_portionCtrl.text) ?? 1;
     final portionUnit = _portionUnitCtrl.text.trim().isEmpty
         ? 'serving'
         : _portionUnitCtrl.text.trim();
-    final kcalPer100g = double.tryParse(_kcalCtrl.text) ?? 0;
-    final proteinPer100g = double.tryParse(_proteinCtrl.text) ?? 0;
-    final carbsPer100g = double.tryParse(_carbsCtrl.text) ?? 0;
-    final fatPer100g = double.tryParse(_fatCtrl.text) ?? 0;
+    final kcalPer100g = parseDecimal(_kcalCtrl.text) ?? 0;
+    final proteinPer100g = parseDecimal(_proteinCtrl.text) ?? 0;
+    final carbsPer100g = parseDecimal(_carbsCtrl.text) ?? 0;
+    final fatPer100g = parseDecimal(_fatCtrl.text) ?? 0;
 
     final proceed = await confirmEndFastOnFoodLog(context, ref);
     if (!proceed || !mounted) return;

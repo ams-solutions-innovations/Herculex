@@ -30,6 +30,10 @@ class HerculContext {
   /// Non-numeric signals — `profile.goal`, `cns.status`, `profile.sex`.
   final Map<String, String> labels;
 
+  /// Signals left out because there is too little data behind them, keyed
+  /// `signal` or `signal:arg`, with the reason. See `HerculDataGuards`.
+  final Map<String, String> withheld;
+
   /// Evaluation time, injected so cooldowns and "days since" are testable.
   final DateTime now;
 
@@ -37,6 +41,7 @@ class HerculContext {
     this.scalars = const {},
     this.series = const {},
     this.labels = const {},
+    this.withheld = const {},
     required this.now,
   });
 
@@ -56,11 +61,13 @@ class HerculContext {
     Map<String, double>? scalars,
     Map<String, SignalSeries>? series,
     Map<String, String>? labels,
+    Map<String, String>? withheld,
     DateTime? now,
   }) => HerculContext(
     scalars: scalars ?? this.scalars,
     series: series ?? this.series,
     labels: labels ?? this.labels,
+    withheld: withheld ?? this.withheld,
     now: now ?? this.now,
   );
 }

@@ -21,6 +21,7 @@ import 'package:herculex/features/analytics/presentation/views/personal_records_
 import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/domain/auth_session.dart';
+import 'package:herculex/features/auth/presentation/account_data_choice_view.dart';
 import 'package:herculex/features/auth/presentation/account_sign_in_view.dart';
 import 'package:herculex/features/auth/presentation/reset_password_view.dart';
 import 'package:herculex/features/auth/presentation/sign_in_view.dart';
@@ -262,6 +263,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         location: loc,
         profile: ref.read(profileProvider),
         from: _safeFrom(state),
+        requiresSignIn: ref.read(signInRequiredProvider),
       );
       if (target != null) return target;
       if (caps.isWeb && nativeOnlyRoutes.contains(loc)) {
@@ -284,6 +286,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.resetPassword,
         builder: (_, _) => const ResetPasswordView(),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDataChoice,
+        builder: (_, _) => const AccountDataChoiceView(),
       ),
       GoRoute(
         path: AppRoutes.restoring,

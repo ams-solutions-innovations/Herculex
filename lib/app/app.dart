@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/app/app_access.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
@@ -20,6 +21,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/auth/application/account_session_coordinator.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/presentation/widgets/auth_link_failure_listener.dart';
 import 'package:herculex/features/auth/presentation/widgets/auth_password_recovery_listener.dart';
@@ -155,6 +157,23 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   /// home-screen widgets, fasting auto-start and Gym Buddy resume. None of it
   /// exists on the web.
   void _installNativeBridges() {
+    // Signed out (or not yet told whose the data is) means no access on the
+    // home and lock screens either.
+    ref.listenManual<AccountPhase>(accountPhaseProvider, (_, phase) {
+      if (!ref.read(signInRequiredProvider)) return;
+      applyAccessToWidgets(phase);
+      applyAccessToWatch(
+        phase,
+        fastingRevision: () =>
+            ref.read(wearSyncRevisionAllocatorProvider).next(),
+        feed: () {
+          ref.invalidate(wearSyncControllerProvider);
+          ref.invalidate(wearWorkoutSyncControllerProvider);
+        },
+      );
+      if (_locked) _stopPendingWorkoutActionDrain();
+      _syncNotification();
+    }, fireImmediately: true);
     WorkoutNotificationService.onNotificationTap = () {
       ref.read(mainTabIndexProvider.notifier).state = 2;
     };
@@ -245,6 +264,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     }
 
     Future<void> handleWidgetCall(MethodCall call) async {
+      // Widgets reach the app without the router.
+      if (!await _appAccess()) return;
       if (call.method == 'openActiveWorkout' && mounted) {
         final args = (call.arguments as Map?)?.cast<String, dynamic>();
         final action = args?['action'] as String?;
@@ -424,6 +445,26 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     super.dispose();
   }
 
+  /// Signed out of a build that asks for a sign-in, or signed in and not yet
+  /// told whose the phone's data is: none of it may show outside the app.
+  bool get _locked {
+    final phase = ref.read(accountPhaseProvider);
+    return ref.read(signInRequiredProvider) &&
+        (phase == AccountPhase.signedOut || phase == AccountPhase.choosingData);
+  }
+
+  /// Whether something that came from outside the app may act on it. Waits
+  /// out a cold start, and then a frame, so the router has left /splash before
+  /// a caller opens a sheet.
+  Future<bool> _appAccess() async {
+    if (!mounted) return false;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final mustWait = !appAccessSettled(container);
+    final open = await waitForAppAccess(container);
+    if (mustWait) await WidgetsBinding.instance.endOfFrame;
+    return open && mounted;
+  }
+
   void _onBackground() {
     _appBackgrounded = true;
     if (!_caps.isNative) {
@@ -468,6 +509,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       return;
     }
     final generation = ++_bubbleSyncGeneration;
+    if (_locked) {
+      await WorkoutBubbleService.instance.hide();
+      return;
+    }
     final sessionAsync = ref.read(activeSessionProvider);
     final visible = shouldShowWorkoutBubble(
       activeSession: sessionAsync,
@@ -602,6 +647,11 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   void _syncNotificationNow() {
+    if (_locked) {
+      WorkoutNotificationService.instance.cancel();
+      unawaited(_syncBubble());
+      return;
+    }
     final sessionAsync = ref.read(activeSessionProvider);
     if (!sessionAsync.hasValue) {
       return;
@@ -685,6 +735,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     int? targetSetId,
     String? value,
   }) async {
+    if (!ref.read(appUnlockedProvider)) return false;
     final session = ref.read(activeSessionProvider).asData?.value;
     if (session == null) {
       return false;
@@ -763,6 +814,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     int? sessionId,
     int? targetSetId,
   }) async {
+    if (!ref.read(appUnlockedProvider)) return false;
     final session = ref.read(activeSessionProvider).asData?.value;
     if (session == null) {
       return false;
@@ -812,8 +864,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       return;
     }
     _isDrainingWorkoutActions = true;
-    final prefs = ref.read(sharedPreferencesProvider);
     try {
+      // Signed out, the actions stay queued.
+      if (!await _appAccess()) return;
+      final prefs = ref.read(sharedPreferencesProvider);
       final activeSessionId = ref.read(activeSessionProvider).asData?.value?.id;
       final fallbackDrain =
           PendingWorkoutNotificationActionQueue.drainForSession(
@@ -996,6 +1050,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   Future<void> _handleFastingScheduleTap(int scheduleId) async {
+    if (!await _appAccess()) return;
     await _startFastFromScheduleIfNeeded(scheduleId);
     if (!mounted) {
       return;
@@ -1006,6 +1061,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   Future<void> _drainPendingFastingScheduleActions() async {
+    if (!await _appAccess()) return;
     final prefs = ref.read(sharedPreferencesProvider);
     final ids = PendingFastingScheduleActionQueue.read(prefs);
     if (ids.isEmpty) {
@@ -1020,9 +1076,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   /// Navigation only (RPT-03): the week is resolved now, not from the payload,
   /// and the report is generated by the view's controller once it opens.
   Future<void> _openWeeklyReport() async {
-    if (!mounted) {
-      return;
-    }
+    if (!await _appAccess()) return;
     final week = WeeklyReportDeepLink.weekForTap(
       now: ref.read(clockProvider).now(),
       timeHHMM: ref.read(notificationSettingsProvider).weeklyReportTimeHHMM,
@@ -1034,15 +1088,14 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
 
   /// Navigation only: the sleep page reads the outlook itself.
   Future<void> _openSleepOutlook() async {
-    if (!mounted) {
-      return;
-    }
+    if (!await _appAccess()) return;
     final router = ref.read(routerProvider);
     router.go(AppRoutes.app);
     unawaited(router.push(AppRoutes.sleep));
   }
 
   Future<void> _drainPendingWeeklyReportOpen() async {
+    if (!await _appAccess()) return;
     final prefs = ref.read(sharedPreferencesProvider);
     if (await PendingWeeklyReportOpenQueue.take(prefs)) {
       await _openWeeklyReport();
@@ -1050,6 +1103,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   Future<void> _drainPendingSupplementActions() async {
+    if (!await _appAccess()) return;
     final prefs = ref.read(sharedPreferencesProvider);
     final ids = PendingSupplementActionQueue.read(prefs);
     if (ids.isEmpty) {
@@ -1066,6 +1120,16 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     String supplementId,
     String actionId,
   ) async {
+    if (!await _appAccess()) {
+      // "Done" is kept for the next signed-in launch; a snooze is not.
+      if (mounted && actionId == SupplementNotificationActionIds.done) {
+        await PendingSupplementActionQueue.enqueue(
+          ref.read(sharedPreferencesProvider),
+          supplementId,
+        );
+      }
+      return;
+    }
     if (actionId == SupplementNotificationActionIds.done) {
       await ref
           .read(supplementRepositoryProvider)
@@ -1092,9 +1156,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
   }
 
   Future<void> _handleSupplementTap(String supplementId) async {
-    if (!mounted) {
-      return;
-    }
+    if (!await _appAccess()) return;
     ref.read(mainTabIndexProvider.notifier).state = 1;
     ref.read(routerProvider).go(AppRoutes.app);
   }

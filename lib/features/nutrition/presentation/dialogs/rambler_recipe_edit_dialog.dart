@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 
@@ -59,17 +60,17 @@ class _RamblerRecipeEditDialogState extends State<RamblerRecipeEditDialog> {
     final item = widget.item;
     item.name =
         _nameCtrl.text.trim().isEmpty ? item.name : _nameCtrl.text.trim();
-    final g = double.tryParse(_gramsCtrl.text.trim()) ?? item.servingGrams;
+    final g = parseDecimal(_gramsCtrl.text.trim()) ?? item.servingGrams;
     item.servingGrams = g > 0 ? g : 10;
     item.portionAmount = item.servingGrams;
     item.kcalPer100g =
-        double.tryParse(_kcalCtrl.text.trim()) ?? item.kcalPer100g;
+        parseDecimal(_kcalCtrl.text.trim()) ?? item.kcalPer100g;
     item.proteinPer100g =
-        double.tryParse(_proteinCtrl.text.trim()) ?? item.proteinPer100g;
+        parseDecimal(_proteinCtrl.text.trim()) ?? item.proteinPer100g;
     item.carbsPer100g =
-        double.tryParse(_carbsCtrl.text.trim()) ?? item.carbsPer100g;
+        parseDecimal(_carbsCtrl.text.trim()) ?? item.carbsPer100g;
     item.fatPer100g =
-        double.tryParse(_fatCtrl.text.trim()) ?? item.fatPer100g;
+        parseDecimal(_fatCtrl.text.trim()) ?? item.fatPer100g;
     Navigator.of(context).pop(true);
   }
 

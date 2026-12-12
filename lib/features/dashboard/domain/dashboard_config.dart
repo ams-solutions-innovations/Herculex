@@ -56,7 +56,6 @@ enum DashboardWidgetType {
   remainingCalories('remaining_calories', 'Calories Remaining'),
   nutritionStreak('nutrition_streak', 'Nutrition Streak'),
   workoutStreak('workout_streak', 'Workout Streak'),
-  herculInsights('hercul_insights', 'Hercul Insights'),
   labs('labs', 'Herculex Labs');
 
   const DashboardWidgetType(this.id, this.label);
@@ -84,7 +83,6 @@ enum DashboardWidgetType {
     DashboardWidgetType.remainingCalories => Icons.restaurant_menu,
     DashboardWidgetType.nutritionStreak => Icons.local_fire_department,
     DashboardWidgetType.workoutStreak => Icons.directions_run,
-    DashboardWidgetType.herculInsights => Icons.psychology_outlined,
     DashboardWidgetType.labs => Icons.science_outlined,
   };
 
@@ -103,7 +101,6 @@ enum DashboardWidgetType {
     DashboardWidgetType.remainingCalories ||
     DashboardWidgetType.quickScan ||
     DashboardWidgetType.labs ||
-    DashboardWidgetType.herculInsights ||
     DashboardWidgetType.supplements ||
     DashboardWidgetType.miniWorkouts ||
     DashboardWidgetType.todaysPlan ||
@@ -115,7 +112,7 @@ enum DashboardWidgetType {
 
   /// Whether this widget can be stacked with [other].
   /// All standard cards and compact pills (CNS Load, Volume, Streaks, Remaining Calories,
-  /// Recovery, Trends, Quick Scan, Supplements, Hercul Insights, PRs, etc.)
+  /// Recovery, Trends, Quick Scan, Supplements, Labs, PRs, etc.)
   /// are mutually stackable. Large widgets stack with other large widgets.
   bool canStackWith(DashboardWidgetType other) {
     if (this == other) return false;
@@ -141,7 +138,6 @@ enum DashboardWidgetType {
     DashboardWidgetType.remainingCalories ||
     DashboardWidgetType.nutritionStreak ||
     DashboardWidgetType.workoutStreak ||
-    DashboardWidgetType.herculInsights ||
     DashboardWidgetType.labs => true,
     _ => false,
   };
@@ -206,11 +202,11 @@ class DashboardConfig {
   /// stacked together as a Samsung-style widget stack.
   static const DashboardConfig defaults = DashboardConfig([
     DashboardWidgetConfig([DashboardWidgetType.fastingTimer]),
+    DashboardWidgetConfig([DashboardWidgetType.labs]),
     DashboardWidgetConfig([DashboardWidgetType.supplements]),
     DashboardWidgetConfig([DashboardWidgetType.quickScan]),
     DashboardWidgetConfig([DashboardWidgetType.remainingCalories]),
     DashboardWidgetConfig([DashboardWidgetType.macros]),
-    DashboardWidgetConfig([DashboardWidgetType.herculInsights]),
     DashboardWidgetConfig([
       DashboardWidgetType.calorieTrends,
       DashboardWidgetType.bodyweightTrends,
@@ -230,6 +226,21 @@ class DashboardConfig {
     DashboardWidgetConfig([DashboardWidgetType.workoutStreak], visible: false),
     DashboardWidgetConfig([DashboardWidgetType.cycle]),
   ]);
+
+  /// Turns a hidden, standalone Labs slot on and moves it near the top.
+  ///
+  /// Every layout saved before Labs became a default got it appended hidden,
+  /// so "hidden" there is not a choice anyone made. A stack is: someone built
+  /// it by hand.
+  DashboardConfig promoteHiddenLabs() {
+    final index = widgets.indexWhere(
+      (w) => !w.visible && !w.isStack && w.type == DashboardWidgetType.labs,
+    );
+    if (index < 0) return this;
+    final list = [...widgets]..removeAt(index);
+    list.insert(list.isEmpty ? 0 : 1, widgets[index].copyWith(visible: true));
+    return DashboardConfig(list);
+  }
 
   DashboardConfig toggleSlot(int index, bool visible) {
     if (index < 0 || index >= widgets.length) return this;

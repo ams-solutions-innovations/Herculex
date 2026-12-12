@@ -102,6 +102,20 @@ class SyncedPreferencesBridge {
     }
   });
 
+  /// Writes [userId]'s row for every registered key that has a local value,
+  /// over whatever the table holds. For data moving into an account: what was
+  /// made before signing in has no rows yet, and writing them before the first
+  /// push is what lets the phone's profile and settings win over the
+  /// account's. Not queued, so it can run inside the caller's transaction;
+  /// call it only while detached.
+  Future<void> writeRowsForAdoption(String userId) async {
+    for (final key in _prefs.getKeys()) {
+      if (!_isSynced(key)) continue;
+      final value = _prefs.get(key);
+      if (value != null) await _writeRow(userId, key, value);
+    }
+  }
+
   /// Applies whatever the table holds right now, and waits for everything
   /// queued before it. The table stream does this on its own a moment after a
   /// pull writes; this is for the caller that must not look at the
@@ -122,8 +136,8 @@ class SyncedPreferencesBridge {
   Future<void> _upsert(String key, Object? value) async {
     final userId = _userId;
     if (userId == null) return;
-    final now = DateTime.now();
     if (value == null) {
+      final now = DateTime.now();
       await (_db.update(
         _db.userPreferences,
       )..where((t) => t.prefKey.equals(key) & t.deletedAt.isNull())).write(
@@ -131,19 +145,26 @@ class SyncedPreferencesBridge {
       );
       return;
     }
+    await _writeRow(userId, key, value);
+  }
+
+  Future<void> _writeRow(String userId, String key, Object value) async {
+    final now = DateTime.now();
     final encoded = PrefValueCodec.encode(value);
+    final syncUuid = syncUuidFor(userId, key);
     await _db
         .into(_db.userPreferences)
         .insert(
           UserPreferencesCompanion.insert(
             prefKey: key,
             valueJson: encoded,
-            syncUuid: Value(syncUuidFor(userId, key)),
+            syncUuid: Value(syncUuid),
             updatedAt: Value(now),
           ),
           onConflict: DoUpdate(
             (_) => UserPreferencesCompanion(
               valueJson: Value(encoded),
+              syncUuid: Value(syncUuid),
               deletedAt: const Value(null),
               updatedAt: Value(now),
             ),

@@ -20,7 +20,6 @@ import 'package:herculex/features/dashboard/application/dashboard_providers.dart
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_draggable_tile.dart';
-import 'package:herculex/features/dashboard/presentation/widgets/hercul_insights_card.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/presentation/end_fast_dialog.dart';
@@ -451,8 +450,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         return const WorkoutStreakCard();
       case DashboardWidgetType.labs:
         return const LabsEntryCard();
-      case DashboardWidgetType.herculInsights:
-        return const HerculInsightsCard();
     }
   }
 

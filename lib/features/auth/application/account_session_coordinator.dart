@@ -15,14 +15,19 @@ enum AccountPhase {
   /// be shown from the profile yet: it could still be someone else's.
   claiming,
 
+  /// The phone holds data that is not this account's (another account's, or
+  /// made without one) and the person has not said what to do with it.
+  /// Nothing is synced, mirrored or shown until they do.
+  choosingData,
+
   /// This account's own data has not arrived: no profile on the phone and no
   /// completed first pull. Waiting, bounded.
   restoring,
 
-  /// The wait ran out (offline, dropped or very slow connection). The person
-  /// is in the app, signed in, with no profile from anyone; the bundled
-  /// programs and catalogue work and whatever they log is theirs. Ends when
-  /// the pull completes.
+  /// The wait ran out (offline, dropped or very slow connection): signed in,
+  /// with no profile from anyone. The waiting page stays, now offering retry,
+  /// a new setup ([AccountSessionCoordinator.setUpAsNew]) and sign-out. Ends
+  /// when the pull completes.
   ghost,
 
   /// The phone holds this account's data (cached, pulled, or adopted).
@@ -35,19 +40,25 @@ enum AccountPhase {
 
 @immutable
 class AccountSessionState {
-  const AccountSessionState(this.phase, {this.uid});
+  const AccountSessionState(this.phase, {this.uid, this.localData});
 
   final AccountPhase phase;
+
+  /// Whose the data on the phone is; only in [AccountPhase.choosingData].
+  final LocalOwnershipState? localData;
 
   /// The account the phase is about; null when signed out.
   final String? uid;
 
   @override
   bool operator ==(Object other) =>
-      other is AccountSessionState && other.phase == phase && other.uid == uid;
+      other is AccountSessionState &&
+      other.phase == phase &&
+      other.uid == uid &&
+      other.localData == localData;
 
   @override
-  int get hashCode => Object.hash(phase, uid);
+  int get hashCode => Object.hash(phase, uid, localData);
 
   @override
   String toString() => 'AccountSessionState($phase, $uid)';
@@ -59,11 +70,13 @@ class AccountSessionState {
 ///
 /// 1. stop whatever the previous session was doing and detach the
 ///    preferences bridge, so nothing can seed or push;
-/// 2. **claim** the phone for this account, which wipes a previous account's
-///    database, photos and preferences (see `LocalAccountWiper`);
+/// 2. where the phone holds data that is not this account's, **ask**, and go
+///    on only with the answer ([moveLocalData], [discardLocalData]);
+///    otherwise **claim** it;
 /// 3. attach the bridge and start sync;
 /// 4. wait for the account's first pull only if the phone has no profile and
-///    never completed one, then let the router decide by profile.
+///    never completed one, then let the router decide by profile. The wait
+///    ends early if the server says the account has no profile to deliver.
 ///
 /// The router reads the resulting phase, so a sign-in screen can navigate the
 /// instant a session exists without ever landing in the previous account's
@@ -75,25 +88,42 @@ class AccountSessionCoordinator {
     required SyncedPreferencesBridge? bridge,
     required bool Function() hasLocalProfile,
     required void Function(AccountSessionState state) onState,
+    Future<bool> Function(String uid)? hasCloudProfile,
     this.firstPullTimeout = defaultFirstPullTimeout,
+    this.probeTimeout = defaultProbeTimeout,
+    this.asksAboutLocalData = true,
     void Function()? restartScope,
   }) : _sync = sync,
        _bridge = bridge,
        _hasLocalProfile = hasLocalProfile,
+       _hasCloudProfile = hasCloudProfile,
        _onState = onState,
        _restartScope = restartScope;
 
   /// How long a phone waits for the first pull before entering ghost mode.
   static const defaultFirstPullTimeout = Duration(seconds: 8);
 
+  /// How long the "has this account a profile?" question may take.
+  static const defaultProbeTimeout = Duration(seconds: 5);
+
   final SyncService _sync;
   final SyncedPreferencesBridge? _bridge;
   final bool Function() _hasLocalProfile;
+
+  /// Asks the server whether the account has a profile; throws when it cannot
+  /// tell. Null never asks, and every new account waits for its first pull.
+  final Future<bool> Function(String uid)? _hasCloudProfile;
+  final Duration probeTimeout;
   final void Function(AccountSessionState state) _onState;
 
   /// Null waits for the pull for as long as it takes (the web, whose database
   /// starts empty and has its own restoring gate and retry button).
   final Duration? firstPullTimeout;
+
+  /// False where the phone's data is never worth asking about (the web, whose
+  /// browser database is a copy of the account): unowned data is adopted and
+  /// another account's is wiped.
+  final bool asksAboutLocalData;
 
   /// Called after a different account has been wiped from the phone. The app
   /// rebuilds its provider scope so no provider keeps the previous account's
@@ -140,21 +170,76 @@ class AccountSessionCoordinator {
     try {
       await _bringUp(uid, generation, stale);
     } on Object catch (error, stackTrace) {
-      // Fail closed. The phone may still hold the previous account's data, so
-      // the router keeps everything out of reach until a retry succeeds.
-      developer.log(
-        'claiming the phone failed',
-        error: error,
-        stackTrace: stackTrace,
-        name: 'AccountSessionCoordinator',
-      );
-      debugPrint('AccountSessionCoordinator: claim failed: $error');
-      if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
+      _fail(uid, error, stackTrace, stale);
     }
   }
 
-  /// Runs the claim again after [AccountPhase.failed].
+  /// Fail closed. The phone may still hold the previous account's data, so the
+  /// router keeps everything out of reach until a retry succeeds.
+  void _fail(
+    String uid,
+    Object error,
+    StackTrace stackTrace,
+    bool Function() stale,
+  ) {
+    developer.log(
+      'claiming the phone failed',
+      error: error,
+      stackTrace: stackTrace,
+      name: 'AccountSessionCoordinator',
+    );
+    debugPrint('AccountSessionCoordinator: claim failed: $error');
+    if (!stale()) _emit(AccountSessionState(AccountPhase.failed, uid: uid));
+  }
+
+  /// Brings the account up again: after [AccountPhase.failed], or from
+  /// [AccountPhase.ghost] to start the wait over.
   Future<void> retry() => onSessionChanged(_state.uid);
+
+  /// The person's way out of a wait that ran out: go on to onboarding. Safe
+  /// if the account turns out to have a profile after all, because nothing is
+  /// mirrored before the first pull and the cloud's copy then replaces this.
+  void setUpAsNew() {
+    final uid = _state.uid;
+    if (_state.phase == AccountPhase.ghost && uid != null) _stopWaiting(uid);
+  }
+
+  /// The answer "move it into this account" to [AccountPhase.choosingData].
+  Future<void> moveLocalData() => _resolveLocalData(
+    (uid) => _sync.adoptLocalData(
+      uid,
+      writePreferenceRows: () async {
+        await _bridge?.writeRowsForAdoption(uid);
+      },
+    ),
+  );
+
+  /// The answer "clear the phone" to [AccountPhase.choosingData].
+  Future<void> discardLocalData() => _resolveLocalData(_sync.switchLocalDataTo);
+
+  Future<void> _resolveLocalData(
+    Future<void> Function(String uid) apply,
+  ) async {
+    final uid = _state.uid;
+    if (_state.phase != AccountPhase.choosingData || uid == null) return;
+    final generation = ++_generation;
+    bool stale() => _disposed || generation != _generation;
+    // Also what stops a second tap: the question is no longer open.
+    _emit(AccountSessionState(AccountPhase.claiming, uid: uid));
+    try {
+      await apply(uid);
+      if (stale()) return;
+      // Providers hold ids and values from before the answer.
+      final restart = _restartScope;
+      if (restart != null) {
+        restart();
+        return;
+      }
+      await _bringUp(uid, generation, stale);
+    } on Object catch (error, stackTrace) {
+      _fail(uid, error, stackTrace, stale);
+    }
+  }
 
   Future<void> _bringUp(
     String uid,
@@ -167,6 +252,24 @@ class AccountSessionCoordinator {
     await _bridge?.flush();
     await _sync.stop();
     if (stale()) return;
+
+    if (asksAboutLocalData) {
+      final localData = await _sync.inspectLocalOwnership(
+        uid,
+        hasProfile: _hasLocalProfile(),
+      );
+      if (stale()) return;
+      if (localData.needsChoice) {
+        _emit(
+          AccountSessionState(
+            AccountPhase.choosingData,
+            uid: uid,
+            localData: localData,
+          ),
+        );
+        return;
+      }
+    }
 
     final ownership = await _sync.claimLocalDatabaseFor(uid);
     if (stale()) return;
@@ -211,6 +314,40 @@ class AccountSessionCoordinator {
         _emit(AccountSessionState(AccountPhase.ghost, uid: uid));
       });
     }
+    unawaited(_askWhetherNew(uid, stale));
+  }
+
+  /// A phone that would wait asks the server one thing: has this account a
+  /// profile at all? Only a plain "no" ends the wait; an error or a slow
+  /// answer leaves it running.
+  Future<void> _askWhetherNew(String uid, bool Function() stale) async {
+    final hasCloudProfile = _hasCloudProfile;
+    // With no timeout the wait is never cut short (the web, whose database
+    // only fills from the pull itself).
+    if (hasCloudProfile == null || firstPullTimeout == null) return;
+    try {
+      final hasOne = await hasCloudProfile(uid).timeout(probeTimeout);
+      if (!hasOne && !stale()) _stopWaiting(uid);
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'could not ask whether the account has a profile',
+        error: error,
+        stackTrace: stackTrace,
+        name: 'AccountSessionCoordinator',
+      );
+    }
+  }
+
+  /// Ends the wait without a profile, so the router opens onboarding. Does
+  /// nothing once something else has ended it.
+  void _stopWaiting(String uid) {
+    final waiting =
+        _state.phase == AccountPhase.restoring ||
+        _state.phase == AccountPhase.ghost;
+    if (!waiting) return;
+    _ghostTimer?.cancel();
+    _ghostTimer = null;
+    _emit(AccountSessionState(AccountPhase.ready, uid: uid));
   }
 
   /// The first full pull completed (possibly long after the wait ran out):
@@ -231,14 +368,7 @@ class AccountSessionCoordinator {
       await bridge.seedMissing();
     }
     if (stale()) return;
-    final waiting =
-        _state.phase == AccountPhase.restoring ||
-        _state.phase == AccountPhase.ghost;
-    if (waiting) {
-      _ghostTimer?.cancel();
-      _ghostTimer = null;
-      _emit(AccountSessionState(AccountPhase.ready, uid: uid));
-    }
+    _stopWaiting(uid);
   }
 
   Future<void> _startSync(String uid) async {
@@ -259,6 +389,12 @@ class AccountSessionCoordinator {
 
   void _emit(AccountSessionState next) {
     if (_disposed || next == _state) return;
+    // No uid: the log says what the gate did, not who was at it.
+    developer.log(
+      '${_state.phase.name} -> ${next.phase.name}'
+      '${next.localData == null ? '' : ' (${next.localData!.name})'}',
+      name: 'AccountSessionCoordinator',
+    );
     _state = next;
     _onState(next);
   }

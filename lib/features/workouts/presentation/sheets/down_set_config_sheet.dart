@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 
@@ -80,7 +81,7 @@ class _DownSetConfigSheetState extends ConsumerState<DownSetConfigSheet> {
   }
 
   void _apply() {
-    final weight = double.tryParse(_weight.text);
+    final weight = parseDecimal(_weight.text);
     final firstReps = int.tryParse(_firstReps.text);
     final stopReps = int.tryParse(_stopReps.text) ?? 1;
     if (weight == null || firstReps == null || firstReps < 1) return;

@@ -227,3 +227,19 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
 - **Structure checks catch UI habits:** `showSnackBar` is refused (use
   `AppNotice`, and let a test run the notice's timer out), and a file past 600
   lines is a violation, so a new interface can force a split.
+
+## 2026-12-12 — account gate and account data choice
+
+- **A new gate has more than one door.** The router gate did not cover widgets,
+  notification buttons, app shortcuts or the watch; the watch was found only by
+  the final review. Anything that reads or writes account data without the
+  router has to ask `appUnlockedProvider` or follow the account phase.
+- **Static channel handlers outlive their provider.** Blocking the watch in the
+  channel itself held; asking each sender would have missed some.
+- **A check that passes unwired proves nothing.** The first watch assertion
+  (`syncWorkouts` = `[]`) was also what an empty database sends. Assert
+  something only the new code produces.
+- **Flutter on the exFAT SSD** can also fail with "Unable to delete
+  …/ios/Flutter/ephemeral/Packages/.packages". Mirror the tree to the internal
+  disk and test there.
+

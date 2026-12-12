@@ -16,7 +16,7 @@ void main() {
     test('Card-tier widgets all share DashboardWidgetKind.card', () {
       final cardTypes = [
         DashboardWidgetType.bodyweightTrends,
-        DashboardWidgetType.herculInsights,
+        DashboardWidgetType.labs,
         DashboardWidgetType.recoverySummary,
         DashboardWidgetType.supplements,
         DashboardWidgetType.quickScan,
@@ -74,7 +74,7 @@ void main() {
       var config = DashboardConfig.defaults;
       config = config.stackWidgets(
         DashboardWidgetType.bodyweightTrends,
-        DashboardWidgetType.herculInsights,
+        DashboardWidgetType.labs,
       );
       config = config.stackWidgets(
         DashboardWidgetType.bodyweightTrends,
@@ -103,7 +103,7 @@ void main() {
 
       expect(stackSlot.isStack, isTrue);
       expect(stackSlot.types, contains(DashboardWidgetType.bodyweightTrends));
-      expect(stackSlot.types, contains(DashboardWidgetType.herculInsights));
+      expect(stackSlot.types, contains(DashboardWidgetType.labs));
       expect(stackSlot.types, contains(DashboardWidgetType.recoverySummary));
       expect(stackSlot.types, contains(DashboardWidgetType.supplements));
       expect(stackSlot.types, contains(DashboardWidgetType.quickScan));
@@ -243,7 +243,7 @@ void main() {
                   return StackedDashboardWidget(
                     types: const [
                       DashboardWidgetType.bodyweightTrends,
-                      DashboardWidgetType.herculInsights,
+                      DashboardWidgetType.labs,
                       DashboardWidgetType.recoverySummary,
                       DashboardWidgetType.supplements,
                       DashboardWidgetType.quickScan,
@@ -264,14 +264,14 @@ void main() {
 
       // Initial page shows bodyweight trends widget
       expect(find.text('WIDGET_bodyweightTrends'), findsOneWidget);
-      expect(find.text('WIDGET_herculInsights'), findsNothing);
+      expect(find.text('WIDGET_labs'), findsNothing);
 
       // Swipe left to go to next page
       await tester.fling(find.byType(PageView), const Offset(-600, 0), 1000);
       await tester.pumpAndSettle();
 
-      // Now hercul insights widget is visible
-      expect(find.text('WIDGET_herculInsights'), findsOneWidget);
+      // Now the Labs widget is visible
+      expect(find.text('WIDGET_labs'), findsOneWidget);
       expect(find.text('WIDGET_bodyweightTrends'), findsNothing);
 
       // Swipe left again -> recovery
@@ -365,7 +365,7 @@ void main() {
                 builder: (context) {
                   return StackedDashboardWidget(
                     types: const [
-                      DashboardWidgetType.herculInsights,
+                      DashboardWidgetType.labs,
                       DashboardWidgetType.quickScan,
                     ],
                     theme: Theme.of(context),
@@ -380,30 +380,30 @@ void main() {
         ),
       );
 
-      // Initially shows herculInsights
-      expect(find.text('WIDGET_herculInsights'), findsOneWidget);
+      // Initially shows Labs
+      expect(find.text('WIDGET_labs'), findsOneWidget);
       expect(find.text('WIDGET_quickScan'), findsNothing);
 
       // Swiping right from initial page loops backwards to quickScan infinitely
       await tester.fling(find.byType(PageView), const Offset(600, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.text('WIDGET_quickScan'), findsOneWidget);
-      expect(find.text('WIDGET_herculInsights'), findsNothing);
+      expect(find.text('WIDGET_labs'), findsNothing);
 
-      // Swiping left goes forward back to herculInsights
+      // Swiping left goes forward back to Labs
       await tester.fling(find.byType(PageView), const Offset(-600, 0), 1000);
       await tester.pumpAndSettle();
-      expect(find.text('WIDGET_herculInsights'), findsOneWidget);
+      expect(find.text('WIDGET_labs'), findsOneWidget);
 
       // Swiping left again continues forward to quickScan
       await tester.fling(find.byType(PageView), const Offset(-600, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.text('WIDGET_quickScan'), findsOneWidget);
 
-      // Swiping left once again loops forward back to herculInsights smoothly
+      // Swiping left once again loops forward back to Labs smoothly
       await tester.fling(find.byType(PageView), const Offset(-600, 0), 1000);
       await tester.pumpAndSettle();
-      expect(find.text('WIDGET_herculInsights'), findsOneWidget);
+      expect(find.text('WIDGET_labs'), findsOneWidget);
     },
   );
 }

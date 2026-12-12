@@ -64,8 +64,10 @@ class PlatformCapabilities {
   /// searches the `food_catalogue` table instead.
   bool get hasBundledFoodCatalogue => isNative;
 
-  /// Phones work fully offline without an account; the web has no local-only
-  /// mode — every session belongs to a signed-in user.
+  /// The web has no local-only mode: every session belongs to a signed-in
+  /// user and the database starts empty. A phone keeps its data across
+  /// sessions; it asks for a sign-in too when the build has a backend
+  /// (`signInRequiredProvider`).
   bool get requiresAccount => isWeb;
 
   /// A fresh browser database starts empty, so the first cloud pull has to

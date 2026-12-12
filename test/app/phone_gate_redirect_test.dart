@@ -20,11 +20,13 @@ String? _gate(
   String location, {
   AsyncValue<Profile?>? profile,
   String? from,
+  bool requiresSignIn = false,
 }) => phoneGateRedirect(
   phase: phase,
   location: location,
   profile: profile ?? _has(_profile),
   from: from,
+  requiresSignIn: requiresSignIn,
 );
 
 /// What the router does on a phone, per account phase. The point of the whole
@@ -94,6 +96,47 @@ void main() {
     });
   });
 
+  group('choosing what happens to the data on the phone', () {
+    test('every location leads to the question, profile or not', () {
+      for (final location in [
+        AppRoutes.app,
+        AppRoutes.profile,
+        AppRoutes.splash,
+        AppRoutes.onboarding,
+        AppRoutes.accountSignIn,
+        AppRoutes.restoring,
+      ]) {
+        for (final profile in [_has(_profile), _has(null)]) {
+          expect(
+            _gate(AccountPhase.choosingData, location, profile: profile),
+            AppRoutes.accountDataChoice,
+          );
+        }
+      }
+    });
+
+    test('it stays up while asking and while the answer is carried out', () {
+      for (final phase in [AccountPhase.choosingData, AccountPhase.claiming]) {
+        expect(_gate(phase, AppRoutes.accountDataChoice), isNull);
+      }
+    });
+
+    test('once answered, or cancelled, the page is left', () {
+      expect(
+        _gate(AccountPhase.ready, AppRoutes.accountDataChoice),
+        AppRoutes.app,
+      );
+      expect(
+        _gate(
+          AccountPhase.signedOut,
+          AppRoutes.accountDataChoice,
+          requiresSignIn: true,
+        ),
+        AppPaths.accountSignIn(signedOut: true),
+      );
+    });
+  });
+
   group('failed (the claim could not finish)', () {
     test('everything is held on the restoring screen, which offers retry', () {
       expect(_gate(AccountPhase.failed, AppRoutes.app), AppRoutes.restoring);
@@ -142,7 +185,86 @@ void main() {
     });
   });
 
-  group('signed out behaves as it always did', () {
+  group('signed out of a build with a backend', () {
+    String? gate(String location, {AsyncValue<Profile?>? profile}) => _gate(
+      AccountPhase.signedOut,
+      location,
+      profile: profile,
+      requiresSignIn: true,
+    );
+
+    test('a phone with data opens on the sign-in page, not the app', () {
+      for (final location in [
+        AppRoutes.splash,
+        AppRoutes.app,
+        AppRoutes.profile,
+        AppRoutes.settingsAccount,
+        AppRoutes.insights,
+        AppRoutes.restoring,
+      ]) {
+        expect(
+          gate(location),
+          AppPaths.accountSignIn(signedOut: true),
+          reason: location,
+        );
+      }
+    });
+
+    test('a phone nobody has set up opens on the welcome page', () {
+      for (final location in [AppRoutes.splash, AppRoutes.app]) {
+        expect(
+          gate(location, profile: _has(null)),
+          AppRoutes.onboarding,
+          reason: location,
+        );
+      }
+    });
+
+    test('the pages that lead to an account stay open', () {
+      for (final location in [
+        AppRoutes.onboarding,
+        AppRoutes.accountSignIn,
+        AppRoutes.signIn,
+        AppRoutes.resetPassword,
+      ]) {
+        for (final profile in <AsyncValue<Profile?>>[
+          _has(_profile),
+          _has(null),
+        ]) {
+          expect(gate(location, profile: profile), isNull, reason: location);
+        }
+      }
+    });
+
+    test('a profile still loading from disk waits on the splash', () {
+      expect(
+        gate(AppRoutes.app, profile: const AsyncLoading<Profile?>()),
+        AppRoutes.splash,
+      );
+      expect(
+        gate(AppRoutes.splash, profile: const AsyncLoading<Profile?>()),
+        isNull,
+      );
+    });
+
+    test('a signed-in account is gated as before', () {
+      expect(
+        _gate(AccountPhase.ready, AppRoutes.app, requiresSignIn: true),
+        isNull,
+      );
+      expect(
+        _gate(
+          AccountPhase.ghost,
+          AppRoutes.app,
+          profile: _has(null),
+          requiresSignIn: true,
+        ),
+        AppRoutes.restoring,
+      );
+    });
+  });
+
+  group('signed out of a build with no backend behaves as it always did', () {
     test('no profile: onboarding; profile: the app', () {
       expect(
         _gate(AccountPhase.signedOut, AppRoutes.app, profile: _has(null)),
@@ -153,38 +275,32 @@ void main() {
   });
 
   group('ghost mode (signed in, nobody\'s profile)', () {
-    test('the app opens without a profile instead of onboarding', () {
+    test('never the app and never onboarding: only the waiting page', () {
       for (final location in [
         AppRoutes.splash,
         AppRoutes.onboarding,
-        AppRoutes.restoring,
         AppRoutes.signIn,
+        AppRoutes.app,
+        AppRoutes.workoutHistory,
       ]) {
         expect(
           _gate(AccountPhase.ghost, location, profile: _has(null)),
-          AppRoutes.app,
+          AppRoutes.restoring,
           reason: location,
         );
       }
     });
 
-    test('the screens inside the app are not bounced to onboarding', () {
+    test('stays on the waiting page, which offers the ways out', () {
       expect(
-        _gate(AccountPhase.ghost, AppRoutes.app, profile: _has(null)),
-        isNull,
-      );
-      expect(
-        _gate(
-          AccountPhase.ghost,
-          AppRoutes.workoutHistory,
-          profile: _has(null),
-        ),
+        _gate(AccountPhase.ghost, AppRoutes.restoring, profile: _has(null)),
         isNull,
       );
     });
 
-    test('a profile arriving mid-ghost changes nothing', () {
+    test('a profile arriving mid-ghost opens the app', () {
       expect(_gate(AccountPhase.ghost, AppRoutes.app), isNull);
+      expect(_gate(AccountPhase.ghost, AppRoutes.restoring), AppRoutes.app);
     });
   });
 }

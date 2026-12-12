@@ -194,7 +194,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
 
   /// The typed target in kilograms; null when the field is empty or unusable.
   double? _typedTargetKg() {
-    final typed = double.tryParse(_targetWeightCtrl.text.trim());
+    final typed = parseDecimal(_targetWeightCtrl.text.trim());
     if (typed == null || typed <= 0) return null;
     return _weightFormat.toKg(typed);
   }
@@ -228,7 +228,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   /// Waist lives in the measurement log (shared with the Measurements screen
   /// and the body-fat formula), not on the profile, so it is written there.
   Future<void> _saveWaist() async {
-    final display = double.tryParse(_waistCtrl.text.trim());
+    final display = parseDecimal(_waistCtrl.text.trim());
     if (display == null || display <= 0) return;
     final cm = ref.read(heightFormatProvider).toCm(display);
     final latest = ref.read(_latestMeasurementsProvider).valueOrNull?['waist'];
@@ -294,12 +294,12 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   /// the live calorie estimate so the two never disagree.
   Profile _draft() {
     final name = _nameCtrl.text.trim();
-    final weight = double.tryParse(_weightCtrl.text.trim());
-    final targetWeight = double.tryParse(_targetWeightCtrl.text.trim());
-    final height = double.tryParse(_heightCtrl.text.trim());
-    final inseam = double.tryParse(_inseamCtrl.text.trim());
-    final armSpan = double.tryParse(_armSpanCtrl.text.trim());
-    final torso = double.tryParse(_torsoCtrl.text.trim());
+    final weight = parseDecimal(_weightCtrl.text.trim());
+    final targetWeight = parseDecimal(_targetWeightCtrl.text.trim());
+    final height = parseDecimal(_heightCtrl.text.trim());
+    final inseam = parseDecimal(_inseamCtrl.text.trim());
+    final armSpan = parseDecimal(_armSpanCtrl.text.trim());
+    final torso = parseDecimal(_torsoCtrl.text.trim());
     return Profile(
       name: name.isEmpty ? null : name,
       avatarId: _avatarId,
@@ -866,7 +866,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
     final weight = draft.weightKg;
     final age = draft.ageYears;
     final isMale = draft.sex != BiologicalSex.female;
-    final waistDisplay = double.tryParse(_waistCtrl.text.trim());
+    final waistDisplay = parseDecimal(_waistCtrl.text.trim());
     final waistCm = waistDisplay == null
         ? latest['waist']
         : ref.read(heightFormatProvider).toCm(waistDisplay);

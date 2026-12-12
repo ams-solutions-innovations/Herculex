@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/synced_preferences.dart';
@@ -50,11 +52,15 @@ void main() {
 
   AccountSessionCoordinator newCoordinator({
     Duration? timeout = const Duration(milliseconds: 150),
+    Duration probeTimeout = const Duration(milliseconds: 100),
     bool withRestart = false,
     SyncService? service,
+    bool asks = true,
   }) => AccountSessionCoordinator(
     sync: service ?? sync,
     bridge: bridge,
+    hasCloudProfile: (uid) => backend.hasPreference(profileKey, userId: uid),
+    probeTimeout: probeTimeout,
     hasLocalProfile: () => profileRepo.currentProfile != null,
     onState: (state) {
       states.add(state);
@@ -64,6 +70,7 @@ void main() {
     },
     firstPullTimeout: timeout,
     restartScope: withRestart ? () => restarts++ : null,
+    asksAboutLocalData: asks,
   );
 
   late AccountSessionCoordinator coordinator;
@@ -140,6 +147,22 @@ void main() {
     });
   }
 
+  /// No connection: neither the pull nor the "has it a profile?" question gets
+  /// an answer.
+  void goOffline() {
+    backend.failPulls = true;
+    backend.failProbe = true;
+  }
+
+  /// B signs in on a phone that still holds A's data and keeps the two apart:
+  /// the answer that clears the phone. (The question itself, and the other
+  /// answer, are in account_data_choice_test.dart.)
+  Future<void> signInBKeepingSeparate() async {
+    await coordinator.onSessionChanged(userB);
+    expect(states.last.phase, AccountPhase.choosingData);
+    await coordinator.discardLocalData();
+  }
+
   /// A signs up, onboards, syncs, and signs out: data stays on the phone.
   Future<void> accountAOnboardsThenSignsOut() async {
     await coordinator.onSessionChanged(userA);
@@ -161,7 +184,7 @@ void main() {
     test("A's synced preferences never reach B's cloud account", () async {
       await accountAOnboardsThenSignsOut();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ready);
       await bridge.flush();
       await sync.pushOnce();
@@ -172,7 +195,7 @@ void main() {
     test('A has no profile on the phone, so B is sent to onboarding', () async {
       await accountAOnboardsThenSignsOut();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ready);
 
       expect(profileRepo.currentProfile, isNull);
@@ -183,7 +206,7 @@ void main() {
     test('theme_mode survives, nothing else does', () async {
       await accountAOnboardsThenSignsOut();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ready);
 
       expect(prefs.getKeys(), {'theme_mode'});
@@ -207,7 +230,7 @@ void main() {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ready);
 
       expect(profileRepo.currentProfile?.weightKg, 60);
@@ -217,7 +240,7 @@ void main() {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ready);
       await bridge.flush();
       await sync.pushOnce();
@@ -234,9 +257,9 @@ void main() {
     test('after the wait B enters with no profile from anyone', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
+      goOffline();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       expect(phase(), AccountPhase.restoring);
       await until(() => phase() == AccountPhase.ghost);
 
@@ -248,8 +271,8 @@ void main() {
     test('a cloud profile loads when the pull finally completes', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
-      await coordinator.onSessionChanged(userB);
+      goOffline();
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
       backend.failPulls = false;
@@ -261,8 +284,8 @@ void main() {
 
     test('no cloud profile: ready, with none, so onboarding follows', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
-      await coordinator.onSessionChanged(userB);
+      goOffline();
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
       backend.failPulls = false;
@@ -274,8 +297,8 @@ void main() {
 
     test('what B sets in ghost mode is B’s and syncs afterwards', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
-      await coordinator.onSessionChanged(userB);
+      goOffline();
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
       await prefs.setString('goals_goal_weight_kg', '70');
@@ -297,7 +320,7 @@ void main() {
       'without a timeout (web) it keeps restoring and never ghosts',
       () async {
         coordinator.dispose();
-        coordinator = newCoordinator(timeout: null);
+        coordinator = newCoordinator(timeout: null, asks: false);
         await coordinator.onSessionChanged(userA);
         await until(() => phase() == AccountPhase.ready);
         await prefs.setString(profileKey, profileA.encode());
@@ -315,8 +338,8 @@ void main() {
     test('the app killed in ghost mode comes back to ghost mode', () async {
       await accountAOnboardsThenSignsOut();
       seedCloudProfile(userB, profileB);
-      backend.failPulls = true;
-      await coordinator.onSessionChanged(userB);
+      goOffline();
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
       coordinator.dispose();
       await sync.stop();
@@ -337,6 +360,157 @@ void main() {
     });
   });
 
+  group('a new account: asking the server instead of waiting', () {
+    test('no profile there: ready at once, so onboarding follows', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true; // the pull alone would never tell
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ready);
+
+      expect(profileRepo.currentProfile, isNull);
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ghost)));
+      expect(prefs.onLocalWrite, isNull, reason: 'the pull is still out');
+    });
+
+    test('it has one there: keeps waiting for it', () async {
+      await accountAOnboardsThenSignsOut();
+      states.clear();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ready)));
+    });
+
+    test('a deleted profile row does not count as one', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.seedRemoteRow('user_preferences', {
+        'id': SyncedPreferencesBridge.syncUuidFor(userB, profileKey),
+        'user_id': userB,
+        'pref_key': profileKey,
+        'value_json': PrefValueCodec.encode(profileB.encode()),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      backend.failPulls = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ready);
+    });
+
+    test('the server cannot answer: keeps waiting', () async {
+      await accountAOnboardsThenSignsOut();
+      states.clear();
+      backend.failPulls = true;
+      backend.failProbe = true;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      expect(states.map((s) => s.phase), isNot(contains(AccountPhase.ready)));
+    });
+
+    test('an answer later than the probe timeout is ignored', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true;
+      final answer = Completer<void>();
+      backend.probeGate = answer.future;
+
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+      answer.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(phase(), AccountPhase.ghost);
+    });
+
+    test(
+      'an answer for an account that has since left changes nothing',
+      () async {
+        await accountAOnboardsThenSignsOut();
+        backend.failPulls = true;
+        final answer = Completer<void>();
+        backend.probeGate = answer.future;
+        coordinator.dispose();
+        coordinator = newCoordinator(probeTimeout: const Duration(seconds: 5));
+
+        await signInBKeepingSeparate();
+        await coordinator.onSessionChanged(null);
+        answer.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(phase(), AccountPhase.signedOut);
+      },
+    );
+
+    test('a phone that has its profile does not ask', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failProbe = true;
+      backend.failPulls = true;
+      states.clear();
+
+      await coordinator.onSessionChanged(userA);
+
+      expect(phase(), AccountPhase.ready);
+    });
+  });
+
+  group('from ghost mode, by hand', () {
+    test('set up as new: ready with no profile, for onboarding', () async {
+      await accountAOnboardsThenSignsOut();
+      backend.failPulls = true;
+      backend.failProbe = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      coordinator.setUpAsNew();
+
+      expect(phase(), AccountPhase.ready);
+      expect(profileRepo.currentProfile, isNull);
+      expect(prefs.onLocalWrite, isNull, reason: 'the pull is still out');
+    });
+
+    test("a cloud profile that arrives afterwards wins", () async {
+      await accountAOnboardsThenSignsOut();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+      backend.failProbe = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+      coordinator.setUpAsNew();
+      await prefs.setString(profileKey, profileA.encode()); // onboarding
+
+      backend.failPulls = false;
+      await sync.pullAll();
+      await until(() => profileRepo.currentProfile?.weightKg == 60);
+    });
+
+    test('set up as new does nothing in any other phase', () async {
+      await accountAOnboardsThenSignsOut();
+
+      coordinator.setUpAsNew();
+
+      expect(phase(), AccountPhase.signedOut);
+    });
+
+    test('retry starts the wait over and takes what has arrived', () async {
+      await accountAOnboardsThenSignsOut();
+      seedCloudProfile(userB, profileB);
+      backend.failPulls = true;
+      await signInBKeepingSeparate();
+      await until(() => phase() == AccountPhase.ghost);
+
+      backend.failPulls = false;
+      await coordinator.retry();
+      await until(() => phase() == AccountPhase.ready);
+
+      expect(profileRepo.currentProfile?.weightKg, 60);
+    });
+  });
+
   group('the same account again', () {
     test('uses what is on the phone, even with no connection', () async {
       await accountAOnboardsThenSignsOut();
@@ -351,27 +525,6 @@ void main() {
     });
   });
 
-  group('data made before ever signing in', () {
-    test('stays on the phone and is seeded into the first account', () async {
-      await prefs.setString(profileKey, profileA.encode());
-      await prefs.setString('goals_goal_weight_kg', '85');
-
-      await coordinator.onSessionChanged(userA);
-      // Ready at once (the phone has a profile); the seeding follows the
-      // account's first pull.
-      expect(phase(), AccountPhase.ready);
-      await until(() => sync.initialPullDone);
-      await bridge.flush();
-      await sync.pushOnce();
-
-      expect(profileRepo.currentProfile?.weightKg, 95);
-      expect(
-        pushedPrefs(userA).map((r) => r['pref_key']),
-        containsAll(<String>[profileKey, 'goals_goal_weight_kg']),
-      );
-    });
-  });
-
   group('state restart after a switch', () {
     test(
       'asks for a fresh provider scope and brings nothing up itself',
@@ -383,7 +536,7 @@ void main() {
         await prefs.setString(profileKey, profileA.encode());
         await coordinator.onSessionChanged(null);
 
-        await coordinator.onSessionChanged(userB);
+        await signInBKeepingSeparate();
 
         expect(restarts, 1);
         expect(phase(), AccountPhase.claiming);
@@ -408,9 +561,9 @@ void main() {
   group('preferences edited before the account has answered', () {
     test('are not mirrored while waiting, and are while ready', () async {
       await accountAOnboardsThenSignsOut();
-      backend.failPulls = true;
+      goOffline();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
       expect(prefs.onLocalWrite, isNull, reason: 'restoring');
       await until(() => phase() == AccountPhase.ghost);
       expect(prefs.onLocalWrite, isNull, reason: 'ghost');
@@ -437,8 +590,8 @@ void main() {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'deleted_at': null,
       });
-      backend.failPulls = true;
-      await coordinator.onSessionChanged(userB);
+      goOffline();
+      await signInBKeepingSeparate();
       await until(() => phase() == AccountPhase.ghost);
 
       await prefs.setString('goals_goal_weight_kg', '70'); // edited offline
@@ -486,7 +639,7 @@ void main() {
       failWipe = true;
       states.clear();
 
-      await coordinator.onSessionChanged(userB);
+      await signInBKeepingSeparate();
 
       expect(phase(), AccountPhase.failed);
       expect(states.last.uid, userB);
@@ -494,6 +647,8 @@ void main() {
 
       failWipe = false;
       await coordinator.retry();
+      // Nothing was cleared, so the phone asks again.
+      await coordinator.discardLocalData();
       await until(() => phase() == AccountPhase.ready);
       expect(profileRepo.currentProfile, isNull);
       expect(prefs.getString('goals_goal_weight_kg'), isNull);

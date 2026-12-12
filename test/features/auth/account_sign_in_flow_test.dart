@@ -31,6 +31,7 @@ Future<FakeAuthProviderService> _pump(
   WidgetTester tester, {
   AuthSession? session,
   String start = AppRoutes.settingsAccount,
+  bool backend = false,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(393, 852) * 3;
@@ -50,6 +51,8 @@ Future<FakeAuthProviderService> _pump(
       sharedPreferencesProvider.overrideWithValue(prefs),
       authServiceProvider.overrideWithValue(service),
       syncServiceProvider.overrideWithValue(sync),
+      if (backend)
+        syncBackendServiceProvider.overrideWithValue(FakeSyncBackendService()),
       syncStateProvider.overrideWith(
         (ref) => Stream.value(const SyncState(phase: SyncPhase.disabled)),
       ),
@@ -139,8 +142,21 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
 
-    testWidgets('signing out lands on the sign-in page, which can still '
-        'take you back in without an account', (tester) async {
+    testWidgets('signed out of a build with a backend, the sign-in page '
+        'offers no way round it', (tester) async {
+      await _pump(
+        tester,
+        backend: true,
+        start: AppPaths.accountSignIn(signedOut: true),
+      );
+
+      expect(find.byType(AccountSignInView), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsOneWidget);
+      expect(find.text('Continue without an account'), findsNothing);
+    });
+
+    testWidgets('with no backend, signing out lands on the sign-in page, '
+        'which can still take you back in without an account', (tester) async {
       final service = await _pump(tester, session: _session);
 
       await tester.tap(find.text('Sign Out'));

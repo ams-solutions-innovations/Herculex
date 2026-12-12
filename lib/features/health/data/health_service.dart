@@ -18,6 +18,7 @@ import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/domain/workout_energy_estimator.dart';
 
+part 'health_service/_diagnostics.part.dart';
 part 'health_service/_night_vitals.part.dart';
 part 'health_service/_night_vitals_catch_up.part.dart';
 part 'health_service/_sleep_nights.part.dart';
@@ -710,7 +711,10 @@ class HealthService {
       return;
     }
 
-    if (read.status == HealthReadStatus.empty) {
+    // Apple writes the day's resting heart rate late, and reads nothing once
+    // access is taken away: an empty answer there says nothing about the
+    // figure already stored.
+    if (read.status == HealthReadStatus.empty && kind != 'resting_hr') {
       await _deleteMetric(dateIso, kind);
     }
   }

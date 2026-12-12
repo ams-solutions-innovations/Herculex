@@ -99,6 +99,10 @@ class _NoRealtimeBackend implements SyncBackendService {
       _inner.pullExistingIds(table, userId: userId);
 
   @override
+  Future<bool> hasPreference(String key, {required String userId}) =>
+      _inner.hasPreference(key, userId: userId);
+
+  @override
   void dispose() => _inner.dispose();
 }
 

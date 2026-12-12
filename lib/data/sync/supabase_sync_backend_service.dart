@@ -47,6 +47,19 @@ class SupabaseSyncBackendService implements SyncBackendService {
     await _guard(() => _client.from(table).delete().eq('id', id));
   }
 
+  @override
+  Future<bool> hasPreference(String key, {required String userId}) =>
+      _guard(() async {
+        final rows = await _client
+            .from('user_preferences')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('pref_key', key)
+            .isFilter('deleted_at', null)
+            .limit(1);
+        return rows.isNotEmpty;
+      });
+
   /// Delta pull, paged by keyset on `(updated_at, id)`.
   ///
   /// The ordering and the paging are both required for correctness, not

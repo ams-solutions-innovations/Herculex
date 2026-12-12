@@ -22,6 +22,14 @@ class NightBiometricsStore {
     return row?.readAt;
   }
 
+  /// The night of [dateIso], again on every write; null while nothing is
+  /// stored for it.
+  Stream<NightBiometrics?> watchFor(String dateIso) =>
+      (_db.select(_db.nightlyBiometrics)
+            ..where((t) => t.dateIso.equals(dateIso)))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : _nightFrom(row));
+
   /// The nights on or after [fromIso], oldest first, again on every write.
   Stream<List<NightBiometrics>> watchSince(String fromIso) =>
       _since(fromIso).watch().map((rows) => rows.map(_nightFrom).toList());

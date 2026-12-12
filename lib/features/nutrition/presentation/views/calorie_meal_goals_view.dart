@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
@@ -166,7 +167,7 @@ class CalorieMealGoalsView extends ConsumerWidget {
         meal: meal,
         controller: ctrl,
         onSave: (v) async {
-          final pct = double.tryParse(v);
+          final pct = parseDecimal(v);
           if (pct != null && pct >= 0 && pct <= 100) await onSave(pct);
         },
       ),

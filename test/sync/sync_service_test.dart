@@ -679,13 +679,37 @@ void main() {
 
         await sync.stop();
         backend.upsertCalls.clear();
+        await sync.claimLocalDatabaseFor('user-2');
         await sync.start('user-2');
 
-        // User-1's local rows, outbox, and cursors were completely wiped on uid
-        // change, so user-2 neither sees user-1's data nor uploads it.
+        // User-1's local rows, outbox, and cursors are completely wiped by the
+        // claim, so user-2 neither sees user-1's data nor uploads it.
         expect(await db.select(db.gyms).get(), isEmpty);
         expect(await db.select(db.pendingSyncOps).get(), isEmpty);
         expect(backend.upsertCalls, isEmpty);
+      },
+    );
+
+    test(
+      "start() alone syncs none of another account's data, and keeps it",
+      () async {
+        await sync.start(userId);
+        gyms = GymsRepository(db);
+        backend.upsertFailuresRemaining = 1;
+        await gyms.createGym('Not yet uploaded');
+        await sync.pushOnce();
+
+        await sync.stop();
+        backend.upsertCalls.clear();
+        await sync.start('user-2');
+        await db.customUpdate(
+          'UPDATE pending_sync_ops SET next_retry_at = NULL',
+        );
+        await sync.pushOnce();
+
+        expect(backend.upsertCalls, isEmpty);
+        expect(await db.select(db.gyms).get(), hasLength(1));
+        expect(sync.state.phase, SyncPhase.disabled);
       },
     );
 

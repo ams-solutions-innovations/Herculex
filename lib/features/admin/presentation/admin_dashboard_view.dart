@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 
 /// Developer-only content tooling. Reachable only in debug builds (the routes

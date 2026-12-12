@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/features/health/domain/night_biometrics.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
@@ -173,6 +174,52 @@ void main() {
       );
 
       expect(find.textContaining('/'), findsNothing);
+    });
+
+    testWidgets("SleepTrackingView hands the night's heart rate to the gauge", (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final record = SleepRecord.fromHours(
+        dateIso: '2026-10-13',
+        totalHours: 8,
+        restingHr: 61,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          selectedSleepRecordProvider.overrideWith(
+            (ref) => Stream.value(record),
+          ),
+          selectedNightBiometricsProvider.overrideWith(
+            (ref) => Stream.value(
+              const NightBiometrics(dateIso: '2026-10-13', lowestHrBpm: 48),
+            ),
+          ),
+          todaySleepProvider.overrideWith((ref) => Stream.value(null)),
+          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+          sleepHistoryProvider(
+            wakePatternDays,
+          ).overrideWith((ref) => Stream.value([])),
+          sleepLiftingCorrelationProvider.overrideWith(
+            (ref) => Future.value(SleepLiftingCorrelation.empty()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: SleepTrackingView()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('LOWEST HR'), findsOneWidget);
+      expect(find.text('48 bpm'), findsOneWidget);
     });
 
     testWidgets('SleepTrackingView shows no lifting card without a night', (

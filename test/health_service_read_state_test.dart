@@ -178,6 +178,26 @@ void main() {
     },
   );
 
+  test('an empty resting heart rate read keeps the stored value', () async {
+    // Apple writes the day's figure late, and reads nothing at all once its
+    // access is taken away: neither says the stored number was wrong.
+    await db
+        .into(db.healthSamples)
+        .insert(
+          HealthSamplesCompanion.insert(
+            dateIso: '2026-08-13',
+            kind: 'resting_hr',
+            value: 57,
+          ),
+        );
+
+    final read = await service.runDailySync();
+    final rows = await db.select(db.healthSamples).get();
+
+    expect(read.restingHr.status, HealthReadStatus.empty);
+    expect(rows.where((row) => row.kind == 'resting_hr').single.value, 57);
+  });
+
   test(
     'denied step read is explicit and leaves previous trusted steps untouched',
     () async {
