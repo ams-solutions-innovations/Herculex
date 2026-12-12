@@ -54,6 +54,12 @@ import {
   normalizeLabsResult,
   sanitizeLabsFacts,
 } from "./labs_guard.ts";
+import {
+  normalizeSleepCoachResult,
+  sanitizeSleepCoachFacts,
+  sleepCoachPrompt,
+  sleepCoachSystemInstruction,
+} from "./sleep_coach_guard.ts";
 
 type GeminiKind =
   | "food_photo"
@@ -67,7 +73,8 @@ type GeminiKind =
   | "program_brief"
   | "weekly_report"
   | "physique_checkin"
-  | "labs_report";
+  | "labs_report"
+  | "sleep_coach";
 
 type GeminiImage = {
   mimeType?: string;
@@ -160,6 +167,8 @@ const kindLimits: Record<GeminiKind, number> = {
     Deno.env.get("GEMINI_LIMIT_PHYSIQUE_CHECKIN") ?? "5",
   ),
   labs_report: Number(Deno.env.get("GEMINI_LIMIT_LABS_REPORT") ?? "5"),
+  // Default 5 per day per user: one ask a day plus a few retries.
+  sleep_coach: Number(Deno.env.get("GEMINI_LIMIT_SLEEP_COACH") ?? "5"),
 };
 
 /// Vrne dnevno mejo za `kind`; neznan ali manjkajoc `kind` pade nazaj na
@@ -186,6 +195,7 @@ const kindDisplayNames: Record<GeminiKind, string> = {
   weekly_report: "Weekly report summaries",
   physique_checkin: "Physique check-ins",
   labs_report: "Labs explanations",
+  sleep_coach: "Sleep coach replies",
 };
 
 /// Najvecja base64 dolzina ene slike (~1,9 MB izvirnika, ker je base64
@@ -375,6 +385,13 @@ export async function handleRequest(req: Request): Promise<Response> {
     const prepared = prepareLabsReportRequest(payload);
     if ("error" in prepared) return invalidInput(prepared.error);
     labsFacts = prepared.facts;
+  }
+  // The closed aggregate contract is checked before a quota unit is spent.
+  let sleepCoachFacts: Record<string, unknown> | null = null;
+  if (payload.kind === "sleep_coach") {
+    const facts = sanitizeSleepCoachFacts(payload.facts);
+    if (!facts) return invalidInput("Sleep facts are missing or invalid.");
+    sleepCoachFacts = facts;
   }
 
   const quota = await bumpUsage(
@@ -696,6 +713,37 @@ export async function handleRequest(req: Request): Promise<Response> {
           result: normalizeLabsResult(generated.result),
           provenance: { modelVersion: generated.modelVersion },
         });
+      }
+
+      case "sleep_coach": {
+        if (!sleepCoachFacts) return invalidInput("facts is required.");
+        // A reply the guard refuses is written once more, inside the same
+        // quota unit: the member did nothing wrong and the limit is small.
+        let refusal: GeminiFailure | null = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const generated = await generateJson({
+            budget,
+            images: [],
+            promptText: sleepCoachPrompt(sleepCoachFacts),
+            temperature: 0.3,
+            systemInstruction: sleepCoachSystemInstruction(),
+          });
+          try {
+            return json({
+              result: normalizeSleepCoachResult(
+                generated.result,
+                sleepCoachFacts,
+              ),
+              provenance: { modelVersion: generated.modelVersion },
+            });
+          } catch (error) {
+            if (!(error instanceof GeminiFailure) || error.status !== 422) {
+              throw error;
+            }
+            refusal = error;
+          }
+        }
+        throw refusal;
       }
 
       default:

@@ -38,6 +38,14 @@ void main() {
     }
   });
 
+  test('a curly apostrophe does not hide a phrase', () {
+    expect(
+      SleepClaimGuard.firstViolation(['You\u2019re getting sick.']),
+      isNotNull,
+    );
+    expect(SleepClaimGuard.firstViolation(['You\u2019re sick.']), isNotNull);
+  });
+
   test('every banned pattern is covered by a case above', () {
     // 14 patterns, 15 phrases: the percentage pattern has three forms.
     expect(SleepClaimGuard.patterns, hasLength(14));

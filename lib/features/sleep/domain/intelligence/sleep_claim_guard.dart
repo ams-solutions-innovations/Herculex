@@ -3,11 +3,12 @@
 ///
 /// [patterns] is the single list of banned wording. A single space matches any
 /// run of whitespace; every entry is matched on word boundaries,
-/// case-insensitively.
+/// case-insensitively. The server's copy of this list (`sleep_coach_guard.ts`)
+/// is compared with it by a Deno test.
 abstract final class SleepClaimGuard {
   static const List<String> patterns = [
     'you have',
-    r"you(?:'re| are) (?:sick|ill|getting sick)",
+    r"you(?:['’]re| are) (?:sick|ill|getting sick)",
     r'diagnos\w*',
     'detected',
     'proves?',
