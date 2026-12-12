@@ -1,6 +1,6 @@
 # Sleep Intelligence — Implementation Plan
 
-> **Handoff, 2026-12-12:** Merged to master and pushed: Phase 1, its review fixes, Tasks 20–21 (migration v58 applied to production), the Phase 2 engine (Tasks 6–14) and Phase 3 (Tasks 15–17, merge `e4ca4730`; full suite 5059 passed, 9 skipped, 0 failed before the review fixes). **Next, in this order (D21):** iPhone install of Phase 3 → Tasks 22–24 (`feature/timeline-weigh-ins`) → Task 18 → Task 19. Decisions D22–D38 describe the engine and UI rules.
+> **Handoff, 2026-12-12:** Merged to master and pushed: Phase 1, its review fixes, Tasks 20–21 (migration v58 applied to production), the Phase 2 engine (Tasks 6–14), Phase 3 (Tasks 15–17) and Tasks 22–24 (weigh-in day/time, photos, fasted/fed context; merge `afedde59`; full suite 5123 passed, 9 skipped, 0 failed before the date picker). The iPhone has Phase 3 installed, not yet Tasks 22–24. **Next, in this order (D21):** Task 18 (`feature/sleep-coach-ai`, then deploy `gemini-analyze`) → Task 19 → final install. Decisions D22–D41 describe the engine, UI and weigh-in rules.
 >
 > Rulings and deferred minors: `~/AMSSolutions/Herculex-work/.superpowers/sdd/2026-12-08-sleep-intelligence/progress.md` (git-ignored, keep it).
 
@@ -77,6 +77,9 @@
 | D36 | The evening alert fires once at usual bedtime − 2 h (21:00 unknown); when that time has passed it moves to tomorrow with the generic text. Rescheduled after sync, resume and a setting change; reschedules number themselves so the last wins, and the switch is read again after the report. A report without an outlook is read again after 15:00 | Review, 2026-12-12 |
 | D37 | The correlation copy avoids "detected" (the copy guard bans it): "A strong/moderate link between …" | Ours, 2026-12-12 |
 | D38 | The vitals access sheet has one button, "Continue"; a refusal never blocks and the prompt stays available. The prompt refreshes on resume | Ours, 2026-12-12 |
+| D39 | The weigh-in sheet picks a day as well as a time ("Weighed on" / "Weighed at"): the plan had a time only (today or yesterday), which could not file a forgotten day. A future day cannot be picked; today's later time becomes today's now minute, or last night's when only the time is changed | Founder request, 2026-12-12 |
+| D40 | A scale photo (pose `scale`) is excluded from the gallery, the AI body-fat scan and the physique legacy migration (which runs every launch and would otherwise have moved it into the physique goal and deleted the original) | Ours, 2026-12-12 |
+| D41 | The scale photo button lives in `weigh_in_extras.dart` and its provider in `weigh_in_providers.dart`: a new top-level file in `measurements/presentation` would hit the 8-file split threshold | Ours, 2026-12-12 |
 
 ## Unattended run (D9)
 
@@ -372,8 +375,8 @@ Migration: in `test/migration_test.dart` add a replay from the newest fixture to
   - `Future<WeighInSaveResult> logBodyweight(WidgetRef ref, WeighInInput input)`: `dateIso` from `input.measuredAt`, Health mirror `writeWeightToHealth(kg:, at: input.measuredAt)`. `class WeighInSaveResult { final int photosFailed; }` (0 until Task 23).
   - `WeighInExtras`: a "Weighed at" row (default the clock's now, `formatClockTime`, tap → `showTimePicker` → `resolveWeighInTime`) and, from Task 23, the photo slots.
 
-- [ ] **Step 1: Failing tests** — `'a weigh-in time later than now means yesterday'` (now 00:10, picked 23:50 → yesterday 23:50, row `dateIso` yesterday), `'a weigh-in stores its time and mirrors it to Health at that time'`, `'re-logging the same day replaces the value and the time'`, `'a weight without a time stores null and does not crash'` (profile path), `'a Health weight keeps the sample time'`.
-- [ ] **Steps 2–4** (`test/features/measurements test/features/health test/weight_picker_sheet_test.dart`). **Step 5: Commit** — `feat(measurements): weigh-ins carry the time they were taken`
+- [x] **Step 1: Failing tests** — `'a weigh-in time later than now means yesterday'` (now 00:10, picked 23:50 → yesterday 23:50, row `dateIso` yesterday), `'a weigh-in stores its time and mirrors it to Health at that time'`, `'re-logging the same day replaces the value and the time'`, `'a weight without a time stores null and does not crash'` (profile path), `'a Health weight keeps the sample time'`.
+- [x] **Steps 2–4** (`test/features/measurements test/features/health test/weight_picker_sheet_test.dart`). **Step 5: Commit** — `feat(measurements): weigh-ins carry the time they were taken`
 
 ### Task 23: Two optional weigh-in photos (scale, body)
 
@@ -393,8 +396,8 @@ Migration: in `test/migration_test.dart` add a replay from the newest fixture to
   - `Stream<Map<String, String>> watchScalePhotoPaths()`: `dateIso` → `filePath`.
   - `deleteMeasurement(id)` on a `bodyweight` row also deletes that day's scale photo (row and file). Body photos stay in the gallery.
 
-- [ ] **Step 1: Failing tests** — `'a weigh-in with both photos stores a scale photo and a front photo for that day'`, `'recent photos for AI never include scale photos'`, `'the gallery without a pose leaves out scale photos'`, `'a second scale photo the same day replaces the first'`, `'deleting a weigh-in deletes its scale photo and keeps the body photo'`, `'a failing photo save keeps the weigh-in and reports it'`. Use real temp files under a test `documentsDirectory` (`LocalPhotoStore.savePickedPhoto` takes one).
-- [ ] **Steps 2–4** (`test/features/measurements test/features/profile`). **Step 5: Commit** — `feat(measurements): optional scale and body photos on a weigh-in`
+- [x] **Step 1: Failing tests** — `'a weigh-in with both photos stores a scale photo and a front photo for that day'`, `'recent photos for AI never include scale photos'`, `'the gallery without a pose leaves out scale photos'`, `'a second scale photo the same day replaces the first'`, `'deleting a weigh-in deletes its scale photo and keeps the body photo'`, `'a failing photo save keeps the weigh-in and reports it'`. Use real temp files under a test `documentsDirectory` (`LocalPhotoStore.savePickedPhoto` takes one).
+- [x] **Steps 2–4** (`test/features/measurements test/features/profile`). **Step 5: Commit** — `feat(measurements): optional scale and body photos on a weigh-in`
 
 ### Task 24: Fasts, meals and weigh-ins read together
 
@@ -436,7 +439,7 @@ Migration: in `test/migration_test.dart` add a replay from the newest fixture to
     - no `measuredAt` → nothing.
   - Fast detail rows: "Last meal before", "First meal after", "Without food" ("23 h 15 min", or "At least 23 h" when `isLowerBound`), "Eaten during the fast" (only when > 0). Footnote: "Only meals with an eating time count."
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```dart
 // Founder's example (spec §8): fast 7 Dec 19:00 → 8 Dec 15:00, last meal 7 Dec 18:45, weigh-in 8 Dec 14:00, first meal 8 Dec 18:00.
@@ -456,7 +459,7 @@ test('an active fast with no meal after has no food-free length yet', ...);
 testWidgets('a bodyweight row without a time shows no context', ...);    // Review Focus 10
 ```
 
-- [ ] **Steps 2–4** (`test/features/measurements test/features/fasting`). **Step 5: Commit** — `feat(measurements): read weigh-ins against fasts and meal times`
+- [x] **Steps 2–4** (`test/features/measurements test/features/fasting`). **Step 5: Commit** — `feat(measurements): read weigh-ins against fasts and meal times`
 - [ ] **Phase 1B close:** full verification. Merge `feature/timeline-times` to master, push.
   - With Supabase access: `npx supabase migration list --remote`, `npx supabase db push --remote --dry-run` (expect only `20261208120000_meal_and_weigh_in_times_v58.sql`), `npx supabase db push --remote --yes`, `migration list --remote` again, and record the result here and in `docs/supabase-migrations.md`.
   - Without access: a founder step in the final report.
