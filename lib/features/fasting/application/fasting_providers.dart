@@ -6,7 +6,9 @@ import 'package:herculex/features/fasting/data/fasting_repository.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_service.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/domain/fasting_schedule_occurrence.dart';
+import 'package:herculex/features/fasting/domain/food_free_window.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
+import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/services/platform/widget_sync_service.dart';
 
 final fastingNotificationSchedulerProvider =
@@ -50,6 +52,22 @@ final fastingStreakProvider = FutureProvider<int>((ref) {
   ref.watch(fastingHistoryProvider);
   return repo.currentStreak();
 });
+
+/// What the meal times say about [fast]: the last meal before it, the first
+/// after, how long that was without food and what was eaten during it.
+final foodFreeWindowProvider = FutureProvider.autoDispose
+    .family<FoodFreeWindow, FastSpan>((ref, fast) async {
+      final from = fast.start.subtract(kLastMealLookBack);
+      final to = fast.start.add(kFirstMealLookAhead);
+      final meals = await ref
+          .read(nutritionRepositoryProvider)
+          .timedEntriesBetween(from, to.add(const Duration(seconds: 1)));
+      return computeFoodFreeWindow(
+        fast: fast,
+        timedMeals: [for (final m in meals) ?m.eatenAt],
+        now: ref.read(clockProvider).now(),
+      );
+    });
 
 final fastingAverageEatingWindowProvider = FutureProvider<double>((ref) {
   final repo = ref.watch(fastingRepositoryProvider);

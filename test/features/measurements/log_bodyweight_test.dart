@@ -10,6 +10,7 @@ import 'package:herculex/features/health/data/health_grant_store.dart';
 import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -63,7 +64,7 @@ void main() {
       ),
     );
     await tester.runAsync(() async {
-      await logBodyweight(widgetRef, kg);
+      await logBodyweight(widgetRef, WeighInInput(kg: kg, measuredAt: now));
       // The Health write is not awaited by the log: let it land.
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });

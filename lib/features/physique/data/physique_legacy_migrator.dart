@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/physique/data/physique_goal_repository.dart';
 import 'package:herculex/features/physique/data/physique_photo_sanitizer.dart';
@@ -79,7 +80,11 @@ class PhysiqueLegacyMigrator {
 
   Future<LegacyMigrationResult> run() async {
     final history = _summaries.history; // newest first
-    final rows = await _db.select(_db.progressPhotos).get();
+    // A scale photo (a weigh-in's picture of the display) is not a physique
+    // photo and stays where it is.
+    final rows = await (_db.select(
+      _db.progressPhotos,
+    )..where((t) => t.pose.equals(weighInScalePose).not())).get();
     final legacyGoal = await _goals.getLegacyImportGoal();
     final refs = await _goals.legacyPhotoRefs();
 

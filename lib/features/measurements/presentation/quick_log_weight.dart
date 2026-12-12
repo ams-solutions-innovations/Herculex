@@ -17,18 +17,20 @@ Future<void> quickLogWeight(BuildContext context, WidgetRef ref) async {
   final initialKg = latestKg ?? profile?.weightKg;
 
   if (!context.mounted) return;
-  final value = await WeightPickerSheet.show(
+  final input = await WeightPickerSheet.show(
     context,
     initialKg: initialKg,
     previousKg: latestKg,
   );
 
-  if (value != null && value > 0) {
+  if (input != null && input.kg > 0) {
     Haptics.medium();
-    await logBodyweight(ref, value);
+    final saved = await logBodyweight(ref, input);
     AppNotice.showWith(
       ref,
-      fmt.format(value),
+      saved.photosFailed > 0
+          ? 'Weight saved; a photo could not be saved.'
+          : fmt.format(input.kg),
       title: 'Weight logged',
       kind: AppNoticeKind.info,
     );

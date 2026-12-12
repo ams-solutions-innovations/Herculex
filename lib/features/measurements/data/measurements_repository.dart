@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:intl/intl.dart';
@@ -109,10 +110,14 @@ class MeasurementsRepository {
   /// existing row.  Keeping its sync identity is important: deleting and
   /// re-inserting could leave an old value visible on another device while
   /// its delete and replacement were being synced independently.
+  ///
+  /// [measuredAt] is when it was taken. A null one is written as null, also
+  /// over an earlier time: a new value without a time is an untimed weigh-in.
   Future<void> logMeasurement({
     required String dateIso,
     required String metric,
     required double value,
+    DateTime? measuredAt,
   }) async {
     if (!value.isFinite || value <= 0) {
       throw ArgumentError.value(
@@ -145,6 +150,7 @@ class MeasurementsRepository {
                 dateIso: dateIso,
                 metric: metric,
                 value: value,
+                measuredAt: Value(measuredAt),
               ),
             );
       } else {
@@ -152,7 +158,11 @@ class MeasurementsRepository {
         await (_db.update(
           _db.bodyMeasurements,
         )..where((t) => t.id.equals(matching.first.id))).write(
-          BodyMeasurementsCompanion(value: Value(value), updatedAt: Value(now)),
+          BodyMeasurementsCompanion(
+            value: Value(value),
+            measuredAt: Value(measuredAt),
+            updatedAt: Value(now),
+          ),
         );
         for (final duplicate in matching.skip(1)) {
           await (_db.update(
@@ -194,6 +204,7 @@ class MeasurementsRepository {
       BodyMeasurementsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
     if (row.metric == 'bodyweight') {
+      await _deleteScalePhoto(row.dateIso);
       await _syncProfileWithLatestWeight();
     }
   }
@@ -267,12 +278,16 @@ class MeasurementsRepository {
 
   // ── Progress photos ──────────────────────────────────────────────────────
 
+  /// The pose a scale photo is filed under (see [weighInScalePose]); the
+  /// gallery, the AI body-fat scan and the physique migration leave it out.
+  static const scalePose = weighInScalePose;
+
   Stream<List<ProgressPhotoData>> watchPhotos({String? pose}) {
     final q = _db.select(_db.progressPhotos)
       ..orderBy([
         (t) => OrderingTerm(expression: t.dateIso, mode: OrderingMode.desc),
       ]);
-    if (pose != null) q.where((t) => t.pose.equals(pose));
+    q.where((t) => _poseFilter(t, pose));
     return q.watch();
   }
 
@@ -285,9 +300,13 @@ class MeasurementsRepository {
         (t) => OrderingTerm(expression: t.dateIso, mode: OrderingMode.desc),
       ])
       ..limit(limit);
-    if (pose != null) q.where((t) => t.pose.equals(pose));
+    q.where((t) => _poseFilter(t, pose));
     return q.get();
   }
+
+  /// One pose, or with none every pose but the scale's.
+  Expression<bool> _poseFilter($ProgressPhotosTable t, String? pose) =>
+      pose == null ? t.pose.equals(scalePose).not() : t.pose.equals(pose);
 
   Future<int> addPhoto({
     required String dateIso,
@@ -314,6 +333,40 @@ class MeasurementsRepository {
     await (_db.delete(_db.progressPhotos)..where((t) => t.id.equals(id))).go();
     if (existing != null) {
       await LocalPhotoStore.deleteStored(existing.filePath);
+    }
+  }
+
+  /// A day has one scale photo: a new one replaces the row and the file of
+  /// the one before.
+  Future<void> replaceScalePhoto({
+    required String dateIso,
+    required String filePath,
+  }) async {
+    await _deleteScalePhoto(dateIso);
+    await addPhoto(
+      dateIso: dateIso,
+      pose: scalePose,
+      filePath: filePath,
+      notes: 'weigh-in',
+    );
+  }
+
+  /// `dateIso` → stored path of that day's scale photo.
+  Stream<Map<String, String>> watchScalePhotoPaths() {
+    return (_db.select(_db.progressPhotos)
+          ..where((t) => t.pose.equals(scalePose)))
+        .watch()
+        .map((rows) => {for (final r in rows) r.dateIso: r.filePath});
+  }
+
+  Future<void> _deleteScalePhoto(String dateIso) async {
+    final existing =
+        await (_db.select(_db.progressPhotos)..where(
+              (t) => t.pose.equals(scalePose) & t.dateIso.equals(dateIso),
+            ))
+            .get();
+    for (final photo in existing) {
+      await deletePhoto(photo.id);
     }
   }
 }

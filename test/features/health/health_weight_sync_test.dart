@@ -153,6 +153,17 @@ void main() {
     expect(await c.read(healthWeightSyncProvider)(), 0);
   });
 
+  test('an imported weight keeps the time the scale took it', () async {
+    final c = await container();
+    await c.read(healthWeightSyncProvider)();
+
+    final row = (await db.select(db.bodyMeasurements).get()).singleWhere(
+      (r) => r.dateIso == '2026-08-13',
+    );
+    expect(row.measuredAt, isNotNull);
+    expect(row.measuredAt!.day, 13);
+  });
+
   test('a weigh-in the user deleted does not come back', () async {
     await typed('2026-08-12', 82);
     final c = await container();

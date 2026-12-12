@@ -2,12 +2,15 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
+import 'package:herculex/features/measurements/presentation/weigh_in_context_label.dart';
+import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
 import 'package:herculex/features/physique/application/goal_target_provider.dart';
 import 'package:herculex/features/physique/presentation/save_goal_target.dart';
@@ -523,15 +526,22 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
       final profile = ref.read(profileProvider).valueOrNull;
       final kg = latestKg ?? profile?.weightKg;
       if (!context.mounted) return;
-      final value = await WeightPickerSheet.show(
+      final input = await WeightPickerSheet.show(
         context,
         initialKg: kg,
         previousKg: latestKg,
         title: 'Log $_label',
       );
-      if (value != null && value > 0) {
+      if (input != null && input.kg > 0) {
         Haptics.medium();
-        await logBodyweight(ref, value);
+        final saved = await logBodyweight(ref, input);
+        if (saved.photosFailed > 0 && mounted) {
+          AppNotice.showWith(
+            ref,
+            'Weight saved; a photo could not be saved.',
+            kind: AppNoticeKind.info,
+          );
+        }
       }
       return;
     }
@@ -821,16 +831,25 @@ class _HistoryTile extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        subtitle: Text(
-          formattedDate,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.secondary,
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              formattedDate,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.secondary,
+              ),
+            ),
+            if (row.metric == 'bodyweight')
+              WeighInContextLabel(measuredAt: row.measuredAt),
+          ],
         ),
         onTap: onEdit,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (row.metric == 'bodyweight')
+              ScalePhotoButton(dateIso: row.dateIso),
             IconButton(
               icon: const Icon(Icons.edit_outlined, size: 20),
               color: AppColors.secondary,
