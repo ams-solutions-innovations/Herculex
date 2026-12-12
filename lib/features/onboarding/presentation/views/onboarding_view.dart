@@ -8,6 +8,7 @@ import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/auth_validator.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/onboarding/application/permission_providers.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_auth_flow.dart';
 import 'package:herculex/features/onboarding/presentation/widgets/onboarding_intro_page.dart';
@@ -346,7 +347,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         onSignedIn: _enterIntro,
         onContinueWithoutAccount:
             ref.read(platformCapabilitiesProvider).isWeb ||
-                ref.read(accountRequiredProvider)
+                ref.read(signInRequiredProvider)
             ? null
             : _enterIntro,
       ),

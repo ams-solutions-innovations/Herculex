@@ -262,6 +262,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         location: loc,
         profile: ref.read(profileProvider),
         from: _safeFrom(state),
+        requiresSignIn: ref.read(signInRequiredProvider),
       );
       if (target != null) return target;
       if (caps.isWeb && nativeOnlyRoutes.contains(loc)) {

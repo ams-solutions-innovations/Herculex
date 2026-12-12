@@ -93,6 +93,13 @@ final accountPhaseProvider = Provider<AccountPhase>((ref) {
   return session.uid == uid ? session.phase : AccountPhase.claiming;
 });
 
+/// Whether this build asks for a sign-in before showing anything: it does when
+/// it has a backend to sign in to. A build without one (tests, local
+/// development without credentials) runs on the phone alone.
+final signInRequiredProvider = Provider<bool>(
+  (ref) => ref.watch(syncBackendServiceProvider).isConfigured,
+);
+
 /// Signed in, but the account's own data has not arrived: no profile from
 /// anyone. Screens built from the profile show a "connect to load your
 /// account" state instead of defaults.

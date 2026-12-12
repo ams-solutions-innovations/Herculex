@@ -14,6 +14,15 @@ const _claimingExempt = <String>{
   AppRoutes.restoring,
 };
 
+/// The only pages a signed-out phone can sit on when the build has a backend:
+/// the ways into an account. (The reset-password page is let through before
+/// any phase is looked at.)
+const _signedOutOpen = <String>{
+  AppRoutes.accountSignIn,
+  AppRoutes.signIn,
+  AppRoutes.onboarding,
+};
+
 /// Pages the redirect moves a person on from once they are in.
 const _leaveWhenIn = <String>{
   AppRoutes.splash,
@@ -26,11 +35,15 @@ const _leaveWhenIn = <String>{
 /// local profile exists. A profile on the phone is not trusted until the
 /// phone knows whose it is (`claiming`) and, for an account that has none yet,
 /// has had a chance to fetch it (`restoring`). Null means "stay".
+///
+/// [requiresSignIn] is true when the build has a backend to sign in to: a
+/// signed-out phone then shows nothing of the data it holds.
 String? phoneGateRedirect({
   required AccountPhase phase,
   required String location,
   required AsyncValue<Profile?> profile,
   String? from,
+  bool requiresSignIn = false,
 }) {
   // The password-reset link signs the user in, and the new password comes
   // before anything else, whatever the account is still loading. The page
@@ -44,6 +57,7 @@ String? phoneGateRedirect({
     case AccountPhase.failed:
       return location == AppRoutes.restoring ? null : AppRoutes.restoring;
     case AccountPhase.signedOut:
+      if (requiresSignIn) return _signedOutRedirect(location, profile);
     case AccountPhase.ghost:
     case AccountPhase.ready:
       break;
@@ -69,4 +83,16 @@ String? phoneGateRedirect({
   // screens) into the app, or back to the deep link that sent the user here.
   if (_leaveWhenIn.contains(location)) return from ?? AppRoutes.app;
   return null;
+}
+
+/// Where a signed-out phone goes when an account is required: the welcome page
+/// if nobody has set the phone up, the sign-in page if somebody has.
+String? _signedOutRedirect(String location, AsyncValue<Profile?> profile) {
+  if (_signedOutOpen.contains(location)) return null;
+  if (profile.isLoading) {
+    return location == AppRoutes.splash ? null : AppRoutes.splash;
+  }
+  return profile.asData?.value == null
+      ? AppRoutes.onboarding
+      : AppPaths.accountSignIn(signedOut: true);
 }

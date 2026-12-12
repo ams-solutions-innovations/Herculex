@@ -6,7 +6,9 @@ import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/onboarding/presentation/views/onboarding_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _pump(WidgetTester tester) async {
+import '../../sync/fake_sync_backend_service.dart';
+
+Future<void> _pump(WidgetTester tester, {bool backend = false}) async {
   tester.view.physicalSize = const Size(900, 1800);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
@@ -15,7 +17,13 @@ Future<void> _pump(WidgetTester tester) async {
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        if (backend)
+          syncBackendServiceProvider.overrideWithValue(
+            FakeSyncBackendService(),
+          ),
+      ],
       child: MaterialApp(
         theme: AppTheme.lightTheme,
         home: const OnboardingView(),
@@ -32,6 +40,15 @@ void main() {
     expect(find.text('Continue with Apple'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Sign up with email'), findsOneWidget);
+  });
+
+  testWidgets('with a backend to sign in to, there is no way round it', (
+    tester,
+  ) async {
+    await _pump(tester, backend: true);
+
+    expect(find.text('Continue with Apple'), findsOneWidget);
+    expect(find.text('Continue without an account'), findsNothing);
   });
 
   testWidgets('without an account: intro, then goal step gates on a choice', (

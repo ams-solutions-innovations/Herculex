@@ -39,6 +39,54 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  group('a blocked home screen (signed out)', () {
+    late WidgetSyncService service;
+
+    Future<void> recovery(int score) =>
+        service.syncRecovery(scorePct: score, muscles: const [('Quads', 1)]);
+
+    setUp(() async {
+      service = WidgetSyncService();
+      await service.clearAll();
+      calls.clear();
+    });
+
+    tearDown(() => service.unblock());
+
+    test('is blanked, and nothing more reaches it', () async {
+      await recovery(50);
+      calls.clear();
+
+      await service.block();
+      await recovery(60);
+
+      expect(calls.map((c) => c.method), ['clearAll']);
+    });
+
+    test('gets the latest data back once unblocked', () async {
+      await recovery(50);
+      await service.block();
+      await recovery(60);
+      calls.clear();
+
+      await service.unblock();
+
+      expect(calls.single.method, 'syncRecovery');
+      expect((calls.single.arguments as Map)['scorePct'], 60);
+    });
+
+    test('never gets back what a wipe cleared', () async {
+      await recovery(50);
+      await service.block();
+      await service.clearAll();
+      calls.clear();
+
+      await service.unblock();
+
+      expect(calls, isEmpty);
+    });
+  });
+
   test(
     'syncRecovery sends the most fatigued muscles as name/score maps',
     () async {

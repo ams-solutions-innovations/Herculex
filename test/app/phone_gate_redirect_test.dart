@@ -20,11 +20,13 @@ String? _gate(
   String location, {
   AsyncValue<Profile?>? profile,
   String? from,
+  bool requiresSignIn = false,
 }) => phoneGateRedirect(
   phase: phase,
   location: location,
   profile: profile ?? _has(_profile),
   from: from,
+  requiresSignIn: requiresSignIn,
 );
 
 /// What the router does on a phone, per account phase. The point of the whole
@@ -142,7 +144,86 @@ void main() {
     });
   });
 
-  group('signed out behaves as it always did', () {
+  group('signed out of a build with a backend', () {
+    String? gate(String location, {AsyncValue<Profile?>? profile}) => _gate(
+      AccountPhase.signedOut,
+      location,
+      profile: profile,
+      requiresSignIn: true,
+    );
+
+    test('a phone with data opens on the sign-in page, not the app', () {
+      for (final location in [
+        AppRoutes.splash,
+        AppRoutes.app,
+        AppRoutes.profile,
+        AppRoutes.settingsAccount,
+        AppRoutes.insights,
+        AppRoutes.restoring,
+      ]) {
+        expect(
+          gate(location),
+          AppPaths.accountSignIn(signedOut: true),
+          reason: location,
+        );
+      }
+    });
+
+    test('a phone nobody has set up opens on the welcome page', () {
+      for (final location in [AppRoutes.splash, AppRoutes.app]) {
+        expect(
+          gate(location, profile: _has(null)),
+          AppRoutes.onboarding,
+          reason: location,
+        );
+      }
+    });
+
+    test('the pages that lead to an account stay open', () {
+      for (final location in [
+        AppRoutes.onboarding,
+        AppRoutes.accountSignIn,
+        AppRoutes.signIn,
+        AppRoutes.resetPassword,
+      ]) {
+        for (final profile in <AsyncValue<Profile?>>[
+          _has(_profile),
+          _has(null),
+        ]) {
+          expect(gate(location, profile: profile), isNull, reason: location);
+        }
+      }
+    });
+
+    test('a profile still loading from disk waits on the splash', () {
+      expect(
+        gate(AppRoutes.app, profile: const AsyncLoading<Profile?>()),
+        AppRoutes.splash,
+      );
+      expect(
+        gate(AppRoutes.splash, profile: const AsyncLoading<Profile?>()),
+        isNull,
+      );
+    });
+
+    test('a signed-in account is gated as before', () {
+      expect(
+        _gate(AccountPhase.ready, AppRoutes.app, requiresSignIn: true),
+        isNull,
+      );
+      expect(
+        _gate(
+          AccountPhase.ghost,
+          AppRoutes.app,
+          profile: _has(null),
+          requiresSignIn: true,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('signed out of a build with no backend behaves as it always did', () {
     test('no profile: onboarding; profile: the app', () {
       expect(
         _gate(AccountPhase.signedOut, AppRoutes.app, profile: _has(null)),

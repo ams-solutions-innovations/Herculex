@@ -122,8 +122,19 @@ reads no content from the apps beneath it. Tapping it expands the user's own
 live workout card — exercise, set, load, elapsed time and the same set controls
 the ongoing notification already offers — which closes on any touch outside it.
 
+**Sign-in is required** (a release build always has a backend): signed out,
+the app shows only the welcome and sign-in pages, and the home-screen widgets
+are blank. App Store guideline 5.1.1(v) lets an app require an account only
+when its core features depend on one. Expect the question in review: the
+answer is that training, nutrition and recovery history is tied to the account
+and synced across the person's devices. If review rejects that, the change is
+`signInRequiredProvider` in
+`lib/features/auth/application/account_session_providers.dart`. Account
+deletion (same guideline) is in Settings, and Sign in with Apple is offered
+beside Google (guideline 4.8).
+
 Data collection:
-- **Local-first by default**: unauthenticated usage stores all workouts, nutrition logs, and profile data solely on-device.
+- **Stored on the device first**: workouts, nutrition logs and profile data live in the app's own database and work offline once signed in.
 - **When signed in**: user-created workout history, nutrition logs, and custom entries sync securely to Supabase PostgreSQL protected by Row Level Security (`user_id = auth.uid()`).
 - **AI features**: food photos/labels sent for OCR are routed via secure Supabase Edge Function to Google Gemini; no user credentials or personal history leave the device.
 

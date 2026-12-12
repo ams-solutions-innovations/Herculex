@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/app/app_access.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/quick_scan_food.dart';
@@ -83,7 +84,7 @@ class AppShortcutsService {
     WidgetRef widgetRef,
   ) async {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!context.mounted) return;
+      if (!context.mounted || !ref.read(appUnlockedProvider)) return;
 
       if (shortcutType == 'start_empty_workout') {
         // 1. Switch to Workouts tab

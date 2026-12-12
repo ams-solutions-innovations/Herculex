@@ -25,6 +25,40 @@ class WidgetSyncService {
   final Clock _clock;
   final bool _enabled;
 
+  /// The last payload of each widget, so a home screen blanked for a
+  /// signed-out phone can be put back when the same data is in use again.
+  /// Static, like [_blocked]: every part of the app pushes through its own
+  /// instance.
+  static final _latest = <String, ({String method, Object? arguments})>{};
+  static bool _blocked = false;
+
+  /// Blanks the home screen and sends nothing more until [unblock]. A
+  /// signed-out phone shows nothing of its data there either.
+  Future<void> block() async {
+    if (!_enabled) return;
+    _blocked = true;
+    await _clearHomeScreen();
+  }
+
+  /// Puts back what [block] took off the home screen.
+  Future<void> unblock() async {
+    if (!_enabled || !_blocked) return;
+    _blocked = false;
+    for (final payload in [..._latest.values]) {
+      try {
+        await _channel.invokeMethod(payload.method, payload.arguments);
+      } on PlatformException catch (e) {
+        debugPrint('[WidgetSync] ${payload.method} failed: ${e.message}');
+      }
+    }
+  }
+
+  Future<void> _send(String method, Object? arguments, {String? slot}) async {
+    _latest[slot ?? method] = (method: method, arguments: arguments);
+    if (_blocked) return;
+    await _channel.invokeMethod(method, arguments);
+  }
+
   static const _channel = MethodChannel('com.ams.herculex/widget');
 
   /// Local day number the data being pushed belongs to.
@@ -57,7 +91,7 @@ class WidgetSyncService {
   }) async {
     if (!_enabled) return;
     try {
-      await _channel.invokeMethod('syncNutrition', {
+      await _send('syncNutrition', {
         'baseGoalKcal': baseGoalKcal,
         'foodKcal': foodKcal,
         'exerciseKcal': exerciseKcal,
@@ -86,7 +120,7 @@ class WidgetSyncService {
   }) async {
     if (!_enabled) return;
     try {
-      await _channel.invokeMethod('syncMacros', {
+      await _send('syncMacros', {
         'carbsCurrent': carbsCurrent,
         'carbsTarget': carbsTarget,
         'fatCurrent': fatCurrent,
@@ -108,7 +142,7 @@ class WidgetSyncService {
   }) async {
     if (!_enabled) return;
     try {
-      await _channel.invokeMethod('syncCns', {
+      await _send('syncCns', {
         'readinessPct': readinessPct,
         'status': status,
         'epochDay': _epochDay,
@@ -129,7 +163,7 @@ class WidgetSyncService {
   }) async {
     if (!_enabled) return;
     try {
-      await _channel.invokeMethod('syncRecovery', {
+      await _send('syncRecovery', {
         'scorePct': scorePct,
         'muscles': [
           for (final (name, score) in muscles) {'name': name, 'score': score},
@@ -153,7 +187,7 @@ class WidgetSyncService {
   }) async {
     if (!_enabled) return;
     try {
-      await _channel.invokeMethod('syncFasting', {
+      await _send('syncFasting', {
         'startedAtMs': startedAt?.millisecondsSinceEpoch,
         'targetSeconds': targetSeconds,
         'planLabel': planLabel,
@@ -176,8 +210,11 @@ class WidgetSyncService {
     final encoded = jsonEncode(data);
     if (_lastData[key] == encoded) return;
     try {
-      await _channel.invokeMethod('syncWidgetData', {'key': key, 'data': data});
-      _lastData[key] = encoded;
+      await _send('syncWidgetData', {
+        'key': key,
+        'data': data,
+      }, slot: 'syncWidgetData:$key');
+      if (!_blocked) _lastData[key] = encoded;
     } on PlatformException catch (e) {
       debugPrint('[WidgetSync] syncWidgetData($key) failed: ${e.message}');
     }
@@ -218,7 +255,7 @@ class WidgetSyncService {
     };
 
     try {
-      await _channel.invokeMethod('syncTheme', {
+      await _send('syncTheme', {
         'mode': switch (mode) {
           ThemeMode.dark => 'dark',
           ThemeMode.light => 'light',
@@ -235,9 +272,14 @@ class WidgetSyncService {
   }
 
   /// Clears all cached home-screen widget payloads so wiped or deleted user
-  /// data cannot linger on the launcher screen.
+  /// data cannot linger on the launcher screen, nor come back on [unblock].
   Future<void> clearAll() async {
     if (!_enabled) return;
+    _latest.clear();
+    await _clearHomeScreen();
+  }
+
+  Future<void> _clearHomeScreen() async {
     _lastData.clear();
     try {
       await _channel.invokeMethod('clearAll');

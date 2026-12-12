@@ -16,8 +16,9 @@ Widget accountSignInRoute(BuildContext context, GoRouterState state) =>
 ///
 /// Opened from Settings or the profile, it has a back button and returns
 /// there once signed in. Reached by signing out ([signedOut]), there is
-/// nothing to go back to: signing in or "Continue without an account" both
-/// lead into the app, whose data stayed on the phone.
+/// nothing to go back to: signing in leads into the app, whose data stayed on
+/// the phone. A build with no backend also offers "Continue without an
+/// account".
 class AccountSignInView extends ConsumerStatefulWidget {
   const AccountSignInView({super.key, this.signedOut = false});
 
@@ -71,7 +72,9 @@ class _AccountSignInViewState extends ConsumerState<AccountSignInView> {
     return OnboardingAuthFlow(
       onSignedIn: _requestLeave,
       onExit: widget.signedOut ? null : () => context.pop(),
-      onContinueWithoutAccount: widget.signedOut
+      // Only a build with no backend to sign in to offers a way round it.
+      onContinueWithoutAccount:
+          widget.signedOut && !ref.watch(signInRequiredProvider)
           ? () => context.go(AppRoutes.app)
           : null,
     );

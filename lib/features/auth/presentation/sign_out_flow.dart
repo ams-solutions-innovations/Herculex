@@ -10,7 +10,8 @@ import 'package:herculex/app/router/routes.dart';
 /// (the Account screen, the end of the profile).
 ///
 /// On a phone the data stays where it is and the person lands on the
-/// sign-in page. Unsynced changes get one push first: they would survive
+/// sign-in page, which they have to get past to see it again. Unsynced
+/// changes get one push first: they would survive
 /// signing back in with the same account, but signing in with a different
 /// one removes the previous account's data from the phone, so the person is
 /// told before that can happen. [switchAccount] only changes the wording.
@@ -29,9 +30,9 @@ Future<void> confirmSignOut(
     context,
     title: switchAccount ? 'Switch account?' : 'Sign out?',
     body:
-        'Your workouts and meals stay on this phone. If a different account '
-        'signs in here, they are removed from this phone. Everything already '
-        'synced stays in your account.',
+        'You’ll need to sign in again to see your data. If a different '
+        'account signs in on this phone, the data here is removed from it. '
+        'Everything already synced stays in your account.',
     action: switchAccount ? 'Switch account' : 'Sign out',
   );
   if (!confirmed || !context.mounted) return;
