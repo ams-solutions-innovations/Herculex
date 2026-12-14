@@ -98,6 +98,12 @@ final _entries = <_Entry>[
     (_, _) => 'Plan a wind-down slot on busy days.',
   ),
   _Entry(
+    'screens',
+    const [DayExposure.screens],
+    'Put the phone away a while before you lie down and keep the lights low.',
+    (_, _) => 'Charge the phone out of reach of the bed.',
+  ),
+  _Entry(
     'travel',
     const [DayExposure.travel],
     'Keep the room dark and cool.',

@@ -32,6 +32,7 @@ void main() {
           ('late_meal', 'Ate within 3 h of bed'),
           ('alcohol', 'Alcohol'),
           ('late_workout', 'Hard exercise late'),
+          ('screens_in_bed', 'Screens in bed'),
           ('stress', 'Stressful day'),
           ('travel', 'Travel or time-zone change'),
           ('unwell', 'Felt off'),

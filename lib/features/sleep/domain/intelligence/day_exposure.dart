@@ -33,6 +33,7 @@ enum DayExposure {
   lutealPhase('Luteal phase', ExposureGroup.body, 'luteal-phase nights'),
   lateMeal('Late meal', ExposureGroup.food, 'late meals'),
   stress('Stressful day', ExposureGroup.tag, 'stressful days'),
+  screens('Screens in bed', ExposureGroup.tag, 'screens in bed'),
   travel('Travel', ExposureGroup.tag, 'travel days'),
   unwell('Felt off', ExposureGroup.tag, 'days you felt off');
 
@@ -311,6 +312,7 @@ Set<DayExposure> exposuresFor(DayInputs day, PersonalNorms norms) {
   if (tags.contains(SleepTag.lateCaffeine)) out.add(DayExposure.lateCaffeine);
   if (tags.contains(SleepTag.lateMeal)) out.add(DayExposure.lateMeal);
   if (tags.contains(SleepTag.stress)) out.add(DayExposure.stress);
+  if (tags.contains(SleepTag.screens)) out.add(DayExposure.screens);
   if (tags.contains(SleepTag.travel)) out.add(DayExposure.travel);
   if (tags.contains(SleepTag.unwell)) out.add(DayExposure.unwell);
   return out;
