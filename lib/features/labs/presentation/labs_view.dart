@@ -11,6 +11,7 @@ import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insights_entry_card.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/hercul/presentation/widgets/hercul_insights_card.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
@@ -124,6 +125,7 @@ class _LabsViewState extends ConsumerState<LabsView> {
         children: [
           const HerculInsightsCard(),
           const SizedBox(height: 16),
+          const InsightsEntryCard(gapBelow: 16),
           if (result == null)
             ..._intro(context)
           else ...[

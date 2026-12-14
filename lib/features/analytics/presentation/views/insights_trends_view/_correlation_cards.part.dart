@@ -1,4 +1,4 @@
-part of '../insights_view.dart';
+part of '../insights_trends_view.dart';
 
 class _SleepVsRpeCard extends ConsumerWidget {
   const _SleepVsRpeCard();
@@ -22,10 +22,12 @@ class _SleepVsRpeCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Sleep vs. Gym RPE',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Sleep vs. Gym RPE',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               IconButton(
@@ -232,10 +234,12 @@ class _HrVsTonnageCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Resting HR vs. Tonnage',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Resting HR vs. Tonnage',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               IconButton(

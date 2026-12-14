@@ -14,6 +14,8 @@ import 'package:herculex/features/admin/presentation/admin_dashboard_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_recipe_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_workout_view.dart';
 import 'package:herculex/features/analytics/presentation/views/cns_view.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_story_view.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
 import 'package:herculex/features/analytics/presentation/views/insights_view.dart';
 import 'package:herculex/features/analytics/presentation/views/muscle_volume_detail_view.dart';
 import 'package:herculex/features/analytics/presentation/views/muscle_volume_overview_view.dart';
@@ -375,6 +377,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.insights,
         pageBuilder: (context, state) =>
             railToolPage(caps, state, const InsightsView()),
+      ),
+      GoRoute(
+        path: AppRoutes.insightsStory,
+        builder: (_, _) => const HxRailFrame(child: InsightsStoryView()),
+      ),
+      GoRoute(
+        path: AppRoutes.insightsTrends,
+        builder: (_, state) => HxRailFrame(
+          child: InsightsTrendsView(
+            trendKey: state.uri.queryParameters['trend'],
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.herculInsights,

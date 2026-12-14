@@ -1,0 +1,260 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/analytics/application/daily_brief_actions.dart';
+import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_story_view.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_view.dart';
+import 'package:herculex/features/analytics/presentation/widgets/trend_detail.dart';
+import 'package:herculex/features/programs/domain/day_swap_planner.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/fake_clock.dart';
+import 'daily_brief/brief_fixtures.dart';
+
+/// A read that stays loading.
+Future<T> _never<T>() => Completer<T>().future;
+
+class _Actions implements DailyBriefActions {
+  final swaps = <DaySwapPlan>[];
+
+  @override
+  Future<bool> applySwap(DaySwapPlan plan) async {
+    swaps.add(plan);
+    return true;
+  }
+
+  @override
+  Future<bool> setBedtimeReminder(RemindBedtime action) async => true;
+}
+
+final _newAccount = DailyBriefInputs(
+  now: now,
+  training: const BriefTraining(),
+  weight: const BriefWeight(),
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget home, {
+  required List<Override> overrides,
+  Size size = const Size(390, 3200),
+  bool settle = true,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => home),
+      for (final path in [AppRoutes.insightsStory, AppRoutes.insightsTrends])
+        GoRoute(
+          path: path,
+          builder: (_, state) => Scaffold(body: Text('route ${state.uri}')),
+        ),
+    ],
+  );
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: overrides,
+      child: MaterialApp.router(
+        theme: AppTheme.darkTheme,
+        routerConfig: router,
+      ),
+    ),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+}
+
+List<Override> _brief(DailyBriefInputs inputs, [_Actions? actions]) => [
+  clockProvider.overrideWithValue(FakeClock(now)),
+  dailyBriefInputsProvider.overrideWith((ref) async => inputs),
+  dailyBriefProvider.overrideWith((ref) async => composeDailyBrief(inputs)),
+  if (actions != null) dailyBriefActionsProvider.overrideWithValue(actions),
+];
+
+void main() {
+  testWidgets('a full day: subject, calls, outlook, wins, trends', (
+    tester,
+  ) async {
+    await _pump(tester, const InsightsView(), overrides: _brief(fullDay()));
+
+    expect(find.textContaining("TODAY'S SUBJECT"), findsOneWidget);
+    expect(find.text("Today's call"), findsOneWidget);
+    expect(find.textContaining('Three moves'), findsOneWidget);
+    expect(find.text('Swap to upper day'), findsOneWidget);
+    expect(find.text('If all three go well'), findsOneWidget);
+    expect(find.text('Well done!'), findsOneWidget);
+    expect(find.text('Trends'), findsOneWidget);
+    expect(
+      find.text('See the numbers · every chart, in one place →'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('it fits a narrow phone', (tester) async {
+    await _pump(
+      tester,
+      const InsightsView(),
+      overrides: _brief(fullDay()),
+      size: const Size(320, 640),
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2400));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new account is told what to log, and nothing more', (
+    tester,
+  ) async {
+    await _pump(tester, const InsightsView(), overrides: _brief(_newAccount));
+
+    expect(find.text('Nothing to tell you yet'), findsOneWidget);
+    expect(find.text("Today's call"), findsNothing);
+    expect(find.text('Trends'), findsNothing);
+    await tester.tap(
+      find.text('See the numbers · every chart, in one place →'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('route ${AppRoutes.insightsTrends}'), findsOneWidget);
+  });
+
+  testWidgets('the swap lists every move and Cancel changes nothing', (
+    tester,
+  ) async {
+    final actions = _Actions();
+    await _pump(
+      tester,
+      const InsightsView(),
+      overrides: _brief(fullDay(), actions),
+    );
+    await tester.tap(find.text('Swap to upper day'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wed 16 Dec → Today'), findsOneWidget);
+    expect(find.text('Today → Tomorrow'), findsOneWidget);
+    expect(find.text('Tomorrow → Wed 16 Dec'), findsOneWidget);
+    expect(find.text('No rest day is used.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(actions.swaps, isEmpty);
+
+    await tester.tap(find.text('Swap to upper day'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move sessions'));
+    await tester.pumpAndSettle();
+    expect(actions.swaps, [swap]);
+  });
+
+  testWidgets('a trend row opens that trend', (tester) async {
+    await _pump(tester, const InsightsView(), overrides: _brief(fullDay()));
+
+    await tester.tap(find.text('Bench Press'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('route ${AppPaths.insightsTrends('lift-1')}'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the story steps through its cards and ends with the moves', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const InsightsStoryView(),
+      overrides: _brief(fullDay()),
+      size: const Size(390, 900),
+    );
+
+    expect(find.text("What's going on"), findsOneWidget);
+    expect(find.text('1 / 4'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Do this today'), findsOneWidget);
+    expect(find.text("See all of today's insights →"), findsOneWidget);
+    await tester.tap(find.text('Read again'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 4'), findsOneWidget);
+  });
+
+  testWidgets('See the numbers: one trend in detail, then every chart', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await _pump(
+      tester,
+      const InsightsTrendsView(trendKey: 'lift-1'),
+      overrides: [
+        ..._brief(fullDay()),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        // The moved cards are their own story; here they only need to exist.
+        insightsWeekSummaryProvider.overrideWith((ref) => _never()),
+        recoveryV3Provider.overrideWith((ref) => _never()),
+        recoveryWarningsProvider.overrideWith((ref) => _never()),
+        cnsTrendsProvider.overrideWith((ref) => _never()),
+        topOneRmsProvider.overrideWith((ref) => _never()),
+        weeklyTonnageProvider.overrideWith((ref) => _never()),
+        pushPullBalanceProvider.overrideWith((ref) => _never()),
+        sleepVsRpeProvider.overrideWith((ref) => _never()),
+        hrVsTonnageProvider.overrideWith((ref) => _never()),
+      ],
+      size: const Size(390, 6000),
+      settle: false,
+    );
+
+    expect(find.text('Bench Press · estimated max'), findsOneWidget);
+    expect(find.text('WHAT THIS MEANS'), findsOneWidget);
+    for (final title in [
+      'All the numbers',
+      'TRAINING',
+      'SLEEP',
+      'FOOD',
+      'BODY',
+      'HOW THEY CONNECT',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+
+    await tester.tap(find.text('Weight'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Body weight'), findsOneWidget);
+    await tester.tap(find.text('1 year'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a trend in detail fits a narrow phone', (tester) async {
+    await _pump(
+      tester,
+      Scaffold(body: ListView(children: const [TrendDetail()])),
+      overrides: _brief(fullDay()),
+      size: const Size(320, 1600),
+    );
+
+    expect(find.text('Body weight'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

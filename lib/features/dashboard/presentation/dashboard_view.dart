@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insights_entry_card.dart';
 import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
@@ -278,10 +279,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               const WeeklyReportReadyCard(),
               if (!editMode) const MissedWorkoutCard(),
               if (!editMode) const TrainingCoachingPanel(),
-              // Config-driven widget grid (§18). Each visible slot maps to a
-              // standalone renderer or a Samsung-style widget stack, laid out
-              // in a 2-column staggered grid so widgets can go half- or
-              // full-width (One UI / iOS-style in-place resize).
+              if (!editMode) const InsightsEntryCard(),
+              // Config-driven widget grid (§18): each slot is a renderer or a
+              // stack, two columns, resizable between half and full width.
               StaggeredGrid.count(
                 crossAxisCount: _gridColumns(context),
                 mainAxisSpacing: 24,

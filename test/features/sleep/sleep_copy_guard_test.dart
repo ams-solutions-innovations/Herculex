@@ -16,6 +16,8 @@ final _jargon = RegExp(
   caseSensitive: false,
 );
 
+final _newScreen = RegExp(r'^(?:brief_|trend_|insights_|swap_day_)');
+
 /// `${...}` and `$name`: code inside a string, not words on the screen.
 final _interpolation = RegExp(r'\$\{[^}]*\}?|\$\w+');
 
@@ -51,15 +53,24 @@ Iterable<String> _literals(String source) sync* {
   if (buffer.isNotEmpty) yield buffer.toString();
 }
 
+/// The `.dart` files under [root], without the exFAT drive's `._` metadata.
+Iterable<File> _sources(String root) => Directory(root)
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((f) => f.path.endsWith('.dart'))
+    .where((f) => !f.uri.pathSegments.last.startsWith('._'));
+
 void main() {
   test('no sleep string mentions injury, hormones or clinical claims', () {
     final hits = <String>[];
-    final files = Directory('lib/features/sleep')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        // The guard lists the banned wording on purpose (D12).
-        .where((f) => !f.path.endsWith('sleep_claim_guard.dart'));
+    final files = [
+      // The guard lists the banned wording on purpose (D12).
+      ..._sources(
+        'lib/features/sleep',
+      ).where((f) => !f.path.endsWith('sleep_claim_guard.dart')),
+      // The daily brief talks about sleep too.
+      ..._sources('lib/features/analytics/domain/daily_brief'),
+    ];
     for (final file in files) {
       for (final text in _literals(file.readAsStringSync())) {
         final banned = _banned.firstMatch(text)?.group(0);
@@ -72,19 +83,19 @@ void main() {
     expect(hits, isEmpty, reason: hits.join('\n'));
   });
 
-  test('no sleep or labs screen uses engine words', () {
+  test('no sleep, labs or insights screen uses engine words', () {
     final hits = <String>[];
     final files = [
       for (final root in [
         'lib/features/sleep/presentation',
         'lib/features/labs/presentation',
+        'lib/features/analytics/domain/daily_brief',
       ])
-        ...Directory(root)
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))
-            // The exFAT drive's `._` metadata files are not source.
-            .where((f) => !f.uri.pathSegments.last.startsWith('._')),
+        ..._sources(root),
+      // The Insights screens. The charts they carry over are not rewritten.
+      ..._sources(
+        'lib/features/analytics/presentation',
+      ).where((f) => _newScreen.hasMatch(f.uri.pathSegments.last)),
     ];
     for (final file in files) {
       for (final text in _literals(file.readAsStringSync())) {
