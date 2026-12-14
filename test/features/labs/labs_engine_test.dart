@@ -38,6 +38,10 @@ void main() {
       expect(f.delta, 10);
       expect(f.support, 'Descriptive change');
       expect(f.coverage, 1);
+      // Screen copy: plain, with no statistics words.
+      expect(f.detail, 'Recorded average: 0.0 → 10.0 kg.');
+      expect(f.limitations, contains('Only counts days you logged.'));
+      expect(f.limitations, contains('This shows what changed, not why.'));
     },
   );
   test('missing and nonfinite samples do not produce a conclusion', () {
@@ -49,6 +53,10 @@ void main() {
     expect(f.n, 1);
     expect(f.delta, isNull);
     expect(f.support, 'Collecting data');
+    expect(
+      f.detail,
+      'Log at least 3 days in each half of this period to compare them.',
+    );
   });
   test('revoked categories excluded from all outputs', () {
     expect(LabsEngine.analyze([observation(0, 80)], period, {}), isEmpty);

@@ -196,7 +196,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                 Row(
                   children: [
                     for (final (k, v) in [
-                      ('OUTCOME', labsMetricLabels[metric] ?? metric),
+                      ('OUTCOME', labsMetricLabel(metric)),
                       ('DIRECTION', increase ? 'Increase' : 'Decrease'),
                       (
                         'TARGET',
@@ -395,7 +395,7 @@ class _PastExperimentRow extends ConsumerWidget {
     final start = DateTime.parse(e['at'] as String);
     final unit = '${e['unit'] ?? ''}';
     final delta = (evaluation?['delta'] as num?)?.toDouble();
-    final metric = labsMetricLabels[e['metric']] ?? '${e['metric']}';
+    final metric = labsMetricLabel('${e['metric']}');
     final String sub;
     if (stopped) {
       final stoppedAt = e['stoppedAt'] == null

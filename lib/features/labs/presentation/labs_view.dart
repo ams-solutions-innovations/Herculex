@@ -29,6 +29,7 @@ part 'labs_view/_experiment_dialogs.part.dart';
 part 'labs_view/_logging.part.dart';
 part 'labs_view/_library.part.dart';
 part 'labs_view/_ai.part.dart';
+part 'labs_view/_plain_words.part.dart';
 
 class LabsEntryCard extends ConsumerWidget {
   const LabsEntryCard({super.key});

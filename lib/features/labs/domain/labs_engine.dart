@@ -1,5 +1,8 @@
 import 'dart:math';
+import 'package:herculex/features/labs/domain/labs_metric_labels.dart';
 import 'package:herculex/features/labs/domain/labs_models.dart';
+
+export 'package:herculex/features/labs/domain/labs_metric_labels.dart';
 
 class LabsAnalysisRule {
   const LabsAnalysisRule(
@@ -134,49 +137,6 @@ const labsSources = {
       'https://pubmed.ncbi.nlm.nih.gov/38878117/',
 };
 
-const labsMetricLabels = {
-  'exercise_load': 'Progression through load',
-  'exercise_reps': 'Progression through repetitions',
-  'exercise_sets': 'Progression through working sets',
-  'supplement_dose': 'Recorded supplement dose',
-  'muscle_sets': 'Primary-muscle working sets',
-  'set_type': 'Working sets by technique',
-  'rep_band_1_5': 'Low-rep working sets (1–5)',
-  'rep_band_6_12': 'Moderate-rep working sets (6–12)',
-  'rep_band_13_30': 'High-rep working sets (13–30)',
-  'e1rm': 'Estimated 1RM',
-  'bodyweight': 'Bodyweight',
-  'sleep_hours': 'Sleep duration',
-  'training_minutes': 'Training duration',
-  'working_sets': 'Working sets',
-  'reps': 'Repetitions',
-  'rpe': 'Recorded effort',
-  'density': 'Working sets per minute',
-  'advanced_fraction': 'Advanced-set share',
-  'superset_fraction': 'Superset share',
-  'kcal': 'Recorded energy intake',
-  'protein': 'Recorded protein',
-  'protein_g_kg': 'Protein per kg',
-  'carbs': 'Recorded carbohydrates',
-  'fat': 'Recorded fat',
-  'fiber': 'Recorded fibre',
-  'fasting_hours': 'Fasting duration',
-  'steps': 'Steps',
-  'water_ml': 'Water',
-  'resting_hr': 'Resting heart rate',
-  'energy': 'Energy',
-  'stress': 'Stress',
-  'pain': 'Soreness',
-  'hunger': 'Hunger',
-  'digestion': 'Digestive discomfort',
-  'physique_checkin': 'Physique check-in',
-  'training_hour': 'Training start time',
-  'rep_mean': 'Mean reps per working set',
-  'sleep_quality': 'Sleep quality',
-  'caffeine_mg': 'Caffeine',
-  'alcohol_units': 'Alcohol',
-};
-
 /// Pure, deterministic engine. Descriptive metrics never imply causality.
 abstract final class LabsEngine {
   static List<LabsFinding> analyze(
@@ -224,10 +184,10 @@ abstract final class LabsEngine {
           id: 'trend:${entry.key}',
           category: rows.first.category,
           title:
-              '${labsMetricLabels[metric] ?? metric}${rows.first.stratum.isEmpty ? '' : ' · ${rows.first.stratum}'}',
+              '${labsMetricLabel(metric)}${rows.first.stratum.isEmpty ? '' : ' · ${rows.first.stratum}'}',
           detail: enough
-              ? 'Recorded average: ${a!.toStringAsFixed(1)} → ${b!.toStringAsFixed(1)} ${rows.first.unit}. Descriptive change within this period.'
-              : 'Collect observations in both halves of this period (at least 3 days each).',
+              ? 'Recorded average: ${a!.toStringAsFixed(1)} → ${b!.toStringAsFixed(1)} ${rows.first.unit}.'
+              : 'Log at least 3 days in each half of this period to compare them.',
           support: enough ? 'Descriptive change' : 'Collecting data',
           points: rows,
           coverage: min(
@@ -241,12 +201,12 @@ abstract final class LabsEngine {
           comparisonStart: period.start,
           comparisonEnd: period.end,
           limitations: [
-            'Logged days may not represent unlogged days.',
+            'Only counts days you logged.',
             if (rows.any((r) => r.quality == 'estimated'))
               'Includes estimates, not direct measurements.',
             if (rows.first.category == LabsCategory.nutrition)
               'Food logging can be incomplete; recorded intake is not confirmed total intake.',
-            'This change does not identify its cause.',
+            'This shows what changed, not why.',
           ],
         ),
       );
@@ -267,7 +227,7 @@ abstract final class LabsEngine {
           LabsCategory.supplements,
           metric,
           'e1rm',
-          '${metric.substring(11)} & comparable strength',
+          '${labsMetricLabel(metric)} & comparable strength',
           lagDays: 7,
         ),
       );
@@ -277,7 +237,7 @@ abstract final class LabsEngine {
           LabsCategory.supplements,
           metric,
           'bodyweight',
-          '${metric.substring(11)} & bodyweight',
+          '${labsMetricLabel(metric)} & bodyweight',
           lagDays: 7,
         ),
       );
@@ -287,7 +247,7 @@ abstract final class LabsEngine {
           LabsCategory.supplements,
           metric,
           'sleep_hours',
-          '${metric.substring(11)} & following sleep',
+          '${labsMetricLabel(metric)} & following sleep',
           lagDays: 1,
         ),
       );
@@ -341,7 +301,7 @@ abstract final class LabsEngine {
             category: category,
             title: category.label,
             detail:
-                'No supported observations in this period. Add records in the existing tracker.',
+                'Nothing logged for this in the period yet. Add it in the tracker you already use.',
             support: 'Collecting data',
             points: const [],
             coverage: 0,
