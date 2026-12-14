@@ -120,6 +120,9 @@ bool _sameContributions(List<ScoreContribution> a, List<ScoreContribution> b) {
 class SleepScoreEngine {
   const SleepScoreEngine._();
 
+  /// The score from which a night is titled "Good night".
+  static const goodNightScore = 75;
+
   static SleepRecoveryScore calculate(
     SleepRecord record, {
     SleepScoreContext? context,
@@ -348,7 +351,7 @@ class SleepScoreEngine {
         'Great night',
         'A full night. You are well set up for a hard session.',
       ),
-      >= 75 => (
+      >= goodNightScore => (
         SleepRecoveryCategory.prime,
         'Good night',
         'A solid night. Train as planned.',

@@ -153,7 +153,7 @@ void main() {
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.cautious));
       expect(impact.readinessPercent, equals(75));
       expect(impact.volumeFactor, lessThan(1.0));
-      expect(impact.statusBadge, contains('15%'));
+      expect(impact.statusBadge, 'LIGHTER TODAY');
       expect(impact.headline, 'A short night: ease volume back');
     });
 

@@ -299,6 +299,57 @@ void main() {
       expect(find.byType(SleepWeightliftingImpactCard), findsOneWidget);
     });
 
+    testWidgets('the lifting card agrees with a good score', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final record = SleepRecord.fromHours(
+        dateIso: '2026-10-13',
+        totalHours: 6.5,
+      );
+      tester.view.physicalSize = const Size(900, 6000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          selectedSleepRecordProvider.overrideWith(
+            (ref) => Stream.value(record),
+          ),
+          todaySleepProvider.overrideWith((ref) => Stream.value(record)),
+          sleepScoreProvider(record).overrideWithValue(
+            const SleepRecoveryScore(
+              score: 81,
+              category: SleepRecoveryCategory.prime,
+              title: 'Good night',
+              description: 'A solid night. Train as planned.',
+            ),
+          ),
+          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+          sleepHistoryProvider(
+            wakePatternDays,
+          ).overrideWith((ref) => Stream.value([])),
+          sleepLiftingCorrelationProvider.overrideWith(
+            (ref) => Future.value(SleepLiftingCorrelation.empty()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: SleepTrackingView()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        find.text('Good sleep, but short: one set less per exercise'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets(
       'SleepTrackingView responds to swipe gestures to change selected date',
       (tester) async {

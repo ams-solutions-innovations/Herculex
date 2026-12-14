@@ -170,7 +170,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     final score = record == null ? null : ref.watch(sleepScoreProvider(record));
     final impact = record == null
         ? null
-        : liftingImpactFor(record, goalHours: targetHours);
+        : liftingImpactFor(
+            record,
+            goalHours: targetHours,
+            sleepScore: score?.score,
+          );
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
