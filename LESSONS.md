@@ -276,3 +276,7 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   `find -name`). Run `git commit` as its own command.
 - **`dart analyze <single files>` crashes the analysis server here.** Analyze the
   folders: `lib test tool scripts docs`.
+- **iPhone drops every notification tap** unless
+  `UNUserNotificationCenter.current().delegate` is set. Setting it also shows
+  notifications over the open app, and iOS 14+ goes by `presentBanner` and
+  `presentList` (both on by default), not `presentAlert`.

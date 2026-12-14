@@ -190,10 +190,10 @@ Steps:
 
 ### As built (2026-12-14)
 
-On branch `feature/sleep-p3-checkin`. Not yet tried on a phone, not merged.
+Merged into `master` on 2026-12-14, after the founder tried the build on iPhone.
 
 - **Time (replaces "usual wake + 20 min" above):** the user sets it in notification settings. Default 09:00, noon at the latest. If last night has already synced, the text quotes the watch's hours.
-- **Actions:** Great / Okay / Rough save without opening the app. On iPhone this needed the plugin registrant callback in `AppDelegate.swift`. Whether iPhone taps reach the app at all is still unchecked: nothing sets `UNUserNotificationCenter.current().delegate`, and adding that line needs the founder's yes.
+- **Actions:** Great / Okay / Rough save without opening the app. On iPhone this needed two things in `AppDelegate.swift`: the plugin registrant callback, and `UNUserNotificationCenter.current().delegate = self`. Without the second no notification tap reached Dart, so the other reminders' taps work there for the first time. Not confirmed: whether a button tap reaches an app that was swiped away.
 - **New tag "Screens in bed"**, with its own advice.
 - **Left out:** the "After 14 check-ins" line (those patterns are step 5), and asking the moment sleep data arrives with the app closed (needs HealthKit background delivery and Swift; Android is separate work).
 - **For the compliance list:** the check-in note and mood are in SharedPreferences, like the evening tags, so they go into iPhone backups. The database does not.
