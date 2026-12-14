@@ -105,7 +105,7 @@ SleepVerdictTone _tone(SleepVerdictInput input, bool isShort) {
       : SleepVerdictTone.ok;
 }
 
-String _duration(int minutes) =>
+String formatSleepMinutes(int minutes) =>
     minutes < 60 ? '$minutes min' : formatSleepDuration(minutes / 60);
 
 String? _againstUsual(SleepVerdictInput input) {
@@ -113,7 +113,7 @@ String? _againstUsual(SleepVerdictInput input) {
   if (usual == null) return null;
   final diff = ((input.sleptHours - usual) * 60).round();
   if (diff.abs() < _aboutUsualMinutes) return 'about as long as usual';
-  return '${_duration(diff.abs())} ${diff > 0 ? 'more' : 'less'} than usual';
+  return '${formatSleepMinutes(diff.abs())} ${diff > 0 ? 'more' : 'less'} than usual';
 }
 
 String _headline(SleepVerdictInput input, int shortBy, bool isShort) {
@@ -122,18 +122,20 @@ String _headline(SleepVerdictInput input, int shortBy, bool isShort) {
   final deep = input.deepAboveUsual ? ', with plenty of deep sleep' : '';
   final slept = '${formatSleepDuration(input.sleptHours)} asleep';
   if (score == null) {
-    final under = isShort ? ', ${_duration(shortBy)} under your goal' : '';
+    final under = isShort
+        ? ', ${formatSleepMinutes(shortBy)} under your goal'
+        : '';
     return 'You slept ${formatSleepDuration(input.sleptHours)}$under.';
   }
   if (score >= SleepScoreEngine.goodNightScore) {
     // One story: a good night that was short says both, never just "short".
     return isShort
-        ? 'Good sleep, but short: ${_duration(shortBy)} under your goal.'
+        ? 'Good sleep, but short: ${formatSleepMinutes(shortBy)} under your goal.'
         : 'A solid night: ${usual ?? slept}$deep.';
   }
   if (score >= _okNightScore) return 'An OK night: ${usual ?? slept}.';
   return isShort
-      ? 'A short night: ${_duration(shortBy)} under your goal.'
+      ? 'A short night: ${formatSleepMinutes(shortBy)} under your goal.'
       : 'A rough night: ${usual ?? slept}.';
 }
 
