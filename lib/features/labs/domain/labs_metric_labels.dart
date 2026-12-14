@@ -1,6 +1,10 @@
 /// Screen names for the metric keys Labs reads.
 library;
 
+import 'package:herculex/features/supplements/domain/supplement_presets.dart';
+import 'package:herculex/features/workouts/domain/equipment_variants.dart';
+import 'package:herculex/features/workouts/domain/set_type.dart';
+
 const labsMetricLabels = {
   'exercise_load': 'Progression through load',
   'exercise_reps': 'Progression through repetitions',
@@ -63,10 +67,47 @@ String labsMetricLabel(String metric) {
   final known = labsMetricLabels[metric];
   if (known != null) return known;
   if (metric.startsWith('supplement:')) {
-    return metric
-        .substring('supplement:'.length)
-        .replaceFirst(RegExp(r' \[[^\]]*\]$'), '');
+    return _productName(metric.substring('supplement:'.length));
   }
   if (metric.startsWith('custom:')) return metric.substring('custom:'.length);
   return metric;
+}
+
+/// What a finding's stratum reads as on screen. The stored value is left as it
+/// is: it groups the observations and is part of the finding's id.
+String labsStratumLabel(String metric, String stratum) {
+  final parts = stratum.split(' · ');
+  switch (metric) {
+    case 'set_type':
+      return _setTypeLabel(stratum);
+    case 'supplement_dose':
+      // 'Creatine [preset_creatine] · g'
+      parts.first = _productName(parts.first);
+    case 'exercise_load' || 'exercise_reps' || 'exercise_sets' || 'e1rm':
+      // 'Bench press · machine_plate · Raw · RPE 8'. Counted from the end,
+      // because the exercise name is the user's to choose.
+      if (parts.length >= 4) {
+        final at = parts.length - 3;
+        parts[at] = equipmentVariantLabel(parts[at]).replaceAll('_', ' ');
+      }
+  }
+  return parts.join(' · ');
+}
+
+String _setTypeLabel(String id) {
+  for (final type in SetType.values) {
+    if (type.id == id) return type.label;
+  }
+  return id.replaceAll('_', ' ');
+}
+
+/// 'Creatine [preset_creatine]' reads 'Creatine'. A product no longer in the
+/// tracker has only its id for a name, so a preset's name is looked up from it.
+String _productName(String named) {
+  final match = RegExp(r'^(.*) \[([^\]]*)\]$').firstMatch(named);
+  if (match == null) return named;
+  final name = match.group(1)!, id = match.group(2)!;
+  if (name != id) return name;
+  final preset = SupplementPreset.byKey(id.replaceFirst('preset_', ''));
+  return preset?.name ?? 'Removed supplement';
 }
