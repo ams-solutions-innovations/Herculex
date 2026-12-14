@@ -70,6 +70,10 @@ extension ProgramDaySwap on ProgramsRepository {
     );
   }
 
+  /// What the session in [row] trains.
+  Future<SessionFocus> readSessionFocus(ScheduledWorkoutRow row) =>
+      _focusOf(row.schedule, row.title);
+
   /// Moves every session in [plan] in one transaction. False, with nothing
   /// written, when the schedule no longer gives the plan the user confirmed.
   Future<bool> applyUpperDaySwap(DaySwapPlan plan, {required DateTime today}) {
