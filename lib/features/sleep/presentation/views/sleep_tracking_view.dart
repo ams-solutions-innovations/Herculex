@@ -14,6 +14,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
@@ -117,8 +118,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     setState(() => _isSyncing = true);
     // Taken before the awaits: the page may be gone by the time they finish.
     final rescheduleOutlook = ref.read(sleepOutlookRescheduleProvider);
+    final rescheduleCheckIn = ref.read(sleepCheckInRescheduleProvider);
     await ref.read(healthServiceProvider).runDailySync();
     unawaited(rescheduleOutlook());
+    unawaited(rescheduleCheckIn());
     if (!mounted) return;
     setState(() => _isSyncing = false);
   }

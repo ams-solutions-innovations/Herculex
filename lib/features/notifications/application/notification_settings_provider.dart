@@ -58,6 +58,7 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
       s.dailyLogReminderEnabled,
       s.weeklyReportEnabled,
       s.sleepOutlookEnabled,
+      s.sleepCheckInEnabled,
     ];
     final old = switches(before);
     final now = switches(after);
@@ -122,6 +123,14 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
 
   Future<void> setSleepOutlookEnabled(bool enabled) async {
     await update(state.copyWith(sleepOutlookEnabled: enabled));
+  }
+
+  Future<void> setSleepCheckInEnabled(bool enabled) async {
+    await update(state.copyWith(sleepCheckInEnabled: enabled));
+  }
+
+  Future<void> setSleepCheckInTime(String timeHHMM) async {
+    await update(state.copyWith(sleepCheckInTimeHHMM: timeHHMM));
   }
 }
 

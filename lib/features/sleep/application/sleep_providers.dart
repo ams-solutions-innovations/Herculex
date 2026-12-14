@@ -5,8 +5,10 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
+import 'package:herculex/features/sleep/data/sleep_check_in_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
@@ -36,6 +38,26 @@ final sleepTagsForNightProvider = StreamProvider.family<Set<SleepTag>, String>((
   final repo = ref.watch(sleepTagsRepositoryProvider);
   return _readOnChange(repo.changes, () => repo.tagsFor(night));
 });
+
+/// The one instance every rating goes through, so its listeners hear it.
+final sleepCheckInRepositoryProvider = Provider<SleepCheckInRepository>((ref) {
+  final repo = SleepCheckInRepository(ref.watch(sharedPreferencesProvider));
+  ref.onDispose(repo.dispose);
+  return repo;
+});
+
+/// What is known about one morning: its rating, or that it was skipped.
+typedef SleepCheckInDay = ({SleepCheckIn? checkIn, bool skipped});
+
+/// The check-in of the night filed under a `dateIso`, live.
+final sleepCheckInForDayProvider =
+    StreamProvider.family<SleepCheckInDay, String>((ref, night) {
+      final repo = ref.watch(sleepCheckInRepositoryProvider);
+      return _readOnChange(
+        repo.changes,
+        () => (checkIn: repo.forDate(night), skipped: repo.isSkipped(night)),
+      );
+    });
 
 /// How far back the evening tags are read: the same half year as the wake
 /// pattern.

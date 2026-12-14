@@ -1,6 +1,13 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/app/providers.dart';
+import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
+import 'package:herculex/features/notifications/data/notification_sync_service.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
+import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_notification_scheduler.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_taps.dart';
@@ -11,6 +18,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../support/fake_clock.dart';
+import '../../support/test_database.dart';
 import '../notifications/notification_schedulers_test.dart'
     show FakeLocalNotificationsPlugin;
 
@@ -232,6 +240,88 @@ void main() {
       final read = NotificationSettings.fromRawJson(saved.toRawJson());
       expect(read.sleepCheckInEnabled, isFalse);
       expect(read.sleepCheckInTimeHHMM, '11:15');
+    });
+  });
+
+  group('rescheduling from what the app knows', () {
+    late AppDatabase db;
+    late FakeLocalNotificationsPlugin plugin;
+    late ProviderContainer container;
+
+    setUp(() async {
+      db = await openTestDatabase();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      plugin = FakeLocalNotificationsPlugin();
+      container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 14, 6))),
+          localNotificationsPluginProvider.overrideWithValue(plugin),
+          // The real notifier would ask the system for permission.
+          notificationSettingsProvider.overrideWith(
+            (ref) => NotificationSettingsNotifier(
+              ref.watch(notificationSettingsRepositoryProvider),
+            ),
+          ),
+        ],
+      );
+    });
+
+    tearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+
+    List<Map<String, dynamic>> today() => [
+      for (final c in plugin.scheduledCalls)
+        if (c['payload'] == sleepCheckInPayload(_day)) c,
+    ];
+
+    Future<void> reschedule() =>
+        container.read(sleepCheckInRescheduleProvider)();
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    test('asks at 09:00, with the night the watch recorded', () async {
+      await container
+          .read(sleepRepositoryProvider)
+          .saveManualSleep(dateIso: _day, totalHours: 7.2);
+      await reschedule();
+      // Typed in by hand: the watch said nothing.
+      expect(today().single['body'], 'Rate it in 5 seconds.');
+      expect((today().single['scheduledDate'] as tz.TZDateTime).hour, 9);
+    });
+
+    test('nothing for a morning already rated', () async {
+      await container
+          .read(sleepCheckInRepositoryProvider)
+          .saveMood(_day, SleepMood.okay, DateTime(2026, 12, 14, 6));
+      await reschedule();
+
+      expect(today(), isEmpty);
+      expect(plugin.scheduledCalls, hasLength(6));
+    });
+
+    test('the sync service follows a rating and the chosen time', () async {
+      container.read(notificationSyncServiceProvider);
+      await container
+          .read(notificationSettingsProvider.notifier)
+          .setSleepCheckInTime('11:30');
+      await until(() => today().isNotEmpty);
+      expect((today().last['scheduledDate'] as tz.TZDateTime).hour, 11);
+
+      plugin.cancelledIds.clear();
+      await container
+          .read(sleepCheckInRepositoryProvider)
+          .saveMood(_day, SleepMood.great, DateTime(2026, 12, 14, 6));
+      await until(() => plugin.cancelledIds.contains(today().last['id']));
+      expect(plugin.cancelledIds, contains(today().last['id']));
     });
   });
 }

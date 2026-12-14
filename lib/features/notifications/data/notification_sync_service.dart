@@ -5,13 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 
 /// Coordinates and synchronizes all local notifications (meals, supplements,
 /// fasting, daily check-in) whenever user data or notification settings change.
 class NotificationSyncService with WidgetsBindingObserver {
   final Ref _ref;
+  StreamSubscription<void>? _checkIns;
 
   NotificationSyncService(this._ref) {
     _initListeners();
@@ -19,6 +22,7 @@ class NotificationSyncService with WidgetsBindingObserver {
   }
 
   void dispose() {
+    unawaited(_checkIns?.cancel());
     WidgetsBinding.instance.removeObserver(this);
   }
 
@@ -31,6 +35,7 @@ class NotificationSyncService with WidgetsBindingObserver {
       unawaited(_syncSupplements());
       // The day's food and training may have changed what tonight holds.
       unawaited(_syncSleepOutlook());
+      unawaited(_syncSleepCheckIn());
     }
   }
 
@@ -60,7 +65,17 @@ class NotificationSyncService with WidgetsBindingObserver {
       if (prev?.sleepOutlookEnabled != next.sleepOutlookEnabled) {
         _syncSleepOutlook();
       }
+      if (prev?.sleepCheckInEnabled != next.sleepCheckInEnabled ||
+          prev?.sleepCheckInTimeHHMM != next.sleepCheckInTimeHHMM) {
+        _syncSleepCheckIn();
+      }
     });
+
+    // A rated or skipped morning is not asked about.
+    _checkIns = _ref
+        .read(sleepCheckInRepositoryProvider)
+        .changes
+        .listen((_) => unawaited(_syncSleepCheckIn()));
 
     _ref.listen(mealSlotsProvider, (_, _) => _syncMeals());
 
@@ -79,7 +94,14 @@ class NotificationSyncService with WidgetsBindingObserver {
       _syncDailyLog(),
       _syncWeeklyReport(),
       _syncSleepOutlook(),
+      _syncSleepCheckIn(),
     ]);
+  }
+
+  Future<void> _syncSleepCheckIn() async {
+    try {
+      await _ref.read(sleepCheckInRescheduleProvider)();
+    } catch (_) {}
   }
 
   Future<void> _syncMeals() async {
