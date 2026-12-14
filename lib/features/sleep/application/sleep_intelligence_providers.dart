@@ -218,7 +218,7 @@ final tonightExposuresProvider = FutureProvider<Set<DayExposure>>((ref) async {
 
 /// Nights tagged unwell or travel: their own numbers still count, but they
 /// are left out of what "normal" is.
-Set<String> _offNights(Map<String, Set<SleepTag>> tagged) => {
+Set<String> offNights(Map<String, Set<SleepTag>> tagged) => {
   for (final e in tagged.entries)
     if (e.value.contains(SleepTag.unwell) || e.value.contains(SleepTag.travel))
       e.key,
@@ -241,7 +241,7 @@ final sleepIntelligenceProvider =
       final tags = ref
           .watch(sleepTagsRepositoryProvider)
           .allSince(dateIso(now.addDays(-sleepIntelligenceDays)));
-      final exclude = _offNights(tags);
+      final exclude = offNights(tags);
 
       final night = nights.where((n) => n.dateIso == nightIso).firstOrNull;
       final deviations = night == null
@@ -405,7 +405,7 @@ final sleepScoreContextProvider =
       final needHours = ref.watch(sleepTargetHoursProvider);
       ref.watch(_sleepTagWritesProvider);
       final nights = await ref.watch(nightFeaturesProvider.future);
-      final exclude = _offNights(
+      final exclude = offNights(
         ref
             .watch(sleepTagsRepositoryProvider)
             .allSince(dateIso(now.addDays(-sleepIntelligenceDays))),

@@ -105,9 +105,6 @@ SleepVerdictTone _tone(SleepVerdictInput input, bool isShort) {
       : SleepVerdictTone.ok;
 }
 
-String formatSleepMinutes(int minutes) =>
-    minutes < 60 ? '$minutes min' : formatSleepDuration(minutes / 60);
-
 String? _againstUsual(SleepVerdictInput input) {
   final usual = input.usualHours;
   if (usual == null) return null;
