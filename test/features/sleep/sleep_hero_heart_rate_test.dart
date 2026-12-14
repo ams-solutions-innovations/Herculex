@@ -53,9 +53,32 @@ void main() {
   ) async {
     await pumpGauge(tester);
 
-    expect(find.text('RESTING HR'), findsOneWidget);
+    expect(find.text('RESTING HR (DAY)'), findsOneWidget);
     expect(find.text('Daily reading'), findsOneWidget);
     expect(find.text('61 bpm'), findsOneWidget);
+  });
+
+  testWidgets('the sleeping figure is named apart from the daytime one', (
+    tester,
+  ) async {
+    await pumpGauge(
+      tester,
+      night: const NightBiometrics(dateIso: '2026-10-13', sleepingHrBpm: 52),
+    );
+
+    expect(find.text('HR ASLEEP'), findsOneWidget);
+    expect(find.text('52 bpm'), findsOneWidget);
+  });
+
+  testWidgets('the longer label fits a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await pumpGauge(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('RESTING HR (DAY)'), findsOneWidget);
   });
 
   test('the night is watched by its date', () async {
