@@ -4,6 +4,7 @@ enum SleepTag {
   lateMeal('late_meal', 'Ate within 3 h of bed'),
   alcohol('alcohol', 'Alcohol'),
   lateWorkout('late_workout', 'Hard exercise late'),
+  screens('screens_in_bed', 'Screens in bed'),
   stress('stress', 'Stressful day'),
   travel('travel', 'Travel or time-zone change'),
   unwell('unwell', 'Felt off');

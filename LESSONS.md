@@ -265,3 +265,18 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   everywhere, and translate native numbers in `MainTab.fromWidgetArg`.
 - **A phone build needs no push.** The APFS clone can fetch a branch straight
   from the SSD repo: `git fetch <ssd-repo-path> <branch>`.
+
+## 2026-12-14 — morning check-in
+
+- **A notification button writes from another isolate.** The open app's
+  SharedPreferences cache does not see it: `reload()` on resume before reading.
+- **A new `DayExposure` needs an entry in `outlook_suggestions.dart`**, or the
+  "every exposure with advice has it" test fails.
+- **The commit hook reads `-n` anywhere on the line as `--no-verify`** (`grep -n`,
+  `find -name`). Run `git commit` as its own command.
+- **`dart analyze <single files>` crashes the analysis server here.** Analyze the
+  folders: `lib test tool scripts docs`.
+- **iPhone drops every notification tap** unless
+  `UNUserNotificationCenter.current().delegate` is set. Setting it also shows
+  notifications over the open app, and iOS 14+ goes by `presentBanner` and
+  `presentList` (both on by default), not `presentAlert`.

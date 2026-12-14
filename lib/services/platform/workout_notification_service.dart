@@ -7,6 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:herculex/core/utils/local_timezone.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_action_queue.dart';
 import 'package:herculex/features/fasting/domain/fasting_schedule_payload.dart';
+import 'package:herculex/features/sleep/data/sleep_check_in_notification_scheduler.dart';
+import 'package:herculex/features/sleep/data/sleep_check_in_taps.dart';
 import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payload.dart';
 import 'package:herculex/features/supplements/data/pending_supplement_action_queue.dart';
 import 'package:herculex/features/supplements/data/supplement_notification_scheduler.dart';
@@ -26,6 +28,10 @@ Future<void> workoutNotificationTapBackground(
 ) async {
   DartPluginRegistrant.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  // This isolate outlives one tap, so its cache can be behind the app's writes.
+  await prefs.reload();
+
+  if (await handleSleepCheckInBackgroundTap(details, prefs)) return;
 
   // Weekly-report taps are payload-only too (no action buttons), so this must
   // precede the actionId guard. Queue a flag only: no generation here (RPT-03).
@@ -199,6 +205,7 @@ class WorkoutNotificationService {
       requestBadgePermission: false,
       requestSoundPermission: false,
       notificationCategories: [
+        SleepCheckInNotificationScheduler.darwinCategory,
         DarwinNotificationCategory(
           SupplementNotificationScheduler.categoryIdentifier,
           actions: [
@@ -225,6 +232,7 @@ class WorkoutNotificationService {
           // Payload-only taps: check before the actionId guard below.
           if (await dispatchWeeklyReportPayload(details.payload)) return;
           if (await dispatchSleepOutlookPayload(details.payload)) return;
+          if (await SleepCheckInTaps.dispatch(details)) return;
 
           final scheduleId = fastingScheduleIdFromPayload(details.payload);
           if (scheduleId != null) {
@@ -459,10 +467,14 @@ class WorkoutNotificationService {
       additionalFlags: Int32List.fromList(<int>[_flagOngoingEvent]),
       actions: androidActions,
     );
+    // iOS 14+ goes by presentBanner and presentList, both on unless said
+    // otherwise, and this alert is re-posted while the app is open.
     const iOSDetails = DarwinNotificationDetails(
       presentAlert: false,
       presentBadge: false,
       presentSound: false,
+      presentBanner: false,
+      presentList: false,
     );
     await _guard(
       () => _plugin.show(

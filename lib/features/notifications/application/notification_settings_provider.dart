@@ -10,6 +10,7 @@ import 'package:herculex/features/notifications/data/notification_settings_repos
 import 'package:herculex/features/notifications/data/weekly_report_notification_scheduler.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
 import 'package:herculex/features/sleep/data/sleep_outlook_notification_scheduler.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
 import 'package:herculex/features/supplements/data/supplement_notification_scheduler.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
 
@@ -58,6 +59,7 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
       s.dailyLogReminderEnabled,
       s.weeklyReportEnabled,
       s.sleepOutlookEnabled,
+      s.sleepCheckInEnabled,
     ];
     final old = switches(before);
     final now = switches(after);
@@ -122,6 +124,18 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
 
   Future<void> setSleepOutlookEnabled(bool enabled) async {
     await update(state.copyWith(sleepOutlookEnabled: enabled));
+  }
+
+  Future<void> setSleepCheckInEnabled(bool enabled) async {
+    await update(state.copyWith(sleepCheckInEnabled: enabled));
+  }
+
+  /// Stored as picked, but never later than noon.
+  Future<void> setSleepCheckInTime(String timeHHMM) async {
+    final minute = checkInMinute(timeHHMM);
+    final h = (minute ~/ 60).toString().padLeft(2, '0');
+    final m = (minute % 60).toString().padLeft(2, '0');
+    await update(state.copyWith(sleepCheckInTimeHHMM: '$h:$m'));
   }
 }
 

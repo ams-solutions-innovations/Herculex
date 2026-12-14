@@ -188,6 +188,16 @@ Steps:
 - The next morning the notification arrives near the usual wake time.
 - Tapping Rough saves it.
 
+### As built (2026-12-14)
+
+Merged into `master` on 2026-12-14, after the founder tried the build on iPhone.
+
+- **Time (replaces "usual wake + 20 min" above):** the user sets it in notification settings. Default 09:00, noon at the latest. If last night has already synced, the text quotes the watch's hours.
+- **Actions:** Great / Okay / Rough save without opening the app. On iPhone this needed two things in `AppDelegate.swift`: the plugin registrant callback, and `UNUserNotificationCenter.current().delegate = self`. Without the second no notification tap reached Dart, so the other reminders' taps work there for the first time. Not confirmed: whether a button tap reaches an app that was swiped away.
+- **New tag "Screens in bed"**, with its own advice.
+- **Left out:** the "After 14 check-ins" line (those patterns are step 5), and asking the moment sleep data arrives with the app closed (needs HealthKit background delivery and Swift; Android is separate work).
+- **For the compliance list:** the check-in note and mood are in SharedPreferences, like the evening tags, so they go into iPhone backups. The database does not.
+
 ---
 
 ## Phase 4: The new Sleep page (~3–4 days)
@@ -429,7 +439,7 @@ Every animation has to explain something (canvas discussion). The list:
 
 ## Open questions for the founder (answer before the phase that needs them)
 
-1. **Phase 3:** default time for the check-in notification when there's no rhythm yet: 08:00 OK?
+1. **Phase 3:** answered 2026-12-14: the user sets the time, default 09:00, noon at the latest.
 2. **Phase 5:** should Insights become the top of Home (like Flo's home), or stay a separate page with a Home entry card?
 3. **Phase 5:** the "Swap to upper day" action: may it move the planned leg day to tomorrow after one confirm tap?
 4. **Phase 6:** should AI rewrite the top coach item into the coach voice, or stay deterministic for now?

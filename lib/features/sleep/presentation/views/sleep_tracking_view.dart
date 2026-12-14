@@ -14,6 +14,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
@@ -23,6 +24,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
@@ -117,8 +119,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     setState(() => _isSyncing = true);
     // Taken before the awaits: the page may be gone by the time they finish.
     final rescheduleOutlook = ref.read(sleepOutlookRescheduleProvider);
+    final rescheduleCheckIn = ref.read(sleepCheckInRescheduleProvider);
     await ref.read(healthServiceProvider).runDailySync();
     unawaited(rescheduleOutlook());
+    unawaited(rescheduleCheckIn());
     if (!mounted) return;
     setState(() => _isSyncing = false);
   }
@@ -226,6 +230,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // ── Date navigation bar ──────────────────────────────────────────────
           _buildDateNavigator(theme, selectedDate, isToday, now),
           const SizedBox(height: 16),
+          // Only today is asked about.
+          if (isToday) SleepCheckInCard(night: nightIso),
           const HealthReconnectCard(),
 
           // ── Sleep Recovery Score Gauge ───────────────────────────────────────

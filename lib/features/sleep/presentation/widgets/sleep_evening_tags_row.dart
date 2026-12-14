@@ -5,6 +5,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_chip.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
 /// The tags whose evening the food and training logs can already show.
@@ -66,76 +67,18 @@ class SleepEveningTagsRow extends ConsumerWidget {
             runSpacing: 8,
             children: [
               for (final tag in SleepTag.values)
-                _TagChip(
+                SleepChip(
                   label: tag.labelFor(use24h: use24h),
                   selected: tags.contains(tag),
-                  fromLog:
-                      !tags.contains(tag) && dayBefore.contains(_fromLog[tag]),
+                  footnote:
+                      !tags.contains(tag) && dayBefore.contains(_fromLog[tag])
+                      ? 'from your log'
+                      : null,
                   onTap: () => _toggle(ref, tags, tag),
                 ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({
-    required this.label,
-    required this.selected,
-    required this.fromLog,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final bool fromLog;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hx = context.hx;
-    final accent = hx.domainRecovery;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: HxRadius.pillAll,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? accent.withValues(alpha: 0.18) : null,
-            borderRadius: HxRadius.pillAll,
-            border: Border.all(
-              color: selected || fromLog
-                  ? accent
-                  : hx.outlineVariant.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                ),
-              ),
-              if (fromLog)
-                Text(
-                  'from your log',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: accent,
-                    fontSize: 9,
-                  ),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }

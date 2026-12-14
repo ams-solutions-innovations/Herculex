@@ -30,6 +30,10 @@ class NotificationSettings {
   // ── Sleep outlook (evening, before the usual bedtime) ─────────────────────
   final bool sleepOutlookEnabled;
 
+  // ── Morning sleep check-in (at the chosen time, noon at the latest) ────────
+  final bool sleepCheckInEnabled;
+  final String sleepCheckInTimeHHMM;
+
   const NotificationSettings({
     this.mealRemindersEnabled = true,
     this.mealTimes = defaultMealTimes,
@@ -45,6 +49,8 @@ class NotificationSettings {
     this.weeklyReportEnabled = false,
     this.weeklyReportTimeHHMM = '18:00',
     this.sleepOutlookEnabled = false,
+    this.sleepCheckInEnabled = true,
+    this.sleepCheckInTimeHHMM = '09:00',
   });
 
   static const Map<String, String> defaultMealTimes = {
@@ -85,6 +91,8 @@ class NotificationSettings {
     bool? weeklyReportEnabled,
     String? weeklyReportTimeHHMM,
     bool? sleepOutlookEnabled,
+    bool? sleepCheckInEnabled,
+    String? sleepCheckInTimeHHMM,
   }) {
     return NotificationSettings(
       mealRemindersEnabled: mealRemindersEnabled ?? this.mealRemindersEnabled,
@@ -109,6 +117,8 @@ class NotificationSettings {
       weeklyReportEnabled: weeklyReportEnabled ?? this.weeklyReportEnabled,
       weeklyReportTimeHHMM: weeklyReportTimeHHMM ?? this.weeklyReportTimeHHMM,
       sleepOutlookEnabled: sleepOutlookEnabled ?? this.sleepOutlookEnabled,
+      sleepCheckInEnabled: sleepCheckInEnabled ?? this.sleepCheckInEnabled,
+      sleepCheckInTimeHHMM: sleepCheckInTimeHHMM ?? this.sleepCheckInTimeHHMM,
     );
   }
 
@@ -128,6 +138,8 @@ class NotificationSettings {
       'weeklyReportEnabled': weeklyReportEnabled,
       'weeklyReportTimeHHMM': weeklyReportTimeHHMM,
       'sleepOutlookEnabled': sleepOutlookEnabled,
+      'sleepCheckInEnabled': sleepCheckInEnabled,
+      'sleepCheckInTimeHHMM': sleepCheckInTimeHHMM,
     };
   }
 
@@ -167,6 +179,12 @@ class NotificationSettings {
       sleepOutlookEnabled: json['sleepOutlookEnabled'] is bool
           ? json['sleepOutlookEnabled'] as bool
           : false,
+      sleepCheckInEnabled: json['sleepCheckInEnabled'] is bool
+          ? json['sleepCheckInEnabled'] as bool
+          : true,
+      sleepCheckInTimeHHMM: json['sleepCheckInTimeHHMM'] is String
+          ? json['sleepCheckInTimeHHMM'] as String
+          : '09:00',
     );
   }
 
