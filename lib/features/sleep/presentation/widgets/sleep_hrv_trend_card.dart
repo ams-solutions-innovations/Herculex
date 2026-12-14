@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/hrv_trend.dart';
+import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
+import 'package:intl/intl.dart';
 
 /// The 30-night run of the 7-night HRV average, drawn over the usual range
 /// the user's own history sets.
@@ -92,7 +94,32 @@ class SleepHrvTrendCard extends StatelessWidget {
       titlesData: FlTitlesData(
         topTitles: const AxisTitles(),
         rightTitles: const AxisTitles(),
-        bottomTitles: const AxisTitles(),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 22,
+            // The first night, the middle one and the last: enough to read
+            // the dates without crowding them.
+            interval: 1,
+            getTitlesWidget: (value, meta) {
+              final last = trend.series.length - 1;
+              final i = value.round();
+              if (i != 0 && i != last && i != last ~/ 2) {
+                return const SizedBox.shrink();
+              }
+              return SideTitleWidget(
+                axisSide: meta.axisSide,
+                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                child: Text(
+                  DateFormat(
+                    'd MMM',
+                  ).format(parseIsoDay(trend.series[i].dateIso)),
+                  style: TextStyle(color: hx.onSurfaceVariant, fontSize: 9),
+                ),
+              );
+            },
+          ),
+        ),
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
