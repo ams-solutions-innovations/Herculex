@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:herculex/features/sleep/domain/intelligence/circular_time.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
@@ -17,6 +15,7 @@ class SleepRhythm {
     this.usualBedtimeMinute,
     this.usualMidpointMinute,
     this.weekendShiftMin,
+    this.weekendLaterMin,
     this.freeNights = 0,
     this.workNights = 0,
   });
@@ -34,8 +33,12 @@ class SleepRhythm {
   final int? usualBedtimeMinute;
   final int? usualMidpointMinute;
 
-  /// How much later weekend sleep sits than weekday sleep, in minutes.
+  /// How far weekend sleep sits from weekday sleep, in minutes, either way.
   final double? weekendShiftMin;
+
+  /// The same distance with its direction: positive when weekend sleep comes
+  /// later, negative when it comes earlier.
+  final double? weekendLaterMin;
   final int freeNights;
   final int workNights;
 }
@@ -78,7 +81,8 @@ SleepRhythm computeRhythm(
     usualMidpointMinute: enough
         ? circularMeanMinutes(midpoints).round() % _minutesPerDay
         : null,
-    weekendShiftMin: shift.minutes,
+    weekendShiftMin: shift.minutes?.abs(),
+    weekendLaterMin: shift.minutes,
     freeNights: shift.free,
     workNights: shift.work,
   );
@@ -186,9 +190,5 @@ List<bool> _asleepMinutes(List<NightFeatures> nights, String dayIso) {
     circularMeanMinutes(free).round(),
     circularMeanMinutes(work).round(),
   );
-  return (
-    minutes: math.min(diff.abs(), _minutesPerDay ~/ 2).toDouble(),
-    free: free.length,
-    work: work.length,
-  );
+  return (minutes: diff.toDouble(), free: free.length, work: work.length);
 }

@@ -171,8 +171,29 @@ void main() {
     test('is the midpoint difference between weekend and weekday nights', () {
       final r = computeRhythm(weekdaysAndWeekends(), asOfIso: asOf);
       expect(r.weekendShiftMin, closeTo(150, 1));
+      expect(r.weekendLaterMin, closeTo(150, 1));
       expect(r.freeNights, 8);
       expect(r.workNights, 20);
+    });
+
+    test('is negative when weekend sleep comes earlier', () {
+      final end = dateOf('2026-12-08');
+      final nights = [
+        for (var i = 27; i >= 0; i--)
+          () {
+            final d = DateTime(end.year, end.month, end.day - i);
+            final free =
+                d.weekday == DateTime.saturday || d.weekday == DateTime.sunday;
+            return free
+                ? _night(isoOf(d), bedHour: 22, wakeHour: 6)
+                : _night(isoOf(d), bedHour: 23, wakeHour: 7);
+          }(),
+      ];
+
+      final r = computeRhythm(nights, asOfIso: asOf);
+
+      expect(r.weekendLaterMin, closeTo(-60, 1));
+      expect(r.weekendShiftMin, closeTo(60, 1));
     });
 
     test('needs two free nights and three others', () {
