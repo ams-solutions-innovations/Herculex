@@ -22,7 +22,9 @@ import 'package:herculex/features/physique/application/physique_capture_provider
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/data/physique_legacy_migrator.dart';
 import 'package:herculex/features/profile/presentation/profile_view.dart';
+import 'package:herculex/features/shell/main_tab.dart';
 import 'package:herculex/features/shell/quick_add_menu.dart';
+import 'package:herculex/features/shell/sleep_tab_view.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/exercise_ai_scan_dialog.dart';
@@ -32,10 +34,12 @@ import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/app_shortcuts_service.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// The four-tab home shell. Bottom-nav index drives which feature view
+export 'package:herculex/features/shell/main_tab.dart';
+
+/// The five-tab home shell. Bottom-nav index drives which feature view
 /// shows; the nav bar's central "+" opens the quick-add menu instead of
 /// selecting a tab. Programs lives inside the Workouts tab as a top segment
-/// (see workouts_view.dart) rather than as a fifth destination — contextual
+/// (see workouts_view.dart) rather than as another destination — contextual
 /// navigation belongs at the top of a section, not in a second bottom bar.
 class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({super.key});
@@ -55,6 +59,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   static const _tabs = <Widget>[
     DashboardView(),
     NutritionView(),
+    SleepTabView(),
     WorkoutsView(),
     ProfileView(),
   ];
@@ -72,6 +77,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   /// best as a column.
   static const _railTabMaxWidths = <double>[
     HxBreakpoints.wideMax,
+    HxBreakpoints.wideMax,
+    // The Sleep screen holds itself to a reading column.
     HxBreakpoints.wideMax,
     // The workout tab hosts the programs calendar and its "coming up" panel;
     // history, templates and the live workout hold themselves to a column.
@@ -110,16 +117,15 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       final pendingContext = pendingService.getPendingContext();
       await pendingService.clearPendingContext();
 
-      final currentTab = ref.read(mainTabIndexProvider);
       final type =
           pendingContext?.type ??
-          (currentTab == 1
-              ? AiScanContextType.food
-              : currentTab == 2
-              ? AiScanContextType.exercise
-              : currentTab == 3
-              ? AiScanContextType.bodyFat
-              : AiScanContextType.food);
+          switch (MainTab.values[ref.read(mainTabIndexProvider)]) {
+            MainTab.train => AiScanContextType.exercise,
+            MainTab.you => AiScanContextType.bodyFat,
+            MainTab.home ||
+            MainTab.food ||
+            MainTab.sleep => AiScanContextType.food,
+          };
 
       if (!mounted) return;
 
@@ -170,7 +176,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
           break;
 
         case AiScanContextType.dreamPhysique:
-          ref.read(mainTabIndexProvider.notifier).state = 3;
+          ref.read(mainTabIndexProvider.notifier).state = MainTab.you.index;
           if (mounted) {
             context.push(AppRoutes.dreamPhysique);
           }
@@ -248,7 +254,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     final hasActiveSession =
         ref.watch(activeSessionProvider).asData?.value != null;
     final dashboardEditMode = ref.watch(dashboardEditModeProvider);
-    final showBanner = hasActiveSession && index != 2;
+    final onTrain = index == MainTab.train.index;
+    final showBanner = hasActiveSession && !onTrain;
     final bannerAtTop = ref.watch(liveWorkoutBannerAtTopProvider);
     // Keep the active-workout controls clear while logging a value with the
     // on-screen keyboard. The workout view handles its own floating actions;
@@ -258,7 +265,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       isDynamicRestTimerOverlayVisibleProvider,
     );
     final hideWorkoutChrome =
-        index == 2 &&
+        onTrain &&
         hasActiveSession &&
         (View.of(context).viewInsets.bottom > 0 ||
             workoutInputFocused ||
@@ -350,7 +357,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                 ),
                 child: LiveWorkoutBanner(
                   onResume: () =>
-                      ref.read(mainTabIndexProvider.notifier).state = 2,
+                      ref.read(mainTabIndexProvider.notifier).state =
+                          MainTab.train.index,
                 ),
               ),
             ),
@@ -408,7 +416,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     }
   }
 
-  /// Wide browser windows: the same four tabs and quick-add plus the rest of
+  /// Wide browser windows: the same five tabs and quick-add plus the rest of
   /// the app as rail tools, with the navigation as a rail down the left
   /// instead of a bar across the bottom, and each tab's content held to a
   /// readable width. Tabs switch in place
@@ -443,7 +451,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                   ),
                   child: LiveWorkoutBanner(
                     onResume: () =>
-                        ref.read(mainTabIndexProvider.notifier).state = 2,
+                        ref.read(mainTabIndexProvider.notifier).state =
+                            MainTab.train.index,
                   ),
                 ),
               ),

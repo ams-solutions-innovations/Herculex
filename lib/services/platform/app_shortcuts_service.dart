@@ -88,7 +88,7 @@ class AppShortcutsService {
 
       if (shortcutType == 'start_empty_workout') {
         // 1. Switch to Workouts tab
-        ref.read(mainTabIndexProvider.notifier).state = 2;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
 
         // 2. Start empty session if no active session
         final active = ref.read(activeSessionProvider).asData?.value;
@@ -98,7 +98,7 @@ class AppShortcutsService {
         }
       } else if (shortcutType == 'quick_scan_food') {
         // 1. Switch to Nutrition tab
-        ref.read(mainTabIndexProvider.notifier).state = 1;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
 
         if (context.mounted) {
           await scanAndLogFood(context, widgetRef);
@@ -108,7 +108,7 @@ class AppShortcutsService {
         final templateId = int.tryParse(templateIdStr);
         if (templateId != null) {
           // 1. Switch to Workouts tab
-          ref.read(mainTabIndexProvider.notifier).state = 2;
+          ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
 
           // 2. Start session from template if no session active
           final active = ref.read(activeSessionProvider).asData?.value;

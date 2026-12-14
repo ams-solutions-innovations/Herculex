@@ -183,8 +183,7 @@ abstract final class LabsEngine {
         LabsFinding(
           id: 'trend:${entry.key}',
           category: rows.first.category,
-          title:
-              '${labsMetricLabel(metric)}${rows.first.stratum.isEmpty ? '' : ' · ${rows.first.stratum}'}',
+          title: _title(labsMetricLabel(metric), metric, rows.first.stratum),
           detail: enough
               ? 'Recorded average: ${a!.toStringAsFixed(1)} → ${b!.toStringAsFixed(1)} ${rows.first.unit}.'
               : 'Log at least 3 days in each half of this period to compare them.',
@@ -267,7 +266,7 @@ abstract final class LabsEngine {
         LabsFinding(
           id: 'association:${c.rule.id}:${c.stratum}',
           category: c.rule.category,
-          title: '${c.rule.label}${c.stratum.isEmpty ? '' : ' · ${c.stratum}'}',
+          title: _title(c.rule.label, c.rule.outcome, c.stratum),
           detail:
               'Time-adjusted weekly association r=${c.r.toStringAsFixed(2)}; '
               '${c.weeks} weekly blocks, lag ${c.rule.lagDays} day(s). '
@@ -322,6 +321,9 @@ abstract final class LabsEngine {
     });
     return findings;
   }
+
+  static String _title(String name, String metric, String stratum) =>
+      stratum.isEmpty ? name : '$name · ${labsStratumLabel(metric, stratum)}';
 
   static _Association? _association(
     List<LabsObservation> obs,

@@ -101,7 +101,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           appDatabaseProvider.overrideWithValue(db),
-          mainTabIndexProvider.overrideWith((ref) => 2),
+          mainTabIndexProvider.overrideWith((ref) => MainTab.train.index),
           appShortcutsControllerProvider.overrideWithValue(null),
         ],
       );
@@ -263,7 +263,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           appDatabaseProvider.overrideWithValue(db),
-          mainTabIndexProvider.overrideWith((ref) => 2),
+          mainTabIndexProvider.overrideWith((ref) => MainTab.train.index),
           appShortcutsControllerProvider.overrideWithValue(null),
         ],
       );

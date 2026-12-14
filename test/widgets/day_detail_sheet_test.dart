@@ -151,7 +151,7 @@ void main() {
 
       expect(fakeService.lastStartedScheduleId, 101);
       expect(fakeService.startCalls, 1);
-      expect(container.read(mainTabIndexProvider), 2);
+      expect(container.read(mainTabIndexProvider), MainTab.train.index);
     },
   );
 
@@ -197,7 +197,7 @@ void main() {
 
       expect(fakeService.lastStartedScheduleId, 202);
       expect(fakeService.startCalls, 1);
-      expect(container.read(mainTabIndexProvider), 2);
+      expect(container.read(mainTabIndexProvider), MainTab.train.index);
     },
   );
 

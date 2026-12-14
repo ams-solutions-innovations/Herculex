@@ -7,6 +7,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
@@ -195,6 +196,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       },
       child: HxScreenShell(
         title: 'Sleep & Recovery',
+        // A tab has nothing to go back to.
+        showBack: ModalRoute.of(context)?.canPop ?? false,
         actions: [
           IconButton(
             icon: _isSyncing
@@ -336,7 +339,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
               fontSize: 11,
             ),
           ),
-          const SizedBox(height: 32),
+          // The page scrolls on under the floating navigation bar.
+          SizedBox(height: HxNavBar.clearanceOf(context)),
         ],
       ),
     );

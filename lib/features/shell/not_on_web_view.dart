@@ -10,10 +10,14 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 /// bookmarks can still reach those paths, so they land here instead of on a
 /// screen that would fail against a missing plugin.
 class NotOnWebView extends StatelessWidget {
-  const NotOnWebView({super.key, this.from});
+  const NotOnWebView({super.key, this.from, this.asTab = false});
 
   /// The path that was redirected, used to name the feature.
   final String? from;
+
+  /// Shown as one of the home tabs: already inside the app, so there is no way
+  /// back to offer.
+  final bool asTab;
 
   static const _features = <String, (String, IconData)>{
     AppRoutes.health: ('Health integrations', Icons.favorite_rounded),
@@ -39,6 +43,7 @@ class NotOnWebView extends StatelessWidget {
     return HxScreenShell(
       title: name,
       titleIcon: icon,
+      showBack: !asTab,
       children: [
         const SizedBox(height: HxSpace.x6),
         HxCard(
@@ -69,12 +74,14 @@ class NotOnWebView extends StatelessWidget {
                 'notifications. Everything you do there still syncs here.',
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: HxSpace.x5),
-              PremiumButton(
-                text: 'Back to Herculex',
-                icon: Icons.arrow_back_rounded,
-                onTap: () => context.go(AppRoutes.app),
-              ),
+              if (!asTab) ...[
+                const SizedBox(height: HxSpace.x5),
+                PremiumButton(
+                  text: 'Back to Herculex',
+                  icon: Icons.arrow_back_rounded,
+                  onTap: () => context.go(AppRoutes.app),
+                ),
+              ],
             ],
           ),
         ),

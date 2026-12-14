@@ -58,7 +58,7 @@ class HxShellNavigationScope extends InheritedWidget {
   final int currentIndex;
   final ValueChanged<int> onSelectTab;
 
-  /// The rail's extra destinations below the four tabs, the one of them whose
+  /// The rail's extra destinations below the five tabs, the one of them whose
   /// screen is open (an index into [tools]) and how to open one.
   final List<HxRailTool> tools;
   final int? currentTool;

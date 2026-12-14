@@ -6,6 +6,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
+import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/steps/application/steps_providers.dart';
@@ -42,7 +43,7 @@ class SleepDashboardCard extends ConsumerWidget {
           ),
           onTap: () {
             Haptics.selection();
-            context.push(AppRoutes.sleep);
+            ref.read(mainTabIndexProvider.notifier).state = MainTab.sleep.index;
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

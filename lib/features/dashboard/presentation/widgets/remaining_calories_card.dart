@@ -73,7 +73,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
         if (isCompact) {
           return dashboardCard(
             accent: color,
-            onTap: () => ref.read(mainTabIndexProvider.notifier).state = 1,
+            onTap: () => ref.read(mainTabIndexProvider.notifier).state =
+                MainTab.food.index,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +172,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
 
         return dashboardCard(
           accent: color,
-          onTap: () => ref.read(mainTabIndexProvider.notifier).state = 1,
+          onTap: () => ref.read(mainTabIndexProvider.notifier).state =
+              MainTab.food.index,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

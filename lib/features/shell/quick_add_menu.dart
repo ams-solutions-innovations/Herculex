@@ -121,7 +121,7 @@ class QuickAddMenuState extends ConsumerState<QuickAddMenu>
           onTap: () => _run((ctx, ref) async {
             final gym = await GymPickerSheet.resolve(ctx, ref);
             if (gym.cancelled) return;
-            ref.read(mainTabIndexProvider.notifier).state = 2;
+            ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
             await ref
                 .read(workoutsRepositoryProvider)
                 .startSession(gymId: gym.gymId);

@@ -235,7 +235,7 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                                 Navigator.of(context).pop();
                               } else {
                                 ref.read(mainTabIndexProvider.notifier).state =
-                                    0;
+                                    MainTab.home.index;
                               }
                             },
                           ),

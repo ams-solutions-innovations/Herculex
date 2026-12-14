@@ -175,7 +175,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       _syncNotification();
     }, fireImmediately: true);
     WorkoutNotificationService.onNotificationTap = () {
-      ref.read(mainTabIndexProvider.notifier).state = 2;
+      ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
     };
     WorkoutNotificationService.onNotificationAction =
         (actionId, sessionId, setId) async => _applyWorkoutNotificationAction(
@@ -269,7 +269,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       if (call.method == 'openActiveWorkout' && mounted) {
         final args = (call.arguments as Map?)?.cast<String, dynamic>();
         final action = args?['action'] as String?;
-        ref.read(mainTabIndexProvider.notifier).state = 2;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
         ref.read(routerProvider).go(AppRoutes.app);
 
         if (action == 'add_exercise') {
@@ -338,7 +338,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         return;
       }
       if (call.method == 'openNutrition' && mounted) {
-        ref.read(mainTabIndexProvider.notifier).state = 1;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
         ref.read(routerProvider).go(AppRoutes.app);
         return;
       }
@@ -350,7 +350,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         return;
       }
       if (call.method == 'openFoodSearch' && mounted) {
-        ref.read(mainTabIndexProvider.notifier).state = 1;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
         ref.read(routerProvider).go(AppRoutes.app);
         final navContext = await waitForNavContext();
         if (navContext != null && navContext.mounted) {
@@ -367,7 +367,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         return;
       }
       if (call.method == 'openScanner' && mounted) {
-        ref.read(mainTabIndexProvider.notifier).state = 1;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
         ref.read(routerProvider).go(AppRoutes.app);
         final navContext = await waitForNavContext();
         if (navContext != null && navContext.mounted) {
@@ -380,7 +380,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         // camera, same as tapping "Take a photo of food" inside
         // FoodPickerSheet, instead of landing on the Nutrition tab and making
         // the user find the camera action themselves.
-        ref.read(mainTabIndexProvider.notifier).state = 1;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
         ref.read(routerProvider).go(AppRoutes.app);
         final now = ref.read(clockProvider).now();
         final mealKey = Meal.forTimeOfDay(now).name; // As openFoodSearch.
@@ -982,16 +982,16 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     Future<BuildContext?> Function()? waitForNavContext,
   }) async {
     final router = ref.read(routerProvider);
-    void showTab(int tab) {
-      ref.read(mainTabIndexProvider.notifier).state = tab;
+    void showTab(MainTab tab) {
+      ref.read(mainTabIndexProvider.notifier).state = tab.index;
       router.go(AppRoutes.app);
     }
 
     switch (command) {
       case 'openTab':
-        showTab(int.tryParse(arg ?? '') ?? 0);
+        showTab(MainTab.fromWidgetArg(arg));
       case 'resumeWorkout':
-        showTab(2);
+        showTab(MainTab.train);
       case 'startPlan':
         // Wait until the router has finished cold-start /splash redirection
         // before switching tabs or presenting the gym picker, otherwise a
@@ -1002,7 +1002,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         if (!mounted) {
           return;
         }
-        showTab(2);
+        showTab(MainTab.train);
         await WidgetsBinding.instance.endOfFrame;
         final workout = await ref.read(todaysScheduledWorkoutProvider.future);
         if (workout == null || workout.isStarted || !mounted) {
@@ -1028,7 +1028,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         ref.invalidate(todaysScheduledWorkoutProvider);
         ref.invalidate(nextScheduledWorkoutProvider);
       case 'logWeight':
-        showTab(0);
+        showTab(MainTab.home);
         final navContext =
             await (waitForNavContext?.call() ??
                 Future.value(rootNavigatorKey.currentContext));
@@ -1036,7 +1036,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
           await quickLogWeight(navContext, ref);
         }
       case 'logMiniWorkout':
-        showTab(0);
+        showTab(MainTab.home);
         final id = int.tryParse(arg ?? '');
         final today = await ref.read(microWorkoutsTodayProvider.future);
         final item = today.where((m) => m.microWorkout.id == id).firstOrNull;
@@ -1157,7 +1157,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
 
   Future<void> _handleSupplementTap(String supplementId) async {
     if (!await _appAccess()) return;
-    ref.read(mainTabIndexProvider.notifier).state = 1;
+    ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index;
     ref.read(routerProvider).go(AppRoutes.app);
   }
 
@@ -1231,7 +1231,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final router = ref.watch(routerProvider);
     if (_caps.hasLocalNotifications) {
       WorkoutNotificationService.onNotificationTap = () {
-        ref.read(mainTabIndexProvider.notifier).state = 2;
+        ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
         router.go(AppRoutes.app);
       };
       WorkoutNotificationService.onFastingScheduleTap =

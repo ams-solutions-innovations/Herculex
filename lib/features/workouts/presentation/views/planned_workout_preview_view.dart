@@ -190,7 +190,7 @@ class _PlanBody extends StatelessWidget {
       await ref
           .read(scheduledWorkoutServiceProvider)
           .startScheduledWorkoutById(scheduleId);
-      ref.read(mainTabIndexProvider.notifier).state = 2;
+      ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index;
       if (context.mounted) {
         if (Navigator.of(context).canPop()) {
           Navigator.of(context).pop();

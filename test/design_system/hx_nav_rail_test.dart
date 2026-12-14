@@ -66,13 +66,14 @@ void _expectSelected(WidgetTester tester, IconData icon, bool selected) {
 }
 
 void main() {
-  testWidgets('the rail shows the four destinations as icons only', (
+  testWidgets('the rail shows the five destinations as icons only', (
     tester,
   ) async {
     await _pumpRail(tester);
     for (final icon in const [
       Icons.grid_view_rounded,
       Icons.restaurant_rounded,
+      Icons.bedtime_rounded,
       Icons.fitness_center_rounded,
       Icons.person_rounded,
     ]) {
@@ -81,6 +82,7 @@ void main() {
     for (final label in const [
       'Dashboard',
       'Nutrition',
+      'Sleep',
       'Workouts',
       'Profile',
     ]) {
@@ -107,7 +109,7 @@ void main() {
     await _pumpRail(tester, index: 1, onTap: taps.add);
     await tester.tap(find.byIcon(Icons.fitness_center_rounded));
     await tester.tap(find.byIcon(Icons.restaurant_rounded));
-    expect(taps, [2]);
+    expect(taps, [3]);
   });
 
   testWidgets('tapping a tool reports it; the open one is inert', (
@@ -140,7 +142,7 @@ void main() {
       _expectSelected(tester, icon, false);
     }
 
-    await _pumpRail(tester, index: 2, tools: _tools);
+    await _pumpRail(tester, index: 3, tools: _tools);
     _expectSelected(tester, Icons.fitness_center_rounded, true);
     _expectSelected(tester, Icons.science_outlined, false);
     handle.dispose();
