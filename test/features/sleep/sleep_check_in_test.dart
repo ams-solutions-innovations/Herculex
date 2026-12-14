@@ -101,40 +101,17 @@ void main() {
     });
   });
 
-  group('when the question is due', () {
-    List<DateTime> times({
-      required DateTime now,
-      int? usualWakeMinute,
-      Set<String> settled = const {},
-    }) => sleepCheckInTimes(
-      now: now,
-      usualWakeMinute: usualWakeMinute,
-      isSettled: settled.contains,
-    );
-
-    test('20 minutes after the usual wake time, a week ahead', () {
-      final due = times(
-        now: DateTime(2026, 12, 14, 5),
-        usualWakeMinute: 6 * 60 + 40,
-      );
-      expect(due.first, DateTime(2026, 12, 14, 7));
-      expect(due.last, DateTime(2026, 12, 20, 7));
-      expect(due, hasLength(7));
+  group('the chosen time', () {
+    test('is read as minutes, 09:00 when unreadable', () {
+      expect(checkInMinute('07:30'), 7 * 60 + 30);
+      expect(checkInMinute('junk'), 9 * 60);
+      expect(checkInMinute('25:99'), 9 * 60);
     });
 
-    test('at 08:00 until the usual wake time is known', () {
-      expect(
-        times(now: DateTime(2026, 12, 14, 5)).first,
-        DateTime(2026, 12, 14, 8),
-      );
-    });
-
-    test('a morning that has passed or is answered is left out', () {
-      final due = times(
-        now: DateTime(2026, 12, 14, 8),
-        settled: {'2026-12-16'},
-      );
-      expect(due.map((d) => d.day), [15, 17, 18, 19, 20]);
+    test('is never later than noon', () {
+      expect(checkInMinute('12:00'), 12 * 60);
+      expect(checkInMinute('12:01'), 12 * 60);
+      expect(checkInMinute('21:00'), 12 * 60);
     });
   });
 

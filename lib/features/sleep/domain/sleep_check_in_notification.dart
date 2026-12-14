@@ -1,5 +1,3 @@
-import 'package:herculex/core/utils/calendar_dates.dart';
-import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 
 const _payloadPrefix = 'sleep_check_in:';
@@ -35,31 +33,29 @@ enum SleepCheckInAnswer {
   }
 }
 
-/// How long after the usual wake time the question arrives.
-const checkInAfterWakeMinutes = 20;
+/// The time the question is asked until the user picks another.
+const checkInDefaultTime = '09:00';
 
-/// When the usual wake time is not known yet: 08:00.
-const checkInFallbackMinute = 8 * 60;
+/// The latest it can be asked: noon.
+const checkInLatestMinute = 12 * 60;
 
 /// How many mornings are scheduled ahead, so the question keeps coming when the
 /// app is not opened and a lock-screen answer needs nothing else.
 const checkInDaysAhead = 7;
 
-/// When the next questions are due, from today: mornings that have passed or
-/// are [isSettled] (rated or skipped) are left out.
-List<DateTime> sleepCheckInTimes({
-  required DateTime now,
-  required int? usualWakeMinute,
-  required bool Function(String dateIso) isSettled,
-}) {
-  final minute = usualWakeMinute == null
-      ? checkInFallbackMinute
-      : (usualWakeMinute + checkInAfterWakeMinutes) % (24 * 60);
-  return [
-    for (var i = 0; i < checkInDaysAhead; i++)
-      if (now.addDays(i) case final day)
-        if (DateTime(day.year, day.month, day.day, 0, minute) case final due
-            when due.isAfter(now) && !isSettled(formatIsoDay(due)))
-          due,
-  ];
+/// The chosen "HH:MM" as minutes since midnight, never later than noon. An
+/// unreadable value reads as [checkInDefaultTime].
+int checkInMinute(String hhmm) {
+  final minute = _minuteOfDay(hhmm) ?? _minuteOfDay(checkInDefaultTime)!;
+  return minute > checkInLatestMinute ? checkInLatestMinute : minute;
+}
+
+int? _minuteOfDay(String hhmm) {
+  final parts = hhmm.split(':');
+  if (parts.length != 2) return null;
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (hour == null || hour < 0 || hour > 23) return null;
+  if (minute == null || minute < 0 || minute > 59) return null;
+  return hour * 60 + minute;
 }
