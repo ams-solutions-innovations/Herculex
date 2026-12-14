@@ -97,6 +97,11 @@ final sleepHistoryProvider = StreamProvider.family<List<SleepRecord>, int>(
   (ref, days) => ref.watch(sleepRepositoryProvider).watchSleepHistory(days),
 );
 
+/// The sleep record of the night filed under a `dateIso`, live.
+final sleepRecordForNightProvider = StreamProvider.family<SleepRecord?, String>(
+  (ref, night) => ref.watch(sleepRepositoryProvider).watchSleepForDate(night),
+);
+
 /// How far back the weekday wake pattern looks: habits older than this are
 /// not who the user is now.
 const wakePatternDays = 180;

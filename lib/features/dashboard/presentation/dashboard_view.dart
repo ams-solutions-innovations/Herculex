@@ -9,6 +9,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
@@ -27,9 +28,11 @@ import 'package:herculex/features/fasting/presentation/widgets/fasting_stage_ico
 import 'package:herculex/features/labs/presentation/labs_view.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
+import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/supplements/presentation/supplement_tracker_widget.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart';
 import 'package:herculex/features/workout_import/presentation/missed_workout_card.dart';
@@ -267,6 +270,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 ],
               ),
               const SizedBox(height: 24),
+              if (!editMode)
+                SleepCheckInCard(
+                  night: dateIso(ref.watch(localDayProvider)),
+                  gapBelow: 24,
+                ),
               const WeeklyReportReadyCard(),
               if (!editMode) const MissedWorkoutCard(),
               if (!editMode) const TrainingCoachingPanel(),

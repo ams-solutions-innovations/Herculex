@@ -24,6 +24,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
@@ -229,6 +230,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // ── Date navigation bar ──────────────────────────────────────────────
           _buildDateNavigator(theme, selectedDate, isToday, now),
           const SizedBox(height: 16),
+          // Only today is asked about.
+          if (isToday) SleepCheckInCard(night: nightIso),
           const HealthReconnectCard(),
 
           // ── Sleep Recovery Score Gauge ───────────────────────────────────────
