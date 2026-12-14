@@ -267,7 +267,8 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                             }
                             ref.invalidate(nextScheduledWorkoutProvider);
                             ref.invalidate(todaysScheduledWorkoutProvider);
-                            ref.read(mainTabIndexProvider.notifier).state = 2;
+                            ref.read(mainTabIndexProvider.notifier).state =
+                                MainTab.train.index;
                           },
                         ),
                       ),

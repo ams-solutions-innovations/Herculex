@@ -176,7 +176,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     // The grid has its own controller (for drag auto-scroll), so the shell's
     // "tap the current tab" cannot reach it through the primary one.
     ref.listen<int>(mainTabReselectProvider, (_, _) {
-      if (ref.read(mainTabIndexProvider) != 0 ||
+      if (ref.read(mainTabIndexProvider) != MainTab.home.index ||
           !_scrollController.hasClients) {
         return;
       }

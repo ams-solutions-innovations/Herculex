@@ -543,7 +543,7 @@ class WearWorkoutSyncService {
 
         if (jumpToWorkout) {
           _ref.read(mainTabIndexProvider.notifier).state =
-              2; // Jump to workouts tab
+              MainTab.train.index; // Jump to workouts tab
         }
       });
     } catch (e, st) {

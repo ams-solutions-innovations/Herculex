@@ -19,7 +19,8 @@ class NutritionStreakCard extends ConsumerWidget {
       unit: s.current == 1 ? 'day' : 'days',
       streak: s,
       color: AppColors.macroProtein,
-      onTap: () => ref.read(mainTabIndexProvider.notifier).state = 1,
+      onTap: () =>
+          ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index,
     );
   }
 }
@@ -38,7 +39,8 @@ class WorkoutStreakCard extends ConsumerWidget {
       unit: s.current == 1 ? 'week' : 'weeks',
       streak: s,
       color: AppColors.primary,
-      onTap: () => ref.read(mainTabIndexProvider.notifier).state = 2,
+      onTap: () =>
+          ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index,
     );
   }
 }
