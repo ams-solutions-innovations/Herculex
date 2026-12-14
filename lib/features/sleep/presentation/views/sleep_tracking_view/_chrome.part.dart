@@ -25,12 +25,14 @@ class _DateNavigator extends StatelessWidget {
     required this.isToday,
     required this.onPrevious,
     required this.onNext,
+    required this.onToday,
   });
 
   final DateTime date;
   final bool isToday;
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
+  final VoidCallback onToday;
 
   @override
   Widget build(BuildContext context) {
@@ -42,30 +44,69 @@ class _DateNavigator extends StatelessWidget {
         borderRadius: HxRadius.lgAll,
         border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.25)),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
         children: [
-          IconButton(
-            icon: const Icon(Icons.chevron_left_rounded),
-            visualDensity: VisualDensity.compact,
-            onPressed: onPrevious,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded),
+                visualDensity: VisualDensity.compact,
+                onPressed: onPrevious,
+              ),
+              Text(
+                isToday
+                    ? 'Today, ${DateFormat('MMM d').format(date)}'
+                    : DateFormat('EEEE, MMM d').format(date),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded),
+                visualDensity: VisualDensity.compact,
+                onPressed: onNext,
+              ),
+            ],
           ),
-          Text(
-            isToday
-                ? 'Today, ${DateFormat('MMM d').format(date)}'
-                : DateFormat('EEEE, MMM d').format(date),
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
+          if (!isToday)
+            TextButton.icon(
+              onPressed: onToday,
+              icon: const Icon(Icons.today_rounded, size: 18),
+              label: const Text('Back to today'),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right_rounded),
-            visualDensity: VisualDensity.compact,
-            onPressed: onNext,
-          ),
         ],
       ),
     );
   }
+}
+
+/// A card that slides in when the day changes.
+class _DaySlide extends StatelessWidget {
+  const _DaySlide({
+    required this.animation,
+    required this.from,
+    required this.child,
+  });
+
+  /// How far to the side the cards start, as a share of their width.
+  static const _reach = 0.35;
+
+  final Animation<double> animation;
+  final double from;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    builder: (context, child) {
+      final t = HxMotion.emphasized.transform(animation.value);
+      return FractionalTranslation(
+        translation: Offset(from * _reach * (1 - t), 0),
+        child: Opacity(opacity: t, child: child),
+      );
+    },
+    child: child,
+  );
 }

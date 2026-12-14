@@ -1,4 +1,4 @@
-part of '../insights_view.dart';
+part of '../insights_trends_view.dart';
 
 class _BalanceCard extends ConsumerWidget {
   const _BalanceCard();

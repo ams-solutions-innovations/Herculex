@@ -64,6 +64,8 @@ abstract final class AppRoutes {
 
   // Analytics
   static const insights = '/insights';
+  static const insightsStory = '/insights/story';
+  static const insightsTrends = '/insights/trends';
   static const labs = '/labs';
   static const herculInsights = '/labs/insights';
   static const cns = '/cns';
@@ -166,6 +168,12 @@ abstract final class AppPaths {
   static String muscleVolumeDetail(String muscle) =>
       '/muscle-volume/${Uri.encodeComponent(muscle)}';
   static String macroTrends(String macro) => '/macro-trends/$macro';
+
+  /// The trends page opened on one measure.
+  static String insightsTrends(String trend) => Uri(
+    path: AppRoutes.insightsTrends,
+    queryParameters: {'trend': trend},
+  ).toString();
   static String weeklyReport(int isoYear, int isoWeek) =>
       '/weekly-report/$isoYear/$isoWeek';
   static String notOnWeb(String from) =>

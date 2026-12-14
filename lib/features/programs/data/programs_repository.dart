@@ -1,24 +1,29 @@
 import 'dart:convert';
-import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
+import 'dart:math' show max;
 
 import 'package:drift/drift.dart';
 
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/block_adjustment_advisor.dart';
+import 'package:herculex/features/programs/domain/day_swap_planner.dart';
 import 'package:herculex/features/programs/domain/periodization.dart';
 import 'package:herculex/features/programs/domain/program_set_structure.dart';
 import 'package:herculex/features/programs/domain/programming_models.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/schedule_walk.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
+import 'package:herculex/features/programs/domain/session_focus.dart';
 import 'package:herculex/features/programs/domain/slot_prescription.dart';
 import 'package:herculex/features/programs/domain/slot_prescription_codec.dart';
 import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/programs/domain/split_template.dart';
 import 'package:herculex/features/programs/domain/wave_label.dart';
+import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
+part 'programs_repository/_day_swap.part.dart';
 part 'programs_repository/_slot_replacement.part.dart';
 part 'programs_repository/_block_update.part.dart';
 part 'programs_repository/_scoped_swap.part.dart';

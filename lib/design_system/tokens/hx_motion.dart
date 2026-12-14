@@ -1,4 +1,4 @@
-import 'package:flutter/animation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Animation durations and curves, so motion feels like one system rather
 /// than per-screen guesses.
@@ -26,4 +26,11 @@ abstract final class HxMotion {
 
   /// Stagger between siblings in a sequenced reveal.
   static const Duration stagger = Duration(milliseconds: 40);
+
+  /// Whether the phone asks for no motion. Android's "Remove animations" sets
+  /// `disableAnimations`; iOS Reduce Motion only sets `reduceMotion`, which
+  /// `MediaQuery` does not carry, so both are asked.
+  static bool isReduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion;
 }

@@ -86,9 +86,20 @@ class SleepTrackingView extends ConsumerStatefulWidget {
 }
 
 class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
-    with WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   bool _isSyncing = false;
   double _horizontalDragDistance = 0;
+
+  /// Brings the next day's cards in from the side it was swiped from.
+  late final AnimationController _daySlide = AnimationController(
+    vsync: this,
+    duration: HxMotion.slow,
+    value: 1,
+  );
+
+  /// -1 when the cards come in from the left (an earlier day), 1 from the
+  /// right.
+  double _slideFrom = 1;
 
   @override
   void initState() {
@@ -112,6 +123,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _daySlide.dispose();
     super.dispose();
   }
 
@@ -128,6 +140,16 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   void _showDate(DateTime date) =>
       ref.read(selectedSleepDateProvider.notifier).state = date;
+
+  void _slideTo(DateTime? from, DateTime to) {
+    if (from == null || _sameDay(from, to)) return;
+    _slideFrom = to.isBefore(from) ? -1 : 1;
+    if (HxMotion.isReduced(context)) {
+      _daySlide.value = 1;
+    } else {
+      _daySlide.forward(from: 0);
+    }
+  }
 
   void _goToPreviousDay() =>
       _showDate(ref.read(selectedSleepDateProvider).addDays(-1));
@@ -173,6 +195,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<DateTime>(selectedSleepDateProvider, _slideTo);
     final night = _readNight(ref);
     final layout = ref.watch(sleepLayoutProvider);
 
@@ -182,6 +205,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         isToday: night.isToday,
         onPrevious: _goToPreviousDay,
         onNext: night.isToday ? null : _goToNextDay,
+        onToday: () => _showDate(ref.read(clockProvider).now()),
       ),
       const SizedBox(height: HxSpace.x4),
       // Only today is asked about.
@@ -247,7 +271,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           ),
         ],
         children: [
-          ...children,
+          // The date stays put; the day under it slides.
+          children.first,
+          for (final child in children.skip(1))
+            _DaySlide(animation: _daySlide, from: _slideFrom, child: child),
           Center(
             child: OutlinedButton.icon(
               onPressed: () => SleepLayoutSheet.show(context),
