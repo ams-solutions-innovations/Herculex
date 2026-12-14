@@ -196,6 +196,14 @@ void main() {
       expect(r.weekendShiftMin, closeTo(60, 1));
     });
 
+    test('gives the usual bedtime before work days and before free days', () {
+      final r = computeRhythm(weekdaysAndWeekends(), asOfIso: asOf);
+
+      // 23:00 and 01:00 sit on either side of midnight.
+      expect(r.weekdayBedtimeMinute, 23 * 60);
+      expect(r.weekendBedtimeMinute, 60);
+    });
+
     test('needs two free nights and three others', () {
       final one = [
         _night('2026-12-06', bedHour: 1, wakeHour: 10), // Sunday
@@ -205,6 +213,7 @@ void main() {
       ];
       final r = computeRhythm(one, asOfIso: asOf);
       expect(r.weekendShiftMin, isNull);
+      expect(r.weekendBedtimeMinute, isNull);
       expect(r.freeNights, 1);
       expect(r.workNights, 3);
     });
