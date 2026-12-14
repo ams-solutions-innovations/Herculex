@@ -1,0 +1,424 @@
+# Sleep, Insights and Coach: implementation plan
+
+Written 2026-12-14. The screens it builds are on the design canvas:
+https://claude.ai/artifact/NBwPCD65eBBhncoLsPuzCi. Boards 1–7 cover Sleep and
+boards 8–10 cover Insights. The canvas numbers are sample data.
+
+**How to use this file.** Each phase gets its own chat. Start the chat with:
+"Read `docs/sleep-insights-plan-2026-12-14.md` and do Phase N." Phases run
+**from easiest to hardest**, so something lands on the phone after every
+phase. Every phase ends with the app installed on the founder's iPhone, and
+the phase isn't done until it is.
+
+Workout import (Apple Health "was it one of these?", and a photo of a plan
+turned into a template) is **not** in this plan. It lives in Todoist.
+
+---
+
+## Decisions already made (don't reopen)
+
+| # | Decision |
+|---|---|
+| D1 | **Sleep is a main tab.** Order: Home · Food · **Sleep** · Train · You. |
+| D2 | **Labs keeps its name.** Experiments live inside Labs, and they already exist (`labs_view/_experiments.part.dart`). |
+| D3 | The check-in rating stays **on this device**, in SharedPreferences, like the evening tags. No drift schema change and no Supabase migration. It doesn't sync: an accepted trade-off for now, because the app is personal first. |
+| D4 | **Insights is about the whole body**, not only training. Order: one subject a day (notification → 4-card story), then Today's call (sleep, food, workout), then "If all three go well", then Wins ("Well done! Recently you've…"), then Trends, then "See the numbers". |
+| D5 | Rejected: the 7-column week strip on Insights. |
+| D6 | Every existing chart moves into "See the numbers". **No chart is deleted.** |
+| D7 | Coach voice: one message at a time, at most 3 a day, with cooldowns (`HerculEngine.defaultLimit = 3`). Every insight has a button that does the thing. Celebrate wins too. |
+| D8 | Certainty in plain words ("Seen 9 times", "Early sign", "Need 3 more days"). **No q-values or intervals on screen.** The PDF report may keep them. |
+| D9 | Wording rules (canvas sticky note): say what happened → why it matters → what to do. Compare the user only with themselves. Evidence and sources go behind "Why?". Banned on screen: *band, deviation, baseline, finding, possibility*. |
+| D10 | The alarm is built last. Two modes: the app recommends a time, or the user sets one and gets feedback. A smart alarm with a wake window comes later and needs the watch. |
+| D11 | House rule for AI: deterministic first, AI bounded, AI never writes to the database, the user confirms. Nothing in this plan *requires* AI. |
+
+---
+
+## Every phase follows this
+
+1. **Branch:** `feature/sleep-pN-<slug>` from `master`. Atomic conventional commits.
+2. **Read first:** `CLAUDE.md`, `docs/ARCHITECTURE.md`, and the files named in the phase.
+   - Check `docs/ui-rework/ROADMAP.md`: Phase 9 owns the colour sweep, so use `context.hx` tokens and add **no new colour literals**.
+3. **Verify** (Mac):
+   ```bash
+   ~/flutter-3.44/bin/dart analyze lib test tool scripts docs   # 0 errors; whole-project analyze crashes the server
+   ~/flutter-3.44/bin/flutter test <targeted test files>          # while working
+   ~/flutter-3.44/bin/flutter test > /tmp/hx-test.txt 2>&1        # once at phase end (~7 min); grep the summary
+   ~/flutter-3.44/bin/dart run tool/check_structure.dart
+   ~/flutter-3.44/bin/dart format <only the files you touched>
+   git restore outputs/                                            # flutter test rewrites the Labs PNG/PDF
+   ```
+   - Keep every hand-written file under 600 lines. Split with `part` files in a subfolder named after the file.
+   - The UI never touches drift directly.
+   - All time maths goes through `Clock`. Calendar-day maths uses `addDays` / `calendarDaysUntil`.
+4. **Put it on the phone.** The SSD is exFAT and iOS builds fail there.
+   - Merge or push the branch, then in the APFS clone `~/AMSSolutions/Herculex-ios` pull it and build with the **three `--dart-define`s from `.vscode/launch.json`, each passed as a separate argument**.
+   - Check that `strings …/App.framework/App | grep -c 'supabase.co --dart-define'` prints `0`.
+   - Install with `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`.
+   - If the founder is away from the Mac, use the OTA route (IPA, `itms-services` manifest, `cloudflared` tunnel). **Ask for the OK each time.**
+5. **Phone check:** the founder runs the phase's "On the phone" list. Fix what they find, then merge to `master`.
+6. **Bookkeeping:** close the phase's Todoist task, and add any lesson to `tasks/lessons.md` if the repo has one.
+
+**Escalations (stop and ask the founder):** any change to `Info.plist`, `AndroidManifest.xml`, `ios/Podfile`, entitlements, a new native dependency, or anything that would bump the drift `schemaVersion` (58 today).
+
+---
+
+## Phase 1: Wording fixes and contradictions (easiest, ~½–1 day)
+
+**Goal:** the current screens stop contradicting themselves and stop showing jargon or raw keys. There are no new screens: these are fixes on screens that already exist.
+
+**Why first:** each one is a small edit at a known line. Users see a better app the same day.
+
+### 1a. Labs
+| Bug on screen | Where | Fix |
+|---|---|---|
+| Title shows `active_kcal` | `labs/domain/labs_engine.dart:137` `labsMetricLabels`. `labs_data_source.dart:102-104` emits `resting_hr`, `steps`, `active_kcal`, but only some have labels, so the raw key is the fallback. | Add labels: `active_kcal` → "Active calories", `steps` → "Steps", `resting_hr` → "Resting heart rate". **Guard test:** every metric key that `labs_data_source.dart` can emit has an entry in `labsMetricLabels`. |
+| "Training isn't expected every day, so coverage isn't a score" shows on the sleep card | `labs_view/_finding.part.dart:93`. It is the fallback for *every* finding with no interval. | Make it depend on the category. Training keeps the sentence; other categories get their own (sleep: "Nights without a watch aren't counted.") or nothing. |
+| "Change −0.4 h" with a stray "h" under it | `_finding.part.dart` ~line 81: `f.unit.isEmpty ? 'change' : f.unit` used as the tile caption. | Put the unit in the value ("−0.4 h"). Caption: "vs first half". |
+| "association interval · q = 0.03" | `_finding.part.dart:55`, `_overview.part.dart:346`, and the interval sentence at `_finding.part.dart:87`. | Replace with plain certainty (D8). Move the method details into a collapsed "How we worked this out". `labs_pdf_service.dart` keeps its statistics. |
+| "Descriptive / Exploratory / Collecting" | `labs_view/_kit.part.dart:163-167` (labels); `labs_engine.dart:231`, `labs_diet_evaluator.dart:63` (`support` values). | Change **display only**: Descriptive change → "Change you logged", Exploratory association → "Early sign", Collecting data → "Need more days". The `support` string values are matched in code and tests, so keep them as they are. |
+| Limitations in statistician language ("Logged days may not represent unlogged days", "This change does not identify its cause") | `labs_engine.dart:243-249` | Move into the collapsed section. If they stay visible, rewrite plainly ("Only counts days you logged."). |
+
+### 1b. Sleep
+| Bug on screen | Where | Fix |
+|---|---|---|
+| Hero says **"Good night 81"** while the training card says **"A short night: ease volume back / cut volume 15%"** | `sleep/domain/sleep_weightlifting_impact.dart:209-218`. Its verdict comes from duration vs goal, independent of the score. | Keep both facts but make them one story. Training headline: "Good sleep, but short: one set less per exercise". Badge: "Lighter today", not "EASE OFF – CUT VOLUME 15%". **Test:** score ≥ 75 with duration below goal gives the combined wording, never a bare "short night". |
+| "Alertness 75%" reads as a made-up number | Same file, the `alertness*` fields | Find where the number comes from. If it isn't measured, remove the number and keep one plain sentence. |
+| Two "usual" HRV ranges (59–110 vs 66–84) | `sleep_vitals_card.dart` shows the per-night usual range (`MetricDeviation`); `sleep_hrv_trend_card.dart` shows the band of the 7-night average. | Label them as the different things they are: "Last night · your usual 59–110 ms" and "Weekly average · your usual 66–84 ms". |
+| Resting HR 56 vs sleeping HR 52 | Hero (daily resting HR) vs vitals (sleeping HR) | Name them precisely: "Resting heart rate (day)" vs "Heart rate asleep". |
+| "band" in copy | `sleep_hrv_trend_card.dart:18-21` | Change to "your usual range". |
+| "Weekends: About the same / shifted vs weekdays" | Rhythm card / `wake_pattern.dart` copy | Write a real sentence: "Weekends: bedtime ~70 min later than weekdays". |
+
+### 1c. Guard the wording rules
+- Extend `test/features/sleep/sleep_copy_guard_test.dart`, or add a sibling test, so it fails on the banned on-screen words (D9) in `lib/features/sleep/presentation/**` and `lib/features/labs/presentation/**`.
+- Run it first, list the hits, then fix them. Don't ban words in `domain/` identifiers.
+
+**Tests:** labs widget/finding tests, `sleep_sections_test`, `sleep_copy_guard_test`, plus a new weightlifting-impact test.
+
+**On the phone:**
+- Labs shows no raw keys and no q-values, and the sleep card has no training sentence.
+- The sleep training card agrees with the hero.
+- The two HRV ranges are labelled differently.
+
+**Done when:** every row above is fixed and tests are green.
+
+---
+
+## Phase 2: Sleep tab in the navbar (~1 day)
+
+**Goal:** five tabs (Home · Food · Sleep · Train · You). Sleep opens the existing Sleep screen; it gets redesigned in Phase 4.
+
+**The trap:** tab positions are **hard-coded numbers in about 20 places**.
+- `mainTabIndexProvider.notifier).state = 1/2/3` in `app/app.dart` (lines 178, 272, 341, 353, 370, 383, 1160, 1234).
+- `dashboard/.../smart_workout_launcher_card.dart:270`, `remaining_calories_card.dart:76,174`, `streak_cards.dart:22,41`.
+- `programs/.../day_detail_sheet.dart:519`, `shell/quick_add_menu.dart:124`, `shell/main_scaffold.dart:173,353,446`.
+- `services/platform/app_shortcuts_service.dart`, `workouts/data/wear_workout_sync_service.dart`, `active_workout_view.dart`, `planned_workout_preview_view.dart`.
+- `main_scaffold.dart` `_checkLostImageData` (1 = food, 2 = exercise, 3 = body fat).
+
+Inserting Sleep at position 2 silently sends every "go to Workouts" to Sleep.
+
+Steps:
+1. **Before adding the tab**, add `enum MainTab { home, food, train, you }` in `lib/features/shell/`, with `index`.
+   - Replace every literal with `MainTab.x.index`, or change the provider to `StateProvider<MainTab>`, whichever keeps the diff smaller.
+   - Add a **guard test** that greps `lib/` for `mainTabIndexProvider.notifier).state = <digit>`.
+   - Commit. Behaviour is unchanged, and `flutter test` must pass here.
+   - `mainTabIndexProvider` is not persisted (`StateProvider<int>((ref) => 0)`), so there's no stored index to migrate.
+2. Insert `sleep` into the enum between `food` and `train`, and add the view to `_tabs` and `_railTabMaxWidths`.
+3. Add a nav item to `HxNavBar` (`main_scaffold.dart:369`): label "Sleep", icon `Icons.bedtime_rounded`, active colour `hx.domainRecovery`.
+4. `SleepTrackingView` inside a tab:
+   - no back button (it already uses `showBack: canPop`, so check it);
+   - listen to `mainTabReselectProvider` to scroll to the top (see `test/widgets/tab_reselect_scroll_test.dart`).
+5. **Web** (`docs/web/ROADMAP.md`): `not_on_web_view.dart` lists `AppRoutes.sleep` as phone-only.
+   - Hide the tab on web, or show the not-on-web view, through `PlatformCapabilities`. Never use a bare `kIsWeb`.
+6. `AppRoutes.sleep` (`/sleep`) stays for deep links and notifications, but it should **switch to the tab** rather than push a second Sleep screen.
+   - The dashboard sleep card does the same.
+   - Wear: confirm nothing on the watch side sends a tab index.
+
+**Tests:** shell tests, `tab_reselect_scroll_test`, `day_detail_sheet_test`, `planned_workout_preview_view_test`, `quick_add_menu_test`, plus a new test that five tabs render and each `MainTab` maps to the right view.
+
+**On the phone:**
+- 5 tabs appear.
+- The meal notification opens Food.
+- The "start workout" card opens Train.
+- The app shortcut "Quick workout" opens Train.
+- The dashboard sleep card opens the Sleep tab.
+- Tapping the Sleep tab twice scrolls to the top.
+
+---
+
+## Phase 3: Morning check-in (~1½–2 days)
+
+**Goal:** canvas board 5.
+- A morning notification: "Good morning. How did you sleep?" with Great / Okay / Rough.
+- A sheet with 5 faces, tags and an optional note.
+- A "felt vs measured" result.
+
+**The shortcut (D3):** the evening tags are stored in SharedPreferences by `sleep/data/sleep_tags_repository.dart`: `sleep_tags_v1_<dateIso>`, not synced, not device-scoped. The check-in uses the same pattern.
+
+Steps:
+1. **Domain** (`sleep/domain/sleep_check_in.dart`, pure Dart):
+   - `SleepCheckIn { dateIso, mood (1..5), feelings Set<MorningFeeling>, note?, savedAt }`.
+   - `MorningFeeling` covers what only the morning knows: woke up a lot, vivid dreams, too hot, groggy, headache. Give each a stable `id` string, like `SleepTag`.
+   - **Causes are not duplicated:** the sheet also shows the existing evening `SleepTag`s (late caffeine, late meal, alcohol, late workout, stress, travel, felt off) and writes them through `SleepTagsRepository`. `personal_patterns.dart` / `day_exposure.dart` already learn from those tags, so a check-in makes pattern-finding better at no extra cost.
+2. **Data:** `sleep/data/sleep_check_in_repository.dart`.
+   - Key `sleep_check_in_v1_<dateIso>`, JSON.
+   - Mirror the API of `SleepTagsRepository` (`forDate`, `save`, `allSince`, `delete`, `changes` stream).
+   - Add a provider next to the tags repository provider.
+   - Make sure the local-data wipe (`lib/data/local/local_data_wipe.dart`) clears the new keys, the same way it handles `sleep_tags_v1_`. Check how it does that.
+3. **UI:**
+   - `sleep/presentation/sheets/sleep_check_in_sheet.dart`. Draw the faces as one `CustomPainter` whose mouth curve is a parameter, so Phase 7 can morph it.
+   - Result card: felt vs measured. Mood 1–2 on a "Good" night → "Felt worse than it measured", and the reverse.
+   - Entry points:
+     - a card at the top of the Sleep tab until today is rated;
+     - a Home tile with the same rule;
+     - the notification tap opens the sheet, and the action buttons save directly.
+4. **Notification:** `sleep/data/sleep_check_in_notification_scheduler.dart`, modelled on the sleep-outlook scheduler (`sleep_outlook_scheduling.dart` and its scheduler provider).
+   - **When:** the user's usual wake time (from the rhythm in `SleepIntelligenceReport`) + 20 min, falling back to 08:00. Reschedule after each health sync and when the app comes to the foreground.
+   - HealthKit background delivery isn't wired, so the app can't detect waking in real time. Say so in a code comment, not in the UI.
+   - **Actions:** Great / Okay / Rough.
+     - **Verify with Context7 before writing:** `flutter_local_notifications` 18.x action buttons on iOS (categories, foreground vs background handling) and on Android.
+     - If background handling needs native setup, drop the actions in v1: the tap opens the sheet.
+   - **Setting:** `NotificationSettings` gets `sleepCheckInEnabled` (default true), mirroring `sleepOutlookEnabled` in `notifications/domain/notification_settings.dart` and `notification_settings_provider.dart`. Check whether these settings sync; if they do, add the key the same way.
+   - Don't send it when today already has a check-in.
+5. **Later, not in this phase:** use `mood` as a signal in `personal_patterns.dart` ("on nights after late coffee you rate 1.2 points lower").
+
+**Tests:** repository round-trip and unknown-id tolerance; scheduler time calculation (use `Clock`); the sheet widget (pick a face → Save enabled → result card); the wipe clears the keys; the notification is suppressed after a check-in.
+
+**On the phone:**
+- Rate a night and see it after restarting the app.
+- The next morning the notification arrives near the usual wake time.
+- Tapping Rough saves it.
+
+---
+
+## Phase 4: The new Sleep page (~2–3 days)
+
+**Goal:** canvas boards 1–4 and 6. Today `sleep_tracking_view.dart` stacks 14 sections. It becomes 4 groups with a picture-first layout. **No domain logic is removed.**
+
+| Group | Contents | Comes from |
+|---|---|---|
+| **Last night** | Ring of the night's stages (new), one-line verdict (new composer), "What it means today", hour-by-hour timeline with 2–3 numbered notes (new), 2×2 stage tiles | `SleepSegments` table / `SleepNightDetail.segments`; `SleepHeroGauge`; `SleepStagesBreakdownCard`; `SleepWeightliftingImpactCard` (now one line plus a button) |
+| **Your body** | HRV and resting HR with 7-night mini bars and the usual range, breathing / SpO2, training go-easy meter, Tonight (bedtime arc and wind-down) | `SleepVitalsSection`, `SleepHrvTrendCard` (**add dates on the x-axis**), `SleepTonightOutlookCard` |
+| **Week** | Average, bedtime chart (weekends tinted), sleep-debt meter with rings per night, night-by-night bars | `SleepRhythmCard`, `SleepGradientTrendChart`, `SleepWakePatternCard`, `sleep_debt.dart` |
+| **What affects you** | Two-bar comparisons tagged Clear pattern / Early sign / How you felt; 10-night experiment | `SleepPatternsCard`, `SleepInsightsSection`, `sleep_trial.dart`, `SleepLiftingCorrelationChart`, `SleepEveningTagsRow` |
+
+Steps:
+1. **`SleepVerdict` composer** (pure, `sleep/domain/sleep_verdict.dart`):
+   - Inputs: score, duration vs need, debt, tomorrow's training.
+   - Output: `{headline, whyItMatters, whatToDo, action?}`. Phase 1's contradiction rule lives here.
+   - Write table-driven tests **first**.
+2. **`SleepRing`** widget: a `CustomPainter` over segments, with time-of-day ticks. No animation yet (Phase 7). Stage colours are a token set: add them to the design system rather than hard-coding the canvas hexes.
+3. **`SleepTimeline`**: 4 lanes (awake / REM / light / deep) on a time axis. The notes come from a pure `nightNotes(segments, biometrics)` function: longest deep block, awakenings, REM late in the night.
+4. **Remove duplicates:** sleep debt appears once, in Week. `sleep_insight_composer.dart` stops emitting a debt insight when the Rhythm card shows it.
+5. **Evidence behind "Why?":** research notes (`research_notes.dart`), evidence lines and certainty move into a "Why?" bottom sheet (canvas board 6), and the "What is HRV?" explainer goes into the same sheet. `_InsightTile` shows title, body and one action only.
+6. Split the view into `part` files per group, so it stays under 600 lines.
+
+**Tests:** `SleepVerdict` table tests; `nightNotes` tests; update `sleep_sections_test` to the 4 groups; copy guard green; golden or widget tests for the ring with a fixed set of segments.
+
+**On the phone:**
+- Last night readable in 5 seconds: ring, verdict, timeline.
+- Dates under the HRV chart.
+- No repeated sleep debt.
+- "Why?" opens the sources.
+
+---
+
+## Phase 5: The Insights page (~3 days)
+
+**Goal:** canvas boards 9–10, and board 8 as a static version.
+- **Today's subject** with a 4-card story.
+- **Today's call:** three calls (sleep / food / workout) with action buttons.
+- **"If all three go well":** what to expect.
+- **Wins stack.**
+- **Trends:** green means toward the goal, orange away from it, amber flat.
+- **"See the numbers"** page.
+
+Today `analytics/presentation/views/insights_view.dart` leads with `InsightsWeekSummary` (training only, 4 canned sentences) and hides 7 charts behind "More analytics".
+
+Steps:
+1. **`DailyBrief` composer** (pure; `analytics/domain/daily_brief/`, split into files):
+   - **Inputs:** `SleepIntelligenceReport` and the check-in; `MuscleRecoveryV3` and `CnsTrends`; today's nutrition intake vs targets; today's planned workout (programs); weight series and goal; e1RM per top lift; resting HR series.
+   - Each input is optional, and **a call is left out if its data is missing**. Never write "0 g protein" for someone who hasn't logged food.
+   - **Outputs:**
+     - `subject` (one of the calls, or a win, by priority);
+     - `calls[3]` = `{domain, verdict, line, action}`;
+     - `expectations`;
+     - `wins[]`;
+     - `trends[]`.
+2. **Expectations must be honest.** Every number comes from a deterministic formula with a stated minimum of data.
+   - "Tomorrow, legs ~75%": project recovery forward with `MuscleRecoveryV3`. Check whether it already supports a future time; if not, add a pure projection.
+   - "In 4 weeks −1.6 kg": the slope of the weight trend. Reuse the adaptive-TDEE / weight-trend code if Phase 28 shipped it.
+   - "Bench +2.5 kg": the slope of e1RM.
+   - Hide a line when there are fewer than 3 weeks of data. Label it "Estimate from your last N weeks".
+3. **Actions.** The house rule applies (D11): anything that changes the user's plan asks for confirmation.
+   - Sleep: "Remind me at 22:15" (a bedtime local notification) until Phase 8 adds "Set alarm".
+   - Food: open Food with the protein gap pre-filled or suggested.
+   - Workout: "Swap to upper day". Check what `programs` / `day_detail_sheet.dart` can already do (move or swap a day). If there is no swap, the action opens the planned workout with the suggestion.
+4. **Wins detectors** (pure, each with a minimum, max 4 shown): protein streak, logging streak, bedtime-before-midnight count, new best e1RM, best sleep-score week.
+5. **Trends:**
+   - weight (toward the goal weight from the profile), the top 2 lifts' e1RM (up is good), sleep average (toward the need), protein average (toward the target), resting HR (down is good).
+   - Flat means the change is under 1% over the range.
+   - Detail page: chips for the trend, 4 weeks / 3 months / 1 year, a dashed "if you keep this up" forecast and "goal by" date. Draw with `fl_chart`, which is already a dependency.
+6. **"See the numbers"** page: every card that exists today, grouped as Training / Sleep / Food / Body / How they connect, with Labs at the bottom. Move the cards, don't rewrite them:
+   - `MuscleLoadCard`, `RecoveryDetailCard`, `CnsTrendCard`;
+   - `_OneRmCard`, `_BalanceCard`, `_TonnageCard`, `_SleepVsRpeCard`, `_HrVsTonnageCard` (these are in `insights_view/` part files).
+7. **Story (static v1):**
+   - The subject's 4 cards: what's going on / why / what it means / do this.
+   - Templates per subject type (recovery, sleep debt, protein gap, a win), filled from `DailyBrief`.
+   - Reached from the Insights hero. The notification comes in Phase 6.
+8. **Where Insights lives:** the rail tool (exists), plus an entry card on Home. Moving it to the top of Home is an open question (below).
+
+**Tests:** `DailyBrief` with fixtures for full data, no food logged, no watch, and a brand-new user; wins detectors; trend direction and "flat"; the forecast is hidden with little data.
+
+**On the phone:**
+- Insights opens on today's subject.
+- The three calls match the real day.
+- The buttons do what they say.
+- Trends move with the ranges.
+- Every old chart is reachable under "See the numbers".
+
+---
+
+## Phase 6: One coach list, the story notification and the Home line (~3 days)
+
+**Goal:** sleep, Hercul, Labs (and fasting where it applies) all feed **one ranked list**.
+- Top 1 → the day's subject, the notification and the Home coach line.
+- Top 3 → Today's call.
+- The app speaks with one voice.
+
+Steps:
+1. **`CoachItem`** (pure, `lib/features/hercul/domain/coach_item.dart`, or a new `coach` feature if `hercul/` gets crowded):
+   - Fields: `id, domain, kind (warning|tip|win|subject), priority, certainty, headline, body, action?, cooldownKey`.
+   - Adapters:
+     - `SleepInsight` → `CoachItem`;
+     - `HerculMessage` → `CoachItem` (it already has `HerculCta`);
+     - Labs experiment verdicts and findings → `CoachItem`;
+     - `DailyBrief` wins → `CoachItem`.
+2. **Ranker:**
+   - Order by priority × certainty.
+   - Domain variety (reuse `HerculEngine.evaluate`'s one-per-domain rule).
+   - Cooldowns use the Hercul cooldown log that already exists; find where `lastFiredAt` is stored.
+   - Max 3 a day (D7).
+3. **Notifications:**
+   - **Merge with the check-in** so there is one morning ping, not two: after the user rates the night (or taps the notification), the story opens.
+   - If the check-in is off, the subject notification goes out on its own at the usual wake time + 30 min.
+4. **Home:** one coach line at the top, with the top item and its action button. It replaces `HerculInsightsCard`'s place, or that card becomes the line.
+5. **Tone:** keep `HerculTone.normal` / `honest`. No new tones.
+6. `hercul/domain/hercul_assessment.dart` has **1339 lines** (limit 600). Split it with `part` files **before** editing it, in its own commit, with no change in behaviour.
+7. **Optional, ask first:** let AI rewrite the top item in the coach voice through `gemini-analyze`.
+   - It would need its own request kind and its own `limitForKind`, and falls back to the deterministic copy.
+   - Edge Functions are deployed by hand: download the live source and compare before deploying.
+
+**Tests:** each adapter; the ranker (variety, cooldown, max 3); one morning notification, not two.
+
+**On the phone:**
+- One morning notification.
+- The story opens after the rating.
+- The Home line shows the same subject as Insights.
+- No message repeats inside its cooldown.
+
+---
+
+## Phase 7: Animations (~1–2 days)
+
+Every animation has to explain something (canvas discussion). The list:
+
+1. **Ring draws the night:** stages fill around the clock in the order they happened, then the score counts up and the verdict fades in. ~1.2 s, **only on the first open of the day** (prefs flag); after that the screen opens instantly.
+2. **Scrubbing the timeline:** drag along the night and a playhead shows "03:10 · Deep · HR 48"; the ring highlights.
+3. **Tap a stage tile:** its segments pulse in the ring.
+4. **Range dots slide into place.** A value outside the range overshoots and settles at the edge, turning orange.
+5. **HRV explainer:** a heartbeat line with uneven gaps.
+6. **Check-in face** morphs between 1 and 5 (the mouth curve from Phase 3). After saving, the felt and measured bars slide together.
+7. **"Apply to workout":** the workout card animates from 4 sets to 3.
+8. **Sleep debt water level**, staggered week bars, two-bar pattern growth.
+9. **Wind-down mode:** the only loop, a slow breathing circle.
+
+**Rules:**
+- Max ~1.5 s.
+- Animate transforms and opacity only.
+- Respect `MediaQuery.disableAnimations` (show the end state).
+- Haptics only on snaps and on save.
+- No typing effects, no confetti.
+
+**Tests:** widget tests pump to the end state; reduced motion renders the end state immediately; the first-open flag works.
+
+**On the phone:** the ring draws once a day; with iOS Reduce Motion on, nothing animates.
+
+---
+
+## Phase 8: The alarm (hardest, ~3–4 days plus testing on the device)
+
+**Goal:** inside Sleep:
+- **Recommended:** "You need ~7h 10m, fall asleep in ~15 min, leg day 07:30 → bed 23:05, alarm 06:30". Shown on a chart of sleep cycles.
+- **Set your own, with feedback:** "07:00 cuts your last cycle; 06:40 or 07:25 fits better".
+- Wind-down reminder 45 min before bed.
+- Stopping the alarm opens the check-in.
+
+### Verified 2026-12-14 (Context7: Apple AlarmKit docs and `flutter_alarmkit`)
+- **AlarmKit is iOS 26.0+ only**:
+  - `AlarmManager.requestAuthorization()`;
+  - `Alarm.Schedule.fixed(Date)` for a one-shot alarm.
+- **`NSAlarmKitUsageDescription` must be in `Info.plist`.** If it is missing or empty, apps can't schedule alarms.
+- **Flutter plugin `flutter_alarmkit`:**
+  - API: `requestAuthorization()`, `scheduleOneShotAlarm(timestamp: <ms since epoch as double>, label: …)`, `cancelAlarm`, `stopAlarm`.
+  - Errors: `PlatformException` with codes `UNSUPPORTED_VERSION` (below iOS 26), `NOT_AUTHORIZED`, `SCHEDULE_ERROR`, `BAD_ARGS`.
+  - Its install guide also adds `NSSupportsLiveActivities`, a Bonjour / local-network entry with `NSLocalNetworkUsageDescription`, and a scene manifest to `Info.plist`.
+  - **A local-network prompt would be strange for an alarm.** Find out which of these are really needed.
+  - If the plugin needs them, write a small platform channel in our own Swift around `AlarmManager` instead.
+- The app's iOS floor is **15.5** (`ios/Podfile`). Below iOS 26, fall back to a local notification with sound at alarm time. **It does not ring through silent mode.** The UI says so plainly.
+
+### Not verified yet (do it first in the phase)
+- **Android:**
+  - `AlarmManager.setAlarmClock` and the exact-alarm permission story (`SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM`) on current Android versions;
+  - whether a Flutter package covers it, or a small Kotlin channel is cleaner.
+- Can AlarmKit's stop/secondary button open the app on a deep link (alarm stopped → check-in)?
+- Can the bundled `flutter_local_notifications` 18.x do the iOS < 26 fallback with a custom sound?
+
+### Steps
+1. **`WakeTimeRecommender`** (pure, tests first):
+   - Inputs:
+     - sleep need (from the score engine or the goal) and current debt;
+     - **the user's own time to fall asleep**, measured from bedtime to the first non-awake segment in `SleepSegments` (median of the last 14 nights, default 15 min);
+     - cycle length 90 min (personal estimate later);
+     - tomorrow's first fixed event (planned workout time; `device_calendar` is already a dependency, but reading the calendar needs consent, so make it optional).
+   - Output: `bedtime`, `alarm`, `cycles[]`, and feedback for a time the user picks.
+2. **UI** in the Sleep tab "Tonight" card:
+   - toggle Recommended / My own;
+   - a time picker with cycle waves;
+   - a handle that snaps to cycle ends, with a haptic on each snap;
+   - mid-cycle shows orange with the feedback line.
+3. **Platform layer:** `lib/services/platform/alarm_service.dart` (interface) with an iOS 26 AlarmKit implementation, an iOS < 26 notification fallback and Android. The choice goes through `PlatformCapabilities`.
+4. **Permission screen:** iPhone rules from `CLAUDE.md`, one "Continue" button that always opens the system prompt (no Allow / Not now / Skip). `test/permission_wording_guard_test.dart` must pass. A refusal never blocks the user.
+5. **Wind-down reminder:** a local notification 45 min before the recommended bedtime, using the existing scheduler pattern.
+6. **Escalation:** `Info.plist` (`NSAlarmKitUsageDescription` and whatever else proves necessary), any `AndroidManifest.xml` permission, and a new native dependency. **Founder approval before touching them.**
+
+**Tests:** recommender tables (short need, big debt, early training, user-picked times on and off cycle ends); the platform choice; the fallback path; the permission wording guard.
+
+**On the phone (iOS 26):**
+- An alarm set for 2 minutes ahead rings **with the phone on silent**.
+- Stopping it opens the check-in.
+- The wind-down notification arrives.
+
+**On an older iOS or Android, if available:** the fallback behaves as the UI said it would.
+
+---
+
+## Open questions for the founder (answer before the phase that needs them)
+
+1. **Phase 3:** default time for the check-in notification when there's no rhythm yet: 08:00 OK?
+2. **Phase 5:** should Insights become the top of Home (like Flo's home), or stay a separate page with a Home entry card?
+3. **Phase 5:** the "Swap to upper day" action: may it move the planned leg day to tomorrow after one confirm tap?
+4. **Phase 6:** should AI rewrite the top coach item into the coach voice, or stay deterministic for now?
+5. **Phase 8:** below iOS 26 the alarm can't ring through silent mode. Ship the fallback with a clear note, or hide the alarm on older iOS?
+
+## Size at a glance
+
+| Phase | What | Rough size | Schema change |
+|---|---|---|---|
+| 1 | Wording fixes, contradictions | ½–1 day | no |
+| 2 | Sleep tab | ~1 day | no |
+| 3 | Morning check-in | 1½–2 days | no (prefs) |
+| 4 | New Sleep page | 2–3 days | no |
+| 5 | Insights page | ~3 days | no |
+| 6 | One coach list, notification, Home line | ~3 days | no |
+| 7 | Animations | 1–2 days | no |
+| 8 | Alarm | 3–4 days + device | no (native + plist, escalation) |
