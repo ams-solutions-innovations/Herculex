@@ -16,6 +16,8 @@ class SleepRhythm {
     this.usualMidpointMinute,
     this.weekendShiftMin,
     this.weekendLaterMin,
+    this.weekdayBedtimeMinute,
+    this.weekendBedtimeMinute,
     this.freeNights = 0,
     this.workNights = 0,
   });
@@ -39,6 +41,11 @@ class SleepRhythm {
   /// The same distance with its direction: positive when weekend sleep comes
   /// later, negative when it comes earlier.
   final double? weekendLaterMin;
+
+  /// Usual bedtime before work days and before free days, over the same nights
+  /// as the weekend shift and only when it has enough of both.
+  final int? weekdayBedtimeMinute;
+  final int? weekendBedtimeMinute;
   final int freeNights;
   final int workNights;
 }
@@ -69,6 +76,17 @@ SleepRhythm computeRhythm(
   final midpoints = [for (final n in recent) n.midpointMinute!];
 
   final shift = _weekendShift(timed, asOfIso);
+  int? bedtimeOf({required bool free}) => shift.minutes == null
+      ? null
+      : circularMeanMinutes([
+              for (final n in _within(
+                timed,
+                asOfIso,
+                SleepIntelligenceParams.jetlagWindowNights,
+              ))
+                if (isFreeNight(n.dateIso) == free) minuteOfDay(n.bedtime!),
+            ]).round() %
+            _minutesPerDay;
 
   return SleepRhythm(
     sri: sri.sri,
@@ -83,6 +101,8 @@ SleepRhythm computeRhythm(
         : null,
     weekendShiftMin: shift.minutes?.abs(),
     weekendLaterMin: shift.minutes,
+    weekdayBedtimeMinute: bedtimeOf(free: false),
+    weekendBedtimeMinute: bedtimeOf(free: true),
     freeNights: shift.free,
     workNights: shift.work,
   );

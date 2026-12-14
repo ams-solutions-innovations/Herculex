@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_rhythm_card.dart';
 
@@ -12,12 +11,6 @@ void main() {
             body: SingleChildScrollView(
               child: SleepRhythmCard(
                 rhythm: SleepRhythm(weekendLaterMin: laterMin),
-                debt: const SleepDebtResult(
-                  debtHours: 1,
-                  debtHoursWeekAgo: 1,
-                  series: [],
-                  missingNights: 0,
-                ),
                 use24h: true,
               ),
             ),

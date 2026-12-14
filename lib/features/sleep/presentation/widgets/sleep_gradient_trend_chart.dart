@@ -1,24 +1,31 @@
-// lib/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
-import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
+import 'package:herculex/features/sleep/domain/sleep_trend.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 import 'package:intl/intl.dart';
 
-/// Animated gradient spline chart displaying sleep history trends with target lines.
+/// Sleep over 30 days, 90 days, a year or everything, against the goal. Points
+/// without data are gaps, never joined or drawn as zero.
 class SleepGradientTrendChart extends StatefulWidget {
-  final List<SleepRecord> history;
-  final double targetHours;
-
   const SleepGradientTrendChart({
     super.key,
     required this.history,
     this.targetHours = 8.0,
+    this.todayIso,
   });
+
+  final List<SleepRecord> history;
+  final double targetHours;
+
+  /// The last day of the chart; the newest night when null.
+  final String? todayIso;
 
   @override
   State<SleepGradientTrendChart> createState() =>
@@ -26,262 +33,220 @@ class SleepGradientTrendChart extends StatefulWidget {
 }
 
 class _SleepGradientTrendChartState extends State<SleepGradientTrendChart> {
-  int _selectedDays = 7;
+  var _range = SleepTrendRange.month;
+
+  static String _comparedWith(SleepTrendRange range) => switch (range) {
+    SleepTrendRange.month => 'the 30 days before',
+    SleepTrendRange.quarter => 'the 90 days before',
+    SleepTrendRange.year => 'the year before',
+    SleepTrendRange.all => '',
+  };
+
+  static String _pointsAre(SleepTrendRange range) => switch (range) {
+    SleepTrendRange.month => 'Each point is a night.',
+    SleepTrendRange.quarter => 'Each point is a week.',
+    SleepTrendRange.year || SleepTrendRange.all => 'Each point is a month.',
+  };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayedRecords = widget.history
-        .take(_selectedDays)
-        .toList()
-        .reversed
-        .toList();
+    final hx = context.hx;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: hx.onSurfaceVariant,
+      fontSize: 11,
+    );
+    final today =
+        widget.todayIso ??
+        widget.history.fold<String>(
+          '',
+          (latest, r) => r.dateIso.compareTo(latest) > 0 ? r.dateIso : latest,
+        );
+    final trend = today.isEmpty
+        ? null
+        : sleepTrend(
+            {for (final r in widget.history) r.dateIso: r.totalHours},
+            range: _range,
+            todayIso: today,
+          );
+    final average = trend?.averageHours;
+    final change = trend?.changeMinutes;
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with 7D / 30D switch
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const SleepSectionTitle('LONG-TERM TREND'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SLEEP DURATION TREND',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.secondary,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Trailing $_selectedDays days (target: ${formatSleepDuration(widget.targetHours)})',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.tertiary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  _buildTimeframePill('7D', 7),
-                  const SizedBox(width: 6),
-                  _buildTimeframePill('30D', 30),
-                ],
-              ),
+              for (final range in SleepTrendRange.values)
+                ChoiceChip(
+                  label: Text(range.label),
+                  selected: _range == range,
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _range = range),
+                ),
             ],
           ),
-          const SizedBox(height: 24),
-
-          // Chart
+          const SizedBox(height: 8),
+          if (average != null)
+            Text(
+              '${formatSleepDuration(average)} a night on average',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          if (change != null)
+            Text(
+              '${change > 0 ? '+' : '−'}${change.abs()} min vs '
+              '${_comparedWith(_range)}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          Text('Goal ${formatSleepDuration(widget.targetHours)}', style: muted),
+          const SizedBox(height: 16),
           SizedBox(
-            height: 190,
-            child: displayedRecords.isEmpty
-                ? Center(
-                    child: Text(
-                      'No sleep history records available yet.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                  )
-                : _buildLineChart(displayedRecords, theme),
+            height: 240,
+            child: average == null
+                ? Center(child: Text('No nights recorded yet.', style: muted))
+                : LineChart(_data(context, trend!)),
           ),
+          if (average != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${_pointsAre(_range)} A break in the line is time without '
+              'data.',
+              style: muted,
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildTimeframePill(String label, int days) {
-    final isSelected = _selectedDays == days;
-    return InkWell(
-      onTap: () => setState(() => _selectedDays = days),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF6366F1)
-              : AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF6366F1)
-                : AppColors.outlineVariant.withValues(alpha: 0.2),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.white : AppColors.secondary,
-          ),
+  LineChartData _data(BuildContext context, SleepTrend trend) {
+    final hx = context.hx;
+    final label = TextStyle(color: hx.onSurfaceVariant, fontSize: 9);
+    final buckets = trend.buckets;
+    final spots = [
+      for (var i = 0; i < buckets.length; i++)
+        buckets[i].averageHours == null
+            ? FlSpot.nullSpot
+            : FlSpot(i.toDouble(), buckets[i].averageHours!),
+    ];
+    final top = buckets
+        .map((b) => b.averageHours ?? 0)
+        .fold(widget.targetHours, math.max);
+    final format = DateFormat(
+      trend.range == SleepTrendRange.month ||
+              trend.range == SleepTrendRange.quarter
+          ? 'd MMM'
+          : 'MMM yy',
+    );
+    final last = buckets.length - 1;
+
+    return LineChartData(
+      minX: 0,
+      maxX: math.max(1.0, last.toDouble()),
+      minY: 0,
+      maxY: math.max(10.0, (top + 1).ceilToDouble()),
+      gridData: FlGridData(
+        horizontalInterval: 2,
+        drawVerticalLine: false,
+        getDrawingHorizontalLine: (_) => FlLine(
+          color: hx.outlineVariant.withValues(alpha: 0.25),
+          strokeWidth: 1,
         ),
       ),
-    );
-  }
-
-  Widget _buildLineChart(List<SleepRecord> records, ThemeData theme) {
-    final spots = <FlSpot>[];
-    for (var i = 0; i < records.length; i++) {
-      spots.add(FlSpot(i.toDouble(), records[i].totalHours));
-    }
-
-    final maxVal = records
-        .map((r) => r.totalHours)
-        .fold(widget.targetHours, math.max);
-    final maxY = math.max(10.0, (maxVal + 1.0).ceilToDouble());
-
-    return LineChart(
-      LineChartData(
-        minX: 0,
-        maxX: math.max(1.0, (records.length - 1).toDouble()),
-        minY: 0,
-        maxY: maxY,
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => const Color(0xFF1E1B4B),
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final idx = spot.spotIndex;
-                final r = (idx >= 0 && idx < records.length)
-                    ? records[idx]
-                    : null;
-                final dateStr = r?.dateIso ?? '';
-                return LineTooltipItem(
-                  '${spot.y.toStringAsFixed(1)}h\n',
-                  const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: dateStr,
-                      style: const TextStyle(
-                        color: Color(0xFF818CF8),
-                        fontSize: 10,
-                        fontWeight: FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                );
-              }).toList();
+      // Its own line: a goal of 7h 15m falls between the 2 h grid lines.
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          HorizontalLine(
+            y: widget.targetHours,
+            color: hx.success.withValues(alpha: 0.7),
+            strokeWidth: 1.5,
+            dashArray: [6, 4],
+          ),
+        ],
+      ),
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipColor: (_) => hx.surfaceContainer,
+          getTooltipItems: (touched) => [
+            for (final spot in touched)
+              LineTooltipItem(
+                '${formatSleepDuration(spot.y)}\n'
+                '${format.format(parseIsoDay(buckets[spot.spotIndex].fromIso))}',
+                TextStyle(
+                  color: hx.onSurface,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+          ],
+        ),
+      ),
+      titlesData: FlTitlesData(
+        topTitles: const AxisTitles(),
+        rightTitles: const AxisTitles(),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 28,
+            interval: 2,
+            getTitlesWidget: (value, _) => value == 0
+                ? const SizedBox.shrink()
+                : Text('${value.toInt()}h', style: label),
+          ),
+        ),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 22,
+            interval: 1,
+            getTitlesWidget: (value, meta) {
+              final i = value.round();
+              if (i > last || (i != 0 && i != last && i != last ~/ 2)) {
+                return const SizedBox.shrink();
+              }
+              return SideTitleWidget(
+                axisSide: meta.axisSide,
+                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                child: Text(
+                  format.format(parseIsoDay(buckets[i].fromIso)),
+                  style: label,
+                ),
+              );
             },
           ),
         ),
-        gridData: FlGridData(
-          show: true,
-          horizontalInterval: 2.0,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
-            strokeWidth: 1,
-          ),
-        ),
-        // Its own line: a goal of 7h 15m falls between the 2 h grid lines.
-        extraLinesData: ExtraLinesData(
-          horizontalLines: [
-            HorizontalLine(
-              y: widget.targetHours,
-              color: const Color(0xFF10B981).withValues(alpha: 0.5),
-              strokeWidth: 1.5,
-              dashArray: [6, 4],
-            ),
-          ],
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              interval: 2.0,
-              getTitlesWidget: (val, _) {
-                if (val == 0) return const SizedBox.shrink();
-                return Text(
-                  '${val.toInt()}h',
-                  style: TextStyle(color: AppColors.secondary, fontSize: 10),
-                );
-              },
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              interval: _selectedDays == 7 ? 1.0 : 5.0,
-              getTitlesWidget: (val, _) {
-                final idx = val.toInt();
-                if (idx < 0 || idx >= records.length)
-                  return const SizedBox.shrink();
-                final dateStr = records[idx].dateIso;
-                try {
-                  final dt = DateTime.parse(dateStr);
-                  final label = DateFormat(
-                    _selectedDays == 7 ? 'E' : 'd/M',
-                  ).format(dt);
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      label,
-                      style: TextStyle(color: AppColors.secondary, fontSize: 9),
-                    ),
-                  );
-                } catch (_) {
-                  return const SizedBox.shrink();
-                }
-              },
-            ),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            preventCurveOverShooting: true,
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6366F1), Color(0xFF06B6D4)],
-            ),
-            barWidth: 3.5,
-            isStrokeCapRound: true,
-            dotData: FlDotData(
-              show: _selectedDays == 7,
-              getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
-                radius: 4,
-                color: const Color(0xFF06B6D4),
-                strokeWidth: 2,
-                strokeColor: const Color(0xFF0F172A),
-              ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF6366F1).withValues(alpha: 0.4),
-                  const Color(0xFF06B6D4).withValues(alpha: 0.0),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
+      borderData: FlBorderData(show: false),
+      lineBarsData: [
+        LineChartBarData(
+          spots: spots,
+          color: hx.domainRecovery,
+          barWidth: 2.5,
+          isStrokeCapRound: true,
+          // Dots keep a single night between two gaps visible.
+          dotData: FlDotData(
+            getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+              radius: buckets.length > 20 ? 2 : 3.5,
+              color: hx.domainRecovery,
+              strokeWidth: 0,
+            ),
+          ),
+          belowBarData: BarAreaData(
+            show: true,
+            color: hx.domainRecovery.withValues(alpha: 0.12),
+          ),
+        ),
+      ],
     );
   }
 }

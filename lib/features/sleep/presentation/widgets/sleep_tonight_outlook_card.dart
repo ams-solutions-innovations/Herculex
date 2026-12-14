@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
@@ -5,6 +7,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
+import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
 /// Debt below this is not worth a line (heuristic, the same as the insights).
@@ -50,8 +53,18 @@ class SleepTonightOutlookCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SleepSectionTitle("TONIGHT'S OUTLOOK"),
+          const SleepSectionTitle('TONIGHT'),
           const SizedBox(height: 10),
+          if (bedtime != null && outlook.usualWake != null) ...[
+            Center(
+              child: SleepBedtimeArc(
+                bedtime: bedtime,
+                wake: outlook.usualWake!,
+                use24h: use24h,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (bedtime != null)
             Text(
               'Aim for bed by ${clockText(bedtime, use24h: use24h)}',
@@ -59,12 +72,9 @@ class SleepTonightOutlookCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+          // How far behind is said once, by the debt card under Week.
           if (outlook.debtHours >= _minDebtHours)
-            Text(
-              'You are ${outlook.debtHours.toStringAsFixed(1)} h behind on '
-              'sleep.',
-              style: muted,
-            ),
+            Text('An earlier night helps you catch up.', style: muted),
           for (final p in outlook.expected) ...[
             const SizedBox(height: 10),
             _Line(
@@ -105,6 +115,123 @@ class SleepTonightOutlookCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bed to wake on a 12-hour dial, with the time in bed in the middle.
+class SleepBedtimeArc extends StatelessWidget {
+  const SleepBedtimeArc({
+    super.key,
+    required this.bedtime,
+    required this.wake,
+    required this.use24h,
+  });
+
+  final DateTime bedtime;
+  final DateTime wake;
+  final bool use24h;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    // Clock times: the wake is the next time the clock shows it after bed.
+    final minutes =
+        (wake.hour * 60 + wake.minute - bedtime.hour * 60 - bedtime.minute) %
+        (24 * 60);
+
+    Widget time(String label, DateTime t) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: hx.onSurfaceVariant,
+            fontSize: 11,
+          ),
+        ),
+        Text(
+          clockText(t, use24h: use24h),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        time('Bed', bedtime),
+        const SizedBox(width: 18),
+        SizedBox.square(
+          dimension: 120,
+          child: CustomPaint(
+            painter: _DialPainter(
+              from: bedtime.hour * 60 + bedtime.minute,
+              minutes: minutes,
+              track: hx.outlineVariant.withValues(alpha: 0.35),
+              arc: hx.domainRecovery,
+            ),
+            child: Center(
+              child: Text(
+                '${formatSleepMinutes(minutes)}\nin bed',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 18),
+        time('Wake', wake),
+      ],
+    );
+  }
+}
+
+class _DialPainter extends CustomPainter {
+  const _DialPainter({
+    required this.from,
+    required this.minutes,
+    required this.track,
+    required this.arc,
+  });
+
+  final int from;
+  final int minutes;
+  final Color track;
+  final Color arc;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 10.0;
+    const full = 12 * 60;
+    final box = Offset.zero & size;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      box.deflate(stroke / 2),
+      0,
+      2 * math.pi,
+      false,
+      paint..color = track,
+    );
+    canvas.drawArc(
+      box.deflate(stroke / 2),
+      // Twelve o'clock is at the top of the dial.
+      2 * math.pi * (from % full) / full - math.pi / 2,
+      2 * math.pi * (minutes.clamp(0, full)) / full,
+      false,
+      paint..color = arc,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) =>
+      old.from != from || old.minutes != minutes || old.arc != arc;
 }
 
 class _Line extends StatelessWidget {

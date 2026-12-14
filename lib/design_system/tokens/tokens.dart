@@ -7,3 +7,4 @@ export 'hx_breakpoints.dart';
 export 'hx_colors.dart';
 export 'hx_geometry.dart';
 export 'hx_motion.dart';
+export 'hx_sleep_stages.dart';

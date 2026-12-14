@@ -6,6 +6,7 @@ import 'package:herculex/features/dashboard/presentation/widgets/sleep_steps_car
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
@@ -292,14 +293,13 @@ void main() {
               _pattern(),
               _pattern(strength: PatternStrength.emerging),
             ],
-            insights: const [],
           ),
         ),
       );
 
-      expect(find.text('6 of 8 nights'), findsNWidgets(2));
-      expect(find.text('Consistent'), findsOneWidget);
-      expect(find.text('Emerging'), findsOneWidget);
+      expect(find.textContaining('Held on 6 of 8 nights.'), findsNWidgets(2));
+      expect(find.text('Clear pattern'), findsOneWidget);
+      expect(find.text('Early sign'), findsOneWidget);
       expect(find.textContaining('sleeping heart rate'), findsWidgets);
     });
 
@@ -309,11 +309,7 @@ void main() {
         PersonalPattern? tried;
         await tester.pumpWidget(
           _app(
-            SleepPatternsCard(
-              patterns: [_pattern()],
-              insights: const [],
-              onTry: (p) => tried = p,
-            ),
+            SleepPatternsCard(patterns: [_pattern()], onTry: (p) => tried = p),
           ),
         );
 
@@ -321,16 +317,14 @@ void main() {
         expect(tried, isNotNull);
 
         await tester.pumpWidget(
-          _app(SleepPatternsCard(patterns: [_pattern()], insights: const [])),
+          _app(SleepPatternsCard(patterns: [_pattern()])),
         );
         expect(find.text('Try it for 10 nights'), findsNothing);
       },
     );
 
     testWidgets('no patterns says what they need', (tester) async {
-      await tester.pumpWidget(
-        _app(const SleepPatternsCard(patterns: [], insights: [])),
-      );
+      await tester.pumpWidget(_app(const SleepPatternsCard(patterns: [])));
 
       expect(find.textContaining('None yet'), findsOneWidget);
     });
@@ -360,7 +354,9 @@ void main() {
           selectedSleepDateProvider.overrideWith((ref) => selected),
           selectedSleepRecordProvider.overrideWith((ref) => Stream.value(null)),
           todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+          sleepHistoryProvider(
+            sleepTrendHistoryDays,
+          ).overrideWith((ref) => Stream.value([])),
           sleepHistoryProvider(
             wakePatternDays,
           ).overrideWith((ref) => Stream.value([])),

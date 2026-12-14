@@ -6,42 +6,78 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
-import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
+import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
+import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
+import 'package:herculex/features/sleep/domain/intelligence/research_notes.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_insight_composer.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
+import 'package:herculex/features/sleep/domain/night_heart_rate.dart';
+import 'package:herculex/features/sleep/domain/night_notes.dart';
+import 'package:herculex/features/sleep/domain/night_picture.dart';
+import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
+import 'package:herculex/features/sleep/domain/sleep_record.dart';
+import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
+import 'package:herculex/features/sleep/domain/sleep_verdict.dart';
+import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_layout_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_training_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_why_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_bedtime_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_debt_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_evening_tags_row.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_hrv_trend_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_insights_section.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_metric_bars_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_night_bars_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_patterns_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_rhythm_card.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_stages_breakdown_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_stage_tiles.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_timeline_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_today_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_tonight_outlook_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_training_meter_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_vitals_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_wake_pattern_card.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_week_average_card.dart';
 import 'package:intl/intl.dart';
 
-/// Main hub for sleep monitoring, recovery analytics, and resistance training adaptation.
+part 'sleep_tracking_view/_chrome.part.dart';
+part 'sleep_tracking_view/_night.part.dart';
+part 'sleep_tracking_view/_last_night_cards.part.dart';
+part 'sleep_tracking_view/_body_cards.part.dart';
+part 'sleep_tracking_view/_week_cards.part.dart';
+part 'sleep_tracking_view/_affects_cards.part.dart';
+
+/// Last night, what the body did, the week and what affects sleep, in cards
+/// the user can reorder and hide.
 class SleepTrackingView extends ConsumerStatefulWidget {
   const SleepTrackingView({super.key});
 
@@ -63,7 +99,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final now = ref.read(clockProvider).now();
-      final today = sleepIntelligenceProvider(_formatDateIso(now));
+      final today = sleepIntelligenceProvider(dateIso(now));
       if (now.hour >= SleepIntelligenceParams.outlookFromHour &&
           ref.exists(today) &&
           ref.read(today).hasValue &&
@@ -90,28 +126,16 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     }
   }
 
-  String _formatDateIso(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-  }
+  void _showDate(DateTime date) =>
+      ref.read(selectedSleepDateProvider.notifier).state = date;
 
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
-  }
-
-  void _goToPreviousDay() {
-    final selectedDate = ref.read(selectedSleepDateProvider);
-    ref.read(selectedSleepDateProvider.notifier).state = selectedDate.addDays(
-      -1,
-    );
-  }
+  void _goToPreviousDay() =>
+      _showDate(ref.read(selectedSleepDateProvider).addDays(-1));
 
   void _goToNextDay() {
-    final selectedDate = ref.read(selectedSleepDateProvider);
-    final now = ref.read(clockProvider).now();
-    if (!_isSameDay(selectedDate, now)) {
-      ref.read(selectedSleepDateProvider.notifier).state = selectedDate.addDays(
-        1,
-      );
+    final selected = ref.read(selectedSleepDateProvider);
+    if (!_sameDay(selected, ref.read(clockProvider).now())) {
+      _showDate(selected.addDays(1));
     }
   }
 
@@ -149,37 +173,35 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final clock = ref.watch(clockProvider);
-    final now = clock.now();
+    final night = _readNight(ref);
+    final layout = ref.watch(sleepLayoutProvider);
 
-    final selectedDate = ref.watch(selectedSleepDateProvider);
-    final isToday = _isSameDay(selectedDate, now);
+    final children = <Widget>[
+      _DateNavigator(
+        date: night.date,
+        isToday: night.isToday,
+        onPrevious: _goToPreviousDay,
+        onNext: night.isToday ? null : _goToNextDay,
+      ),
+      const SizedBox(height: HxSpace.x4),
+      // Only today is asked about.
+      if (night.isToday) SleepCheckInCard(night: night.iso),
+      const HealthReconnectCard(),
+    ];
 
-    final selectedRecordAsync = ref.watch(selectedSleepRecordProvider);
-    final targetHours = ref.watch(sleepTargetHoursProvider);
-    final historyAsync = ref.watch(sleepHistoryProvider(30));
-    final correlationAsync = ref.watch(sleepLiftingCorrelationProvider);
-    final wakePattern = ref.watch(wakePatternProvider).valueOrNull;
-
-    final record = selectedRecordAsync.valueOrNull;
-    final nightIso = _formatDateIso(selectedDate);
-    final report = ref.watch(sleepIntelligenceProvider(nightIso)).valueOrNull;
-    final use24h = ref.watch(use24HourClockProvider);
-    // One trial at a time: nothing new is offered while one is running.
-    final canTry =
-        ref.watch(sleepTrialProgressProvider).valueOrNull?.result.status !=
-        TrialStatus.running;
-
-    // The score and the lifting suggestion both need a recorded night.
-    final score = record == null ? null : ref.watch(sleepScoreProvider(record));
-    final impact = record == null
-        ? null
-        : liftingImpactFor(
-            record,
-            goalHours: targetHours,
-            sleepScore: score?.score,
-          );
+    for (final group in SleepCardGroup.values) {
+      final cards = <Widget>[
+        for (final card in layout.visibleIn(group)) ?_card(card, night, layout),
+      ];
+      if (cards.isEmpty) continue;
+      children.add(_GroupTitle(group.label));
+      for (final card in cards) {
+        children
+          ..add(card)
+          ..add(const SizedBox(height: HxSpace.x4));
+      }
+      children.add(const SizedBox(height: HxSpace.x2));
+    }
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -217,130 +239,28 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           IconButton(
             icon: const Icon(Icons.edit_calendar_rounded),
             tooltip: 'Log or edit sleep',
-            onPressed: () {
-              ManualSleepEntrySheet.show(
-                context,
-                initialRecord: record,
-                dateIso: nightIso,
-              );
-            },
+            onPressed: () => ManualSleepEntrySheet.show(
+              context,
+              initialRecord: night.record,
+              dateIso: night.iso,
+            ),
           ),
         ],
         children: [
-          // ── Date navigation bar ──────────────────────────────────────────────
-          _buildDateNavigator(theme, selectedDate, isToday, now),
-          const SizedBox(height: 16),
-          // Only today is asked about.
-          if (isToday) SleepCheckInCard(night: nightIso),
-          const HealthReconnectCard(),
-
-          // ── Sleep Recovery Score Gauge ───────────────────────────────────────
-          SleepHeroGauge(
-            record: record,
-            night: ref.watch(selectedNightBiometricsProvider).valueOrNull,
-            score: score,
-            targetHours: targetHours,
-            freeDayAverageHours: report?.debt.freeDayAverageHours,
+          ...children,
+          Center(
+            child: OutlinedButton.icon(
+              onPressed: () => SleepLayoutSheet.show(context),
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: const Text('Adjust cards'),
+            ),
           ),
-          const SizedBox(height: 24),
-
-          // ── What the engine found ────────────────────────────────────────────
-          if (report != null) ...[
-            if (isToday &&
-                report.outlook != null &&
-                SleepTonightOutlookCard.hasContent(report.outlook!)) ...[
-              SleepTonightOutlookCard(
-                outlook: report.outlook!,
-                use24h: use24h,
-                onTry: canTry ? _tryPattern : null,
-              ),
-              const SizedBox(height: 24),
-            ],
-            SleepInsightsSection(insights: report.insights),
-            if (report.insights.isNotEmpty) const SizedBox(height: 24),
-            SleepEveningTagsRow(
-              nightIso: nightIso,
-              dayBefore: report.dayBefore,
-              use24h: use24h,
-            ),
-            const SizedBox(height: 24),
-            SleepVitalsSection(
-              deviations: report.deviations,
-              isLastNight: isToday,
-            ),
-            const SizedBox(height: 24),
-            SleepHrvTrendCard(trend: report.hrv),
-            const SizedBox(height: 24),
-            SleepRhythmCard(
-              rhythm: report.rhythm,
-              debt: report.debt,
-              use24h: use24h,
-              onEditGoal: () => SleepGoalSheet.show(
-                context,
-                freeDayAverageHours: report.debt.freeDayAverageHours,
-              ),
-            ),
-            const SizedBox(height: 24),
-            SleepPatternsCard(
-              patterns: report.patterns,
-              insights: report.insights,
-              onTry: canTry ? _tryPattern : null,
-            ),
-            const SizedBox(height: 24),
-            if (SleepCoachCard.shouldShow(report)) ...[
-              SleepCoachCard(
-                report: report,
-                nightIso: nightIso,
-                needHours: targetHours,
-              ),
-              const SizedBox(height: 24),
-            ],
-          ],
-
-          // ── What last night means for lifting ────────────────────────────────
-          if (impact != null) ...[
-            SleepWeightliftingImpactCard(impact: impact),
-            const SizedBox(height: 24),
-          ],
-
-          // ── Sleep Stages & Physiological Cycles ──────────────────────────────
-          SleepStagesBreakdownCard(record: record),
-          const SizedBox(height: 24),
-
-          // ── Animated Gradient Sleep Trend Chart ──────────────────────────────
-          historyAsync.when(
-            data: (history) => SleepGradientTrendChart(
-              history: history,
-              targetHours: targetHours,
-            ),
-            loading: () => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            ),
-            error: (e, _) => Center(child: Text('Error loading trend: $e')),
-          ),
-          const SizedBox(height: 24),
-
-          if (wakePattern != null) ...[
-            SleepWakePatternCard(pattern: wakePattern, today: now),
-            const SizedBox(height: 24),
-          ],
-
-          // ── Empirical Sleep vs. Workout RPE Correlation Chart ────────────────
-          correlationAsync.when(
-            data: (correlation) =>
-                SleepLiftingCorrelationChart(correlation: correlation),
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: HxSpace.x4),
           Text(
             "Herculex compares you with your own history. It's coaching, not "
             'a medical device.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: context.hx.onSurfaceVariant,
               fontSize: 11,
             ),
@@ -352,47 +272,12 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     );
   }
 
-  Widget _buildDateNavigator(
-    ThemeData theme,
-    DateTime selectedDate,
-    bool isToday,
-    DateTime now,
-  ) {
-    final dateLabel = isToday
-        ? 'Today, ${DateFormat('MMM d').format(selectedDate)}'
-        : DateFormat('EEEE, MMM d').format(selectedDate);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.chevron_left_rounded),
-            visualDensity: VisualDensity.compact,
-            onPressed: _goToPreviousDay,
-          ),
-          Text(
-            dateLabel,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right_rounded),
-            visualDensity: VisualDensity.compact,
-            onPressed: isToday ? null : _goToNextDay,
-          ),
-        ],
-      ),
-    );
-  }
+  /// The card for [card], or null when this night has nothing to put in it.
+  Widget? _card(SleepCard card, _Night night, SleepCardLayout layout) =>
+      switch (card.group) {
+        SleepCardGroup.lastNight => _lastNightCard(card, night, layout),
+        SleepCardGroup.body => _bodyCard(card, night),
+        SleepCardGroup.week => _weekCard(card, night),
+        SleepCardGroup.affects => _affectsCard(card, night, layout),
+      };
 }

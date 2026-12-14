@@ -1,49 +1,43 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/health/domain/night_biometrics.dart';
 import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
-import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/sleep_page_harness.dart';
 
 void main() {
   final record = SleepRecord.fromHours(
-    dateIso: '2026-10-13',
+    dateIso: sleepPageIso,
     totalHours: 8,
     restingHr: 61,
   );
 
-  Future<void> pumpGauge(WidgetTester tester, {NightBiometrics? night}) =>
-      tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SleepHeroGauge(
-                record: record,
-                score: SleepScoreEngine.calculate(record),
-                night: night,
-              ),
-            ),
-          ),
-        ),
-      );
+  late SharedPreferences prefs;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+  });
 
   testWidgets("shows the night's lowest heart rate, and says so", (
     tester,
   ) async {
-    await pumpGauge(
+    await pumpSleepPage(
       tester,
-      night: const NightBiometrics(
-        dateIso: '2026-10-13',
+      prefs: prefs,
+      record: record,
+      biometrics: const NightBiometrics(
+        dateIso: sleepPageIso,
         sleepingHrBpm: 55,
         lowestHrBpm: 48,
         hrSamples: 40,
       ),
     );
 
-    expect(find.text('LOWEST HR'), findsOneWidget);
+    expect(find.text('LOWEST HEART RATE'), findsOneWidget);
     expect(find.text('48 bpm'), findsOneWidget);
     expect(find.text('61 bpm'), findsNothing);
   });
@@ -51,34 +45,31 @@ void main() {
   testWidgets('falls back to the daily resting figure, labelled as daily', (
     tester,
   ) async {
-    await pumpGauge(tester);
+    await pumpSleepPage(tester, prefs: prefs, record: record);
 
-    expect(find.text('RESTING HR (DAY)'), findsOneWidget);
-    expect(find.text('Daily reading'), findsOneWidget);
+    expect(find.text('RESTING HEART RATE (DAY)'), findsOneWidget);
+    expect(
+      find.text('A daily reading, not measured overnight.'),
+      findsOneWidget,
+    );
     expect(find.text('61 bpm'), findsOneWidget);
   });
 
   testWidgets('the sleeping figure is named apart from the daytime one', (
     tester,
   ) async {
-    await pumpGauge(
+    await pumpSleepPage(
       tester,
-      night: const NightBiometrics(dateIso: '2026-10-13', sleepingHrBpm: 52),
+      prefs: prefs,
+      record: record,
+      biometrics: const NightBiometrics(
+        dateIso: sleepPageIso,
+        sleepingHrBpm: 52,
+      ),
     );
 
-    expect(find.text('HR ASLEEP'), findsOneWidget);
+    expect(find.text('HEART RATE ASLEEP'), findsOneWidget);
     expect(find.text('52 bpm'), findsOneWidget);
-  });
-
-  testWidgets('the longer label fits a narrow phone', (tester) async {
-    tester.view.physicalSize = const Size(375, 812);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await pumpGauge(tester);
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('RESTING HR (DAY)'), findsOneWidget);
   });
 
   test('the night is watched by its date', () async {

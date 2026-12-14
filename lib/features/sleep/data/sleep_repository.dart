@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/sleep/data/night_biometrics_store.dart';
 import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_kinds.dart';
@@ -46,6 +47,23 @@ class SleepRepository {
           ..where((t) => t.dateIso.equals(dateIso)))
         .watch()
         .map((samples) => _buildRecordFromSamples(dateIso, samples));
+  }
+
+  /// The night's recorded stages in time order, live. Empty when no source
+  /// recorded any, or the night was entered by hand.
+  Stream<List<SleepSegment>> watchSegments(String dateIso) {
+    final stages = SleepStage.values.asNameMap();
+    return (_db.select(_db.sleepSegments)
+          ..where((t) => t.dateIso.equals(dateIso))
+          ..orderBy([(t) => OrderingTerm.asc(t.startAt)]))
+        .watch()
+        .map(
+          (rows) => [
+            for (final r in rows)
+              if (stages[r.stage] case final stage?)
+                (stage: stage, from: r.startAt, to: r.endAt),
+          ],
+        );
   }
 
   /// Retrieves a list of historical [SleepRecord] entries spanning the past [days] days.

@@ -10,12 +10,13 @@ import 'package:herculex/data/sync/preferences/pref_value_codec.dart';
 import 'package:herculex/data/sync/preferences/synced_preferences_bridge.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_debt_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_gradient_trend_chart.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -204,12 +205,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Widget gauge() => Consumer(
+    Widget debtCard() => Consumer(
       builder: (context, ref, _) => SingleChildScrollView(
-        child: SleepHeroGauge(
-          record: null,
-          score: null,
-          targetHours: ref.watch(sleepTargetHoursProvider),
+        child: SleepDebtCard(
+          debt: const SleepDebtResult(
+            debtHours: 0,
+            debtHoursWeekAgo: 0,
+            series: [],
+            missingNights: 0,
+          ),
+          week: const [],
+          goalHours: ref.watch(sleepTargetHoursProvider),
+          onEditGoal: () => SleepGoalSheet.show(context),
         ),
       ),
     );
@@ -225,7 +232,7 @@ void main() {
     );
 
     testWidgets('tapping the target opens the goal sheet', (tester) async {
-      await pump(tester, gauge());
+      await pump(tester, debtCard());
       expect(find.byType(SleepGoalSheet), findsNothing);
 
       await tester.tap(find.text('Goal: 8h'));
@@ -236,10 +243,10 @@ void main() {
       expect(find.textContaining('free days'), findsNothing);
     });
 
-    testWidgets('saving stores the picked goal and the gauge shows it', (
+    testWidgets('saving stores the picked goal and the card shows it', (
       tester,
     ) async {
-      await pump(tester, gauge());
+      await pump(tester, debtCard());
       await tester.tap(find.text('Goal: 8h'));
       await tester.pumpAndSettle();
 
@@ -260,7 +267,7 @@ void main() {
     testWidgets('closing the sheet without saving keeps the goal', (
       tester,
     ) async {
-      await pump(tester, gauge());
+      await pump(tester, debtCard());
       await tester.tap(find.text('Goal: 8h'));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(Slider), const Offset(600, 0));
@@ -323,7 +330,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Trailing 7 days (target: 7h 30m)'), findsOneWidget);
+      expect(find.text('Goal 7h 30m'), findsOneWidget);
       final chart = tester.widget<LineChart>(find.byType(LineChart));
       expect(chart.data.extraLinesData.horizontalLines.single.y, 7.5);
     });

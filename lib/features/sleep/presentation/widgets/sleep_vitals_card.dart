@@ -10,7 +10,7 @@ import 'package:herculex/features/sleep/presentation/sheets/sleep_vitals_access_
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
 /// The overnight signals the card lists, in this order.
-const _vitalMetrics = [
+const sleepVitalMetrics = [
   SleepMetric.sleepingHr,
   SleepMetric.lowestHr,
   SleepMetric.hrv,
@@ -26,10 +26,14 @@ class SleepVitalsSection extends ConsumerWidget {
     super.key,
     required this.deviations,
     this.isLastNight = true,
+    this.metrics = sleepVitalMetrics,
+    this.title = 'VITALS VS YOUR NORMAL',
   });
 
   final List<MetricDeviation> deviations;
   final bool isLastNight;
+  final List<SleepMetric> metrics;
+  final String title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +41,8 @@ class SleepVitalsSection extends ConsumerWidget {
     return SleepVitalsCard(
       deviations: deviations,
       isLastNight: isLastNight,
+      metrics: metrics,
+      title: title,
       // Unknown (still asking the health app) is treated as given, so the
       // prompt does not flash up.
       hasAccess: hasAccess ?? true,
@@ -59,9 +65,13 @@ class SleepVitalsCard extends StatelessWidget {
     required this.hasAccess,
     required this.onAddVitals,
     this.isLastNight = true,
+    this.metrics = sleepVitalMetrics,
+    this.title = 'VITALS VS YOUR NORMAL',
   });
 
   final List<MetricDeviation> deviations;
+  final List<SleepMetric> metrics;
+  final String title;
   final bool hasAccess;
 
   /// False when the page shows an older night, which is not "last night".
@@ -73,7 +83,7 @@ class SleepVitalsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final hx = context.hx;
     final shown = [
-      for (final m in _vitalMetrics)
+      for (final m in metrics)
         for (final d in deviations)
           if (d.metric == m && d.status != DeviationStatus.missing) d,
     ];
@@ -83,7 +93,7 @@ class SleepVitalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SleepSectionTitle('VITALS VS YOUR NORMAL'),
+          SleepSectionTitle(title),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             Text(
@@ -204,7 +214,12 @@ class _VitalRow extends StatelessWidget {
         ),
         if (d.usualRange != null) ...[
           const SizedBox(height: 6),
-          _RangeBar(deviation: d),
+          SleepRangeBar(
+            value: metricShownValue(d.metric, d.value!),
+            low: metricShownValue(d.metric, d.usualRange!.low),
+            high: metricShownValue(d.metric, d.usualRange!.high),
+            dotColor: off ? hx.warning : null,
+          ),
           const SizedBox(height: 4),
           Text(
             '${isLastNight ? 'Last night' : 'This night'} · '
@@ -228,19 +243,27 @@ class _VitalRow extends StatelessWidget {
   }
 }
 
-/// A track with the user's usual range lit and a dot for tonight's value.
-class _RangeBar extends StatelessWidget {
-  const _RangeBar({required this.deviation});
+/// A track with the user's usual range lit and a dot for the night's value.
+class SleepRangeBar extends StatelessWidget {
+  const SleepRangeBar({
+    super.key,
+    required this.value,
+    required this.low,
+    required this.high,
+    this.dotColor,
+  });
 
-  final MetricDeviation deviation;
+  /// The night's value, and the usual range it is drawn against.
+  final double value;
+  final double low;
+  final double high;
+
+  /// Defaults to the recovery colour; a value worth a look passes its own.
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final d = deviation;
-    final low = metricShownValue(d.metric, d.usualRange!.low);
-    final high = metricShownValue(d.metric, d.usualRange!.high);
-    final value = metricShownValue(d.metric, d.value!);
     // The scale reaches a little past the usual range, and further when the
     // night's value sits outside it.
     final pad = (high - low) * 0.5;
@@ -280,7 +303,7 @@ class _RangeBar extends StatelessWidget {
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: d.isOff ? hx.warning : hx.domainRecovery,
+                    color: dotColor ?? hx.domainRecovery,
                     shape: BoxShape.circle,
                     border: Border.all(color: hx.onSurface, width: 1.5),
                   ),
