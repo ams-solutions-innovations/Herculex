@@ -256,3 +256,12 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   `assets`, `tool` and `scripts`, plus `build/native_assets`,
   `build/unit_test_assets` and both `Flutter/ephemeral/Packages`, are deleted
   first (replaces the note above that it does not run there at all).
+
+## 2026-12-14 — Sleep tab
+
+- **Tab numbers hide outside the provider writes.** Android home-screen widgets
+  send their own numbers (`openTab` in `HxWidgetProvider`), and `index != 2`
+  comparisons passed a guard that only looked for assignments. Name the tab
+  everywhere, and translate native numbers in `MainTab.fromWidgetArg`.
+- **A phone build needs no push.** The APFS clone can fetch a branch straight
+  from the SSD repo: `git fetch <ssd-repo-path> <branch>`.
