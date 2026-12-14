@@ -255,7 +255,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
               use24h: use24h,
             ),
             const SizedBox(height: 24),
-            SleepVitalsSection(deviations: report.deviations),
+            SleepVitalsSection(
+              deviations: report.deviations,
+              isLastNight: isToday,
+            ),
             const SizedBox(height: 24),
             SleepHrvTrendCard(trend: report.hrv),
             const SizedBox(height: 24),

@@ -5,8 +5,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/hrv_trend.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
-/// The 30-night run of the 7-night HRV average, drawn inside the band the
-/// user's own history sets.
+/// The 30-night run of the 7-night HRV average, drawn over the usual range
+/// the user's own history sets.
 class SleepHrvTrendCard extends StatelessWidget {
   const SleepHrvTrendCard({super.key, required this.trend});
 
@@ -16,15 +16,15 @@ class SleepHrvTrendCard extends StatelessWidget {
     HrvTrendStatus.insufficient =>
       'Needs overnight HRV on 5 of the last 7 nights.',
     HrvTrendStatus.withinRange =>
-      'Your 7-night average is within your usual band.',
+      'Your weekly average is within your usual range.',
     HrvTrendStatus.aboveRange =>
-      'Your 7-night average is above your usual band.',
+      'Your weekly average is above your usual range.',
     HrvTrendStatus.belowRange =>
-      'Your 7-night average is below your usual band.',
+      'Your weekly average is below your usual range.',
     HrvTrendStatus.belowRangeNarrowing =>
-      'Below your usual band, and unusually steady.',
+      'Below your usual range, and unusually steady.',
     HrvTrendStatus.belowRangeUnstable =>
-      'Below your usual band, and swinging more than usual.',
+      'Below your usual range, and swinging more than usual.',
   };
 
   @override
@@ -52,7 +52,7 @@ class SleepHrvTrendCard extends StatelessWidget {
           ),
           if (trend.rollingMs != null && low != null && high != null)
             Text(
-              '7-night average ${trend.rollingMs!.round()} ms, usual '
+              'Weekly average ${trend.rollingMs!.round()} ms · your usual '
               '${low.round()}–${high.round()} ms',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: hx.onSurfaceVariant,
