@@ -95,7 +95,7 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // 4-Key Lifting Modifiers Grid
+          // Lifting modifiers
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -115,18 +115,6 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                       ? '-${((1.0 - impact.volumeFactor) * 100).round()}% sets'
                       : 'Full capacity',
                   color: accentColor,
-                  theme: theme,
-                ),
-                Container(
-                  width: 1,
-                  height: 36,
-                  color: context.hx.outlineVariant.withValues(alpha: 0.4),
-                ),
-                _buildMetricCol(
-                  label: 'ALERTNESS',
-                  value: '${impact.readinessPercent}%',
-                  subtitle: 'Estimate',
-                  color: const Color(0xFF8B5CF6),
                   theme: theme,
                 ),
                 Container(

@@ -11,7 +11,6 @@ enum LiftingReadinessLevel { peak, normal, cautious, compromised }
 class SleepWeightliftingImpact {
   final LiftingReadinessLevel readinessLevel;
   final double volumeFactor;
-  final int readinessPercent;
   final int strengthCapacityPercent;
   final double maxRecommendedRpe;
   final String statusBadge;
@@ -23,7 +22,6 @@ class SleepWeightliftingImpact {
   const SleepWeightliftingImpact({
     required this.readinessLevel,
     required this.volumeFactor,
-    required this.readinessPercent,
     required this.strengthCapacityPercent,
     required this.maxRecommendedRpe,
     required this.statusBadge,
@@ -40,7 +38,6 @@ class SleepWeightliftingImpact {
           runtimeType == other.runtimeType &&
           readinessLevel == other.readinessLevel &&
           volumeFactor == other.volumeFactor &&
-          readinessPercent == other.readinessPercent &&
           strengthCapacityPercent == other.strengthCapacityPercent &&
           maxRecommendedRpe == other.maxRecommendedRpe &&
           statusBadge == other.statusBadge &&
@@ -52,7 +49,6 @@ class SleepWeightliftingImpact {
   int get hashCode => Object.hash(
     readinessLevel,
     volumeFactor,
-    readinessPercent,
     strengthCapacityPercent,
     maxRecommendedRpe,
     statusBadge,
@@ -64,7 +60,7 @@ class SleepWeightliftingImpact {
   @override
   String toString() =>
       'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, '
-      '$readinessPercent%, badge: "$statusBadge")';
+      'badge: "$statusBadge")';
 }
 
 /// Hours of sleep from which a night is treated as a normal one however far it
@@ -146,7 +142,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.peak,
       volumeFactor: 1.05,
-      readinessPercent: 100,
       strengthCapacityPercent: 100,
       maxRecommendedRpe: 9.5,
       statusBadge: 'FULL CAPACITY',
@@ -173,7 +168,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.normal,
       volumeFactor: 1.00,
-      readinessPercent: 90,
       strengthCapacityPercent: 98,
       maxRecommendedRpe: 9.0,
       statusBadge: 'NORMAL CAPACITY',
@@ -216,7 +210,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.cautious,
       volumeFactor: 0.85,
-      readinessPercent: 75,
       strengthCapacityPercent: 95,
       maxRecommendedRpe: 8.0,
       statusBadge: 'LIGHTER TODAY',
@@ -259,7 +252,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.compromised,
       volumeFactor: 0.75,
-      readinessPercent: 60,
       strengthCapacityPercent: 92,
       maxRecommendedRpe: 7.5,
       statusBadge: scoredGood

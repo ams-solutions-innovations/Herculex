@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 
 const _combined = 'Good sleep, but short: one set less per exercise';
 
@@ -45,5 +47,25 @@ void main() {
         expect(impact.statusBadge, 'LIGHTER TODAY');
       }
     });
+  });
+
+  testWidgets('the card shows no alertness percentage, only the sentence', (
+    tester,
+  ) async {
+    final impact = SleepWeightliftingEngine.evaluate(sleepHours: 6.0);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SleepWeightliftingImpactCard(impact: impact),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('ALERTNESS'), findsNothing);
+    expect(find.text('75%'), findsNothing);
+    expect(find.text(impact.alertnessExplanation), findsOneWidget);
   });
 }
