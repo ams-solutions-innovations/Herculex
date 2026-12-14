@@ -467,10 +467,14 @@ class WorkoutNotificationService {
       additionalFlags: Int32List.fromList(<int>[_flagOngoingEvent]),
       actions: androidActions,
     );
+    // iOS 14+ goes by presentBanner and presentList, both on unless said
+    // otherwise, and this alert is re-posted while the app is open.
     const iOSDetails = DarwinNotificationDetails(
       presentAlert: false,
       presentBadge: false,
       presentSound: false,
+      presentBanner: false,
+      presentList: false,
     );
     await _guard(
       () => _plugin.show(
