@@ -290,3 +290,17 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   it**, or `LocalDayNotifier` leaves a pending timer and the test fails.
 - **`intl` exports its own `TextDirection`.** In a file that paints text,
   import it with `show DateFormat`.
+
+## 2026-12-14 — new Insights page
+
+- **One number, one calculation.** Insights and Trends each worked out the
+  weight pace their own way and gave goal dates a week apart. The outlook now
+  reads the same trend the chart draws.
+- **Screen tests that stub the reads prove nothing about the reads.** Test the
+  providers too, in a plain `test` against an in-memory database. A widget test
+  over drift-backed cards hangs, so override their providers there.
+- **`flutter test` can fail on the SSD** ("Unable to delete
+  ios/Flutter/ephemeral/..."). Run the suite from a fresh clone on the internal
+  disk.
+- **`router.dart` sits near the 600-line limit.** Give a feature's new routes
+  their own file, as `insights_routes.dart` does.

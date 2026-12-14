@@ -327,6 +327,8 @@ Steps:
 
 ### As built (2026-12-14)
 
+Merged into `master` on 2026-12-14, after the founder tried the build on iPhone.
+
 - **Composer** in `analytics/domain/daily_brief/`, fed by `analytics/application/daily_brief_providers.dart`. A call, line, win or trend without data is left out. A brand-new account sees one card saying what to log.
 - **One pace:** "If all three go well" reads the same four weeks as the Trends page, so both give the same goal date. A forecast needs three weeks.
 - **Swap:** `programs/domain/day_swap_planner.dart` plans it, `applyUpperDaySwap` writes it in one transaction and writes nothing if the schedule changed since the list was shown. "Upper day" means the session is named Upper, or trains both push and pull with few legs, so a push/pull/legs plan has none and the call opens today's workout instead. Sessions that share a day move together.
