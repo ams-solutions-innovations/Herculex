@@ -87,6 +87,7 @@ List<StoryCard> _sleep(DailyBriefInputs inputs, List<DailyCall> calls) {
         (label: 'You need', value: formatSleepDuration(sleep.needHours)),
         if (sleep.debtHours >= 0.25)
           (label: 'Behind', value: formatSleepDuration(sleep.debtHours)),
+        if (sleep.mood != null) (label: 'It felt', value: sleep.mood!.label),
       ],
     ),
     const StoryCard(

@@ -43,11 +43,12 @@ class TrendSource {
     required this.points,
     required this.format,
     required this.formatChange,
+    String Function(double change)? formatPace,
     this.goal,
     this.goalIsFloor = false,
     this.higherIsBetter,
     this.exerciseId,
-  });
+  }) : formatPace = formatPace ?? formatChange;
 
   final TrendKind kind;
   final String label;
@@ -65,6 +66,12 @@ class TrendSource {
   /// A value, and a signed change, in the user's units.
   final String Function(double value) format;
   final String Function(double change) formatChange;
+
+  /// A change per week, which is small enough to need a decimal.
+  final String Function(double change) formatPace;
+
+  /// Names this measure in a route.
+  String get key => exerciseId == null ? kind.name : '${kind.name}-$exerciseId';
 }
 
 /// One source read over one range.
@@ -136,18 +143,26 @@ TrendRead? readTrend(TrendSource source, TrendRange range, DateTime now) {
   final flat = status == TrendStatus.flat;
   final enough = span >= _minForecastSpanDays && !flat;
 
+  final drawn = switch (source.kind) {
+    TrendKind.weight || TrendKind.lift => points,
+    _ => _weeklyMean(points),
+  };
+  // Ahead from the number on screen, so the two add up.
+  final latest = drawn.last.value;
+
   DayValue? forecast;
   DateTime? goalBy;
   if (enough) {
-    var value = end + perWeek / 7 * range.forecastDays;
+    var value = latest + perWeek / 7 * range.forecastDays;
     final goal = source.goal;
-    if (goal != null && status == TrendStatus.good) {
-      final days = (goal - end) / perWeek * 7;
-      if (days > 0 && days <= _maxGoalDays) {
-        goalBy = today.addDays(days.ceil());
-      }
+    if (goal != null &&
+        status == TrendStatus.good &&
+        (goal - latest) * perWeek > 0) {
+      final days = (goal - latest) / perWeek * 7;
+      if (days <= _maxGoalDays) goalBy = today.addDays(days.ceil());
       // A goal weight is where the line stops, not somewhere to sail past.
-      if (!source.goalIsFloor && (goal - end).abs() < (value - end).abs()) {
+      if (!source.goalIsFloor &&
+          (goal - latest).abs() < (value - latest).abs()) {
         value = goal;
       }
     }
@@ -157,14 +172,32 @@ TrendRead? readTrend(TrendSource source, TrendRange range, DateTime now) {
   return TrendRead(
     source: source,
     range: range,
-    points: points,
-    latest: points.last.value,
+    points: drawn,
+    latest: latest,
     change: change,
     perWeek: perWeek,
     status: status,
     forecast: forecast,
     goalBy: goalBy,
   );
+}
+
+/// Nights, meals and pulse jump from day to day, so their line shows the week
+/// behind each day.
+List<DayValue> _weeklyMean(List<DayValue> points) => [
+  for (var i = 0; i < points.length; i++) _meanUpTo(points, i),
+];
+
+DayValue _meanUpTo(List<DayValue> points, int i) {
+  final day = points[i].date;
+  var sum = 0.0;
+  var count = 0;
+  for (var j = i; j >= 0; j--) {
+    if (points[j].date.calendarDaysUntil(day) >= _edgeDays) break;
+    sum += points[j].value;
+    count++;
+  }
+  return (date: day, value: sum / count);
 }
 
 TrendStatus _status(TrendSource source, double start, double end) {
@@ -259,6 +292,7 @@ List<TrendSource> trendSources(DailyBriefInputs inputs) {
         higherIsBetter: true,
         format: (g) => '${g.round()} g',
         formatChange: (g) => signed(g, 'g', decimals: 0),
+        formatPace: (g) => signed(g, 'g'),
       ),
     if (inputs.restingHr.isNotEmpty)
       TrendSource(
@@ -268,6 +302,7 @@ List<TrendSource> trendSources(DailyBriefInputs inputs) {
         higherIsBetter: false,
         format: (bpm) => '${bpm.round()} bpm',
         formatChange: (bpm) => signed(bpm, 'bpm', decimals: 0),
+        formatPace: (bpm) => signed(bpm, 'bpm'),
       ),
   ];
 }

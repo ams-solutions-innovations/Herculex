@@ -6,6 +6,7 @@ import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
 import 'package:herculex/features/programs/domain/session_focus.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 
 import 'brief_fixtures.dart';
 
@@ -105,11 +106,15 @@ void main() {
       expect(lines[1].when, 'In 4 weeks');
       expect(
         lines[1].text,
-        matches(RegExp(r'^−\d\.\d kg and about \+\d\.\d kg on Bench Press$')),
+        matches(
+          RegExp(
+            r'^−\d\.\d kg on the scale and about \+\d\.\d kg on Bench Press$',
+          ),
+        ),
       );
       expect(lines[2].when, startsWith('By '));
       expect(lines[2].text, 'Your 78 kg goal, at this pace.');
-      expect(brief.expectations!.basis, contains('last 8 weeks'));
+      expect(brief.expectations!.basis, contains('last 4 weeks'));
     });
   });
 
@@ -182,6 +187,25 @@ void main() {
     expect(brief.subject, isNull);
     expect(brief.expectations, isNull);
     expect(brief.story, isEmpty);
+  });
+
+  test('a rough morning is said even when the hours were fine', () {
+    final brief = composeDailyBrief(
+      DailyBriefInputs(
+        now: now,
+        sleep: BriefSleep(
+          needHours: 8,
+          lastNightHours: 8.1,
+          mood: SleepMood.poor,
+          nights: [day(0, 8.1)],
+        ),
+      ),
+    );
+
+    expect(
+      _call(brief, CallDomain.sleep)!.line,
+      startsWith('You woke up feeling rough.'),
+    );
   });
 
   test('a rest day is called one only when a plan exists', () {

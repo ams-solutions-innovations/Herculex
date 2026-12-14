@@ -4,6 +4,7 @@ library;
 
 import 'package:herculex/features/programs/domain/day_swap_planner.dart';
 import 'package:herculex/features/programs/domain/session_focus.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 
 /// One value on one day.
 typedef DayValue = ({DateTime date, double value});
@@ -27,6 +28,7 @@ class BriefSleep {
     this.bedtimes = const [],
     this.lastDeepMin,
     this.usualDeepMin,
+    this.mood,
     this.reminderSet = false,
   });
 
@@ -50,6 +52,9 @@ class BriefSleep {
 
   final double? lastDeepMin;
   final double? usualDeepMin;
+
+  /// How the user said last night felt.
+  final SleepMood? mood;
 
   /// A reminder for tonight is already scheduled.
   final bool reminderSet;

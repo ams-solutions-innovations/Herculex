@@ -15,23 +15,15 @@ import 'package:herculex/features/programs/domain/session_focus.dart';
 /// A region already this recovered has nothing to look forward to.
 const _alreadyFresh = 90;
 
-/// How much history a forecast reads, and the least it needs.
-const _historyDays = 56;
-const _minHistoryDays = 21;
+/// What a promise needs behind it, on top of the three weeks every forecast
+/// needs, and how recent the last reading must be.
 const _minWeighIns = 4;
 const _minLiftWeeks = 3;
-
-/// The last reading must be this recent for a line to be drawn from it.
 const _freshHistoryDays = 14;
-
-/// How far ahead the weight and strength lines look.
-const _aheadDays = 28;
 
 /// A smaller change over four weeks is not worth a promise.
 const _minWeightChangeKg = 0.2;
 const _minLiftChangeKg = 0.5;
-
-const _maxGoalDays = 364;
 
 const _months = [
   'Jan',
@@ -48,56 +40,46 @@ const _months = [
   'Dec',
 ];
 
-typedef _WeightPace = ({double perDay, double current, int spanDays});
-typedef _LiftPace = ({String name, double perDay, int spanDays});
-
 /// Null when there is nothing honest to say.
 Expectations? buildExpectations(DailyBriefInputs inputs) {
-  final weight = _weightPace(inputs);
-  final goal = inputs.weight.goalKg;
-  // Only a change toward the goal is something to look forward to.
-  final towardGoal =
-      weight != null &&
-      goal != null &&
-      weight.perDay != 0 &&
-      (goal - weight.current).sign == weight.perDay.sign;
+  final sources = trendSources(inputs);
+  final weight = sources
+      .where((s) => s.kind == TrendKind.weight && s.goal != null)
+      .map((s) => _promise(inputs, s))
+      .nonNulls
+      .where((r) => r.points.length >= _minWeighIns)
+      .firstOrNull;
+  final lift = sources
+      .where((s) => s.kind == TrendKind.lift)
+      .map((s) => _promise(inputs, s))
+      .nonNulls
+      .where((r) => _weeksTrained(r, inputs.now) >= _minLiftWeeks)
+      .firstOrNull;
 
   final ahead = <String>[];
   var spanDays = 0;
-  if (towardGoal) {
-    final gap = goal - weight.current;
-    final change = weight.perDay * _aheadDays;
-    final capped = change.abs() > gap.abs() ? gap : change;
-    if (capped.abs() >= _minWeightChangeKg) {
-      ahead.add(signed(capped * inputs.unit.perKg, inputs.unit.label));
-      spanDays = weight.spanDays;
-    }
+  void add(TrendRead read, double atLeast, String of) {
+    final change = read.forecast!.value - read.latest;
+    if (change.abs() < atLeast) return;
+    ahead.add('${read.source.formatChange(change)} $of');
+    spanDays = math.max(spanDays, _span(read));
   }
-  final lift = _liftPace(inputs);
-  if (lift != null) {
-    final kg = lift.perDay * _aheadDays;
-    if (kg >= _minLiftChangeKg) {
-      final shown = signed(kg * inputs.unit.perKg, inputs.unit.label);
-      ahead.add('$shown on ${lift.name}');
-      spanDays = math.max(spanDays, lift.spanDays);
-    }
-  }
+
+  if (weight != null) add(weight, _minWeightChangeKg, 'on the scale');
+  if (lift != null) add(lift, _minLiftChangeKg, 'on ${lift.source.label}');
 
   final lines = <Expectation>[
     ?_tomorrow(inputs),
     if (ahead.isNotEmpty) (when: 'In 4 weeks', text: ahead.join(' and about ')),
   ];
-  if (towardGoal) {
-    final days = (goal - weight.current) / weight.perDay;
-    if (days > 0 && days <= _maxGoalDays) {
-      final date = inputs.now.dateOnly.addDays(days.ceil());
-      final shown = (goal * inputs.unit.perKg).round();
-      lines.add((
-        when: 'By ${date.day} ${_months[date.month - 1]}',
-        text: 'Your $shown ${inputs.unit.label} goal, at this pace.',
-      ));
-      spanDays = math.max(spanDays, weight.spanDays);
-    }
+  final date = weight?.goalBy;
+  if (weight != null && date != null) {
+    final goal = (weight.source.goal! * inputs.unit.perKg).round();
+    lines.add((
+      when: 'By ${date.day} ${_months[date.month - 1]}',
+      text: 'Your $goal ${inputs.unit.label} goal, at this pace.',
+    ));
+    spanDays = math.max(spanDays, _span(weight));
   }
 
   if (lines.isEmpty) return null;
@@ -110,6 +92,22 @@ Expectations? buildExpectations(DailyBriefInputs inputs) {
               'forecast simply updates.',
   );
 }
+
+/// The Trends page's own four-week reading, so the two never disagree. Null
+/// unless it is moving the right way and can be carried forward.
+TrendRead? _promise(DailyBriefInputs inputs, TrendSource source) {
+  final read = readTrend(source, TrendRange.weeks4, inputs.now);
+  if (read == null || read.status != TrendStatus.good) return null;
+  final stale =
+      read.points.last.date.calendarDaysUntil(inputs.now) > _freshHistoryDays;
+  return read.forecast == null || stale ? null : read;
+}
+
+int _span(TrendRead read) =>
+    read.points.first.date.calendarDaysUntil(read.points.last.date);
+
+int _weeksTrained(TrendRead read, DateTime now) =>
+    {for (final p in read.points) p.date.calendarDaysUntil(now) ~/ 7}.length;
 
 /// The region that has most to gain by tomorrow and is not trained today.
 Expectation? _tomorrow(DailyBriefInputs inputs) {
@@ -152,60 +150,4 @@ Expectation? _tomorrow(DailyBriefInputs inputs) {
         '${pick.label} ~$score% recovered'
         '${score >= briefReadyScore ? ', ready to train.' : ', still on the way.'}',
   );
-}
-
-/// The slope of the smoothed weight over the last eight weeks.
-_WeightPace? _weightPace(DailyBriefInputs inputs) {
-  final logs = inputs.weight.logs;
-  if (logs.isEmpty) return null;
-  final points = smoothedWeight(logs)..sort((a, b) => a.date.compareTo(b.date));
-  if (points.isEmpty) return null;
-  final last = points.last;
-  if (last.date.calendarDaysUntil(inputs.now) > _freshHistoryDays) return null;
-  final recent = [
-    for (final p in points)
-      if (p.date.calendarDaysUntil(last.date) <= _historyDays) p,
-  ];
-  final span = recent.first.date.calendarDaysUntil(last.date);
-  if (span < _minHistoryDays || recent.length < _minWeighIns) return null;
-  return (
-    perDay: (last.value - recent.first.value) / span,
-    current: last.value,
-    spanDays: span,
-  );
-}
-
-/// The first of the top lifts with enough history, fitted by least squares on
-/// its best of each week.
-_LiftPace? _liftPace(DailyBriefInputs inputs) {
-  for (final lift in inputs.lifts.take(2)) {
-    final weekly = <int, DayValue>{};
-    for (final p in lift.points) {
-      final ago = p.date.calendarDaysUntil(inputs.now);
-      if (ago < 0 || ago > _historyDays) continue;
-      final best = weekly[ago ~/ 7];
-      if (best == null || p.value > best.value) weekly[ago ~/ 7] = p;
-    }
-    if (weekly.length < _minLiftWeeks) continue;
-    final points = weekly.values.toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
-    final first = points.first.date;
-    final span = first.calendarDaysUntil(points.last.date);
-    if (span < _minHistoryDays ||
-        points.last.date.calendarDaysUntil(inputs.now) > _freshHistoryDays) {
-      continue;
-    }
-    final xs = [for (final p in points) first.calendarDaysUntil(p.date)];
-    final meanX = xs.fold<double>(0, (a, x) => a + x) / xs.length;
-    final meanY = points.fold<double>(0, (a, p) => a + p.value) / points.length;
-    var top = 0.0;
-    var bottom = 0.0;
-    for (var i = 0; i < points.length; i++) {
-      top += (xs[i] - meanX) * (points[i].value - meanY);
-      bottom += (xs[i] - meanX) * (xs[i] - meanX);
-    }
-    if (bottom == 0) continue;
-    return (name: lift.name, perDay: top / bottom, spanDays: span);
-  }
-  return null;
 }

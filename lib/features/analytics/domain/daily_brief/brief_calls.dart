@@ -10,6 +10,7 @@ import 'package:herculex/features/analytics/domain/daily_brief/brief_regions.dar
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/programs/domain/day_swap_planner.dart';
 import 'package:herculex/features/programs/domain/session_focus.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 
 const briefReadyScore = MuscleRecoveryV3.recoveredScoreThreshold;
@@ -64,6 +65,8 @@ DailyCall? sleepCall(DailyBriefInputs inputs) {
     line =
         'Last night was ${formatSleepDuration(last)}, under your '
         '${formatSleepDuration(sleep.needHours)}. Get to bed on time tonight.';
+  } else if (sleep.mood == SleepMood.awful || sleep.mood == SleepMood.poor) {
+    line = 'You woke up feeling rough. Keep tonight\'s bedtime steady.';
   } else {
     line = "You're on track. Keep the same bedtime tonight.";
   }
