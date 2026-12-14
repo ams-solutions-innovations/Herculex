@@ -65,7 +65,7 @@ class _InsightTile extends StatelessWidget {
   static const _certaintyCaption = {
     InsightCertainty.measured: null,
     InsightCertainty.pattern: 'A pattern in your own nights',
-    InsightCertainty.possibility: 'A possibility, not a finding',
+    InsightCertainty.possibility: 'Not certain, worth watching',
   };
 
   @override

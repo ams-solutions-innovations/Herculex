@@ -144,7 +144,7 @@ void main() {
       );
       expect(i.research?.id, 'strain');
       expect(i.evidence, [
-        'Sleeping heart rate 61 bpm, usual 52–58 bpm',
+        'Heart rate asleep 61 bpm, usual 52–58 bpm',
         'Breathing rate 16.4 breaths/min, usual 13.8–15.2 breaths/min',
       ]);
     });

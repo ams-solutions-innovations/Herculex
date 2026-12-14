@@ -40,7 +40,7 @@ Future<void> _checkIn(BuildContext context, WidgetRef ref) async {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: Text(labsMetricLabels[key] ?? key)),
+                          Expanded(child: Text(labsMetricLabel(key))),
                           Text(
                             values.containsKey(key)
                                 ? values[key]!.round().toString()

@@ -22,15 +22,21 @@ const _vitalMetrics = [
 /// The vitals card with the access state behind it: it asks for the vitals
 /// from a tap, and keeps offering to until they are given.
 class SleepVitalsSection extends ConsumerWidget {
-  const SleepVitalsSection({super.key, required this.deviations});
+  const SleepVitalsSection({
+    super.key,
+    required this.deviations,
+    this.isLastNight = true,
+  });
 
   final List<MetricDeviation> deviations;
+  final bool isLastNight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasAccess = ref.watch(nightVitalsAccessProvider).valueOrNull;
     return SleepVitalsCard(
       deviations: deviations,
+      isLastNight: isLastNight,
       // Unknown (still asking the health app) is treated as given, so the
       // prompt does not flash up.
       hasAccess: hasAccess ?? true,
@@ -52,10 +58,14 @@ class SleepVitalsCard extends StatelessWidget {
     required this.deviations,
     required this.hasAccess,
     required this.onAddVitals,
+    this.isLastNight = true,
   });
 
   final List<MetricDeviation> deviations;
   final bool hasAccess;
+
+  /// False when the page shows an older night, which is not "last night".
+  final bool isLastNight;
   final VoidCallback onAddVitals;
 
   @override
@@ -86,7 +96,7 @@ class SleepVitalsCard extends StatelessWidget {
             ),
           for (var i = 0; i < shown.length; i++) ...[
             if (i > 0) const SizedBox(height: 14),
-            _VitalRow(deviation: shown[i]),
+            _VitalRow(deviation: shown[i], isLastNight: isLastNight),
           ],
           if (!hasAccess) ...[
             const SizedBox(height: 14),
@@ -149,9 +159,10 @@ class _AddVitals extends StatelessWidget {
 }
 
 class _VitalRow extends StatelessWidget {
-  const _VitalRow({required this.deviation});
+  const _VitalRow({required this.deviation, required this.isLastNight});
 
   final MetricDeviation deviation;
+  final bool isLastNight;
 
   String get _status => switch (deviation.status) {
     DeviationStatus.normal => 'In your usual range',
@@ -196,7 +207,8 @@ class _VitalRow extends StatelessWidget {
           _RangeBar(deviation: d),
           const SizedBox(height: 4),
           Text(
-            'Your usual: ${metricRangeText(d)}',
+            '${isLastNight ? 'Last night' : 'This night'} · '
+            'your usual ${metricRangeText(d)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: hx.onSurfaceVariant,
               fontSize: 11,

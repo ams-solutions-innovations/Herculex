@@ -137,7 +137,6 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.peak));
-      expect(impact.readinessPercent, equals(100));
       expect(impact.volumeFactor, greaterThanOrEqualTo(1.0));
       expect(impact.statusBadge, 'FULL CAPACITY');
       expect(impact.tacticalTips, isNotEmpty);
@@ -151,9 +150,8 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.cautious));
-      expect(impact.readinessPercent, equals(75));
       expect(impact.volumeFactor, lessThan(1.0));
-      expect(impact.statusBadge, contains('15%'));
+      expect(impact.statusBadge, 'LIGHTER TODAY');
       expect(impact.headline, 'A short night: ease volume back');
     });
 
@@ -182,7 +180,6 @@ void main() {
       );
 
       expect(impact.readinessLevel, equals(LiftingReadinessLevel.compromised));
-      expect(impact.readinessPercent, equals(60));
       expect(impact.volumeFactor, lessThanOrEqualTo(0.75));
       expect(impact.maxRecommendedRpe, lessThanOrEqualTo(7.5));
       expect(impact.statusBadge, 'TAKE IT EASY - CUT VOLUME 25%');

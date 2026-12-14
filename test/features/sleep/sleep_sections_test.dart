@@ -204,7 +204,7 @@ void main() {
 
       expect(find.text('HRV'), findsOneWidget);
       expect(find.text('60 ms'), findsOneWidget);
-      expect(find.text('Your usual: 52–64 ms'), findsOneWidget);
+      expect(find.text('Last night · your usual 52–64 ms'), findsOneWidget);
       expect(find.text('In your usual range'), findsOneWidget);
     });
 
@@ -218,7 +218,7 @@ void main() {
       );
 
       expect(find.text('Learning your normal: 6 more nights'), findsOneWidget);
-      expect(find.textContaining('Your usual'), findsNothing);
+      expect(find.textContaining('your usual'), findsNothing);
     });
 
     testWidgets('a device with no history yet says so', (tester) async {

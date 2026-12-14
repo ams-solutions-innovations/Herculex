@@ -185,7 +185,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
         const SizedBox(height: 12),
         if (all.isEmpty)
           const Text(
-            'Keep logging — your first findings appear after a couple of weeks of data.',
+            'Keep logging — your first results appear after a couple of weeks of data.',
           ),
         if (showAll) ...[
           Wrap(
@@ -219,7 +219,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
               category = null;
             }),
             child: Text(
-              showAll ? 'Show fewer' : 'Show all ${all.length} findings',
+              showAll ? 'Show fewer' : 'Show all ${all.length} results',
             ),
           ),
         if (running != null) ...[
@@ -252,7 +252,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
         ),
         const SizedBox(height: 14),
         Text(
-          "Changes describe your records. Associations are exploratory and don't prove a cause.",
+          "A change shows what you logged. Two things moving together doesn't prove one causes the other.",
           textAlign: TextAlign.center,
           style: TextStyle(
             color: hx.tertiary,
@@ -311,7 +311,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
           children: [
             const ListTile(
               title: Text(
-                'Descriptive comparisons: 3 observed days in each half. Exploratory signals: at least 8 weekly blocks, time adjustment and multiple-comparison correction. These screening thresholds do not establish causality.',
+                'A change needs at least 3 logged days in each half of the period. An early sign needs at least 8 weeks of records and is checked against chance. Neither proves a cause.',
               ),
             ),
             for (final e in labsSources.entries)
@@ -341,9 +341,9 @@ class _FindingCard extends StatelessWidget {
     final String sub;
     final Color headlineColor;
     if (association) {
-      headline =
-          '${f.intervalLow!.toStringAsFixed(2)} to ${f.intervalHigh!.toStringAsFixed(2)}';
-      sub = 'association interval · q = ${f.q!.toStringAsFixed(2)}';
+      final link = _linkText(f);
+      headline = link.$1;
+      sub = link.$2;
       headlineColor = color;
     } else if (f.delta != null) {
       headline = _deltaText(f);
@@ -520,7 +520,7 @@ class _ExperimentTeaser extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${experiment['title']} → ${labsMetricLabels[experiment['metric']] ?? experiment['metric']}',
+                  '${experiment['title']} → ${labsMetricLabel('${experiment['metric']}')}',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

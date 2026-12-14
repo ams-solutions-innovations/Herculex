@@ -157,6 +157,7 @@ final todayWeightliftingImpactProvider = Provider<SleepWeightliftingImpact?>((
 SleepWeightliftingImpact liftingImpactFor(
   SleepRecord record, {
   required double goalHours,
+  int? sleepScore,
 }) => SleepWeightliftingEngine.evaluate(
   sleepHours: record.totalHours,
   deepSleepHours: record.stages != null
@@ -167,6 +168,7 @@ SleepWeightliftingImpact liftingImpactFor(
       : null,
   sleepDebt: record.copyWith(targetHours: goalHours).sleepDebtHours,
   restingHr: record.restingHr,
+  sleepScore: sleepScore,
 );
 
 final _healthSamplesProvider = StreamProvider(

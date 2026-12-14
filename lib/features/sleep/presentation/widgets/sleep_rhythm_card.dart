@@ -7,7 +7,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_rhythm.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
 /// How regular the user's sleep is, and what they owe themselves: the
-/// regularity index, the usual bedtime and its spread, the weekend shift and
+/// regularity index, the usual bedtime and its spread, how weekends differ and
 /// 14 nights of sleep debt.
 class SleepRhythmCard extends StatelessWidget {
   const SleepRhythmCard({
@@ -31,11 +31,15 @@ class SleepRhythmCard extends StatelessWidget {
     return clockText(DateTime(2000, 1, 1, 0, minute), use24h: use24h);
   }
 
-  String? get _weekend {
-    final shift = rhythm.weekendShiftMin;
-    if (shift == null) return null;
-    final hours = shift.abs() / 60;
-    return hours < 0.25 ? 'About the same' : '${hours.toStringAsFixed(1)} h';
+  String get _weekend {
+    final later = rhythm.weekendLaterMin;
+    if (later == null) return 'Weekends: needs more nights.';
+    final minutes = (later.abs() / 5).round() * 5;
+    if (later.abs() < 15) {
+      return 'Weekends: you sleep at about the same time as on weekdays.';
+    }
+    return 'Weekends: you sleep about $minutes min '
+        '${later > 0 ? 'later' : 'earlier'} than on weekdays.';
   }
 
   @override
@@ -71,15 +75,10 @@ class SleepRhythmCard extends StatelessWidget {
                     ? 'Needs a week'
                     : '± ${spread.round()} min',
               ),
-              _Stat(
-                label: 'WEEKENDS',
-                value: _weekend ?? '--',
-                caption: _weekend == null
-                    ? 'Needs more nights'
-                    : 'shifted vs weekdays',
-              ),
             ],
           ),
+          const SizedBox(height: 12),
+          Text(_weekend, style: theme.textTheme.bodySmall),
           const SizedBox(height: 18),
           InkWell(
             onTap: onEditGoal,

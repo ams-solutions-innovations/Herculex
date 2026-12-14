@@ -196,7 +196,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                 Row(
                   children: [
                     for (final (k, v) in [
-                      ('OUTCOME', labsMetricLabels[metric] ?? metric),
+                      ('OUTCOME', labsMetricLabel(metric)),
                       ('DIRECTION', increase ? 'Increase' : 'Decrease'),
                       (
                         'TARGET',
@@ -216,8 +216,8 @@ class _RunningExperimentCard extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         phase.inChange
-                            ? 'BASELINE · $baselineDays DAYS'
-                            : 'BASELINE · ${phase.dayText.toUpperCase()}',
+                            ? 'USUAL · $baselineDays DAYS'
+                            : 'USUAL · ${phase.dayText.toUpperCase()}',
                         style: label(hx.secondary),
                       ),
                     ),
@@ -247,7 +247,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                       before: before,
                       after: after,
                       color: purple,
-                      leftLabel: 'Baseline',
+                      leftLabel: 'Usual',
                       rightLabel: 'Change',
                       height: 140,
                     ),
@@ -258,7 +258,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _AverageStat(
-                        label: 'BASELINE AVG',
+                        label: 'USUAL AVG',
                         value: _num(before, unit),
                         labelColor: hx.secondary,
                       ),
@@ -357,7 +357,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                                     .watch(labsConsentProvider)
                                     .allows(LabsCategory.context)
                                 ? 'Daily check-in'
-                                : 'Record a deviation',
+                                : 'Log what differed',
                           ),
                         ),
                       ),
@@ -395,7 +395,7 @@ class _PastExperimentRow extends ConsumerWidget {
     final start = DateTime.parse(e['at'] as String);
     final unit = '${e['unit'] ?? ''}';
     final delta = (evaluation?['delta'] as num?)?.toDouble();
-    final metric = labsMetricLabels[e['metric']] ?? '${e['metric']}';
+    final metric = labsMetricLabel('${e['metric']}');
     final String sub;
     if (stopped) {
       final stoppedAt = e['stoppedAt'] == null

@@ -29,6 +29,7 @@ part 'labs_view/_experiment_dialogs.part.dart';
 part 'labs_view/_logging.part.dart';
 part 'labs_view/_library.part.dart';
 part 'labs_view/_ai.part.dart';
+part 'labs_view/_plain_words.part.dart';
 
 class LabsEntryCard extends ConsumerWidget {
   const LabsEntryCard({super.key});
@@ -66,7 +67,7 @@ class LabsEntryCard extends ConsumerWidget {
                           .where((f) => f.delta != null || f.q != null)
                           .firstOrNull
                           ?.title ??
-                      'Building your personal baseline',
+                      "Still learning what's usual for you",
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),

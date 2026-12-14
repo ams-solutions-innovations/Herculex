@@ -1,6 +1,8 @@
 // What a night's sleep means for today's lifting: a rule-based suggestion, not a
 // measurement. Pure Dart: no Flutter or Drift dependencies.
 
+import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
+
 /// Readiness tier for weightlifting and high-intensity resistance training.
 enum LiftingReadinessLevel { peak, normal, cautious, compromised }
 
@@ -9,7 +11,6 @@ enum LiftingReadinessLevel { peak, normal, cautious, compromised }
 class SleepWeightliftingImpact {
   final LiftingReadinessLevel readinessLevel;
   final double volumeFactor;
-  final int readinessPercent;
   final int strengthCapacityPercent;
   final double maxRecommendedRpe;
   final String statusBadge;
@@ -21,7 +22,6 @@ class SleepWeightliftingImpact {
   const SleepWeightliftingImpact({
     required this.readinessLevel,
     required this.volumeFactor,
-    required this.readinessPercent,
     required this.strengthCapacityPercent,
     required this.maxRecommendedRpe,
     required this.statusBadge,
@@ -38,7 +38,6 @@ class SleepWeightliftingImpact {
           runtimeType == other.runtimeType &&
           readinessLevel == other.readinessLevel &&
           volumeFactor == other.volumeFactor &&
-          readinessPercent == other.readinessPercent &&
           strengthCapacityPercent == other.strengthCapacityPercent &&
           maxRecommendedRpe == other.maxRecommendedRpe &&
           statusBadge == other.statusBadge &&
@@ -50,7 +49,6 @@ class SleepWeightliftingImpact {
   int get hashCode => Object.hash(
     readinessLevel,
     volumeFactor,
-    readinessPercent,
     strengthCapacityPercent,
     maxRecommendedRpe,
     statusBadge,
@@ -62,12 +60,17 @@ class SleepWeightliftingImpact {
   @override
   String toString() =>
       'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, '
-      '$readinessPercent%, badge: "$statusBadge")';
+      'badge: "$statusBadge")';
 }
 
 /// Hours of sleep from which a night is treated as a normal one however far it
 /// sits from the user's goal (heuristic: the common adult range starts here).
 const _enoughSleepHours = 7.0;
+
+/// Said when the score calls the night good but it was still under what
+/// training likes: one story, not "Good night" above and "short night" below.
+const _goodButShortHeadline =
+    'Good sleep, but short: one set less per exercise';
 
 /// Evaluation engine translating a night of sleep into weightlifting
 /// adjustments.
@@ -76,15 +79,18 @@ class SleepWeightliftingEngine {
 
   /// Evaluates sleep metrics to produce actionable strength training
   /// adjustments. [sleepDebt] is how many hours the night fell short of the
-  /// user's goal.
+  /// user's goal; [sleepScore] is the night's score, when it has one.
   static SleepWeightliftingImpact evaluate({
     required double sleepHours,
     double? deepSleepHours,
     double? remSleepHours,
     double? sleepDebt,
     double? restingHr,
+    int? sleepScore,
   }) {
     final effectiveDebt = sleepDebt ?? 0.0;
+    final scoredGood =
+        sleepScore != null && sleepScore >= SleepScoreEngine.goodNightScore;
 
     // Peak: 8.0+ hours, minimal debt
     if (sleepHours >= 8.0 && effectiveDebt <= 1.0) {
@@ -103,6 +109,7 @@ class SleepWeightliftingEngine {
         shortOfGoal: effectiveDebt,
         deepHours: deepSleepHours,
         restingHr: restingHr,
+        scoredGood: scoredGood,
       );
     }
 
@@ -110,6 +117,7 @@ class SleepWeightliftingEngine {
     return _buildCompromisedImpact(
       sleepHours: sleepHours,
       restingHr: restingHr,
+      scoredGood: scoredGood,
     );
   }
 
@@ -134,7 +142,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.peak,
       volumeFactor: 1.05,
-      readinessPercent: 100,
       strengthCapacityPercent: 100,
       maxRecommendedRpe: 9.5,
       statusBadge: 'FULL CAPACITY',
@@ -161,7 +168,6 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.normal,
       volumeFactor: 1.00,
-      readinessPercent: 90,
       strengthCapacityPercent: 98,
       maxRecommendedRpe: 9.0,
       statusBadge: 'NORMAL CAPACITY',
@@ -178,6 +184,7 @@ class SleepWeightliftingEngine {
   static SleepWeightliftingImpact _buildCautiousImpact({
     required double sleepHours,
     required double shortOfGoal,
+    required bool scoredGood,
     double? deepHours,
     double? restingHr,
   }) {
@@ -203,11 +210,12 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.cautious,
       volumeFactor: 0.85,
-      readinessPercent: 75,
       strengthCapacityPercent: 95,
       maxRecommendedRpe: 8.0,
-      statusBadge: 'EASE OFF - CUT VOLUME 15%',
-      headline: onlyShortOfGoal
+      statusBadge: 'LIGHTER TODAY',
+      headline: scoredGood
+          ? _goodButShortHeadline
+          : onlyShortOfGoal
           ? 'Short of your goal: ease volume back a little'
           : 'A short night: ease volume back',
       alertnessExplanation: onlyShortOfGoal
@@ -227,6 +235,7 @@ class SleepWeightliftingEngine {
 
   static SleepWeightliftingImpact _buildCompromisedImpact({
     required double sleepHours,
+    required bool scoredGood,
     double? restingHr,
   }) {
     final tips = [
@@ -243,11 +252,14 @@ class SleepWeightliftingEngine {
     return SleepWeightliftingImpact(
       readinessLevel: LiftingReadinessLevel.compromised,
       volumeFactor: 0.75,
-      readinessPercent: 60,
       strengthCapacityPercent: 92,
       maxRecommendedRpe: 7.5,
-      statusBadge: 'TAKE IT EASY - CUT VOLUME 25%',
-      headline: 'Very short night: keep today easy',
+      statusBadge: scoredGood
+          ? 'LIGHTER TODAY'
+          : 'TAKE IT EASY - CUT VOLUME 25%',
+      headline: scoredGood
+          ? _goodButShortHeadline
+          : 'Very short night: keep today easy',
       alertnessExplanation:
           'After this little sleep, attention and reaction time usually '
           'drop, and heavy or technical lifts take more out of you.',

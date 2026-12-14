@@ -50,9 +50,9 @@ class LabsFindingView extends ConsumerWidget {
     final String sub;
     final Color headlineColor;
     if (association) {
-      headline =
-          '${f.intervalLow!.toStringAsFixed(2)} to ${f.intervalHigh!.toStringAsFixed(2)}';
-      sub = 'association interval · q = ${f.q!.toStringAsFixed(2)}';
+      final link = _linkText(f);
+      headline = link.$1;
+      sub = link.$2;
       headlineColor = color;
     } else if (f.delta != null) {
       headline = _deltaText(f);
@@ -64,45 +64,20 @@ class LabsFindingView extends ConsumerWidget {
           : hx.secondary;
     } else {
       headline = '';
-      sub = f.support;
+      sub = _supportLabel(f.support);
       headlineColor = hx.secondary;
     }
 
-    final stats = association
-        ? [
-            ('LOW', f.intervalLow!.toStringAsFixed(2), 'interval'),
-            ('HIGH', f.intervalHigh!.toStringAsFixed(2), 'interval'),
-            ('ADJUSTED Q', f.q!.toStringAsFixed(3), '${f.n} days'),
-          ]
-        : [
-            ('FIRST HALF', _num(f.before, f.unit), '$firstN days'),
-            ('SECOND HALF', _num(f.after, f.unit), '$secondN days'),
-            (
-              'CHANGE',
-              f.delta == null ? '—' : _deltaText(f),
-              f.unit.isEmpty ? 'change' : f.unit,
-            ),
-          ];
-    final interval = association
-        ? '95% association interval ${f.intervalLow!.toStringAsFixed(2)} to '
-              '${f.intervalHigh!.toStringAsFixed(2)}, corrected across '
-              'questions.'
-        : f.intervalLow != null && f.intervalHigh != null
-        ? '95% interval ${_num(f.intervalLow, f.unit)} to '
-              '${_num(f.intervalHigh, f.unit)}.'
-        : "Training isn't expected every day, so coverage isn't a score.";
-    final method = [
-      ...switch (f.method) {
-        'weekly-detrended-block-permutation-bh-v1' => const [
-          'Weekly blocks',
-          'Time-detrended',
-          'Multiple-comparison corrected',
-        ],
-        'diet-period-descriptive-v1' => const ['Diet period comparison'],
-        _ => const ['First vs second half'],
-      },
-      '${f.n} observed days',
+    final stats = [
+      ('FIRST HALF', _num(f.before, f.unit), '$firstN days'),
+      ('SECOND HALF', _num(f.after, f.unit), '$secondN days'),
+      (
+        'CHANGE',
+        f.delta == null ? '—' : _deltaText(f),
+        f.delta == null ? '' : 'vs first half',
+      ),
     ];
+    final coverageNote = _coverageNote(f.category);
     final windowEvents = [
       for (final e in snapshot.events)
         if (!DateTime.parse(e['at']).isBefore(from) &&
@@ -115,7 +90,7 @@ class LabsFindingView extends ConsumerWidget {
 
     return _LabsTheme(
       child: HxScreenShell(
-        title: 'Finding',
+        title: 'Result',
         titleIcon: Icons.science_outlined,
         children: [
           Row(
@@ -182,65 +157,67 @@ class LabsFindingView extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          Container(
-            decoration: _labsCard(context, radius: 20),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < stats.length; i++)
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: i == 0
-                              ? null
-                              : Border(
-                                  left: BorderSide(color: hx.outlineVariant),
-                                ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              stats[i].$1,
-                              style: TextStyle(
-                                color: hx.secondary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                stats[i].$2,
-                                style: _labsDisplay(
-                                  19,
-                                  weight: FontWeight.w600,
+          if (!association) ...[
+            const SizedBox(height: 10),
+            Container(
+              decoration: _labsCard(context, radius: 20),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < stats.length; i++)
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            border: i == 0
+                                ? null
+                                : Border(
+                                    left: BorderSide(color: hx.outlineVariant),
+                                  ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                stats[i].$1,
+                                style: TextStyle(
+                                  color: hx.secondary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              stats[i].$3,
-                              style: TextStyle(
-                                color: hx.tertiary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  stats[i].$2,
+                                  style: _labsDisplay(
+                                    19,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                stats[i].$3,
+                                style: TextStyle(
+                                  color: hx.tertiary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -279,11 +256,13 @@ class LabsFindingView extends ConsumerWidget {
                     valueColor: AlwaysStoppedAnimation(color),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  interval,
-                  style: small(hx.secondary).copyWith(height: 1.45),
-                ),
+                if (coverageNote != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    coverageNote,
+                    style: small(hx.secondary).copyWith(height: 1.45),
+                  ),
+                ],
               ],
             ),
           ),
@@ -291,45 +270,15 @@ class LabsFindingView extends ConsumerWidget {
           const _Kicker(text: 'HOW TO READ THIS'),
           const SizedBox(height: 8),
           Text(
-            f.detail,
+            association ? _linkNote(f) : f.detail,
             style: TextStyle(
               color: hx.onSurfaceVariant,
               fontSize: 13.5,
               height: 1.55,
             ),
           ),
-          for (final l in f.limitations)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('• $l', style: small(hx.secondary)),
-            ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final m in method)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: hx.surfaceContainer,
-                    borderRadius: HxRadius.pillAll,
-                    border: Border.all(color: hx.outlineVariant),
-                  ),
-                  child: Text(
-                    m,
-                    style: TextStyle(
-                      color: hx.onSurfaceVariant,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          const SizedBox(height: 4),
+          _HowWeWorkedThisOut(finding: f),
           if (windowEvents.isNotEmpty) ...[
             const SizedBox(height: 18),
             const _Kicker(text: 'CHANGES DURING THIS WINDOW'),

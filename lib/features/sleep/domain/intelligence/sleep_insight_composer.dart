@@ -59,7 +59,7 @@ class _MetricCopy {
 const _metricCopy = {
   SleepMetric.totalSleep: _MetricCopy('Total sleep', 'h', 1),
   SleepMetric.awake: _MetricCopy('Time awake', 'min', 0),
-  SleepMetric.sleepingHr: _MetricCopy('Sleeping heart rate', 'bpm', 0),
+  SleepMetric.sleepingHr: _MetricCopy('Heart rate asleep', 'bpm', 0),
   SleepMetric.lowestHr: _MetricCopy('Lowest heart rate', 'bpm', 0),
   SleepMetric.hrv: _MetricCopy('HRV', 'ms', 0),
   SleepMetric.respRate: _MetricCopy('Breathing rate', 'breaths/min', 1),

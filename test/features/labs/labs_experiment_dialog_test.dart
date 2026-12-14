@@ -100,7 +100,7 @@ void main() {
     await tester.enterText(fields.at(0), 'bed at 00:30');
     await tester.enterText(fields.at(1), 'bed at 23:00');
     await tester.enterText(fields.at(2), '0,75');
-    await tester.tap(find.text('Start baseline'));
+    await tester.tap(find.text('Start experiment'));
     await tester.pumpAndSettle();
 
     final e = repository.records('experiment').single;
@@ -108,5 +108,9 @@ void main() {
     expect(e['unit'], 'h');
     expect(e['direction'], 'increase');
     expect(e['target'], 0.75);
+    expect(
+      (e['protocol'] as String).toLowerCase(),
+      allOf(isNot(contains('baseline')), isNot(contains('deviation'))),
+    );
   });
 }

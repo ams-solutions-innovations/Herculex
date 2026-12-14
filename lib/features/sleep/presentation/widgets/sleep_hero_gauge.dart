@@ -202,26 +202,28 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Semantics(
-                button: true,
-                hint: 'Change sleep goal',
-                child: InkWell(
-                  onTap: () => SleepGoalSheet.show(
-                    context,
-                    freeDayAverageHours: widget.freeDayAverageHours,
-                  ),
-                  borderRadius: BorderRadius.circular(HxRadius.sm),
-                  child: _buildMiniMetric(
-                    label: 'DURATION',
-                    value: totalHours > 0
-                        ? formatSleepDuration(totalHours)
-                        : '--',
-                    subtitle:
-                        'Goal: ${formatSleepDuration(widget.targetHours)}',
-                    subtitleIcon: Icons.edit_outlined,
-                    icon: Icons.access_time_rounded,
-                    color: const Color(0xFF6366F1),
-                    theme: theme,
+              Flexible(
+                child: Semantics(
+                  button: true,
+                  hint: 'Change sleep goal',
+                  child: InkWell(
+                    onTap: () => SleepGoalSheet.show(
+                      context,
+                      freeDayAverageHours: widget.freeDayAverageHours,
+                    ),
+                    borderRadius: BorderRadius.circular(HxRadius.sm),
+                    child: _buildMiniMetric(
+                      label: 'DURATION',
+                      value: totalHours > 0
+                          ? formatSleepDuration(totalHours)
+                          : '--',
+                      subtitle:
+                          'Goal: ${formatSleepDuration(widget.targetHours)}',
+                      subtitleIcon: Icons.edit_outlined,
+                      icon: Icons.access_time_rounded,
+                      color: const Color(0xFF6366F1),
+                      theme: theme,
+                    ),
                   ),
                 ),
               ),
@@ -230,22 +232,24 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
                 height: 32,
                 color: context.hx.outlineVariant.withValues(alpha: 0.4),
               ),
-              _buildMiniMetric(
-                label: 'EFFICIENCY',
-                value: widget.record?.sleepEfficiency != null
-                    ? '${(widget.record!.sleepEfficiency * 100).round()}%'
-                    : '--',
-                subtitle: 'Time in bed',
-                icon: Icons.bolt_rounded,
-                color: const Color(0xFF06B6D4),
-                theme: theme,
+              Flexible(
+                child: _buildMiniMetric(
+                  label: 'EFFICIENCY',
+                  value: widget.record?.sleepEfficiency != null
+                      ? '${(widget.record!.sleepEfficiency * 100).round()}%'
+                      : '--',
+                  subtitle: 'Time in bed',
+                  icon: Icons.bolt_rounded,
+                  color: const Color(0xFF06B6D4),
+                  theme: theme,
+                ),
               ),
               Container(
                 width: 1,
                 height: 32,
                 color: context.hx.outlineVariant.withValues(alpha: 0.4),
               ),
-              _buildHeartRate(theme),
+              Flexible(child: _buildHeartRate(theme)),
             ],
           ),
         ],
@@ -295,8 +299,11 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
     );
     final (label, subtitle) = switch (rate?.source) {
       NightHeartRateSource.lowest => ('LOWEST HR', 'This night'),
-      NightHeartRateSource.sleeping => ('SLEEPING HR', 'Night average'),
-      NightHeartRateSource.dailyResting => ('RESTING HR', 'Daily reading'),
+      NightHeartRateSource.sleeping => ('HR ASLEEP', 'Night average'),
+      NightHeartRateSource.dailyResting => (
+        'RESTING HR (DAY)',
+        'Daily reading',
+      ),
       null => ('NIGHT HR', 'No reading'),
     };
     return _buildMiniMetric(
@@ -320,20 +327,24 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
   }) {
     return Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: AppColors.secondary,
-                fontSize: 10,
-                letterSpacing: 0.8,
+        // Shrinks rather than overflows when the three do not fit side by side.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.secondary,
+                  fontSize: 10,
+                  letterSpacing: 0.8,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -343,21 +354,24 @@ class _SleepHeroGaugeState extends State<SleepHeroGauge>
             color: theme.colorScheme.onSurface,
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.tertiary,
-                fontSize: 10,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.tertiary,
+                  fontSize: 10,
+                ),
               ),
-            ),
-            if (subtitleIcon != null) ...[
-              const SizedBox(width: 3),
-              Icon(subtitleIcon, size: 10, color: color),
+              if (subtitleIcon != null) ...[
+                const SizedBox(width: 3),
+                Icon(subtitleIcon, size: 10, color: color),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     );

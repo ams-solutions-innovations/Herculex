@@ -170,7 +170,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     final score = record == null ? null : ref.watch(sleepScoreProvider(record));
     final impact = record == null
         ? null
-        : liftingImpactFor(record, goalHours: targetHours);
+        : liftingImpactFor(
+            record,
+            goalHours: targetHours,
+            sleepScore: score?.score,
+          );
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -251,7 +255,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
               use24h: use24h,
             ),
             const SizedBox(height: 24),
-            SleepVitalsSection(deviations: report.deviations),
+            SleepVitalsSection(
+              deviations: report.deviations,
+              isLastNight: isToday,
+            ),
             const SizedBox(height: 24),
             SleepHrvTrendCard(trend: report.hrv),
             const SizedBox(height: 24),
