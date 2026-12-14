@@ -325,6 +325,15 @@ Steps:
 - Trends move with the ranges.
 - Every old chart is reachable under "See the numbers".
 
+### As built (2026-12-14)
+
+- **Composer** in `analytics/domain/daily_brief/`, fed by `analytics/application/daily_brief_providers.dart`. A call, line, win or trend without data is left out. A brand-new account sees one card saying what to log.
+- **One pace:** "If all three go well" reads the same four weeks as the Trends page, so both give the same goal date. A forecast needs three weeks.
+- **Swap:** `programs/domain/day_swap_planner.dart` plans it, `applyUpperDaySwap` writes it in one transaction and writes nothing if the schedule changed since the list was shown. "Upper day" means the session is named Upper, or trains both push and pull with few legs, so a push/pull/legs plan has none and the call opens today's workout instead. Sessions that share a day move together.
+- **Bedtime reminder:** a local notification 30 minutes before the suggested bedtime (notification id 4102). No native change. Tapping it opens Sleep.
+- **See the numbers:** `insights_trends_view.dart` (`/insights/trends`): one trend in detail, then every card Insights had, plus links to Sleep, the food stats and measurements. The two chart titles that overflowed on narrow screens now wrap.
+- **Not built:** board 9's "Today's stories" row and its date picker. The story is static (four cards); its notification comes in Phase 6.
+
 ---
 
 ## Phase 6: One coach list, the story notification and the Home line (~3 days)
@@ -454,8 +463,8 @@ Every animation has to explain something (canvas discussion). The list:
 ## Open questions for the founder (answer before the phase that needs them)
 
 1. **Phase 3:** answered 2026-12-14: the user sets the time, default 09:00, noon at the latest.
-2. **Phase 5:** should Insights become the top of Home (like Flo's home), or stay a separate page with a Home entry card?
-3. **Phase 5:** the "Swap to upper day" action: may it move the planned leg day to tomorrow after one confirm tap?
+2. **Phase 5:** answered 2026-12-14: Insights stays its own page, with one entry card on Home and one in Labs.
+3. **Phase 5:** answered 2026-12-14: yes, after one confirm that lists every move. The next upper day comes to today, the leg day moves to tomorrow, and the sessions after it shift up to the first free day (a rest day counts as free). Never two sessions on one day, never a dropped one; completed and skipped sessions stay.
 4. **Phase 6:** should AI rewrite the top coach item into the coach voice, or stay deterministic for now?
 5. **Phase 8:** below iOS 26 the alarm can't ring through silent mode. Ship the fallback with a clear note, or hide the alarm on older iOS?
 
