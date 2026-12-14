@@ -243,3 +243,16 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   …/ios/Flutter/ephemeral/Packages/.packages". Mirror the tree to the internal
   disk and test there.
 
+
+## 2026-12-14 — sleep and Labs wording
+
+- **A source-scanning wording guard misses a word right after `\n`.** The
+  escape letter glues to it (`\nBaseline`), so the word boundary never matches.
+  Decode escapes before matching.
+- **Screen text is not only in `presentation/`.** State names, limitations and
+  protocols built in `domain/` and `data/` reach the screen too, and a saved
+  experiment keeps the sentence it was created with.
+- **`flutter test` can run on the exFAT SSD** if `._*` files in `lib`, `test`,
+  `assets`, `tool` and `scripts`, plus `build/native_assets`,
+  `build/unit_test_assets` and both `Flutter/ephemeral/Packages`, are deleted
+  first (replaces the note above that it does not run there at all).
