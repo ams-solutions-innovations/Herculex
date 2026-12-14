@@ -255,6 +255,20 @@ These came from an older Todoist task ("Sleep P2", now a subtask of Phase 4) and
 - Regularity is visible.
 - Reorder the cards, restart the app, and the order stays.
 
+### As built (2026-12-14)
+
+Merged into `master` on 2026-12-14, after the founder tried the build on iPhone.
+
+- **Item 12** meant card order: "Adjust cards" at the bottom of the page reorders cards inside their group and hides them.
+- **Differs:** 30D stays beside 90D / 1Y / All. Training cards show for today only. Sleep debt is de-duplicated on the Sleep page; the dashboard keeps its debt insight.
+- **Not built:** the canvas's Night / Week / Month switch, "Remind me to wind down" (Phase 5's bedtime reminder covers the same need), and "How you felt" comparisons (they need the check-in mood in `personal_patterns`; the founder hasn't decided).
+
+**From the phone check (not urgent):**
+
+1. Stepping between days on the Sleep page has no animation, only a quick flash (see also Phase 7).
+2. After stepping back nothing says you have left today: add a "Back to today" button.
+3. There is no week or calendar view of sleep, only left and right. Needs a board before building.
+
 ---
 
 ## Phase 5: The Insights page (~3 days)

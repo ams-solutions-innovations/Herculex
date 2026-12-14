@@ -280,3 +280,13 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   `UNUserNotificationCenter.current().delegate` is set. Setting it also shows
   notifications over the open app, and iOS 14+ goes by `presentBanner` and
   `presentList` (both on by default), not `presentAlert`.
+
+## 2026-12-14 — new Sleep page
+
+- **Look at a new page before the phone does.** A throwaway widget test that
+  saves PNGs caught a repeated sleep-debt line, night bars from zero that hid
+  every difference, and a higher HRV shown as a warning.
+- **A page test that reaches `todaysScheduledWorkoutProvider` must override
+  it**, or `LocalDayNotifier` leaves a pending timer and the test fails.
+- **`intl` exports its own `TextDirection`.** In a file that paints text,
+  import it with `show DateFormat`.
