@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/insights_routes.dart';
 import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/rail_tool_page.dart';
 import 'package:herculex/app/router/routes.dart';
@@ -14,9 +15,6 @@ import 'package:herculex/features/admin/presentation/admin_dashboard_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_recipe_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_workout_view.dart';
 import 'package:herculex/features/analytics/presentation/views/cns_view.dart';
-import 'package:herculex/features/analytics/presentation/views/insights_story_view.dart';
-import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
-import 'package:herculex/features/analytics/presentation/views/insights_view.dart';
 import 'package:herculex/features/analytics/presentation/views/muscle_volume_detail_view.dart';
 import 'package:herculex/features/analytics/presentation/views/muscle_volume_overview_view.dart';
 import 'package:herculex/features/analytics/presentation/views/personal_records_view.dart';
@@ -373,23 +371,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             SetTypesGuideView(highlight: state.uri.queryParameters['type']),
       ),
-      GoRoute(
-        path: AppRoutes.insights,
-        pageBuilder: (context, state) =>
-            railToolPage(caps, state, const InsightsView()),
-      ),
-      GoRoute(
-        path: AppRoutes.insightsStory,
-        builder: (_, _) => const HxRailFrame(child: InsightsStoryView()),
-      ),
-      GoRoute(
-        path: AppRoutes.insightsTrends,
-        builder: (_, state) => HxRailFrame(
-          child: InsightsTrendsView(
-            trendKey: state.uri.queryParameters['trend'],
-          ),
-        ),
-      ),
+      ...insightsRoutes(caps),
       GoRoute(
         path: AppRoutes.herculInsights,
         builder: (_, _) => const HxRailFrame(child: HerculInsightsReportView()),
