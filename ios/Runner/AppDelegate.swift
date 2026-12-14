@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 import flutter_local_notifications
 
 @main
@@ -11,6 +12,8 @@ import flutter_local_notifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     excludeSensitiveFilesFromBackup()
+    // Without this, iPhone taps and buttons on a notification never reach Dart.
+    UNUserNotificationCenter.current().delegate = self
     AppleWatchBridge.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
