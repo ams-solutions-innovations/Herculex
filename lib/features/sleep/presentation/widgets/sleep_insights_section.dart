@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_why_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 
 /// How many findings show before "Show all".
@@ -57,27 +58,18 @@ class _SleepInsightsSectionState extends State<SleepInsightsSection> {
   }
 }
 
+/// One finding: what it is, what it says and the one thing to do about it.
+/// The numbers and research behind it are a tap away.
 class _InsightTile extends StatelessWidget {
   const _InsightTile({required this.insight});
 
   final SleepInsight insight;
 
-  static const _certaintyCaption = {
-    InsightCertainty.measured: null,
-    InsightCertainty.pattern: 'A pattern in your own nights',
-    InsightCertainty.possibility: 'Not certain, worth watching',
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: hx.onSurfaceVariant,
-      fontSize: 11,
-      height: 1.35,
-    );
-    final caption = _certaintyCaption[insight.certainty];
+    final hasMore = insight.evidence.isNotEmpty || insight.research != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,10 +85,6 @@ class _InsightTile extends StatelessWidget {
           insight.body,
           style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
         ),
-        for (final line in insight.evidence) ...[
-          const SizedBox(height: 2),
-          Text(line, style: muted),
-        ],
         if (insight.suggestion != null) ...[
           const SizedBox(height: 6),
           Row(
@@ -117,15 +105,16 @@ class _InsightTile extends StatelessWidget {
             ],
           ),
         ],
-        if (insight.research != null) ...[
-          const SizedBox(height: 6),
-          Text(insight.research!.text, style: muted),
-          Text('Source: ${insight.research!.source}', style: muted),
-        ],
-        if (caption != null) ...[
-          const SizedBox(height: 4),
-          Text(caption, style: muted?.copyWith(fontStyle: FontStyle.italic)),
-        ],
+        if (hasMore)
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: () =>
+                SleepWhySheet.show(context, SleepWhySheet.insight(insight)),
+            child: const Text('Why?'),
+          ),
       ],
     );
   }

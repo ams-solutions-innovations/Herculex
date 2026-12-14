@@ -21,6 +21,7 @@ class TonightOutlook {
     required this.suggestedBedtime,
     required this.debtHours,
     required this.suggestions,
+    this.usualWake,
   });
 
   final Set<DayExposure> exposuresToday;
@@ -29,6 +30,9 @@ class TonightOutlook {
   final DateTime? suggestedBedtime;
   final double debtHours;
   final List<OutlookSuggestion> suggestions;
+
+  /// When the user usually wakes tomorrow, if known.
+  final DateTime? usualWake;
 
   /// Nothing to warn about or suggest. The bedtime alone does not make an
   /// outlook: the page already shows it with the sleep debt.
@@ -77,6 +81,7 @@ TonightOutlook buildTonightOutlook({
             debtHours: debt.debtHours,
           ),
     debtHours: debt.debtHours,
+    usualWake: usualWakeTomorrow,
     suggestions: suggestionsFor(
       exposuresToday,
       usualBedtime: usualBedtime,

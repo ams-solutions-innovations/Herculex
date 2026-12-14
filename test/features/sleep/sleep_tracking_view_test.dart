@@ -3,87 +3,277 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
-import 'package:herculex/features/health/domain/night_biometrics.dart';
+import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
+import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
+import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_hero_gauge.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_stages_breakdown_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_debt_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_insights_section.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_ring.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_stage_tiles.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_timeline_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/sleep_page_harness.dart';
+import '../../support/sleep_report_fixture.dart';
+
+final _bed = DateTime(2026, 12, 8, 23);
+final _wake = DateTime(2026, 12, 9, 7);
+
+SleepSegment _segment(SleepStage stage, int fromMin, int toMin) => (
+  stage: stage,
+  from: _bed.add(Duration(minutes: fromMin)),
+  to: _bed.add(Duration(minutes: toMin)),
+);
+
+final _segments = [
+  _segment(SleepStage.light, 0, 60),
+  _segment(SleepStage.deep, 60, 150),
+  _segment(SleepStage.awake, 150, 160),
+  _segment(SleepStage.light, 160, 360),
+  _segment(SleepStage.rem, 360, 480),
+];
+
+final _staged = SleepRecord(
+  dateIso: sleepPageIso,
+  totalHours: 7.83,
+  bedtime: _bed,
+  wakeTime: _wake,
+  stages: const SleepStageBreakdown(
+    deepMinutes: 90,
+    remMinutes: 120,
+    lightMinutes: 260,
+    awakeMinutes: 10,
+  ),
+);
+
 void main() {
-  group('Sleep Presentation Widgets Tests', () {
-    testWidgets('SleepHeroGauge renders score and duration metrics', (
+  late SharedPreferences prefs;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+  });
+
+  group('the ring', () {
+    test('draws one arc per stretch, covering bedtime to wake-up', () {
+      final picture = nightPictureFor(_staged, _segments);
+      final painter = SleepRingPainter(
+        picture: picture,
+        goalFraction: 1,
+        track: const Color(0x00000000),
+        tick: const Color(0x00000000),
+      );
+
+      final arcs = painter.arcs;
+      expect(arcs, hasLength(5));
+      final drawn = arcs.fold(0.0, (sum, a) => sum + a.sweep);
+      expect(
+        drawn,
+        closeTo(arcs.last.from + arcs.last.sweep - arcs.first.from, 1e-6),
+      );
+      // Deep ran 90 of the 480 minutes.
+      expect(arcs[1].sweep / drawn, closeTo(90 / 480, 1e-6));
+    });
+
+    test('a night logged by hand fills only as far as its hours reach', () {
+      SleepRingPainter at(double fraction) => SleepRingPainter(
+        picture: const UntimedNight(),
+        goalFraction: fraction,
+        track: const Color(0x00000000),
+        tick: const Color(0x00000000),
+      );
+
+      expect(at(0).arcs, isEmpty);
+      expect(
+        at(0.5).arcs.single.sweep * 2,
+        closeTo(at(1).arcs.single.sweep, 1e-9),
+      );
+      expect(at(2).arcs.single.sweep, at(1).arcs.single.sweep);
+    });
+  });
+
+  group('last night', () {
+    testWidgets('a staged night shows the ring, timeline and stage tiles', (
       tester,
     ) async {
-      final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
-        totalHours: 8.0,
-        deepHours: 1.8,
-        remHours: 1.8,
-        lightHours: 4.4,
-        restingHr: 54.0,
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        record: _staged,
+        segments: _segments,
       );
-      final score = SleepScoreEngine.calculate(record);
 
+      expect(find.byType(SleepRing), findsOneWidget);
+      expect(find.byType(SleepTimelineCard), findsOneWidget);
+      expect(find.byType(SleepStageTiles), findsOneWidget);
+      expect(find.text('Last night'), findsOneWidget);
+      expect(find.textContaining('No sleep stages'), findsNothing);
+    });
+
+    testWidgets('a night without stages says so and invents none', (
+      tester,
+    ) async {
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        record: SleepRecord(
+          dateIso: sleepPageIso,
+          totalHours: 7.5,
+          bedtime: _bed,
+          wakeTime: _wake,
+        ),
+      );
+
+      expect(
+        find.text('No sleep stages were recorded for this night.'),
+        findsOneWidget,
+      );
+      expect(find.byType(SleepTimelineCard), findsNothing);
+      expect(find.byType(SleepStageTiles), findsNothing);
+    });
+
+    testWidgets('a night with nothing recorded offers to log it', (
+      tester,
+    ) async {
+      await pumpSleepPage(tester, prefs: prefs);
+
+      expect(find.text('No sleep recorded for this night.'), findsOneWidget);
+      expect(find.byType(SleepSummaryCard), findsNothing);
+      expect(find.byType(SleepWeightliftingImpactCard), findsNothing);
+      expect(find.text("FOR TODAY'S TRAINING"), findsNothing);
+    });
+  });
+
+  group('why', () {
+    testWidgets('opens what was seen, how sure it is and the sources', (
+      tester,
+    ) async {
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        record: _staged,
+        report: buildSleepReport(
+          deviations: const [
+            MetricDeviation(
+              metric: SleepMetric.hrv,
+              status: DeviationStatus.normal,
+              value: 4.0943445622221,
+              usualRange: (low: 3.9512437185814, high: 4.158883083359672),
+            ),
+          ],
+        ),
+      );
+
+      await tester.tap(find.text('Why? See what we saw'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('HRV 60 ms'), findsOneWidget);
+      expect(find.text('Your usual: 52–64 ms'), findsOneWidget);
+      expect(find.text('HOW SURE ARE WE?'), findsOneWidget);
+      expect(find.text('What is HRV?'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('The science behind it'));
+      await tester.tap(find.text('The science behind it'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Source: '), findsWidgets);
+    });
+
+    testWidgets('a finding keeps its numbers behind its own button', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
-            body: SleepHeroGauge(
-              record: record,
-              score: score,
-              targetHours: 8.0,
+            body: SleepInsightsSection(
+              insights: [
+                SleepInsight(
+                  id: 'a',
+                  kind: InsightKind.lastNight,
+                  certainty: InsightCertainty.measured,
+                  priority: 1,
+                  title: 'Awake more than usual',
+                  body: 'You were awake more last night.',
+                  evidence: ['48 min awake, usually 20–30'],
+                ),
+              ],
             ),
           ),
         ),
       );
 
-      // Verify header and metrics
-      expect(find.text('SLEEP SCORE'), findsOneWidget);
-      expect(find.text('HERCULEX ESTIMATE'), findsOneWidget);
-      expect(find.text('8h'), findsOneWidget);
-      expect(find.text('54 bpm'), findsOneWidget);
+      expect(find.text('48 min awake, usually 20–30'), findsNothing);
+      await tester.tap(find.text('Why?'));
+      await tester.pumpAndSettle();
+      expect(find.text('48 min awake, usually 20–30'), findsOneWidget);
+    });
+  });
+
+  group('no repeats', () {
+    const debt = SleepInsight(
+      id: 'debt',
+      kind: InsightKind.debt,
+      certainty: InsightCertainty.measured,
+      priority: 1,
+      title: 'You are behind on sleep',
+      body: 'About 3h behind.',
+    );
+
+    testWidgets('sleep debt is said once, by its own card', (tester) async {
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        report: buildSleepReport(insights: const [debt], debtHours: 3),
+      );
+
+      expect(find.byType(SleepDebtCard), findsOneWidget);
+      expect(find.text('You are behind on sleep'), findsNothing);
     });
 
-    testWidgets('SleepStagesBreakdownCard renders stages correctly', (
+    testWidgets('switching the debt card off gives the finding back', (
       tester,
     ) async {
-      final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
-        totalHours: 7.5,
-        deepHours: 1.5,
-        remHours: 1.5,
-        lightHours: 4.0,
-        awakeHours: 0.5,
+      final container = await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        report: buildSleepReport(insights: const [debt], debtHours: 3),
       );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SleepStagesBreakdownCard(record: record),
-            ),
-          ),
-        ),
+      await tester.tap(find.text('Adjust cards'));
+      await tester.pumpAndSettle();
+      final row = find.ancestor(
+        of: find.text("Sleep you're missing"),
+        matching: find.byType(Row),
       );
+      final toggle = find.descendant(
+        of: row.first,
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
 
-      expect(find.text('SLEEP STAGES & CYCLES'), findsOneWidget);
-      expect(find.text('DEEP SLEEP'), findsOneWidget);
-      expect(find.text('REM SLEEP'), findsOneWidget);
-      expect(find.text('LIGHT SLEEP'), findsOneWidget);
-      expect(find.text('AWAKE TIME'), findsOneWidget);
-      expect(find.text('Physical recovery'), findsOneWidget);
-      expect(find.text('Mental recovery'), findsOneWidget);
-      expect(find.textContaining('estimated by your device'), findsOneWidget);
+      expect(find.byType(SleepDebtCard), findsNothing);
+      expect(find.text('You are behind on sleep'), findsOneWidget);
+      // Saved: the next start of the app reads the same layout.
+      expect(prefs.getString('sleep_layout_v1'), contains('debt:0'));
+      expect(container.read(sleepLayoutProvider), isNotNull);
     });
+  });
 
+  group('training', () {
     testWidgets(
       'SleepWeightliftingImpactCard renders athletic advice and volume factor',
       (tester) async {
@@ -107,215 +297,31 @@ void main() {
       },
     );
 
-    testWidgets('SleepHeroGauge lists the three biggest parts of the score', (
+    testWidgets('the lifting suggestion sits behind Training details', (
       tester,
     ) async {
-      final record = SleepRecord(
-        dateIso: '2026-10-13',
-        totalHours: 8.0,
-        bedtime: DateTime(2026, 10, 12, 23),
-        wakeTime: DateTime(2026, 10, 13, 7),
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        record: SleepRecord.fromHours(dateIso: sleepPageIso, totalHours: 5),
       );
-      final score = SleepScoreEngine.calculate(
-        record,
-        context: const SleepScoreContext(
-          needHours: 8.0,
-          usualBedtimeMinute: 23 * 60,
-          deviations: [
-            MetricDeviation(
-              metric: SleepMetric.awake,
-              status: DeviationStatus.high,
-              z: 3.0,
-            ),
-            MetricDeviation(
-              metric: SleepMetric.hrv,
-              status: DeviationStatus.normal,
-              z: 0.0,
-            ),
-          ],
-        ),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SleepHeroGauge(record: record, score: score),
-            ),
-          ),
-        ),
-      );
-
-      // Duration (50 with the stage points), bedtime 15 and vitals 15 lead;
-      // the awake part earned nothing, so it is not among the top three.
-      expect(find.text('Duration 55/55'), findsOneWidget);
-      expect(find.text('Bedtime 15/15'), findsOneWidget);
-      expect(find.text('Heart rate and HRV 15/15'), findsOneWidget);
-      expect(find.textContaining('Time awake'), findsNothing);
-    });
-
-    testWidgets('SleepHeroGauge shows no parts for the population formula', (
-      tester,
-    ) async {
-      final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
-        totalHours: 8,
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SleepHeroGauge(
-              record: record,
-              score: SleepScoreEngine.calculate(record),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.textContaining('/'), findsNothing);
-    });
-
-    testWidgets("SleepTrackingView hands the night's heart rate to the gauge", (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
-        totalHours: 8,
-        restingHr: 61,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          selectedSleepRecordProvider.overrideWith(
-            (ref) => Stream.value(record),
-          ),
-          selectedNightBiometricsProvider.overrideWith(
-            (ref) => Stream.value(
-              const NightBiometrics(dateIso: '2026-10-13', lowestHrBpm: 48),
-            ),
-          ),
-          todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
-          sleepHistoryProvider(
-            wakePatternDays,
-          ).overrideWith((ref) => Stream.value([])),
-          sleepLiftingCorrelationProvider.overrideWith(
-            (ref) => Future.value(SleepLiftingCorrelation.empty()),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(home: SleepTrackingView()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('LOWEST HR'), findsOneWidget);
-      expect(find.text('48 bpm'), findsOneWidget);
-    });
-
-    testWidgets('SleepTrackingView shows no lifting card without a night', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          selectedSleepRecordProvider.overrideWith((ref) => Stream.value(null)),
-          todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
-          sleepHistoryProvider(
-            wakePatternDays,
-          ).overrideWith((ref) => Stream.value([])),
-          sleepLiftingCorrelationProvider.overrideWith(
-            (ref) => Future.value(SleepLiftingCorrelation.empty()),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(home: SleepTrackingView()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(SleepWeightliftingImpactCard), findsNothing);
-      expect(find.text('FULL CAPACITY'), findsNothing);
-    });
-
-    testWidgets('SleepTrackingView shows the lifting card for a night', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
-        totalHours: 5,
-      );
-      tester.view.physicalSize = const Size(900, 6000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          selectedSleepRecordProvider.overrideWith(
-            (ref) => Stream.value(record),
-          ),
-          todaySleepProvider.overrideWith((ref) => Stream.value(record)),
-          sleepScoreProvider(record).overrideWithValue(null),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
-          sleepHistoryProvider(
-            wakePatternDays,
-          ).overrideWith((ref) => Stream.value([])),
-          sleepLiftingCorrelationProvider.overrideWith(
-            (ref) => Future.value(SleepLiftingCorrelation.empty()),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(home: SleepTrackingView()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
+      await tester.tap(find.text('Training details').first);
+      await tester.pumpAndSettle();
       expect(find.byType(SleepWeightliftingImpactCard), findsOneWidget);
     });
 
-    testWidgets('the lifting card agrees with a good score', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+    testWidgets('the training meter agrees with a good score', (tester) async {
       final record = SleepRecord.fromHours(
-        dateIso: '2026-10-13',
+        dateIso: sleepPageIso,
         totalHours: 6.5,
       );
-      tester.view.physicalSize = const Size(900, 6000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
+      await pumpSleepPage(
+        tester,
+        prefs: prefs,
+        record: record,
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          selectedSleepRecordProvider.overrideWith(
-            (ref) => Stream.value(record),
-          ),
-          todaySleepProvider.overrideWith((ref) => Stream.value(record)),
           sleepScoreProvider(record).overrideWithValue(
             const SleepRecoveryScore(
               score: 81,
@@ -324,32 +330,17 @@ void main() {
               description: 'A solid night. Train as planned.',
             ),
           ),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
-          sleepHistoryProvider(
-            wakePatternDays,
-          ).overrideWith((ref) => Stream.value([])),
-          sleepLiftingCorrelationProvider.overrideWith(
-            (ref) => Future.value(SleepLiftingCorrelation.empty()),
-          ),
         ],
       );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(home: SleepTrackingView()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
 
       expect(
         find.text('Good sleep, but short: one set less per exercise'),
         findsOneWidget,
       );
     });
+  });
 
+  group('the page', () {
     testWidgets(
       'SleepTrackingView responds to swipe gestures to change selected date',
       (tester) async {
@@ -362,7 +353,9 @@ void main() {
               (ref) => Stream.value(null),
             ),
             todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-            sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+            sleepHistoryProvider(
+              sleepTrendHistoryDays,
+            ).overrideWith((ref) => Stream.value([])),
             sleepHistoryProvider(
               wakePatternDays,
             ).overrideWith((ref) => Stream.value([])),

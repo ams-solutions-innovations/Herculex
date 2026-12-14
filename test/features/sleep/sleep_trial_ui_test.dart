@@ -6,6 +6,7 @@ import 'package:herculex/core/notifications/in_app_notification_controller.dart'
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/data/sleep_trial_repository.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
@@ -69,7 +70,6 @@ void main() {
               _pattern(exposure: DayExposure.trainingDay),
               _pattern(exposure: DayExposure.lateCaffeine, delta: -6),
             ],
-            insights: const [],
             onTry: (p) => tried = p,
           ),
         ),
@@ -179,7 +179,9 @@ void main() {
           ),
           selectedSleepRecordProvider.overrideWith((ref) => Stream.value(null)),
           todaySleepProvider.overrideWith((ref) => Stream.value(null)),
-          sleepHistoryProvider(30).overrideWith((ref) => Stream.value([])),
+          sleepHistoryProvider(
+            sleepTrendHistoryDays,
+          ).overrideWith((ref) => Stream.value([])),
           sleepHistoryProvider(
             wakePatternDays,
           ).overrideWith((ref) => Stream.value([])),
