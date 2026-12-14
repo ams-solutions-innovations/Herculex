@@ -190,7 +190,7 @@ Steps:
 
 ---
 
-## Phase 4: The new Sleep page (~2–3 days)
+## Phase 4: The new Sleep page (~3–4 days)
 
 **Goal:** canvas boards 1–4 and 6. Today `sleep_tracking_view.dart` stacks 14 sections. It becomes 4 groups with a picture-first layout. **No domain logic is removed.**
 
@@ -212,13 +212,38 @@ Steps:
 5. **Evidence behind "Why?":** research notes (`research_notes.dart`), evidence lines and certainty move into a "Why?" bottom sheet (canvas board 6), and the "What is HRV?" explainer goes into the same sheet. `_InsightTile` shows title, body and one action only.
 6. Split the view into `part` files per group, so it stays under 600 lines.
 
-**Tests:** `SleepVerdict` table tests; `nightNotes` tests; update `sleep_sections_test` to the 4 groups; copy guard green; golden or widget tests for the ring with a fixed set of segments.
+### Also in Phase 4 (from the founder's earlier list, added 2026-12-14)
+
+These came from an older Todoist task ("Sleep P2", now a subtask of Phase 4) and are part of this phase.
+
+7. **Trend ranges 90D / 1Y / All** on the long-term sleep chart (the Week group's trend, today `SleepGradientTrendChart`):
+   - 90D shows **weekly** averages; 1Y and All show **monthly** averages.
+   - Each range shows the comparison with the previous period of the same length: "−12 min vs the 90 days before".
+   - Make the chart taller than today's.
+   - Put the bucketing and comparison in a pure function with tests: week and month buckets in local time with `addDays`, an empty bucket stays empty (never 0), and the comparison is null when the previous period has too few nights.
+8. **Gaps visible on the timeline:** nights with no data are shown as gaps and never joined by a line or drawn as 0. Say why when it is known ("no watch", "not synced").
+9. **Regularity:** how consistent bedtime and wake time are.
+   - Show it as one plain number plus the spread ("Bedtime varies ±48 min"), with a weekday/weekend split.
+   - Reuse `sleep_rhythm.dart` / `circular_time.dart`, which already handle times across midnight. Don't write a second calculation.
+   - It sits in the Week group next to the bedtime chart.
+10. **Card reordering:** the user can reorder the cards on the Sleep page, and hide some of them.
+    - Reuse the pattern the dashboard already uses for its own card order (`DashboardConfig`: find how it stores and edits the order) rather than inventing a new one.
+    - The order is saved per device or per account in the same way the dashboard order is.
+    - Unknown or new cards are added at the end, so an app update never loses a card.
+11. **The ring and hypnogram from the same list** (sleep/wake ring, hypnogram) are already covered by steps 2–3.
+12. **Ask the founder first:** the earlier list also said "manjka adjustment v sleep page" ("the sleep page is missing an adjustment"). It isn't clear what adjustment means: editing a night's times? the sleep goal? the card order? Ask before building anything for it.
+
+**Tests:** `SleepVerdict` table tests; `nightNotes` tests; update `sleep_sections_test` to the 4 groups; copy guard green; golden or widget tests for the ring with a fixed set of segments; bucketing, previous-period comparison and gaps (7–8); regularity across midnight (9); card order saved, restored, and a new card appended (10).
 
 **On the phone:**
 - Last night readable in 5 seconds: ring, verdict, timeline.
 - Dates under the HRV chart.
 - No repeated sleep debt.
 - "Why?" opens the sources.
+- 90D / 1Y / All switch, with the comparison line.
+- A night without data shows as a gap.
+- Regularity is visible.
+- Reorder the cards, restart the app, and the order stays.
 
 ---
 
@@ -417,7 +442,7 @@ Every animation has to explain something (canvas discussion). The list:
 | 1 | Wording fixes, contradictions | ½–1 day | no |
 | 2 | Sleep tab | ~1 day | no |
 | 3 | Morning check-in | 1½–2 days | no (prefs) |
-| 4 | New Sleep page | 2–3 days | no |
+| 4 | New Sleep page (+ ranges, gaps, regularity, card order) | 3–4 days | no |
 | 5 | Insights page | ~3 days | no |
 | 6 | One coach list, notification, Home line | ~3 days | no |
 | 7 | Animations | 1–2 days | no |
