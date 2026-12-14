@@ -50,7 +50,12 @@ import 'package:herculex/features/shell/desktop_app_shell.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/rail_tools.dart';
 import 'package:herculex/features/shell/router_location_builder.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/data/sleep_check_in_taps.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
 import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payload.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_check_in_sheet.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/data/pending_supplement_action_queue.dart';
 import 'package:herculex/features/supplements/data/supplement_repository.dart';
@@ -211,6 +216,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             await _openWeeklyReport();
           } else if (isSleepOutlookPayload(payload)) {
             await _openSleepOutlook();
+          } else if (sleepCheckInDateFromPayload(payload) case final night?) {
+            await _openSleepCheckIn(night);
           } else if (isSupplementPayload(payload)) {
             final suppId = supplementIdFromPayload(payload);
             if (suppId != null) {
@@ -484,17 +491,26 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     if (!_caps.isNative) {
       return;
     }
-    _drainPendingWorkoutNotificationActions();
-    _drainPendingFastingScheduleActions();
-    unawaited(_drainPendingWeeklyReportOpen());
-    unawaited(_drainPendingSupplementActions());
-    unawaited(_checkAndAutoStartFastingSchedules());
+    unawaited(_drainBackgroundWrites());
     _startFastingScheduleCheck();
     _syncNotification();
     // Re-read on every resume: the user can revoke "Display over other apps"
     // from system settings at any time, and coming back is the only moment we
     // reliably get to notice.
     unawaited(_refreshBubblePermission());
+  }
+
+  /// The notification isolate saves straight to disk, behind this isolate's
+  /// cached preferences: they are read again before anything drains a queue or
+  /// shows a rating.
+  Future<void> _drainBackgroundWrites() async {
+    await ref.read(sleepCheckInRepositoryProvider).reloadFromDisk();
+    if (!mounted) return;
+    _drainPendingWorkoutNotificationActions();
+    _drainPendingFastingScheduleActions();
+    unawaited(_drainPendingWeeklyReportOpen());
+    unawaited(_drainPendingSupplementActions());
+    unawaited(_checkAndAutoStartFastingSchedules());
   }
 
   /// Reconciles the bubble with the current session, setting and permission,
@@ -1094,6 +1110,25 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     unawaited(router.push(AppRoutes.sleep));
   }
 
+  /// Opens the morning check-in over the sleep tab.
+  Future<void> _openSleepCheckIn(String night) async {
+    if (!await _appAccess()) return;
+    ref.read(mainTabIndexProvider.notifier).state = MainTab.sleep.index;
+    ref.read(routerProvider).go(AppRoutes.app);
+    await WidgetsBinding.instance.endOfFrame;
+    final context = rootNavigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    await SleepCheckInSheet.show(context, night: night);
+  }
+
+  /// An answer from the notification that reached the running app.
+  Future<void> _answerSleepCheckIn(String night, SleepMood mood) async {
+    if (!await _appAccess()) return;
+    await ref
+        .read(sleepCheckInRepositoryProvider)
+        .saveMood(night, mood, ref.read(clockProvider).now());
+  }
+
   Future<void> _drainPendingWeeklyReportOpen() async {
     if (!await _appAccess()) return;
     final prefs = ref.read(sharedPreferencesProvider);
@@ -1238,6 +1273,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
           _handleFastingScheduleTap;
       WorkoutNotificationService.onWeeklyReportTap = _openWeeklyReport;
       WorkoutNotificationService.onSleepOutlookTap = _openSleepOutlook;
+      SleepCheckInTaps.onOpen = _openSleepCheckIn;
+      SleepCheckInTaps.onAnswer = _answerSleepCheckIn;
       WorkoutNotificationService.onSupplementAction = _handleSupplementAction;
       WorkoutNotificationService.onSupplementTap = _handleSupplementTap;
     }

@@ -1,11 +1,14 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
+import 'package:herculex/features/notifications/data/notification_settings_repository.dart';
 import 'package:herculex/features/notifications/data/notification_sync_service.dart';
 import 'package:herculex/features/notifications/domain/notification_settings.dart';
+import 'package:herculex/features/notifications/presentation/notification_settings_view.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_notification_scheduler.dart';
@@ -13,6 +16,7 @@ import 'package:herculex/features/sleep/data/sleep_check_in_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_taps.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
+import 'package:herculex/services/platform/workout_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -181,6 +185,14 @@ void main() {
       expect(saved.savedAt, DateTime(2026, 12, 15, 0, 5));
     });
 
+    test('the handler the plugin calls in the background saves it', () async {
+      await workoutNotificationTapBackground(
+        _response(actionId: SleepCheckInAnswer.okay.actionId),
+      );
+
+      expect(SleepCheckInRepository(prefs).forDate(_day)!.mood, SleepMood.okay);
+    });
+
     test('a plain tap saves nothing', () async {
       expect(
         await handleSleepCheckInBackgroundTap(_response(), prefs, clock: clock),
@@ -230,6 +242,49 @@ void main() {
       final settings = NotificationSettings.fromRawJson('{}');
       expect(settings.sleepCheckInEnabled, isTrue);
       expect(settings.sleepCheckInTimeHHMM, '09:00');
+    });
+
+    test('a time after noon is stored as noon', () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = NotificationSettingsRepository(
+        await SharedPreferences.getInstance(),
+      );
+      addTearDown(repo.dispose);
+      final notifier = NotificationSettingsNotifier(repo);
+
+      await notifier.setSleepCheckInTime('14:30');
+      expect(repo.load().sleepCheckInTimeHHMM, '12:00');
+      await notifier.setSleepCheckInTime('07:05');
+      expect(repo.load().sleepCheckInTimeHHMM, '07:05');
+    });
+
+    testWidgets('the settings show the switch and its time', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: NotificationSettingsView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Morning check-in'), findsOneWidget);
+      expect(find.text('Noon at the latest'), findsOneWidget);
+      expect(find.text('09:00'), findsOneWidget);
+
+      await container
+          .read(notificationSettingsProvider.notifier)
+          .setSleepCheckInEnabled(false);
+      await tester.pumpAndSettle();
+      expect(find.text('Noon at the latest'), findsNothing);
     });
 
     test('survives a save and load', () {
