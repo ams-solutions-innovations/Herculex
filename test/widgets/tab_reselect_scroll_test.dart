@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_back_button.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_view.dart';
 import 'package:herculex/features/nutrition/presentation/views/nutrition_view.dart';
 import 'package:herculex/features/profile/presentation/profile_view.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
 import 'package:herculex/features/workouts/presentation/views/workouts_view.dart';
 import 'package:herculex/services/platform/app_shortcuts_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -105,33 +107,95 @@ void main() {
     await settle(tester);
   }
 
-  const tabs = <({String name, int index, Type view, IconData icon})>[
+  const tabs = <({MainTab tab, String label, Type view, IconData icon})>[
     (
-      name: 'Dashboard',
-      index: 0,
+      tab: MainTab.home,
+      label: 'Dashboard',
       view: DashboardView,
       icon: Icons.grid_view_rounded,
     ),
     (
-      name: 'Nutrition',
-      index: 1,
+      tab: MainTab.food,
+      label: 'Nutrition',
       view: NutritionView,
       icon: Icons.restaurant_rounded,
     ),
     (
-      name: 'Workouts',
-      index: 2,
+      tab: MainTab.sleep,
+      label: 'Sleep',
+      view: SleepTrackingView,
+      icon: Icons.bedtime_rounded,
+    ),
+    (
+      tab: MainTab.train,
+      label: 'Workouts',
       view: WorkoutsView,
       icon: Icons.fitness_center_rounded,
     ),
-    (name: 'Profile', index: 3, view: ProfileView, icon: Icons.person_rounded),
+    (
+      tab: MainTab.you,
+      label: 'Profile',
+      view: ProfileView,
+      icon: Icons.person_rounded,
+    ),
   ];
 
+  testWidgets('five tabs, each MainTab showing its own screen', (tester) async {
+    // The navigation and the enum list the same tabs in the same order.
+    expect(tabs.map((t) => t.tab), MainTab.values);
+    expect(
+      HxNavBar.destinations.map((d) => (d.label, d.icon)),
+      tabs.map((t) => (t.label, t.icon)),
+    );
+
+    final container = await pumpShell(tester, tab: MainTab.home.index);
+    try {
+      for (final tab in tabs) {
+        container.read(mainTabIndexProvider.notifier).state = tab.tab.index;
+        await settle(tester);
+
+        expect(find.byType(tab.view), findsOneWidget, reason: tab.label);
+      }
+    } finally {
+      await close(tester, container);
+    }
+  });
+
+  testWidgets('the Sleep tab has no back button and clears the nav bar', (
+    tester,
+  ) async {
+    final container = await pumpShell(tester, tab: MainTab.sleep.index);
+    try {
+      expect(
+        find.descendant(
+          of: find.byType(SleepTrackingView),
+          matching: find.byType(HxBackButton),
+        ),
+        findsNothing,
+      );
+
+      // The list builds as it goes, so its end moves until it is reached.
+      final position = positionOf(tester, SleepTrackingView);
+      do {
+        position.jumpTo(position.maxScrollExtent);
+        await settle(tester, frames: 3);
+      } while (position.pixels < position.maxScrollExtent);
+
+      final lastLine = find.textContaining('not a medical device');
+      expect(
+        tester.getBottomLeft(lastLine).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(HxNavBar)).dy),
+      );
+    } finally {
+      await close(tester, container);
+    }
+  });
+
   for (final tab in tabs) {
-    testWidgets('tapping the current ${tab.name} tab scrolls to the top', (
+    testWidgets('tapping the current ${tab.label} tab scrolls to the top', (
       tester,
     ) async {
-      final container = await pumpShell(tester, tab: tab.index);
+      final container = await pumpShell(tester, tab: tab.tab.index);
       // Close in `finally`: a failed expectation that leaves the shell
       // mounted keeps database streams open and `db.close()` never returns.
       try {
@@ -142,7 +206,7 @@ void main() {
         await tapTab(tester, tab.icon);
 
         expect(positionOf(tester, tab.view).pixels, 0);
-        expect(container.read(mainTabIndexProvider), tab.index);
+        expect(container.read(mainTabIndexProvider), tab.tab.index);
       } finally {
         await close(tester, container);
       }
@@ -150,11 +214,11 @@ void main() {
   }
 
   testWidgets('tapping another tab only switches', (tester) async {
-    final container = await pumpShell(tester, tab: 3);
+    final container = await pumpShell(tester, tab: MainTab.you.index);
     try {
       await tapTab(tester, Icons.grid_view_rounded);
 
-      expect(container.read(mainTabIndexProvider), 0);
+      expect(container.read(mainTabIndexProvider), MainTab.home.index);
       expect(container.read(mainTabReselectProvider), 0);
     } finally {
       await close(tester, container);

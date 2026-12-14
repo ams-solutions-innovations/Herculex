@@ -2,6 +2,7 @@
 enum MainTab {
   home,
   food,
+  sleep,
   train,
   you;
 

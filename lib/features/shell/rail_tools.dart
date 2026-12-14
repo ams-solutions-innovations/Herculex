@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/components/hx_rail_tool.dart';
 
-/// What the wide-window rail offers below the four home tabs: the screens a
+/// What the wide-window rail offers below the five home tabs: the screens a
 /// phone reaches through Profile and its cards, one click away on a desktop.
 ///
 /// Shared by the main shell's rail and the one pushed screens draw beside

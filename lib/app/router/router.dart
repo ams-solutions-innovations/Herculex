@@ -73,9 +73,9 @@ import 'package:herculex/features/settings/presentation/preferences_settings_vie
 import 'package:herculex/features/settings/presentation/settings_view.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/not_on_web_view.dart';
+import 'package:herculex/features/shell/open_tab_page.dart';
 import 'package:herculex/features/shell/restoring_view.dart';
 import 'package:herculex/features/shell/splash_view.dart';
-import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
 import 'package:herculex/features/steps/presentation/views/steps_tracking_view.dart';
 import 'package:herculex/features/supplements/presentation/supplements_view.dart';
 import 'package:herculex/features/weekly_report/domain/iso_week.dart';
@@ -424,10 +424,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.steps,
         builder: (_, _) => const StepsTrackingView(),
       ),
-      GoRoute(
-        path: AppRoutes.sleep,
-        builder: (_, _) => const SleepTrackingView(),
-      ),
+      GoRoute(path: AppRoutes.sleep, pageBuilder: openTabPage(MainTab.sleep)),
       GoRoute(
         path: AppRoutes.cycle,
         builder: (_, _) => const CycleTrackingView(),

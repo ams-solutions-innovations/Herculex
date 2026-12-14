@@ -266,7 +266,7 @@ void main() {
 
       expect(fakeService.lastStartedScheduleId, 501);
       expect(fakeService.startCalls, 1);
-      expect(container.read(mainTabIndexProvider), 2);
+      expect(container.read(mainTabIndexProvider), MainTab.train.index);
       expect(find.byType(PlannedWorkoutPreviewView), findsNothing);
     },
   );

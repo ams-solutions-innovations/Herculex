@@ -5,7 +5,7 @@ import 'package:herculex/design_system/components/hx_quick_add_button.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
-/// The app's single global bottom navigation: four destinations in one
+/// The app's single global bottom navigation: five destinations in one
 /// frosted pill, plus a separate quick-add button riding outside it on the
 /// right.
 ///
@@ -23,12 +23,35 @@ class HxNavBar extends StatelessWidget {
     required this.onQuickAddTap,
   });
 
+  /// In the order of the shell's `MainTab`.
   static const destinations = [
-    (icon: Icons.grid_view_rounded, label: 'Dashboard'),
-    (icon: Icons.restaurant_rounded, label: 'Nutrition'),
-    (icon: Icons.fitness_center_rounded, label: 'Workouts'),
-    (icon: Icons.person_rounded, label: 'Profile'),
+    (icon: Icons.grid_view_rounded, label: 'Dashboard', recovery: false),
+    (icon: Icons.restaurant_rounded, label: 'Nutrition', recovery: false),
+    (icon: Icons.bedtime_rounded, label: 'Sleep', recovery: true),
+    (icon: Icons.fitness_center_rounded, label: 'Workouts', recovery: false),
+    (icon: Icons.person_rounded, label: 'Profile', recovery: false),
   ];
+
+  /// The selection bubble and the icon on it, for the destination at [index].
+  /// Sleep takes the recovery colour. Some themes make that pale, so its icon
+  /// falls back to whichever end of the theme reads better on it.
+  static ({Color fill, Color icon}) selectionColors(HxColors hx, int index) {
+    if (!destinations[index].recovery) {
+      return (fill: hx.primary, icon: hx.onPrimary);
+    }
+    final fill = hx.domainRecovery;
+    if (_contrast(hx.onPrimary, fill) >= 3) {
+      return (fill: fill, icon: hx.onPrimary);
+    }
+    final light = _contrast(hx.onSurface, fill);
+    final dark = _contrast(hx.background, fill);
+    return (fill: fill, icon: light > dark ? hx.onSurface : hx.background);
+  }
+
+  static double _contrast(Color a, Color b) {
+    final x = a.computeLuminance(), y = b.computeLuminance();
+    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+  }
 
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -87,12 +110,16 @@ class HxNavBar extends StatelessWidget {
                           curve: HxMotion.emphasized,
                           left: bubbleLeft,
                           top: bubbleTop,
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: HxMotion.slow,
                             width: bubbleSize,
                             height: bubbleSize,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: context.hx.primary,
+                              color: selectionColors(
+                                context.hx,
+                                currentIndex,
+                              ).fill,
                             ),
                           ),
                         ),
@@ -101,7 +128,12 @@ class HxNavBar extends StatelessWidget {
                             for (var i = 0; i < destinations.length; i++)
                               Expanded(
                                 child: _NavItem(
-                                  item: destinations[i],
+                                  icon: destinations[i].icon,
+                                  label: destinations[i].label,
+                                  selectedColor: selectionColors(
+                                    context.hx,
+                                    i,
+                                  ).icon,
                                   selected: currentIndex == i,
                                   onTap: () => onTap(i),
                                 ),
@@ -129,12 +161,16 @@ class HxNavBar extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
-    required this.item,
+    required this.icon,
+    required this.label,
+    required this.selectedColor,
     required this.selected,
     required this.onTap,
   });
 
-  final ({IconData icon, String label}) item;
+  final IconData icon;
+  final String label;
+  final Color selectedColor;
   final bool selected;
   final VoidCallback onTap;
 
@@ -142,7 +178,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final hx = context.hx;
     return Tooltip(
-      message: item.label,
+      message: label,
       child: GestureDetector(
         // The selected destination reports too: the shell scrolls its tab to
         // the top on a second tap.
@@ -153,9 +189,9 @@ class _NavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Center(
           child: Icon(
-            item.icon,
+            icon,
             size: 24,
-            color: selected ? hx.onPrimary : hx.secondary,
+            color: selected ? selectedColor : hx.secondary,
           ),
         ),
       ),

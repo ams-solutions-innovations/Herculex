@@ -12,7 +12,7 @@ import 'package:herculex/features/shell/quick_add_menu.dart';
 /// Top-level persistent shell for wide desktop/web windows.
 ///
 /// Anchors the frosted navigation rail on the left and the quick-add "+"
-/// button permanently, so switching between the four home tabs and any of
+/// button permanently, so switching between the five home tabs and any of
 /// the rail tools (Exercise library, Insights, Labs, Measurements, Fasting,
 /// Supplements) feels identical to switching between tabs: no page re-creation,
 /// no flicker, and the "+" button is always available.

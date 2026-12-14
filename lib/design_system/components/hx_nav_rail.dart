@@ -68,6 +68,9 @@ class HxNavRail extends StatelessWidget {
     final hx = context.hx;
     final tabs = HxNavBar.destinations;
     final hasTools = tools.isNotEmpty;
+    final bubbleColor = currentIndex == null
+        ? hx.primary
+        : HxNavBar.selectionColors(hx, currentIndex!).fill;
 
     // Where the selection bubble sits, from the top of the destinations.
     final selectedOffset = currentIndex != null
@@ -110,11 +113,12 @@ class HxNavRail extends StatelessWidget {
                           left: 0,
                           right: 0,
                           child: Center(
-                            child: Container(
+                            child: AnimatedContainer(
+                              duration: HxMotion.slow,
                               width: _bubbleSize,
                               height: _bubbleSize,
                               decoration: BoxDecoration(
-                                color: hx.primary,
+                                color: bubbleColor,
                                 borderRadius: HxRadius.pillAll,
                               ),
                             ),
@@ -127,6 +131,10 @@ class HxNavRail extends StatelessWidget {
                                 icon: tabs[i].icon,
                                 label: tabs[i].label,
                                 selected: currentIndex == i,
+                                selectedColor: HxNavBar.selectionColors(
+                                  hx,
+                                  i,
+                                ).icon,
                                 height: _slotHeight,
                                 onTap: () => onTap(i),
                               ),
@@ -146,6 +154,7 @@ class HxNavRail extends StatelessWidget {
                                   icon: tools[i].icon,
                                   label: tools[i].label,
                                   selected: currentTool == i,
+                                  selectedColor: hx.onPrimary,
                                   height: _slotHeight,
                                   onTap: () => onToolTap?.call(tools[i]),
                                 ),
@@ -184,6 +193,7 @@ class _RailItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
+    required this.selectedColor,
     required this.height,
     required this.onTap,
   });
@@ -191,6 +201,7 @@ class _RailItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
+  final Color selectedColor;
   final double height;
   final VoidCallback onTap;
 
@@ -221,7 +232,7 @@ class _RailItem extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 24,
-                  color: selected ? hx.onPrimary : hx.secondary,
+                  color: selected ? selectedColor : hx.secondary,
                 ),
               ),
             ),
