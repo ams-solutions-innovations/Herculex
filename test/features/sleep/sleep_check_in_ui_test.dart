@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
@@ -85,6 +86,14 @@ void main() {
         .saveMood(_night, SleepMood.good, DateTime(2026, 12, 14, 9));
     await tester.pumpAndSettle();
     expect(find.text('How did you sleep?'), findsNothing);
+  });
+
+  testWidgets('the card stays small where its parent offers more room', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(tester.getSize(find.byType(GlassContainer)).height, lessThan(120));
   });
 
   testWidgets('pick a face, save, and see it against the watch', (
