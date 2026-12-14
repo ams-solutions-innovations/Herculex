@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
+
+part 'notification_settings_view/_helpers.part.dart';
 
 /// Consent disclosure for the weekly report. Names the processor on purpose:
 /// consent to send health aggregates to a third party needs it (an exception
@@ -84,6 +88,33 @@ class NotificationSettingsView extends ConsumerWidget {
           .read(notificationSettingsProvider.notifier)
           .setWeeklyReportTime('$h:$m');
     }
+  }
+
+  Future<void> _pickSleepCheckInTime(
+    BuildContext context,
+    WidgetRef ref,
+    String currentTimeHHMM,
+  ) async {
+    // Taken before the await: the page may be gone by the time it finishes.
+    final notices = AppNotice.of(context);
+    final notifier = ref.read(notificationSettingsProvider.notifier);
+    final current = checkInMinute(currentTimeHHMM);
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked == null) return;
+
+    if (picked.hour * 60 + picked.minute > checkInLatestMinute) {
+      notices.show(
+        'The check-in can be at 12:00 at the latest.',
+        kind: AppNoticeKind.info,
+      );
+    }
+    final h = picked.hour.toString().padLeft(2, '0');
+    final m = picked.minute.toString().padLeft(2, '0');
+    await notifier.setSleepCheckInTime('$h:$m');
   }
 
   @override
@@ -353,230 +384,30 @@ class NotificationSettingsView extends ConsumerWidget {
               value: settings.sleepOutlookEnabled,
               onChanged: notifier.setSleepOutlookEnabled,
             ),
+            const HxSettingsDivider(),
+            _SettingsSwitchTile(
+              icon: Icons.wb_sunny_outlined,
+              title: 'Morning check-in',
+              subtitle: 'Asks how you slept. Press and hold it to answer.',
+              value: settings.sleepCheckInEnabled,
+              onChanged: notifier.setSleepCheckInEnabled,
+            ),
+            if (settings.sleepCheckInEnabled) ...[
+              const HxSettingsDivider(),
+              _TimePillRow(
+                label: 'Check-in time',
+                caption: 'Noon at the latest',
+                timeHHMM: settings.sleepCheckInTimeHHMM,
+                onTap: () => _pickSleepCheckInTime(
+                  context,
+                  ref,
+                  settings.sleepCheckInTimeHHMM,
+                ),
+              ),
+            ],
           ],
         ),
       ],
-    );
-  }
-}
-
-// ── Helper Widgets ────────────────────────────────────────────────────────────
-
-class _SettingsSwitchTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SettingsSwitchTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(icon, size: 22, color: context.hx.primary),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.hx.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Switch.adaptive(value: value, onChanged: onChanged),
-        ],
-      ),
-    );
-  }
-}
-
-class _TimePillRow extends StatelessWidget {
-  final String label;
-  final String caption;
-  final String timeHHMM;
-  final VoidCallback onTap;
-
-  const _TimePillRow({
-    required this.label,
-    required this.caption,
-    required this.timeHHMM,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(
-            Icons.access_time_rounded,
-            size: 20,
-            color: context.hx.onSurfaceVariant,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  caption,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.hx.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: context.hx.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: context.hx.primary.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Text(
-                timeHHMM,
-                style: TextStyle(
-                  color: context.hx.primaryText,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MealSlotRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String timeHHMM;
-  final bool isEnabled;
-  final ValueChanged<bool> onToggle;
-  final VoidCallback onPickTime;
-
-  const _MealSlotRow({
-    required this.icon,
-    required this.label,
-    required this.timeHHMM,
-    required this.isEnabled,
-    required this.onToggle,
-    required this.onPickTime,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: isEnabled
-                ? context.hx.primary
-                : context.hx.onSurfaceVariant.withValues(alpha: 0.5),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: isEnabled
-                    ? theme.colorScheme.onSurface
-                    : context.hx.onSurfaceVariant.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-          InkWell(
-            onTap: isEnabled ? onPickTime : null,
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: isEnabled
-                    ? context.hx.primary.withValues(alpha: 0.12)
-                    : context.hx.surfaceVariant,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isEnabled
-                      ? context.hx.primary.withValues(alpha: 0.3)
-                      : context.hx.outlineVariant.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 14,
-                    color: isEnabled
-                        ? context.hx.primary
-                        : context.hx.onSurfaceVariant.withValues(alpha: 0.5),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    timeHHMM,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: isEnabled
-                          ? context.hx.primary
-                          : context.hx.onSurfaceVariant.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Switch.adaptive(value: isEnabled, onChanged: onToggle),
-        ],
-      ),
     );
   }
 }
