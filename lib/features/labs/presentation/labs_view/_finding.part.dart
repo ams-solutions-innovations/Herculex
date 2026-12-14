@@ -90,7 +90,7 @@ class LabsFindingView extends ConsumerWidget {
 
     return _LabsTheme(
       child: HxScreenShell(
-        title: 'Finding',
+        title: 'Result',
         titleIcon: Icons.science_outlined,
         children: [
           Row(

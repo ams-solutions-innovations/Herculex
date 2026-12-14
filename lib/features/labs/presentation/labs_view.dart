@@ -67,7 +67,7 @@ class LabsEntryCard extends ConsumerWidget {
                           .where((f) => f.delta != null || f.q != null)
                           .firstOrNull
                           ?.title ??
-                      'Building your personal baseline',
+                      "Still learning what's usual for you",
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),

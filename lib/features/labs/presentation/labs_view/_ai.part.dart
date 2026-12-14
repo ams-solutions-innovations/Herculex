@@ -88,7 +88,7 @@ Future<void> _explain(
                   child: Text('• $text'),
                 ),
               const Text(
-                'Your recorded findings and support levels remain authoritative.',
+                'This is only an explanation. Your results stay as they are.',
               ),
             ],
           ),
@@ -113,13 +113,13 @@ Future<void> _explain(
 
 String _experimentText(Map<String, dynamic> experiment) {
   final result = experiment['evaluation'] as Map?;
-  if (result == null) return 'Collecting baseline observations.';
+  if (result == null) return 'Still collecting your usual days.';
   final before =
       (result['before'] as num?)?.toStringAsFixed(1) ?? 'Not enough data';
   final after =
       (result['after'] as num?)?.toStringAsFixed(1) ?? 'Not enough data';
   final delta = (result['delta'] as num?)?.toStringAsFixed(1);
-  return '${result['state']}\nBaseline: $before ${experiment['unit']} (${result['beforeDays']} days)'
+  return '${result['state']}\nUsual days: $before ${experiment['unit']} (${result['beforeDays']} days)'
       '\nChange phase: $after ${experiment['unit']} (${result['afterDays']} days)'
       '${delta == null ? '' : '\nObserved difference: $delta ${experiment['unit']}'}'
       '${result['targetMet'] == null

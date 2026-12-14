@@ -10,6 +10,19 @@ final _banned = RegExp(
   caseSensitive: false,
 );
 
+/// Engine words that tell the person reading a screen nothing.
+final _jargon = RegExp(
+  r'\b(?:bands?|deviations?|baselines?|findings?|possibilit(?:y|ies))\b',
+  caseSensitive: false,
+);
+
+/// `${...}` and `$name`: code inside a string, not words on the screen.
+final _interpolation = RegExp(r'\$\{[^}]*\}?|\$\w+');
+
+/// `\n` and `\t` as written in source: left in, the letter would glue to the
+/// next word and hide it from the match.
+final _escape = RegExp(r'\\[nt]');
+
 /// A quoted string literal, one line, either quote.
 final _literal = RegExp(
   r"'(?:[^'\\\n]|\\.)*'|"
@@ -54,6 +67,32 @@ void main() {
         if (banned != null || claim != null) {
           hits.add('${file.path}: "${banned ?? claim}" in "$text"');
         }
+      }
+    }
+    expect(hits, isEmpty, reason: hits.join('\n'));
+  });
+
+  test('no sleep or labs screen uses engine words', () {
+    final hits = <String>[];
+    final files = [
+      for (final root in [
+        'lib/features/sleep/presentation',
+        'lib/features/labs/presentation',
+      ])
+        ...Directory(root)
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            // The exFAT drive's `._` metadata files are not source.
+            .where((f) => !f.uri.pathSegments.last.startsWith('._')),
+    ];
+    for (final file in files) {
+      for (final text in _literals(file.readAsStringSync())) {
+        final words = text
+            .replaceAll(_interpolation, ' ')
+            .replaceAll(_escape, ' ');
+        final word = _jargon.firstMatch(words)?.group(0);
+        if (word != null) hits.add('${file.path}: "$word" in "$text"');
       }
     }
     expect(hits, isEmpty, reason: hits.join('\n'));

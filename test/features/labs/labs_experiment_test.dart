@@ -34,6 +34,16 @@ void main() {
         DateTime(2026, 1, 20),
       )['evaluation'];
       expect(during['targetMet'], isNull);
+      final early = LabsExperimentEvaluator.evaluate(
+        definition,
+        rows,
+        DateTime(2026, 1, 10),
+      )['evaluation'];
+      expect(early['state'], 'Usual days');
+      expect(
+        (early['limitation'] as String).toLowerCase(),
+        isNot(contains('baseline')),
+      );
       final done = LabsExperimentEvaluator.evaluate(
         definition,
         rows,

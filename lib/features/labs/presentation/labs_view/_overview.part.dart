@@ -185,7 +185,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
         const SizedBox(height: 12),
         if (all.isEmpty)
           const Text(
-            'Keep logging — your first findings appear after a couple of weeks of data.',
+            'Keep logging — your first results appear after a couple of weeks of data.',
           ),
         if (showAll) ...[
           Wrap(
@@ -219,7 +219,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
               category = null;
             }),
             child: Text(
-              showAll ? 'Show fewer' : 'Show all ${all.length} findings',
+              showAll ? 'Show fewer' : 'Show all ${all.length} results',
             ),
           ),
         if (running != null) ...[

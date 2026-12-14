@@ -261,7 +261,7 @@ class _ExperimentPhase {
       label = 'Change phase';
       dayText = 'Day ${at.difference(baselineEnd).inDays + 1} / $changeDays';
     } else {
-      label = 'Baseline';
+      label = 'Usual days';
       dayText = 'Day ${at.difference(start).inDays + 1} / $baselineDays';
     }
     return _ExperimentPhase(
@@ -281,7 +281,7 @@ class _ExperimentPhase {
   final bool inChange;
 }
 
-/// Baseline and change as two tracks side by side, with an optional "today"
+/// Usual days and change days as two tracks side by side, with an optional "today"
 /// marker.
 class _PhaseBar extends StatelessWidget {
   const _PhaseBar({required this.phase, this.height = 6, this.marker = false});

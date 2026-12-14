@@ -52,7 +52,7 @@ abstract final class LabsExperimentEvaluator {
         'state': definition['status'] == 'stopped'
             ? 'Stopped'
             : asOf.isBefore(change)
-            ? 'Baseline'
+            ? 'Usual days'
             : asOf.isBefore(end)
             ? 'Change phase'
             : enough
@@ -65,7 +65,7 @@ abstract final class LabsExperimentEvaluator {
             ? delta * direction >= target
             : null,
         'limitation':
-            'Unblinded baseline/intervention comparison. Adherence and simultaneous changes require review; this does not isolate the intervention effect.',
+            'You knew what you were changing, and other things may have changed too, so this cannot prove the change caused the difference.',
       },
     };
   }

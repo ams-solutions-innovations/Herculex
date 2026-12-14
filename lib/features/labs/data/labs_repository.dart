@@ -135,8 +135,9 @@ class LabsRepository {
       'end': DateTime(now.year, now.month, now.day + 28).toIso8601String(),
       'protocol':
           '14 days of your usual routine, then 14 days changing only the selected factor. '
-          'Keep your other routines comparable. Record deviations. '
-          'This unblinded baseline/intervention comparison is descriptive, not causal proof.',
+          'Keep your other routines comparable and log anything that differed. '
+          'This compares your usual days with the changed days. It does not '
+          'prove the change caused the difference.',
     });
   }
 

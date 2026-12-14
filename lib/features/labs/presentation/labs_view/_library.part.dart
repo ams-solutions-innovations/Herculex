@@ -81,7 +81,7 @@ class _ReportsTab extends ConsumerWidget {
                 Row(
                   children: [
                     for (final (v, l) in [
-                      ('${_reportFindings(latest)}', 'FINDINGS'),
+                      ('${_reportFindings(latest)}', 'RESULTS'),
                       ('${(_coverage(latest) * 100).round()}%', 'COVERAGE'),
                       (
                         '${latest.experiments.length}',
@@ -211,8 +211,8 @@ class _ReportsTab extends ConsumerWidget {
                                 Text(
                                   library[i].partial
                                       ? 'Partial first period · '
-                                            '${_reportFindings(library[i])} findings'
-                                      : '${_reportFindings(library[i])} findings · '
+                                            '${_reportFindings(library[i])} results'
+                                      : '${_reportFindings(library[i])} results · '
                                             '${(_coverage(library[i]) * 100).round()}% coverage',
                                   style: sub(hx.secondary),
                                 ),

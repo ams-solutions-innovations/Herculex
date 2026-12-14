@@ -44,7 +44,7 @@ Future<void> _showExperimentDetails(
     title: Text(e['title']),
     content: SingleChildScrollView(
       child: Text(
-        'Usual setup: ${e['baselineDescription'] ?? 'Usual routine'}\nPlanned change: ${e['changeDescription'] ?? e['change']}\n\n${e['protocol']}\n\n${_experimentText(e)}\n\nBaseline ends ${e['baselineEnd'].toString().substring(0, 10)}\nReview ${e['end'].toString().substring(0, 10)}\n\nRecord deviations on the change timeline.',
+        'Usual setup: ${e['baselineDescription'] ?? 'Usual routine'}\nPlanned change: ${e['changeDescription'] ?? e['change']}\n\n${e['protocol']}\n\n${_experimentText(e)}\n\nUsual days end ${e['baselineEnd'].toString().substring(0, 10)}\nReview ${e['end'].toString().substring(0, 10)}\n\nLog anything that differed on the change timeline.',
       ),
     ),
     actions: [
@@ -199,7 +199,7 @@ class _NewExperimentDialogState extends ConsumerState<_NewExperimentDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _start, child: const Text('Start baseline')),
+        FilledButton(onPressed: _start, child: const Text('Start experiment')),
       ],
     );
   }

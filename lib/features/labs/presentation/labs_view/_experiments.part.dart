@@ -216,8 +216,8 @@ class _RunningExperimentCard extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         phase.inChange
-                            ? 'BASELINE · $baselineDays DAYS'
-                            : 'BASELINE · ${phase.dayText.toUpperCase()}',
+                            ? 'USUAL · $baselineDays DAYS'
+                            : 'USUAL · ${phase.dayText.toUpperCase()}',
                         style: label(hx.secondary),
                       ),
                     ),
@@ -247,7 +247,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                       before: before,
                       after: after,
                       color: purple,
-                      leftLabel: 'Baseline',
+                      leftLabel: 'Usual',
                       rightLabel: 'Change',
                       height: 140,
                     ),
@@ -258,7 +258,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _AverageStat(
-                        label: 'BASELINE AVG',
+                        label: 'USUAL AVG',
                         value: _num(before, unit),
                         labelColor: hx.secondary,
                       ),
@@ -357,7 +357,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                                     .watch(labsConsentProvider)
                                     .allows(LabsCategory.context)
                                 ? 'Daily check-in'
-                                : 'Record a deviation',
+                                : 'Log what differed',
                           ),
                         ),
                       ),
