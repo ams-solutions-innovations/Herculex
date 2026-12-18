@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// What HRV is, in plain words, with a picture of why the gap between beats
-/// is the thing being measured.
+/// is the thing being measured. The line draws itself once, left to right, so
+/// the gaps are seen arriving one after another.
 class SleepHrvExplainer extends StatelessWidget {
   const SleepHrvExplainer({super.key});
 
@@ -52,7 +54,12 @@ class SleepHrvExplainer extends StatelessWidget {
         SizedBox(
           height: 64,
           width: double.infinity,
-          child: CustomPaint(painter: _BeatsPainter(hx.domainRecovery)),
+          child: HxReveal(
+            duration: const Duration(milliseconds: 1200),
+            curve: Curves.easeInOut,
+            builder: (context, t, _) =>
+                CustomPaint(painter: _BeatsPainter(hx.domainRecovery, t)),
+          ),
         ),
         const SizedBox(height: 10),
         Text(
@@ -84,9 +91,12 @@ class SleepHrvExplainer extends StatelessWidget {
 
 /// Four heartbeats with slightly different gaps between them.
 class _BeatsPainter extends CustomPainter {
-  const _BeatsPainter(this.color);
+  const _BeatsPainter(this.color, this.progress);
 
   final Color color;
+
+  /// How much of the line is drawn, 0 to 1.
+  final double progress;
 
   /// Where each beat sits, as a share of the width; the gaps differ on
   /// purpose.
@@ -105,16 +115,26 @@ class _BeatsPainter extends CustomPainter {
         ..lineTo(x + 10, base);
     }
     path.lineTo(size.width, base);
+    final metric = path.computeMetrics().first;
+    final reached = metric.length * progress.clamp(0.0, 1.0);
     canvas.drawPath(
-      path,
+      metric.extractPath(0, reached),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round,
     );
+    // The pen, while the line is still being drawn.
+    if (progress > 0 && progress < 1) {
+      final tip = metric.getTangentForOffset(reached);
+      if (tip != null) {
+        canvas.drawCircle(tip.position, 3.5, Paint()..color = color);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(_BeatsPainter old) => old.color != color;
+  bool shouldRepaint(_BeatsPainter old) =>
+      old.color != color || old.progress != progress;
 }

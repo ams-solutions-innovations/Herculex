@@ -33,4 +33,9 @@ abstract final class HxMotion {
   static bool isReduced(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context) ||
       View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion;
+
+  /// [duration], or none at all when the phone asks for no motion, for the
+  /// implicit animations that take a duration.
+  static Duration scaled(BuildContext context, Duration duration) =>
+      isReduced(context) ? Duration.zero : duration;
 }
