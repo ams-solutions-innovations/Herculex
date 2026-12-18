@@ -34,6 +34,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:herculex/features/sleep/domain/night_heart_rate.dart';
 import 'package:herculex/features/sleep/domain/night_notes.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
+import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
