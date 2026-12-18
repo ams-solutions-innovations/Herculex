@@ -265,8 +265,8 @@ Merged into `master` on 2026-12-14, after the founder tried the build on iPhone.
 
 **From the phone check (not urgent):**
 
-1. Stepping between days on the Sleep page has no animation, only a quick flash (see also Phase 7).
-2. After stepping back nothing says you have left today: add a "Back to today" button.
+1. Stepping between days on the Sleep page has no animation, only a quick flash (see also Phase 7). *Fixed the same day in `62377fb9`: the cards slide in from the side the day came from.*
+2. After stepping back nothing says you have left today: add a "Back to today" button. *Fixed in the same commit.*
 3. There is no week or calendar view of sleep, only left and right. Needs a board before building.
 
 ---
@@ -402,6 +402,22 @@ Every animation has to explain something (canvas discussion). The list:
 **Tests:** widget tests pump to the end state; reduced motion renders the end state immediately; the first-open flag works.
 
 **On the phone:** the ring draws once a day; with iOS Reduce Motion on, nothing animates.
+
+### As built (2026-12-18)
+
+On `feature/sleep-p7-animations`, not merged until the phone check.
+
+- **Shared pieces:** `HxReveal` (a 0 → 1 value, played once, with an optional delay), `HxGrow` (grows from an edge) and `HxPopIn` live in `design_system/components/hx_reveal.dart`; `HxMotion.scaled` gives implicit animations a zero duration. All of them ask `HxMotion.isReduced`, which reads both `disableAnimations` and iOS Reduce Motion (iOS sets only the second), and show the end state on the first frame.
+- **Ring (1):** on the first open of each day the stages fill round the clock in order, then the score counts up and the verdict fades in (1.3 s). The day is remembered in `sleep_ring_drawn_v1` (`SleepIntroStore`, this device only). The ring does not draw again on that day, when stepping between days, or with Reduce Motion on (the day is then left unspent, so turning Reduce Motion off still gets one draw).
+- **Scrub (2):** a finger on the timeline puts a playhead on it and the card's title row reads "03:10 · Deep"; the ring marks the moment and dims the other stretches. A selection haptic marks each stretch the finger enters. **No heart-rate figure:** the app keeps only the night's summary heart rate, not a per-minute series.
+- **Stage tiles (3):** a tap dims the other stages on the ring for 0.7 s and brings the tapped one forward. No haptic.
+- **Range dots (4):** the dot slides in from the start of the track (0.7 s). An out-of-range value overshoots, settles and fades to the orange dot (two stacked dots, so only opacity changes). A new value slides from where the dot was.
+- **HRV explainer (5):** the line draws left to right in 1.2 s with a pen dot at its tip. It is the Why? sheet's explainer, so it plays when the sheet opens.
+- **Check-in (6):** a larger face above the five bends its mouth and fades its colour into the picked rating (0.3 s); a new pick gives a selection haptic and saving a medium one. After saving, the felt and measured bars grow together. They are two bars (felt out of 5, the watch's score out of 100) that grow from the left at the same pace, not two that slide from opposite ends.
+- **Week (8):** the debt card's meter is a bar, so it fills from the left rather than rising like water; the week's rings pop in in turn. The night bars rise 40 ms apart, oldest first. The two bars of a pattern grow with the second just after the first.
+- **Day stepping:** already slid since `62377fb9` (it landed minutes after the Phase 4 note was written). Nothing changed; `sleep_day_stepping_test.dart` covers it, and a new test checks the ring does not redraw on a step.
+- **Not built, because the screens do not exist:** item 7 ("Apply to workout" turns 4 sets into 3) and item 9 (the wind-down breathing circle). The training sheet shows the suggestion ("-15% sets") but has no apply button, and the wind-down is a notification only (Phase 8 step 5). Both need a screen before they can be animated; the breathing circle would be the app's only loop.
+- **Animation of layout properties:** none. The bars and dots use `Transform` and `Opacity`; the ring, the pen dot and the playhead are painted, and no widget changes size.
 
 ---
 
