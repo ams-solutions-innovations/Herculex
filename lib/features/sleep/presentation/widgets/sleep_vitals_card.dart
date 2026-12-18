@@ -244,7 +244,12 @@ class _VitalRow extends StatelessWidget {
 }
 
 /// A track with the user's usual range lit and a dot for the night's value.
-class SleepRangeBar extends StatelessWidget {
+///
+/// The dot slides in from the start of the track. A value outside the usual
+/// range overshoots its place and settles back, while the dot turns [dotColor]:
+/// the movement says "this one is off". A new value slides from where the dot
+/// was. With Reduce Motion on, the dot is simply there.
+class SleepRangeBar extends StatefulWidget {
   const SleepRangeBar({
     super.key,
     required this.value,
@@ -261,15 +266,91 @@ class SleepRangeBar extends StatelessWidget {
   /// Defaults to the recovery colour; a value worth a look passes its own.
   final Color? dotColor;
 
+  /// How long the dot takes to settle.
+  static const slideDuration = Duration(milliseconds: 700);
+
+  @override
+  State<SleepRangeBar> createState() => _SleepRangeBarState();
+}
+
+class _SleepRangeBarState extends State<SleepRangeBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: SleepRangeBar.slideDuration,
+  );
+
+  /// Where the dot starts, as a share of the track.
+  double _from = 0;
+  bool _started = false;
+
+  /// The scale reaches a little past the usual range, and further when the
+  /// night's value sits outside it.
+  static double _share(SleepRangeBar bar, double v) {
+    final pad = (bar.high - bar.low) * 0.5;
+    final min = (bar.value < bar.low ? bar.value : bar.low) - pad;
+    final max = (bar.value > bar.high ? bar.value : bar.high) + pad;
+    return ((v - min) / (max - min)).clamp(0.0, 1.0);
+  }
+
+  static bool _outside(SleepRangeBar bar) =>
+      bar.value < bar.low || bar.value > bar.high;
+
+  /// How far along the way the dot is, 0 at its start and 1 in place; past 1
+  /// while it overshoots.
+  double _progress(SleepRangeBar bar) =>
+      (_outside(bar) ? Curves.easeOutBack : HxMotion.emphasized).transform(
+        _controller.value,
+      );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (HxMotion.isReduced(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(SleepRangeBar old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value &&
+        old.low == widget.low &&
+        old.high == widget.high) {
+      return;
+    }
+    // From wherever the dot was drawn, to the new value.
+    final was = _share(old, old.value);
+    _from = _from + (was - _from) * _progress(old);
+    if (HxMotion.isReduced(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    // The scale reaches a little past the usual range, and further when the
-    // night's value sits outside it.
-    final pad = (high - low) * 0.5;
-    final min = (value < low ? value : low) - pad;
-    final max = (value > high ? value : high) + pad;
-    double at(double v) => ((v - min) / (max - min)).clamp(0.0, 1.0);
+    final bar = widget;
+    final low = _share(bar, bar.low);
+    final high = _share(bar, bar.high);
+    final place = _share(bar, bar.value);
+    final dot = BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: hx.onSurface, width: 1.5),
+    );
+    final end = bar.dotColor;
 
     return SizedBox(
       height: 14,
@@ -278,6 +359,7 @@ class SleepRangeBar extends StatelessWidget {
           final width = box.maxWidth;
           return Stack(
             alignment: Alignment.centerLeft,
+            clipBehavior: Clip.none,
             children: [
               Container(
                 height: 6,
@@ -287,8 +369,8 @@ class SleepRangeBar extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: at(low) * width,
-                width: (at(high) - at(low)) * width,
+                left: low * width,
+                width: (high - low) * width,
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
@@ -298,15 +380,34 @@ class SleepRangeBar extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: at(value) * width - 6,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: dotColor ?? hx.domainRecovery,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: hx.onSurface, width: 1.5),
-                  ),
+                left: place * width - 6,
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    final t = _controller.value;
+                    final at = _from + (place - _from) * _progress(bar);
+                    return Transform.translate(
+                      offset: Offset((at - place) * width, 0),
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: dot.copyWith(color: hx.domainRecovery),
+                          ),
+                          if (end != null)
+                            Opacity(
+                              opacity: const Interval(0.55, 1).transform(t),
+                              child: Container(
+                                width: 12,
+                                height: 12,
+                                decoration: dot.copyWith(color: end),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
