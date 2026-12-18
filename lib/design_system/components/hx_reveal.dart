@@ -127,3 +127,32 @@ class HxGrow extends StatelessWidget {
     ),
   );
 }
+
+/// Pops [child] in from a little smaller, fading as it goes: for small marks
+/// that arrive one after another, like the rings of a week.
+class HxPopIn extends StatelessWidget {
+  const HxPopIn({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.duration = HxMotion.slow,
+    this.animate = true,
+  });
+
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) => HxReveal(
+    duration: duration,
+    delay: delay,
+    animate: animate,
+    child: child,
+    builder: (context, t, child) => Opacity(
+      opacity: t.clamp(0.0, 1.0),
+      child: Transform.scale(scale: 0.6 + 0.4 * t, child: child),
+    ),
+  );
+}

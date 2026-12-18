@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
@@ -84,13 +85,25 @@ class SleepDebtCard extends StatelessWidget {
           Text(_trend, style: muted),
           if (slept.isNotEmpty) ...[
             const SizedBox(height: 12),
+            // The meter fills to how much of the week's need was slept.
             ClipRRect(
               borderRadius: HxRadius.pillAll,
-              child: LinearProgressIndicator(
-                value: needed <= 0 ? 0 : (total / needed).clamp(0.0, 1.0),
-                minHeight: 8,
-                color: hx.domainRecovery,
-                backgroundColor: hx.outlineVariant.withValues(alpha: 0.35),
+              child: Stack(
+                children: [
+                  Container(
+                    height: 8,
+                    color: hx.outlineVariant.withValues(alpha: 0.35),
+                  ),
+                  HxGrow(
+                    child: FractionallySizedBox(
+                      widthFactor: needed <= 0
+                          ? 0
+                          : (total / needed).clamp(0.0, 1.0),
+                      alignment: Alignment.centerLeft,
+                      child: Container(height: 8, color: hx.domainRecovery),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 4),
@@ -104,11 +117,14 @@ class SleepDebtCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final n in week)
+              for (final (i, n) in week.indexed)
                 Column(
                   children: [
-                    SleepGoalRing(
-                      met: n.hours == null ? null : n.hours! >= goalHours,
+                    HxPopIn(
+                      delay: HxMotion.stagger * i,
+                      child: SleepGoalRing(
+                        met: n.hours == null ? null : n.hours! >= goalHours,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
