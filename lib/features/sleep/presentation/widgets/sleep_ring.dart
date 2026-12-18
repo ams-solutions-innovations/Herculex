@@ -24,6 +24,11 @@ String sleepStageName(SleepStage stage) => switch (stage) {
 /// The night as a ring that runs from bedtime to wake-up, with a gap at the
 /// bottom. A staged night is coloured by stage, a timed one is one colour, and
 /// an untimed one fills as far as the hours reach toward [goalFraction].
+///
+/// [reveal] draws the night round the clock in the order it happened, [pulse]
+/// brings [pulseStage] forward for a moment, and [scrubAt] marks one moment
+/// and lights the stretch it falls in. All three are optional: without them the
+/// ring is drawn complete and still.
 class SleepRing extends StatelessWidget {
   const SleepRing({
     super.key,
@@ -31,6 +36,10 @@ class SleepRing extends StatelessWidget {
     required this.child,
     this.goalFraction = 0,
     this.size = 260,
+    this.reveal,
+    this.pulse,
+    this.pulseStage,
+    this.scrubAt,
   });
 
   final NightPicture picture;
@@ -39,23 +48,46 @@ class SleepRing extends StatelessWidget {
   final double goalFraction;
   final double size;
 
+  /// 0 draws nothing, 1 the whole night.
+  final Animation<double>? reveal;
+
+  /// 0 to 1 and back to 0 while [pulseStage] is brought forward.
+  final Animation<double>? pulse;
+  final SleepStage? pulseStage;
+
+  /// The moment being dragged over on the timeline.
+  final DateTime? scrubAt;
+
   /// What sits in the middle.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final track = hx.outlineVariant.withValues(alpha: 0.35);
+    final tick = hx.onSurfaceVariant.withValues(alpha: 0.55);
+    final marker = hx.onSurface;
+    final animations = Listenable.merge([?reveal, ?pulse]);
     return SizedBox.square(
       dimension: size,
-      child: CustomPaint(
-        painter: SleepRingPainter(
-          picture: picture,
-          goalFraction: goalFraction,
-          track: hx.outlineVariant.withValues(alpha: 0.35),
-          tick: hx.onSurfaceVariant.withValues(alpha: 0.55),
-        ),
+      child: AnimatedBuilder(
+        animation: animations,
         child: Center(
           child: SizedBox(width: size * 0.66, child: child),
+        ),
+        builder: (context, child) => CustomPaint(
+          painter: SleepRingPainter(
+            picture: picture,
+            goalFraction: goalFraction,
+            track: track,
+            tick: tick,
+            progress: reveal?.value ?? 1,
+            pulse: pulse?.value ?? 0,
+            pulseStage: pulseStage,
+            scrubAt: scrubAt,
+            marker: marker,
+          ),
+          child: child,
         ),
       ),
     );
@@ -69,6 +101,11 @@ class SleepRingPainter extends CustomPainter {
     required this.goalFraction,
     required this.track,
     required this.tick,
+    this.progress = 1,
+    this.pulse = 0,
+    this.pulseStage,
+    this.scrubAt,
+    this.marker,
   });
 
   final NightPicture picture;
@@ -76,36 +113,56 @@ class SleepRingPainter extends CustomPainter {
   final Color track;
   final Color tick;
 
+  /// How much of the night is drawn, from bedtime on.
+  final double progress;
+
+  /// How far the stage in [pulseStage] is brought forward, 0 to 1.
+  final double pulse;
+  final SleepStage? pulseStage;
+  final DateTime? scrubAt;
+  final Color? marker;
+
   static const stroke = 20.0;
   static const _gap = math.pi / 3;
   static const _start = math.pi / 2 + _gap / 2;
   static const _sweep = math.pi * 2 - _gap;
 
   /// The stretches the ring draws, as angles in radians and a colour.
-  List<({double from, double sweep, Color color})> get arcs {
+  List<({double from, double sweep, Color color, SleepStage? stage})> get arcs {
     switch (picture) {
       case StagedNight(:final from, :final to, :final segments):
         return [
-          for (final s in segments)
-            _arc(from, to, s.from, s.to, sleepStageColor(s.stage)),
+          for (final s in segments) _arc(from, to, s.from, s.to, s.stage),
         ];
       case TimedNight():
-        return [(from: _start, sweep: _sweep, color: HxSleepStages.light)];
+        return [
+          (
+            from: _start,
+            sweep: _sweep,
+            color: HxSleepStages.light,
+            stage: null,
+          ),
+        ];
       case UntimedNight():
         final filled = goalFraction.clamp(0.0, 1.0);
         return [
           if (filled > 0)
-            (from: _start, sweep: _sweep * filled, color: HxSleepStages.light),
+            (
+              from: _start,
+              sweep: _sweep * filled,
+              color: HxSleepStages.light,
+              stage: null,
+            ),
         ];
     }
   }
 
-  static ({double from, double sweep, Color color}) _arc(
+  static ({double from, double sweep, Color color, SleepStage? stage}) _arc(
     DateTime nightFrom,
     DateTime nightTo,
     DateTime from,
     DateTime to,
-    Color color,
+    SleepStage stage,
   ) {
     final length = nightTo.difference(nightFrom).inSeconds;
     double at(DateTime t) => length <= 0
@@ -114,8 +171,27 @@ class SleepRingPainter extends CustomPainter {
     return (
       from: _start + _sweep * at(from),
       sweep: _sweep * (at(to) - at(from)),
-      color: color,
+      color: sleepStageColor(stage),
+      stage: stage,
     );
+  }
+
+  /// The angle of [at] on the ring, or null with nothing to point at.
+  double? _angleOf(DateTime? at) {
+    if (at == null) return null;
+    final night = switch (picture) {
+      StagedNight(:final from, :final to) => (from, to),
+      TimedNight(:final from, :final to) => (from, to),
+      UntimedNight() => null,
+    };
+    if (night == null) return null;
+    final length = night.$2.difference(night.$1).inSeconds;
+    if (length <= 0) return null;
+    final fraction = (at.difference(night.$1).inSeconds / length).clamp(
+      0.0,
+      1.0,
+    );
+    return _start + _sweep * fraction;
   }
 
   /// The whole hours inside the night, where the ticks go.
@@ -138,8 +214,32 @@ class SleepRingPainter extends CustomPainter {
       ..strokeWidth = stroke;
 
     canvas.drawArc(box, _start, _sweep, false, line..color = track);
+
+    // Drawn round the clock: nothing past the angle the reveal has reached.
+    final reached = _sweep * progress.clamp(0.0, 1.0);
+    final scrubAngle = _angleOf(scrubAt);
+    final pulsing = pulseStage != null && pulse > 0;
     for (final arc in arcs) {
-      canvas.drawArc(box, arc.from, arc.sweep, false, line..color = arc.color);
+      final drawn = math.min(arc.sweep, reached - (arc.from - _start));
+      if (drawn <= 0) continue;
+      var alpha = 1.0;
+      if (pulsing && arc.stage != pulseStage) alpha = 1 - 0.65 * pulse;
+      if (scrubAngle != null &&
+          !(scrubAngle >= arc.from && scrubAngle <= arc.from + arc.sweep)) {
+        alpha = math.min(alpha, 0.35);
+      }
+      canvas.drawArc(
+        box,
+        arc.from,
+        drawn,
+        false,
+        line..color = arc.color.withValues(alpha: arc.color.a * alpha),
+      );
+    }
+    if (scrubAngle != null) {
+      final dot =
+          centre + Offset(math.cos(scrubAngle), math.sin(scrubAngle)) * radius;
+      canvas.drawCircle(dot, stroke / 2 + 2, Paint()..color = marker ?? tick);
     }
 
     final night = switch (picture) {
@@ -174,5 +274,10 @@ class SleepRingPainter extends CustomPainter {
       old.picture != picture ||
       old.goalFraction != goalFraction ||
       old.track != track ||
-      old.tick != tick;
+      old.tick != tick ||
+      old.progress != progress ||
+      old.pulse != pulse ||
+      old.pulseStage != pulseStage ||
+      old.scrubAt != scrubAt ||
+      old.marker != marker;
 }
