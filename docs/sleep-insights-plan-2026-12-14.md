@@ -376,6 +376,20 @@ Steps:
 - The Home line shows the same subject as Insights.
 - No message repeats inside its cooldown.
 
+### As built (2026-12-18)
+
+On `feature/sleep-p6-coach`, not merged until the phone check.
+
+- **New `coach` feature** (`lib/features/coach/`). `CoachItem` plus four adapters: the daily brief (subject, three calls, wins), sleep findings, Hercul messages, Labs findings and finished experiments. `CoachRanker` sorts by priority × certainty (measured 1, pattern 0.8, early sign 0.5), keeps one per domain, and caps at three. `CoachDay` takes the top item as the subject and ranks the rest for Today's call.
+- **Today's call keeps D4's three slots** (sleep, food, training). The ranker picks the best item for each slot, so a Hercul or sleep message can take the training slot from the brief's workout call. Body and Labs items can only be the subject. "If all three go well" shows only while every call it counts on is on the page.
+- **The brief's subject ranks 92–95**, so the four-card story leads unless something bigger turns up (a persistent strain finding is 100, a finished sleep trial 95). When the top item has no story, the Insights hero shows it with its own button, and the Home line and notification open Insights instead of the story.
+- **Left out of the sleep adapter:** the debt and last-night findings, because the brief's sleep call and subject already say them.
+- **Cooldowns** use the Hercul message log (`hercul_message_log`, local only). An item shown today stays all day, so Home and Insights agree; one shown on an earlier day is quiet until its cooldown passes. Hercul items are logged as `hercul:<ruleId>`, so the Hercul report doesn't hide what the coach showed. The Home line records the subject; Insights records the subject and the calls.
+- **One morning ping:** with the check-in on it is the only notification, and once the night is rated from the notification's sheet the story opens. New setting **Morning story** (default on): with the check-in off, a "Today's story is ready" notification goes out on its own at the same chosen time, not +30 min (the user already picks the time). Its text never names the subject: it is set up to 7 days ahead, and the story is worked out when opened.
+- **Not covered:** Great / Okay / Rough on the notification save without opening the app, so no story opens after them. Today's subject is on the Home line the next time the app opens.
+- **Home:** the line replaces the Insights entry card at the top of Home (the card comes back when there is nothing to say). `HerculInsightsCard` lives at the top of Labs, not Home, and is unchanged.
+- **Not done:** `hercul_assessment.dart` was not edited, so it was not split. Step 7 (AI rewrite) is not built; open question 4 is still open, and nothing here needs it.
+
 ---
 
 ## Phase 7: Animations (~1–2 days)
