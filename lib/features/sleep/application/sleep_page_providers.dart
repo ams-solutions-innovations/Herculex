@@ -8,10 +8,12 @@ import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/data/sleep_intro_store.dart';
 import 'package:herculex/features/sleep/data/sleep_layout_repository.dart';
 import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
 import 'package:herculex/features/sleep/domain/intelligence/robust_stats.dart';
 import 'package:herculex/features/sleep/domain/intelligence/stage_baseline.dart';
+import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
 
 /// How much history the page reads: everything, for the long-term chart's
@@ -104,3 +106,14 @@ final sleepLayoutProvider =
     NotifierProvider<SleepLayoutController, SleepCardLayout>(
       SleepLayoutController.new,
     );
+
+/// Whether the ring has drawn the night today.
+final sleepIntroStoreProvider = Provider<SleepIntroStore>(
+  (ref) => SleepIntroStore(ref.watch(sharedPreferencesProvider)),
+);
+
+/// What the user is pointing at on the night, shared by the ring, the timeline
+/// and the stage tiles. Null when nothing is.
+final sleepNightFocusProvider = StateProvider.autoDispose<NightFocus?>(
+  (ref) => null,
+);
