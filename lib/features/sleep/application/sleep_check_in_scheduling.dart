@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/features/coach/data/coach_story_notification_scheduler.dart';
+import 'package:herculex/features/coach/domain/coach_story_notification.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
@@ -10,6 +12,13 @@ import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart'
 final sleepCheckInNotificationSchedulerProvider =
     Provider<SleepCheckInNotificationScheduler>((ref) {
       return SleepCheckInNotificationScheduler(
+        ref.watch(localNotificationsPluginProvider),
+      );
+    });
+
+final coachStoryNotificationSchedulerProvider =
+    Provider<CoachStoryNotificationScheduler>((ref) {
+      return CoachStoryNotificationScheduler(
         ref.watch(localNotificationsPluginProvider),
       );
     });
@@ -30,11 +39,23 @@ final sleepCheckInRescheduleProvider = Provider<Future<void> Function()>((ref) {
           .read(sleepRepositoryProvider)
           .getSleepForDate(dateIso(now));
       final settings = ref.read(notificationSettingsProvider);
+      final ping = morningPingFor(
+        checkInEnabled: settings.sleepCheckInEnabled,
+        storyEnabled: settings.coachStoryEnabled,
+      );
+      final minute = checkInMinute(settings.sleepCheckInTimeHHMM);
+      await ref
+          .read(coachStoryNotificationSchedulerProvider)
+          .reschedule(
+            enabled: ping == MorningPing.story,
+            minuteOfDay: minute,
+            now: now,
+          );
       await ref
           .read(sleepCheckInNotificationSchedulerProvider)
           .reschedule(
-            enabled: settings.sleepCheckInEnabled,
-            minuteOfDay: checkInMinute(settings.sleepCheckInTimeHHMM),
+            enabled: ping == MorningPing.checkIn,
+            minuteOfDay: minute,
             isSettled: ref.read(sleepCheckInRepositoryProvider).isSettled,
             now: now,
             // A night typed in by hand is not something the watch said.

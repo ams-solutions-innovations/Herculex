@@ -284,6 +284,14 @@ void main() {
           .read(notificationSettingsProvider.notifier)
           .setSleepCheckInEnabled(false);
       await tester.pumpAndSettle();
+      // The morning story still needs a time while the check-in is off.
+      expect(find.text('Morning story'), findsOneWidget);
+      expect(find.text('Morning time'), findsOneWidget);
+
+      await container
+          .read(notificationSettingsProvider.notifier)
+          .setCoachStoryEnabled(false);
+      await tester.pumpAndSettle();
       expect(find.text('Noon at the latest'), findsNothing);
     });
 
@@ -295,6 +303,16 @@ void main() {
       final read = NotificationSettings.fromRawJson(saved.toRawJson());
       expect(read.sleepCheckInEnabled, isFalse);
       expect(read.sleepCheckInTimeHHMM, '11:15');
+    });
+
+    test('the morning story is on unless it was switched off', () {
+      expect(const NotificationSettings().coachStoryEnabled, isTrue);
+      expect(NotificationSettings.fromJson(const {}).coachStoryEnabled, isTrue);
+      final saved = const NotificationSettings().copyWith(
+        coachStoryEnabled: false,
+      );
+      final read = NotificationSettings.fromRawJson(saved.toRawJson());
+      expect(read.coachStoryEnabled, isFalse);
     });
   });
 

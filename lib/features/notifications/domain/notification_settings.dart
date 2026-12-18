@@ -34,6 +34,9 @@ class NotificationSettings {
   final bool sleepCheckInEnabled;
   final String sleepCheckInTimeHHMM;
 
+  // ── Morning story: the day's one thing, sent when the check-in is off ─────
+  final bool coachStoryEnabled;
+
   const NotificationSettings({
     this.mealRemindersEnabled = true,
     this.mealTimes = defaultMealTimes,
@@ -51,6 +54,7 @@ class NotificationSettings {
     this.sleepOutlookEnabled = false,
     this.sleepCheckInEnabled = true,
     this.sleepCheckInTimeHHMM = '09:00',
+    this.coachStoryEnabled = true,
   });
 
   static const Map<String, String> defaultMealTimes = {
@@ -93,6 +97,7 @@ class NotificationSettings {
     bool? sleepOutlookEnabled,
     bool? sleepCheckInEnabled,
     String? sleepCheckInTimeHHMM,
+    bool? coachStoryEnabled,
   }) {
     return NotificationSettings(
       mealRemindersEnabled: mealRemindersEnabled ?? this.mealRemindersEnabled,
@@ -119,6 +124,7 @@ class NotificationSettings {
       sleepOutlookEnabled: sleepOutlookEnabled ?? this.sleepOutlookEnabled,
       sleepCheckInEnabled: sleepCheckInEnabled ?? this.sleepCheckInEnabled,
       sleepCheckInTimeHHMM: sleepCheckInTimeHHMM ?? this.sleepCheckInTimeHHMM,
+      coachStoryEnabled: coachStoryEnabled ?? this.coachStoryEnabled,
     );
   }
 
@@ -140,6 +146,7 @@ class NotificationSettings {
       'sleepOutlookEnabled': sleepOutlookEnabled,
       'sleepCheckInEnabled': sleepCheckInEnabled,
       'sleepCheckInTimeHHMM': sleepCheckInTimeHHMM,
+      'coachStoryEnabled': coachStoryEnabled,
     };
   }
 
@@ -185,6 +192,9 @@ class NotificationSettings {
       sleepCheckInTimeHHMM: json['sleepCheckInTimeHHMM'] is String
           ? json['sleepCheckInTimeHHMM'] as String
           : '09:00',
+      coachStoryEnabled: json['coachStoryEnabled'] is bool
+          ? json['coachStoryEnabled'] as bool
+          : true,
     );
   }
 

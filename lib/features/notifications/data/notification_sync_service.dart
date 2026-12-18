@@ -66,7 +66,8 @@ class NotificationSyncService with WidgetsBindingObserver {
         _syncSleepOutlook();
       }
       if (prev?.sleepCheckInEnabled != next.sleepCheckInEnabled ||
-          prev?.sleepCheckInTimeHHMM != next.sleepCheckInTimeHHMM) {
+          prev?.sleepCheckInTimeHHMM != next.sleepCheckInTimeHHMM ||
+          prev?.coachStoryEnabled != next.coachStoryEnabled) {
         _syncSleepCheckIn();
       }
     });
