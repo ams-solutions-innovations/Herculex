@@ -3,8 +3,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
+import 'package:herculex/features/sleep/domain/night_heart_series.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
@@ -68,7 +71,11 @@ Offset _on(WidgetTester tester, double fraction) {
   );
 }
 
-Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  bool reduceMotion = false,
+  List<Override> overrides = const [],
+}) async {
   if (reduceMotion) {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(reduceMotion: true);
@@ -80,6 +87,7 @@ Future<void> _pump(WidgetTester tester, {bool reduceMotion = false}) async {
     prefs: await SharedPreferences.getInstance(),
     record: _record,
     segments: _segments,
+    overrides: overrides,
   );
   await tester.pumpAndSettle();
 }
@@ -122,6 +130,38 @@ void main() {
   });
 
   group('the timeline', () {
+    testWidgets('adds the heart rate once the store has answered', (
+      tester,
+    ) async {
+      var reads = 0;
+      await _pump(
+        tester,
+        overrides: [
+          nightHeartRateProvider((from: _bed, to: _wake)).overrideWith((
+            ref,
+          ) async {
+            reads++;
+            return NightHeartSeries([
+              (at: DateTime(2026, 12, 9, 1), bpm: 48.2),
+            ]);
+          }),
+        ],
+      );
+      expect(reads, 0, reason: 'nothing is read until the first touch');
+
+      final hold = await tester.startGesture(_on(tester, 0.25));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('01:00 · Deep · HR 48'), findsOneWidget);
+      expect(reads, 1);
+
+      await hold.moveTo(_on(tester, 0.9));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('06:12 · REM'), findsOneWidget);
+      await hold.up();
+    });
+
     testWidgets('names the moment under a finger and lights it on the ring', (
       tester,
     ) async {

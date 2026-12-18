@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
+import 'package:herculex/features/sleep/domain/night_heart_series.dart';
 import 'package:herculex/features/sleep/domain/night_notes.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/night_scrub.dart';
@@ -27,7 +30,7 @@ const _labelWidth = 44.0;
 /// The night hour by hour, one lane per stage, with the numbered notes under
 /// it. Drag a finger along the night and a playhead names the moment under it,
 /// and [onFocus] lets the ring light the same moment.
-class SleepTimelineCard extends StatefulWidget {
+class SleepTimelineCard extends ConsumerStatefulWidget {
   const SleepTimelineCard({
     super.key,
     required this.night,
@@ -46,11 +49,15 @@ class SleepTimelineCard extends StatefulWidget {
   final ValueChanged<DateTime?>? onFocus;
 
   @override
-  State<SleepTimelineCard> createState() => _SleepTimelineCardState();
+  ConsumerState<SleepTimelineCard> createState() => _SleepTimelineCardState();
 }
 
-class _SleepTimelineCardState extends State<SleepTimelineCard> {
+class _SleepTimelineCardState extends ConsumerState<SleepTimelineCard> {
   final _at = ValueNotifier<DateTime?>(null);
+
+  /// Set at the first touch. The night's heart rate is read from the health
+  /// store only then, not when the page opens.
+  bool _touched = false;
 
   /// The stretch the playhead last sat in; a change is a snap.
   SleepSegment? _segment;
@@ -66,6 +73,7 @@ class _SleepTimelineCardState extends State<SleepTimelineCard> {
   }
 
   void _scrub(double dx, double width) {
+    if (!_touched) setState(() => _touched = true);
     final at = nightTimeAt(night, (dx - _labelWidth) / (width - _labelWidth));
     final segment = segmentAt(night, at);
     if (segment != _segment) {
@@ -90,11 +98,14 @@ class _SleepTimelineCardState extends State<SleepTimelineCard> {
     widget.onFocus?.call(null);
   }
 
-  /// "03:10 · Deep", for the moment under the finger.
-  String _readout(DateTime at) {
+  /// "03:10 · Deep · HR 48", for the moment under the finger. The heart rate
+  /// is left out until the store has answered, or when it has no reading near.
+  String _readout(DateTime at, NightHeartSeries? heart) {
     final stage = segmentAt(night, at)?.stage;
+    final bpm = heart?.bpmAt(at);
     return '${clockText(at, use24h: use24h)} · '
-        '${stage == null ? 'No data' : sleepStageName(stage)}';
+        '${stage == null ? 'No data' : sleepStageName(stage)}'
+        '${bpm == null ? '' : ' · HR $bpm'}';
   }
 
   @override
@@ -107,6 +118,12 @@ class _SleepTimelineCardState extends State<SleepTimelineCard> {
       fontSize: 11,
     );
     final length = night.to.difference(night.from);
+    final heart = _touched
+        ? ref
+              .watch(nightHeartRateProvider((from: night.from, to: night.to)))
+              .asData
+              ?.value
+        : null;
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
@@ -119,7 +136,7 @@ class _SleepTimelineCardState extends State<SleepTimelineCard> {
               valueListenable: _at,
               builder: (context, at, _) => at != null
                   ? Text(
-                      _readout(at),
+                      _readout(at, heart),
                       style: muted?.copyWith(
                         color: hx.onSurface,
                         fontWeight: FontWeight.w700,
