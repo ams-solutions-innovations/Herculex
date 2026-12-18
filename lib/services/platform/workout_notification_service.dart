@@ -165,6 +165,19 @@ class WorkoutNotificationService {
     return true;
   }
 
+  /// Foreground tap on the "Time to wind down" bedtime reminder. Opens the
+  /// wind-down screen, which shows and saves nothing of its own.
+  static Future<void> Function()? onSleepWindDownTap;
+
+  /// Routes a wind-down payload to [onSleepWindDownTap]. Returns true when the
+  /// payload was the wind-down marker, even if no callback is set.
+  @visibleForTesting
+  static Future<bool> dispatchSleepWindDownPayload(String? payload) async {
+    if (!isSleepWindDownPayload(payload)) return false;
+    await onSleepWindDownTap?.call();
+    return true;
+  }
+
   /// Foreground action on a supplement notification (Done, Snooze).
   static Future<void> Function(String supplementId, String actionId)?
   onSupplementAction;
@@ -232,6 +245,7 @@ class WorkoutNotificationService {
           // Payload-only taps: check before the actionId guard below.
           if (await dispatchWeeklyReportPayload(details.payload)) return;
           if (await dispatchSleepOutlookPayload(details.payload)) return;
+          if (await dispatchSleepWindDownPayload(details.payload)) return;
           if (await SleepCheckInTaps.dispatch(details)) return;
 
           final scheduleId = fastingScheduleIdFromPayload(details.payload);
