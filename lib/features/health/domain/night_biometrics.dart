@@ -246,6 +246,22 @@ NightBiometrics nightBiometricsFrom({
   );
 }
 
+/// The heart-rate readings between [from] and [to], from the one source with
+/// the most of them, in time order: what [nightBiometricsFrom] counts for the
+/// night, kept as a series instead of reduced to a mean.
+List<BiometricSample> nightHeartRateReadings(
+  Iterable<BiometricSample> samples, {
+  required DateTime from,
+  required DateTime to,
+}) => _mainSource([
+  for (final s in samples)
+    if (s.kind == BiometricKind.heartRate &&
+        _isPlausible(s) &&
+        !s.from.isBefore(from) &&
+        s.from.isBefore(to))
+      s,
+]);
+
 /// False for a sensor fault: only a temperature change can be zero or below.
 bool _isPlausible(BiometricSample s) =>
     s.value.isFinite &&

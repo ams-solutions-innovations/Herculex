@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/health/data/health_service.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
@@ -13,6 +15,7 @@ import 'package:herculex/features/sleep/data/sleep_layout_repository.dart';
 import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
 import 'package:herculex/features/sleep/domain/intelligence/robust_stats.dart';
 import 'package:herculex/features/sleep/domain/intelligence/stage_baseline.dart';
+import 'package:herculex/features/sleep/domain/night_heart_series.dart';
 import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
 
@@ -117,3 +120,16 @@ final sleepIntroStoreProvider = Provider<SleepIntroStore>(
 final sleepNightFocusProvider = StateProvider.autoDispose<NightFocus?>(
   (ref) => null,
 );
+
+/// A night's heart rate, read from the health store on demand: the app keeps
+/// only the night's summary. The page asks when the timeline is first touched.
+final nightHeartRateProvider = FutureProvider.autoDispose
+    .family<NightHeartSeries, ({DateTime from, DateTime to})>((
+      ref,
+      night,
+    ) async {
+      final samples = await ref
+          .watch(healthServiceProvider)
+          .readNightHeartRate(night.from, night.to);
+      return NightHeartSeries.from(samples, from: night.from, to: night.to);
+    });

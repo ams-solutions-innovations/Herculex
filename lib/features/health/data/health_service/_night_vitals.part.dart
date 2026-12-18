@@ -445,6 +445,28 @@ extension HealthNightVitals on HealthService {
     return due..sort((a, b) => a.bedtime.compareTo(b.bedtime));
   }
 
+  /// The heart-rate readings the health store holds between [from] and [to],
+  /// for drawing a night's heart rate. The app keeps only a night's summary,
+  /// so this asks the store again. Empty when nothing can be read: no grant,
+  /// no readings, the app off screen or the store failing.
+  Future<List<BiometricSample>> readNightHeartRate(
+    DateTime from,
+    DateTime to,
+  ) async {
+    try {
+      await _health.configure();
+      final read = await _readVitals(
+        const [HealthDataType.HEART_RATE],
+        from,
+        to,
+      );
+      return read.interrupted ? const [] : read.samples;
+    } on Exception catch (error) {
+      debugPrint('Night heart rate read failed: $error');
+      return const [];
+    }
+  }
+
   /// One read per type: the plugin fails a whole read over one type, and a
   /// type that fails here costs only its own readings. A reading the store
   /// returns twice (same type, source, times and value) counts once.
