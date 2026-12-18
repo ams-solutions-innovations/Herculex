@@ -3,7 +3,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 
 /// The face of a rating. Only the mouth curve differs, so one face can turn
-/// into another.
+/// into another: when [mood] changes the mouth bends and the colour fades to
+/// the new face over 0.3 s, or at once with Reduce Motion on.
 class SleepMoodFace extends StatelessWidget {
   const SleepMoodFace({super.key, required this.mood, this.size = 36});
 
@@ -25,14 +26,29 @@ class SleepMoodFace extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size.square(size),
-    painter: SleepMoodFacePainter(
-      curve: curveFor(mood),
-      face: colorFor(context, mood),
-      feature: context.hx.background,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final duration = HxMotion.scaled(context, HxMotion.slow);
+    final feature = context.hx.background;
+    final face = colorFor(context, mood);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: curveFor(mood)),
+      duration: duration,
+      curve: HxMotion.emphasized,
+      builder: (context, curve, _) => TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: face),
+        duration: duration,
+        curve: HxMotion.emphasized,
+        builder: (context, color, _) => CustomPaint(
+          size: Size.square(size),
+          painter: SleepMoodFacePainter(
+            curve: curve,
+            face: color ?? face,
+            feature: feature,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class SleepMoodFacePainter extends CustomPainter {
