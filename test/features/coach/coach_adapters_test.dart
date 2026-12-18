@@ -214,15 +214,18 @@ void main() {
       expect(items[1].action, isNull);
     });
 
-    test('keeps the rule id as its cooldown key and its own cooldown', () {
-      final item = coachItemsFromHercul([
-        message(HerculDomain.recovery, cooldownDays: 14, priority: 85),
-      ]).single;
+    test(
+      'keeps its own cooldown, under a key the Hercul report does not use',
+      () {
+        final item = coachItemsFromHercul([
+          message(HerculDomain.recovery, cooldownDays: 14, priority: 85),
+        ]).single;
 
-      expect(item.cooldownKey, 'rule_recovery');
-      expect(item.cooldownDays, 14);
-      expect(item.kind, CoachKind.warning);
-    });
+        expect(item.cooldownKey, 'hercul:rule_recovery');
+        expect(item.cooldownDays, 14);
+        expect(item.kind, CoachKind.warning);
+      },
+    );
   });
 
   group('coachItemsFromLabs', () {

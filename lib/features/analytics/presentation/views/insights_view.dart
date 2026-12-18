@@ -11,6 +11,11 @@ import 'package:herculex/features/analytics/presentation/widgets/brief_calls_car
 import 'package:herculex/features/analytics/presentation/widgets/brief_hero_card.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_trend_rows.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_wins_card.dart';
+import 'package:herculex/features/coach/application/coach_providers.dart';
+import 'package:herculex/features/coach/domain/coach_day.dart';
+import 'package:herculex/features/coach/domain/coach_from_brief.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_records_shown.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_subject_card.dart';
 import 'package:intl/intl.dart';
 
 /// Insights: what today is about, up to three moves, what they should bring
@@ -23,52 +28,85 @@ class InsightsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final brief = ref.watch(dailyBriefProvider);
+    final day = ref.watch(coachDayProvider).valueOrNull;
     final today = ref.watch(clockProvider).now();
 
-    return HxScreenShell(
-      title: 'Insights',
-      showBack: ModalRoute.of(context)?.canPop ?? false,
-      children: [
-        Text(
-          DateFormat('EEEE d MMMM').format(today),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: context.hx.secondary,
-          ),
-        ),
-        const SizedBox(height: HxSpace.x3),
-        ...brief.when(
-          // A button changes what the page reads; keep it on screen meanwhile.
-          skipLoadingOnReload: true,
-          loading: () => const [
-            SizedBox(
-              height: 240,
-              child: Center(child: CircularProgressIndicator()),
+    return CoachRecordsShown(
+      includeCalls: true,
+      child: HxScreenShell(
+        title: 'Insights',
+        showBack: ModalRoute.of(context)?.canPop ?? false,
+        children: [
+          Text(
+            DateFormat('EEEE d MMMM').format(today),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: context.hx.secondary,
             ),
-          ],
-          error: (error, _) => [
-            HxLoadError(error, message: "Couldn't put today together."),
-          ],
-          data: (data) => _sections(context, data),
-        ),
-        const SizedBox(height: HxSpace.x4),
-        OutlinedButton(
-          onPressed: () => context.push(AppRoutes.insightsTrends),
-          child: const Text('See the numbers · every chart, in one place →'),
-        ),
-        const SizedBox(height: HxSpace.x5),
-      ],
+          ),
+          const SizedBox(height: HxSpace.x3),
+          ...brief.when(
+            // A button changes what the page reads; keep it on screen meanwhile.
+            skipLoadingOnReload: true,
+            loading: () => const [
+              SizedBox(
+                height: 240,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ],
+            error: (error, _) => [
+              HxLoadError(error, message: "Couldn't put today together."),
+            ],
+            data: (data) => _sections(context, data, day),
+          ),
+          const SizedBox(height: HxSpace.x4),
+          OutlinedButton(
+            onPressed: () => context.push(AppRoutes.insightsTrends),
+            child: const Text('See the numbers · every chart, in one place →'),
+          ),
+          const SizedBox(height: HxSpace.x5),
+        ],
+      ),
     );
   }
 
-  List<Widget> _sections(BuildContext context, DailyBrief brief) {
+  /// The hero: the coach list's top item. While that list is still loading,
+  /// or could not be read, the brief's own subject stands in.
+  Widget? _hero(DailyBrief brief, CoachDay? day) {
+    final briefSubject = brief.subject;
+    final cards = brief.story.length;
+    if (day == null) {
+      return briefSubject == null
+          ? null
+          : BriefHeroCard(subject: briefSubject, cards: cards);
+    }
+    final top = day.subject;
+    if (top == null) return null;
+    if (top.hasStory && briefSubject != null) {
+      return BriefHeroCard(subject: briefSubject, cards: cards);
+    }
+    return CoachSubjectCard(item: top);
+  }
+
+  List<Widget> _sections(
+    BuildContext context,
+    DailyBrief brief,
+    CoachDay? day,
+  ) {
     if (brief.isNew) return const [BriefStartCard()];
     const gap = SizedBox(height: HxSpace.x5);
-    final calls = brief.calls;
+    final calls =
+        day?.calls ??
+        [
+          for (final item in coachItemsFromBrief(brief))
+            if (item.id.startsWith('brief:call:')) item,
+        ];
+    // "If all three go well" only reads true when those are the three shown.
+    final shownIds = {for (final call in calls) call.id};
+    final outlookHolds = brief.calls.every(
+      (c) => shownIds.contains('brief:call:${c.domain.name}'),
+    );
     return [
-      if (brief.subject case final subject?) ...[
-        BriefHeroCard(subject: subject, cards: brief.story.length),
-        gap,
-      ],
+      if (_hero(brief, day) case final hero?) ...[hero, gap],
       if (calls.isNotEmpty) ...[
         Text(
           "Today's call",
@@ -90,8 +128,8 @@ class InsightsView extends ConsumerWidget {
         BriefCallsList(calls: calls),
         gap,
       ],
-      if (brief.expectations case final expectations?) ...[
-        BriefOutlookCard(expectations: expectations, calls: calls),
+      if (brief.expectations case final expectations? when outlookHolds) ...[
+        BriefOutlookCard(expectations: expectations, calls: brief.calls),
         gap,
       ],
       if (brief.wins.isNotEmpty) ...[BriefWinsCard(wins: brief.wins), gap],

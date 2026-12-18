@@ -21,7 +21,9 @@ List<CoachItem> coachItemsFromHercul(Iterable<HerculMessage> messages) => [
         HerculCta(type: 'route', :final value) => CoachOpenRoute('Open', value),
         _ => null,
       },
-      cooldownKey: message.ruleId,
+      // Not the bare rule id: the Hercul report logs that when a message is
+      // opened there, and would then hide it from itself.
+      cooldownKey: 'hercul:${message.ruleId}',
       cooldownDays: message.cooldownDays,
     ),
 ];
