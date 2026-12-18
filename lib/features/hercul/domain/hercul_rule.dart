@@ -215,11 +215,15 @@ class HerculMessage {
   final String text;
   final HerculCta? cta;
 
+  /// The rule's own cooldown, so the coach list can keep it quiet too.
+  final int cooldownDays;
+
   const HerculMessage({
     required this.ruleId,
     required this.domain,
     required this.priority,
     required this.text,
     this.cta,
+    this.cooldownDays = 7,
   });
 }

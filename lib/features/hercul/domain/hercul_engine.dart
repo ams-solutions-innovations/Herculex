@@ -62,6 +62,7 @@ abstract final class HerculEngine {
           priority: rule.priority,
           text: render(rule.copy[tone]!, context),
           cta: rule.cta,
+          cooldownDays: rule.cooldownDays,
         ),
       );
       if (out.length >= limit) break;
