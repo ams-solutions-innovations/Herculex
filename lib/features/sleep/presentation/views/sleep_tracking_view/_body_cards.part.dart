@@ -36,16 +36,31 @@ extension on _SleepTrackingViewState {
         );
       case SleepCard.tonight:
         final outlook = report?.outlook;
-        if (!night.isToday ||
-            outlook == null ||
-            !SleepTonightOutlookCard.hasContent(outlook)) {
-          return null;
+        if (!night.isToday || outlook == null) return null;
+        final outlookCard = SleepTonightOutlookCard.hasContent(outlook)
+            ? SleepTonightOutlookCard(
+                outlook: outlook,
+                use24h: night.use24h,
+                onTry: night.canTry ? _tryPattern : null,
+                onWindDown: () => context.push(AppRoutes.sleepWindDown),
+              )
+            : null;
+        // The alarm sits under Tonight, in the same slot, so the card layout
+        // the person chose is untouched. It is left out on a build that
+        // cannot set one.
+        final kind = ref.watch(alarmKindProvider).valueOrNull;
+        final alarmCard = kind == null || kind == AlarmKind.none
+            ? null
+            : SleepWakeAlarmCard(kind: kind);
+        if (outlookCard == null || alarmCard == null) {
+          return outlookCard ?? alarmCard;
         }
-        return SleepTonightOutlookCard(
-          outlook: outlook,
-          use24h: night.use24h,
-          onTry: night.canTry ? _tryPattern : null,
-          onWindDown: () => context.push(AppRoutes.sleepWindDown),
+        return Column(
+          children: [
+            outlookCard,
+            const SizedBox(height: HxSpace.x4),
+            alarmCard,
+          ],
         );
       default:
         return null;
