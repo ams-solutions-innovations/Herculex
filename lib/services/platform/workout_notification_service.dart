@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:herculex/core/utils/local_timezone.dart';
+import 'package:herculex/features/coach/data/coach_story_taps.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_action_queue.dart';
 import 'package:herculex/features/fasting/domain/fasting_schedule_payload.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_notification_scheduler.dart';
@@ -233,6 +234,7 @@ class WorkoutNotificationService {
           if (await dispatchWeeklyReportPayload(details.payload)) return;
           if (await dispatchSleepOutlookPayload(details.payload)) return;
           if (await SleepCheckInTaps.dispatch(details)) return;
+          if (await CoachStoryTaps.dispatch(details)) return;
 
           final scheduleId = fastingScheduleIdFromPayload(details.payload);
           if (scheduleId != null) {

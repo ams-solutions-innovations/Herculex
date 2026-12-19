@@ -392,10 +392,22 @@ class NotificationSettingsView extends ConsumerWidget {
               value: settings.sleepCheckInEnabled,
               onChanged: notifier.setSleepCheckInEnabled,
             ),
-            if (settings.sleepCheckInEnabled) ...[
+            const HxSettingsDivider(),
+            _SettingsSwitchTile(
+              icon: Icons.auto_stories_outlined,
+              title: 'Morning story',
+              subtitle: settings.sleepCheckInEnabled
+                  ? "Today's one thing opens after you rate your night."
+                  : "Today's one thing, once a morning.",
+              value: settings.coachStoryEnabled,
+              onChanged: notifier.setCoachStoryEnabled,
+            ),
+            if (settings.sleepCheckInEnabled || settings.coachStoryEnabled) ...[
               const HxSettingsDivider(),
               _TimePillRow(
-                label: 'Check-in time',
+                label: settings.sleepCheckInEnabled
+                    ? 'Check-in time'
+                    : 'Morning time',
                 caption: 'Noon at the latest',
                 timeHHMM: settings.sleepCheckInTimeHHMM,
                 onTap: () => _pickSleepCheckInTime(

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
-import 'package:herculex/features/analytics/presentation/widgets/brief_action_button.dart';
+import 'package:herculex/features/coach/domain/coach_item.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_action_button.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_look.dart';
 
 /// Today's call: one move each, with the button that does it.
 class BriefCallsList extends StatelessWidget {
   const BriefCallsList({super.key, required this.calls});
 
-  final List<DailyCall> calls;
+  final List<CoachItem> calls;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -25,24 +27,20 @@ class BriefCallsList extends StatelessWidget {
 class _CallCard extends StatelessWidget {
   const _CallCard({required this.call});
 
-  final DailyCall call;
+  final CoachItem call;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    final (name, color) = switch (call.domain) {
-      CallDomain.sleep => ('SLEEP', hx.domainRecovery),
-      CallDomain.food => ('FOOD', hx.domainNutrition),
-      CallDomain.workout => ('WORKOUT', hx.domainTraining),
-    };
+    final (name, color) = coachLook(context, call);
 
     return HxCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            name,
+            name.toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               letterSpacing: 1,
@@ -51,16 +49,18 @@ class _CallCard extends StatelessWidget {
           ),
           const SizedBox(height: HxSpace.x2),
           Text(
-            call.title,
+            call.headline,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: HxSpace.x1),
-          Text(
-            call.line,
-            style: theme.textTheme.bodyMedium?.copyWith(color: hx.secondary),
-          ),
+          if (call.body.isNotEmpty) ...[
+            const SizedBox(height: HxSpace.x1),
+            Text(
+              call.body,
+              style: theme.textTheme.bodyMedium?.copyWith(color: hx.secondary),
+            ),
+          ],
           const SizedBox(height: HxSpace.x3),
           if (call.done)
             Row(
@@ -76,17 +76,17 @@ class _CallCard extends StatelessWidget {
                 ),
               ],
             )
-          else
-            BriefActionButton(action: call.action),
+          else if (call.action case final action?)
+            CoachActionButton(action: action),
         ],
       ),
     );
   }
 
-  static String _doneLabel(DailyCall call) => switch (call.domain) {
-    CallDomain.sleep => 'Reminder set',
-    CallDomain.food => 'Done for today',
-    CallDomain.workout => 'Sorted',
+  static String _doneLabel(CoachItem call) => switch (call.domain) {
+    CoachDomain.sleep => 'Reminder set',
+    CoachDomain.food => 'Done for today',
+    _ => 'Sorted',
   };
 }
 

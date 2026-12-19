@@ -2,10 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:herculex/features/analytics/presentation/widgets/insights_entry_card.dart';
-import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
@@ -17,6 +14,8 @@ import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_line_card.dart';
 import 'package:herculex/features/dashboard/application/dashboard_drag_session.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
@@ -35,6 +34,7 @@ import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badg
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/supplements/presentation/supplement_tracker_widget.dart';
+import 'package:herculex/features/training_coaching/presentation/widgets/training_coaching_panel.dart';
 import 'package:herculex/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart';
 import 'package:herculex/features/workout_import/presentation/missed_workout_card.dart';
 import 'package:intl/intl.dart';
@@ -279,7 +279,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               const WeeklyReportReadyCard(),
               if (!editMode) const MissedWorkoutCard(),
               if (!editMode) const TrainingCoachingPanel(),
-              if (!editMode) const InsightsEntryCard(),
+              if (!editMode) const CoachLineCard(),
               // Config-driven widget grid (§18): each slot is a renderer or a
               // stack, two columns, resizable between half and full width.
               StaggeredGrid.count(

@@ -60,6 +60,7 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
       s.weeklyReportEnabled,
       s.sleepOutlookEnabled,
       s.sleepCheckInEnabled,
+      s.coachStoryEnabled,
     ];
     final old = switches(before);
     final now = switches(after);
@@ -128,6 +129,10 @@ class NotificationSettingsNotifier extends StateNotifier<NotificationSettings> {
 
   Future<void> setSleepCheckInEnabled(bool enabled) async {
     await update(state.copyWith(sleepCheckInEnabled: enabled));
+  }
+
+  Future<void> setCoachStoryEnabled(bool enabled) async {
+    await update(state.copyWith(coachStoryEnabled: enabled));
   }
 
   /// Stored as picked, but never later than noon.

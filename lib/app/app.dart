@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,9 @@ import 'package:herculex/features/auth/application/account_session_providers.dar
 import 'package:herculex/features/auth/presentation/widgets/auth_link_failure_listener.dart';
 import 'package:herculex/features/auth/presentation/widgets/auth_password_recovery_listener.dart';
 import 'package:herculex/features/buddy/application/buddy_providers.dart';
+import 'package:herculex/features/coach/application/coach_providers.dart';
+import 'package:herculex/features/coach/data/coach_story_taps.dart';
+import 'package:herculex/features/coach/domain/coach_story_notification.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/data/fasting_schedule_action_queue.dart';
@@ -218,6 +222,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             await _openSleepOutlook();
           } else if (sleepCheckInDateFromPayload(payload) case final night?) {
             await _openSleepCheckIn(night);
+          } else if (coachStoryDateFromPayload(payload) != null) {
+            await _openCoachStory();
           } else if (isSupplementPayload(payload)) {
             final suppId = supplementIdFromPayload(payload);
             if (suppId != null) {
@@ -1118,7 +1124,31 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     await WidgetsBinding.instance.endOfFrame;
     final context = rootNavigatorKey.currentContext;
     if (context == null || !context.mounted) return;
+    final repo = ref.read(sleepCheckInRepositoryProvider);
+    final rated = repo.forDate(night) != null;
     await SleepCheckInSheet.show(context, night: night);
+    // The morning has one ping: once the night is rated, the story follows.
+    final nowRated = ref.read(sleepCheckInRepositoryProvider).forDate(night);
+    if (!rated &&
+        nowRated != null &&
+        ref.read(notificationSettingsProvider).coachStoryEnabled) {
+      await _openCoachStory();
+    }
+  }
+
+  /// Opens today's story over the home screen: the four cards when the day's
+  /// subject has them, otherwise Insights.
+  Future<void> _openCoachStory() async {
+    if (!await _appAccess()) return;
+    final router = ref.read(routerProvider);
+    router.go(AppRoutes.app);
+    var path = AppRoutes.insights;
+    try {
+      path = await ref.read(coachStoryRouteProvider.future);
+    } on Exception catch (e) {
+      if (kDebugMode) debugPrint('Coach story route fell back: $e');
+    }
+    unawaited(router.push(path));
   }
 
   /// An answer from the notification that reached the running app.
@@ -1275,6 +1305,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       WorkoutNotificationService.onSleepOutlookTap = _openSleepOutlook;
       SleepCheckInTaps.onOpen = _openSleepCheckIn;
       SleepCheckInTaps.onAnswer = _answerSleepCheckIn;
+      CoachStoryTaps.onOpen = (_) => _openCoachStory();
       WorkoutNotificationService.onSupplementAction = _handleSupplementAction;
       WorkoutNotificationService.onSupplementTap = _handleSupplementTap;
     }
