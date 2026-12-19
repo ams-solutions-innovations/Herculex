@@ -57,6 +57,10 @@ class SleepWeightliftingImpact {
     muscleRepairExplanation,
   );
 
+  /// Whether last night asks for a lighter session, which is when an
+  /// "Apply to today's workout" button makes sense.
+  bool get offersLighterSession => volumeFactor < 1;
+
   @override
   String toString() =>
       'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, '
@@ -69,8 +73,7 @@ const _enoughSleepHours = 7.0;
 
 /// Said when the score calls the night good but it was still under what
 /// training likes: one story, not "Good night" above and "short night" below.
-const _goodButShortHeadline =
-    'Good sleep, but short: one set less per exercise';
+const _goodButShortHeadline = 'Good sleep, but short: fewer sets today';
 
 /// Evaluation engine translating a night of sleep into weightlifting
 /// adjustments.

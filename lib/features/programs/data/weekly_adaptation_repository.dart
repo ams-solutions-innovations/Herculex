@@ -9,6 +9,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/domain/muscle_recovery_v3.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/health/data/health_service.dart';
+import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/weekly_adaptation_engine.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
@@ -16,6 +17,7 @@ import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 part 'weekly_adaptation_repository/_plan_math.part.dart';
 part 'weekly_adaptation_repository/_skip_proposal.part.dart';
 part 'weekly_adaptation_repository/_proposal_inputs.part.dart';
+part 'weekly_adaptation_repository/_recovery_adjustment.part.dart';
 
 class StoredAdaptationProposal {
   const StoredAdaptationProposal({

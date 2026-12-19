@@ -334,7 +334,7 @@ void main() {
       );
 
       expect(
-        find.text('Good sleep, but short: one set less per exercise'),
+        find.text('Good sleep, but short: fewer sets today'),
         findsOneWidget,
       );
     });

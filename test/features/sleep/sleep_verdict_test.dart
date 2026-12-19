@@ -78,7 +78,7 @@ final _cases = <_Case>[
       training: 'Upper B',
     ),
     headline: 'Good sleep, but short: 1h 30m under your goal.',
-    today: 'Upper B: do one set less per exercise.',
+    today: 'Upper B: fewer sets today.',
     tonight: 'Make some back: bed by 23:15 tonight.',
     tone: SleepVerdictTone.ok,
   ),

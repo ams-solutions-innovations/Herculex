@@ -32,6 +32,7 @@ extension on _SleepTrackingViewState {
         return SleepTrainingMeterCard(
           impact: impact,
           onDetails: () => SleepTrainingSheet.show(context, impact),
+          action: SleepApplyToWorkout(impact: impact),
         );
       case SleepCard.tonight:
         final outlook = report?.outlook;
