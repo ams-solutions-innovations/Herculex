@@ -84,7 +84,7 @@ part 'sleep_tracking_view/_body_cards.part.dart';
 part 'sleep_tracking_view/_week_cards.part.dart';
 part 'sleep_tracking_view/_affects_cards.part.dart';
 
-/// Last night, what the body did, the week and what affects sleep, in cards
+/// Last night, tonight, what the body did, the week and what affects sleep, in cards
 /// the user can reorder and hide.
 class SleepTrackingView extends ConsumerStatefulWidget {
   const SleepTrackingView({super.key});
@@ -222,8 +222,19 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     ];
 
     for (final group in SleepCardGroup.values) {
+      final tonight = group == SleepCardGroup.tonight;
+      if (tonight && !night.isToday) continue;
       final cards = <Widget>[
+        if (tonight)
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => context.push(AppRoutes.sleepWindDown),
+              child: const Text('Wind down'),
+            ),
+          ),
         for (final card in layout.visibleIn(group)) ?_card(card, night, layout),
+        if (tonight) ?_wakeAlarm(),
       ];
       if (cards.isEmpty) continue;
       final earlierNight = group == SleepCardGroup.lastNight && !night.isToday;
@@ -308,11 +319,30 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     );
   }
 
+  // The layout switch hides only the outlook. The two actions work without it.
+  Widget? _wakeAlarm() {
+    final kind = ref.watch(alarmKindProvider).valueOrNull;
+    if (kind == null || kind == AlarmKind.none) return null;
+    return SleepWakeAlarmCard(kind: kind);
+  }
+
+  Widget? _outlook(_Night night) {
+    final outlook = night.report?.outlook;
+    if (outlook == null || !SleepTonightOutlookCard.hasContent(outlook)) {
+      return null;
+    }
+    return SleepTonightOutlookCard(
+      outlook: outlook,
+      use24h: night.use24h,
+      onTry: night.canTry ? _tryPattern : null,
+    );
+  }
+
   /// The card for [card], or null when this night has nothing to put in it.
   Widget? _card(SleepCard card, _Night night, SleepCardLayout layout) =>
       switch (card.group) {
         SleepCardGroup.lastNight => _lastNightCard(card, night, layout),
-        SleepCardGroup.tonight => _tonightCard(night),
+        SleepCardGroup.tonight => _outlook(night),
         SleepCardGroup.body => _bodyCard(card, night),
         SleepCardGroup.week => _weekCard(card, night),
         SleepCardGroup.affects => _affectsCard(card, night, layout),

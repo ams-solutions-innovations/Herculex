@@ -39,36 +39,6 @@ extension on _SleepTrackingViewState {
     }
   }
 
-  Widget? _tonightCard(_Night night) {
-    final outlook = night.report?.outlook;
-    if (!night.isToday || outlook == null) return null;
-    final outlookCard = SleepTonightOutlookCard.hasContent(outlook)
-        ? SleepTonightOutlookCard(
-            outlook: outlook,
-            use24h: night.use24h,
-            onTry: night.canTry ? _tryPattern : null,
-            onWindDown: () => context.push(AppRoutes.sleepWindDown),
-          )
-        : null;
-    // The alarm sits under Tonight, in the same slot, so the card layout
-    // the person chose is untouched. It is left out on a build that
-    // cannot set one.
-    final kind = ref.watch(alarmKindProvider).valueOrNull;
-    final alarmCard = kind == null || kind == AlarmKind.none
-        ? null
-        : SleepWakeAlarmCard(kind: kind);
-    if (outlookCard == null || alarmCard == null) {
-      return outlookCard ?? alarmCard;
-    }
-    return Column(
-      children: [
-        outlookCard,
-        const SizedBox(height: HxSpace.x4),
-        alarmCard,
-      ],
-    );
-  }
-
   /// The vitals of the seven nights ending on the night shown.
   List<SleepMetricNight> _sevenNights(
     _Night night,

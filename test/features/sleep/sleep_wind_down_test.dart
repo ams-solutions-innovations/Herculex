@@ -3,6 +3,7 @@
 // when the phone asks for no motion; "I'm done" saves nothing.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/router.dart' show nativeOnlyRoutes;
@@ -11,13 +12,16 @@ import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/sleep/data/bedtime_reminder_scheduler.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
 import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payload.dart';
+import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
 import 'package:herculex/features/sleep/presentation/views/sleep_wind_down_view.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_breathing_guide.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_tonight_outlook_card.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../support/sleep_page_harness.dart';
 import '../notifications/notification_schedulers_test.dart'
     show FakeLocalNotificationsPlugin;
 
@@ -205,28 +209,41 @@ void main() {
       expect(nativeOnlyRoutes, isNot(contains(AppRoutes.sleepWindDown)));
     });
 
-    testWidgets('the Tonight card has a Wind down button', (tester) async {
-      var opened = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: SleepTonightOutlookCard(
-                outlook: _outlook(),
-                use24h: true,
-                onWindDown: () => opened++,
-              ),
-            ),
+    testWidgets('Wind down opens from Sleep without an outlook', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final container = await pumpSleepPage(
+        tester,
+        prefs: await SharedPreferences.getInstance(),
+      );
+      final router = GoRouter(
+        initialLocation: AppRoutes.sleep,
+        routes: [
+          GoRoute(
+            path: AppRoutes.sleep,
+            builder: (_, _) => const SleepTrackingView(),
           ),
+          GoRoute(
+            path: AppRoutes.sleepWindDown,
+            builder: (_, _) => const SleepWindDownView(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
-
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Wind down'));
-      expect(opened, 1);
+      await _settle(tester);
+      expect(find.byType(SleepBreathingGuide), findsOneWidget);
     });
 
-    testWidgets('without a callback the card shows no button', (tester) async {
+    testWidgets('the outlook does not duplicate Wind down', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkTheme,
