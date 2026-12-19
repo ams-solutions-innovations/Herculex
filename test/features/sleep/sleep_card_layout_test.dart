@@ -4,6 +4,45 @@ import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test(
+    'a saved body layout moves Tonight alone and keeps hidden choices',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'sleep_layout_v1':
+            'stages:1,timeline:0,summary:1,today:1,'
+            'training:1,tonight:0,vitals:0,heartRate:1,hrvTrend:1,hrv:1,'
+            'debt:0,average:1,tags:0,patterns:1',
+      });
+      final repo = SleepLayoutRepository(await SharedPreferences.getInstance());
+      final layout = repo.load();
+      expect(SleepCard.tonight.group.label, 'Tonight');
+      expect(layout.slotsOf(SleepCard.tonight.group), [
+        (card: SleepCard.tonight, visible: false),
+      ]);
+      expect(layout.visibleIn(SleepCardGroup.body), [
+        SleepCard.training,
+        SleepCard.heartRate,
+        SleepCard.hrvTrend,
+        SleepCard.hrv,
+      ]);
+      expect(layout.visibleIn(SleepCardGroup.lastNight), [
+        SleepCard.stages,
+        SleepCard.summary,
+        SleepCard.today,
+      ]);
+      expect(
+        layout.visibleIn(SleepCardGroup.week),
+        isNot(contains(SleepCard.debt)),
+      );
+      expect(
+        layout.visibleIn(SleepCardGroup.affects),
+        isNot(contains(SleepCard.tags)),
+      );
+      await repo.save(layout);
+      expect(repo.load().slots, layout.slots);
+    },
+  );
+
   test('a moved and hidden card stays that way after saving', () async {
     SharedPreferences.setMockInitialValues({});
     final repo = SleepLayoutRepository(await SharedPreferences.getInstance());

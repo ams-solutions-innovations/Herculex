@@ -475,6 +475,10 @@ On `fix/sleep-day-cutoff`. Found on the phone: at 00:01 the Sleep page switched 
 - **Tests:** `sleep_day_test.dart` (23:59, 00:01, 03:59, 04:00, 04:01, a 02:00 wake, naps, both DST nights, month and year ends), `sleep_day_provider_test.dart` (the real database: a sleep that ended at 02:00, the outlook at 00:01 / 00:30 / 03:59 / 04:01; fake time: the flips at 04:00 and 15:00, no change across midnight), `sleep_day_page_test.dart` (the Tonight card and Wind down at 00:01, 00:30 and 03:59, no "Good morning", and none of it at 04:01). Tests that build their own container pin the day with `fixedSleepDayAt` (`test/support/fixed_sleep_day.dart`); the real provider needs a database and keeps a timer.
 - **No schema change.** Info.plist, AndroidManifest, Podfile and entitlements are untouched.
 
+### As built (2026-12-19) — Last night and Tonight
+
+Sleep opens with Last night until 18:00 local time, then puts Tonight first until the next sleep day starts at 04:00 or an earlier qualifying wake. The outlook still starts at 15:00. The header names the leading night and its date range. Both sections stay on the page. Swipe right from Tonight or tap the left arrow to bring Last night to the top without changing the wake date. The next step goes into history, where “Back to last night” returns to the current sleep day. Wind down and the wake controls on supported phones remain available with a hidden or missing outlook. The morning note explains that wake times count from now and can fall later the same day. The existing `tonight` preference controls the outlook in its own group. All other card choices stay in place, including the retrospective tags for the evening before the selected sleep.
+
 ---
 
 ## Phase 8: The alarm (hardest, ~3–4 days plus testing on the device)

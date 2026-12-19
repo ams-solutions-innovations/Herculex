@@ -1,9 +1,10 @@
 // The order of the cards on the Sleep page and which are hidden. Pure Dart,
 // stored the way the dashboard stores its own layout.
 
-/// The four parts of the page, in this order. A card stays in its group.
+/// The parts of the page in the card editor. A card stays in its group.
 enum SleepCardGroup {
   lastNight('Last night'),
+  tonight('Tonight'),
   body('Your body'),
   week('Week'),
   affects('What affects you');
@@ -20,12 +21,12 @@ enum SleepCard {
   today(SleepCardGroup.lastNight, 'What it means today'),
   timeline(SleepCardGroup.lastNight, 'Hour by hour'),
   stages(SleepCardGroup.lastNight, 'Stages'),
+  tonight(SleepCardGroup.tonight, 'Sleep outlook'),
   hrv(SleepCardGroup.body, 'HRV'),
   heartRate(SleepCardGroup.body, 'Heart rate'),
   vitals(SleepCardGroup.body, 'Breathing and blood oxygen'),
   hrvTrend(SleepCardGroup.body, 'HRV over 30 nights'),
   training(SleepCardGroup.body, "Today's training"),
-  tonight(SleepCardGroup.body, 'Tonight'),
   average(SleepCardGroup.week, 'Weekly average'),
   bedtimes(SleepCardGroup.week, 'When you slept'),
   regularity(SleepCardGroup.week, 'Regularity'),
