@@ -23,6 +23,7 @@ import 'package:herculex/features/sleep/application/sleep_intelligence_providers
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/application/wake_alarm_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/intelligence/metric_deviation.dart';
 import 'package:herculex/features/sleep/domain/intelligence/night_features.dart';
@@ -69,8 +70,10 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_today_card.da
 import 'package:herculex/features/sleep/presentation/widgets/sleep_tonight_outlook_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_training_meter_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_vitals_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_wake_alarm_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_wake_pattern_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_week_average_card.dart';
+import 'package:herculex/services/platform/alarm_service.dart';
 import 'package:intl/intl.dart';
 
 part 'sleep_tracking_view/_chrome.part.dart';

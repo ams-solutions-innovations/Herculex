@@ -55,6 +55,7 @@ import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/rail_tools.dart';
 import 'package:herculex/features/shell/router_location_builder.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/application/wake_alarm_providers.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_taps.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
@@ -209,6 +210,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     Future<void>.microtask(_drainPendingFastingScheduleActions);
     Future<void>.microtask(_drainPendingWeeklyReportOpen);
     Future<void>.microtask(_drainPendingSupplementActions);
+    Future<void>.microtask(_drainOpenedAlarm);
     Future<void>.microtask(() async {
       // The plugin does not fire the tap callback for the launching tap.
       final plugin = ref.read(localNotificationsPluginProvider);
@@ -518,6 +520,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     _drainPendingFastingScheduleActions();
     unawaited(_drainPendingWeeklyReportOpen());
     unawaited(_drainPendingSupplementActions());
+    unawaited(_drainOpenedAlarm());
     unawaited(_checkAndAutoStartFastingSchedules());
   }
 
@@ -1176,6 +1179,16 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final prefs = ref.read(sharedPreferencesProvider);
     if (await PendingWeeklyReportOpenQueue.take(prefs)) {
       await _openWeeklyReport();
+    }
+  }
+
+  /// Stopping the wake-up alarm (or its Open button) leaves the check-in for
+  /// that morning with the native side; this opens it.
+  Future<void> _drainOpenedAlarm() async {
+    final payload = await ref.read(alarmServiceProvider).takeOpenedPayload();
+    if (!mounted) return;
+    if (sleepCheckInDateFromPayload(payload) case final night?) {
+      await _openSleepCheckIn(night);
     }
   }
 

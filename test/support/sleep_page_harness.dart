@@ -11,11 +11,13 @@ import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart'
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/application/wake_alarm_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/sleep_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
+import 'package:herculex/services/platform/alarm_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_clock.dart';
@@ -69,6 +71,11 @@ Future<ProviderContainer> pumpSleepPage(
       // Nothing planned; the real one keeps a timer running until midnight.
       todaysScheduledWorkoutProvider.overrideWith((ref) async => null),
       sleepDayWorkoutProvider.overrideWith((ref) async => null),
+      // A build that cannot set an alarm, so the page has no alarm card and
+      // no stream of tomorrow's sessions behind it. The alarm card's own tests
+      // override both.
+      alarmServiceProvider.overrideWithValue(const NoAlarmService()),
+      firstSessionTomorrowProvider.overrideWith((ref) async => null),
       if (report != null)
         sleepIntelligenceProvider(
           sleepPageIso,

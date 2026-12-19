@@ -14,6 +14,8 @@
 	<string>Sync steps, active calories, sleep, heart rate, heart rate variability, breathing rate, blood oxygen and wrist temperature to show how your nights compare with your usual and give training and nutrition advice.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Record completed workouts, body weight, hydration, and nutrition data to Apple Health.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Ring your wake-up alarm at the time you set, even when your phone is on silent.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Herculex uses calendar access to sync your scheduled workouts.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

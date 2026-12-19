@@ -44,4 +44,42 @@ void main() {
   test('a night without stages reads empty', () async {
     expect(await repo.watchSegments('2026-12-09').first, isEmpty);
   });
+
+  group('recentNightSegments', () {
+    test('is the newest nights first, each in time order', () async {
+      final a = DateTime(2026, 12, 7, 23);
+      final b = DateTime(2026, 12, 8, 23);
+      await add('2026-12-08', 'light', a.add(const Duration(minutes: 20)), 60);
+      await add('2026-12-08', 'awake', a, 20);
+      await add('2026-12-09', 'awake', b, 10);
+      await add('2026-12-09', 'light', b.add(const Duration(minutes: 10)), 60);
+
+      final nights = await repo.recentNightSegments(14);
+
+      expect(nights, hasLength(2));
+      expect(nights.first.first.from, b);
+      expect(nights.last.map((s) => s.stage), [
+        SleepStage.awake,
+        SleepStage.light,
+      ]);
+    });
+
+    test('reads no more than the newest nights asked for', () async {
+      for (var d = 5; d <= 9; d++) {
+        await add('2026-12-0$d', 'light', DateTime(2026, 12, d, 23), 60);
+      }
+      expect(await repo.recentNightSegments(3), hasLength(3));
+    });
+
+    test('leaves out nights older than the window', () async {
+      await add('2026-11-01', 'light', DateTime(2026, 11, 1, 23), 60);
+      await add('2026-12-08', 'light', DateTime(2026, 12, 8, 23), 60);
+      expect(await repo.recentNightSegments(14), hasLength(1));
+    });
+
+    test('drops a stage it does not know', () async {
+      await add('2026-12-08', 'unknown', DateTime(2026, 12, 8, 23), 60);
+      expect(await repo.recentNightSegments(14), isEmpty);
+    });
+  });
 }
