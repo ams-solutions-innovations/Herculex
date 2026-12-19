@@ -44,6 +44,27 @@ final class OpenPlanned extends BriefAction {
   final int scheduleId;
 }
 
+/// Make today's planned session lighter, as the Sleep page's Apply does: the
+/// page shows the real sets before and after, and the change is undoable.
+/// [fallback] is what the button opens when the session cannot be changed (it
+/// belongs to no program, or has started).
+final class ApplyLighter extends BriefAction {
+  const ApplyLighter(
+    super.label, {
+    required this.scheduleId,
+    required this.volumeFactor,
+    required this.reason,
+    required this.fallback,
+  });
+
+  final int scheduleId;
+  final double volumeFactor;
+
+  /// Why, in the words the confirm sheet opens with.
+  final String reason;
+  final OpenPlanned fallback;
+}
+
 final class OpenSession extends BriefAction {
   const OpenSession(super.label, {required this.sessionId});
 

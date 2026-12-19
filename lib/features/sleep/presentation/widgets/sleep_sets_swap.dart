@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
 
 /// A set count that changes in front of you: "4 sets" lifts away and "3 sets"
 /// settles in, in 0.45 s. Only a transform and an opacity move. When the phone
@@ -20,7 +21,7 @@ class SleepSetsSwap extends StatelessWidget {
   final int to;
   final TextStyle? style;
 
-  static String label(int sets) => sets == 1 ? '1 set' : '$sets sets';
+  static String label(int sets) => setsLabel(sets);
 
   @override
   Widget build(BuildContext context) {

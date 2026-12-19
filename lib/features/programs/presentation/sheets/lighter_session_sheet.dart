@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/programs/application/lighter_session.dart';
 import 'package:herculex/features/programs/data/weekly_adaptation_repository.dart';
-import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
-import 'package:herculex/features/sleep/presentation/widgets/sleep_sets_swap.dart';
+import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
 
 /// "Lighter session today?": every exercise that loses sets, before and after,
 /// and one button that makes the change. It touches today's session only.
-class SleepApplySheet extends StatefulWidget {
-  const SleepApplySheet({
+class LighterSessionSheet extends StatefulWidget {
+  const LighterSessionSheet({
     super.key,
     required this.preview,
     required this.onConfirm,
   });
 
-  final SleepApplyPreview preview;
+  final LighterSessionPreview preview;
 
   /// Writes the change. Throws if the plan moved on since it was previewed.
   final Future<void> Function() onConfirm;
@@ -22,20 +22,21 @@ class SleepApplySheet extends StatefulWidget {
   /// Resolves to true when the change was made.
   static Future<bool> show(
     BuildContext context, {
-    required SleepApplyPreview preview,
+    required LighterSessionPreview preview,
     required Future<void> Function() onConfirm,
   }) async =>
       await HxSheet.show<bool>(
         context,
-        builder: (_) => SleepApplySheet(preview: preview, onConfirm: onConfirm),
+        builder: (_) =>
+            LighterSessionSheet(preview: preview, onConfirm: onConfirm),
       ) ??
       false;
 
   @override
-  State<SleepApplySheet> createState() => _SleepApplySheetState();
+  State<LighterSessionSheet> createState() => _LighterSessionSheetState();
 }
 
-class _SleepApplySheetState extends State<SleepApplySheet> {
+class _LighterSessionSheetState extends State<LighterSessionSheet> {
   bool _busy = false;
   String? _error;
 
@@ -104,8 +105,8 @@ class _SleepApplySheetState extends State<SleepApplySheet> {
                 child: Text('Whole session', style: theme.textTheme.bodyLarge),
               ),
               Text(
-                '${SleepSetsSwap.label(preview.before)} → '
-                '${SleepSetsSwap.label(preview.after)}',
+                '${setsLabel(preview.before)} → '
+                '${setsLabel(preview.after)}',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
