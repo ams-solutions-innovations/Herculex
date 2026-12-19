@@ -15,36 +15,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../support/fake_alarm_service.dart';
 import '../../support/fake_clock.dart';
 import '../notifications/notification_schedulers_test.dart'
     show FakeLocalNotificationsPlugin;
-
-class _FakeAlarmService implements AlarmService {
-  AlarmOutcome outcome = AlarmOutcome.set;
-  final requests = <AlarmRequest>[];
-  var cancels = 0;
-
-  @override
-  Future<AlarmKind> kind() async => AlarmKind.alarm;
-
-  @override
-  Future<AlarmAccess> access() async => AlarmAccess.granted;
-
-  @override
-  Future<AlarmAccess> requestAccess() async => AlarmAccess.granted;
-
-  @override
-  Future<AlarmOutcome> schedule(AlarmRequest request) async {
-    requests.add(request);
-    return outcome;
-  }
-
-  @override
-  Future<void> cancel() async => cancels++;
-
-  @override
-  Future<String?> takeOpenedPayload() async => null;
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,13 +26,13 @@ void main() {
   tz.setLocalLocation(tz.getLocation('UTC'));
 
   final now = DateTime(2026, 12, 20, 21);
-  late _FakeAlarmService service;
+  late FakeAlarmService service;
   late FakeLocalNotificationsPlugin plugin;
   late ProviderContainer container;
 
   Future<void> start({Map<String, Object> prefs = const {}}) async {
     SharedPreferences.setMockInitialValues(prefs);
-    service = _FakeAlarmService();
+    service = FakeAlarmService();
     plugin = FakeLocalNotificationsPlugin();
     container = ProviderContainer(
       overrides: [
