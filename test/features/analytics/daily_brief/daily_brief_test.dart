@@ -2,6 +2,7 @@
 // brand-new account.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/brief_calls.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
@@ -235,6 +236,96 @@ void main() {
 
     expect(call.done, isTrue);
     expect((call.action as OpenSession).sessionId, 9);
+  });
+
+  group('go easier', () {
+    // A planned session and no upper day to swap to: the call can only ask for
+    // fewer sets.
+    BriefTraining planned(SessionFocus focus) => BriefTraining(
+      hasPlan: true,
+      today: BriefSession(scheduleId: 4, title: 'Session', focus: focus),
+    );
+
+    DailyBrief legsTired() =>
+        composeDailyBrief(fullDay(trainingData: planned(SessionFocus.lower)));
+
+    DailyBrief upperTired() => composeDailyBrief(
+      DailyBriefInputs(
+        now: now,
+        recovery: BriefRecovery(
+          scores: muscles({'Chest': 40, 'Back': 50, 'Lats': 60}),
+          tomorrow: muscles({}),
+        ),
+        training: planned(SessionFocus.upper),
+      ),
+    );
+
+    test('tired legs offer the lighter session, with sets that are real', () {
+      final call = _call(legsTired(), CallDomain.workout)!;
+
+      expect(call.title, 'Go easier on legs');
+      expect(
+        call.line,
+        'Legs are 47% recovered. Do fewer sets today, and keep your main '
+        'lifts to two.',
+      );
+      final action = call.action as ApplyLighter;
+      expect(action.label, 'Make it lighter');
+      expect(action.scheduleId, 4);
+      expect(action.volumeFactor, lighterSessionVolumeFactor);
+      expect(
+        action.reason,
+        'Legs are 47% recovered, so today gets fewer sets.',
+      );
+      // What the button does when the session cannot be changed.
+      expect(action.fallback.scheduleId, 4);
+    });
+
+    test('a tired upper body offers it too', () {
+      final call = _call(upperTired(), CallDomain.workout)!;
+
+      expect(call.title, 'Go easier today');
+      expect(
+        call.line,
+        'Upper body is 50% recovered. Do fewer sets today, and keep your '
+        'main lifts to two.',
+      );
+      final action = call.action as ApplyLighter;
+      expect(action.scheduleId, 4);
+      expect(
+        action.reason,
+        'Upper body is 50% recovered, so today gets fewer sets.',
+      );
+    });
+
+    test('never promises one set less per exercise', () {
+      for (final brief in [legsTired(), upperTired()]) {
+        expect(_words(brief), isNot(contains('one set less')));
+        expect(_words(brief), isNot(matches(_jargon)));
+      }
+    });
+
+    test('the lighter factor trims accessories and does not zero anything', () {
+      expect(lighterSessionVolumeFactor, inExclusiveRange(0.5, 1));
+    });
+
+    test('a built-up training load only opens the workout', () {
+      final brief = composeDailyBrief(
+        DailyBriefInputs(
+          now: now,
+          recovery: BriefRecovery(
+            scores: muscles({}),
+            tomorrow: muscles({}),
+            deloadSuggested: true,
+          ),
+          training: planned(SessionFocus.upper),
+        ),
+      );
+      final call = _call(brief, CallDomain.workout)!;
+
+      expect(call.title, 'Go lighter today');
+      expect(call.action, isA<OpenPlanned>());
+    });
   });
 
   test('uses the plain words on every surface', () {

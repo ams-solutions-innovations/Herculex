@@ -7,6 +7,7 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/features/analytics/application/daily_brief_actions.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/presentation/sheets/swap_day_sheet.dart';
+import 'package:herculex/features/analytics/presentation/widgets/apply_lighter_button.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 
 /// The one button an insight comes with: it does the thing.
@@ -79,14 +80,23 @@ class _BriefActionButtonState extends ConsumerState<BriefActionButton> {
         openTab(MainTab.train);
       case OpenPlanned(:final scheduleId):
         await router.push(AppPaths.plannedWorkoutPreview(scheduleId));
+      case ApplyLighter(:final fallback):
+        // Drawn by ApplyLighterButton; only the fallback is a plain tap.
+        await _perform(fallback);
       case OpenSession(:final sessionId):
         await router.push(AppPaths.workoutHistory(sessionId));
     }
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonal(
-    onPressed: _busy ? null : _run,
-    child: Text(widget.action.label),
-  );
+  Widget build(BuildContext context) => switch (widget.action) {
+    final ApplyLighter lighter => ApplyLighterButton(
+      action: lighter,
+      fallback: BriefActionButton(action: lighter.fallback),
+    ),
+    _ => FilledButton.tonal(
+      onPressed: _busy ? null : _run,
+      child: Text(widget.action.label),
+    ),
+  };
 }

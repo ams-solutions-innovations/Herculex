@@ -18,6 +18,11 @@ const briefReadyScore = MuscleRecoveryV3.recoveredScoreThreshold;
 /// Data older than this says nothing about today.
 const briefFreshDays = 7;
 
+/// How much of today's sets "Make it lighter" keeps. It is the factor the
+/// recovery adjustment itself uses for poorly recovered muscles, so an accessory
+/// gets floor(sets x 0.75) and a main lift is held to two sets.
+const lighterSessionVolumeFactor = 0.75;
+
 /// How long before the suggested bedtime the reminder goes off.
 const _reminderLead = Duration(minutes: 30);
 
@@ -159,6 +164,14 @@ DailyCall? workoutCall(DailyBriefInputs inputs) {
     done: done,
   );
 
+  ApplyLighter lighter(String because) => ApplyLighter(
+    'Make it lighter',
+    scheduleId: session.scheduleId,
+    volumeFactor: lighterSessionVolumeFactor,
+    reason: '$because, so today gets fewer sets.',
+    fallback: open,
+  );
+
   if (session.isDone) {
     final id = session.completedSessionId;
     return call(
@@ -197,13 +210,15 @@ DailyCall? workoutCall(DailyBriefInputs inputs) {
     }
     return call(
       'Go easier on legs',
-      'Legs are $legs% recovered. Do one set less per exercise.',
+      'Legs are $legs% recovered. $_fewerSets',
+      action: lighter('Legs are $legs% recovered'),
     );
   }
   if (trainsUpper(session.focus) && upper != null && upper < briefReadyScore) {
     return call(
       'Go easier today',
-      'Upper body is $upper% recovered. Do one set less per exercise.',
+      'Upper body is $upper% recovered. $_fewerSets',
+      action: lighter('Upper body is $upper% recovered'),
     );
   }
   if (recovery?.deloadSuggested ?? false) {
@@ -219,6 +234,9 @@ DailyCall? workoutCall(DailyBriefInputs inputs) {
       : 'Planned for today.';
   return call('${session.title} today', ready);
 }
+
+/// What an easier session means, as the recovery adjustment does it.
+const _fewerSets = 'Do fewer sets today, and keep your main lifts to two.';
 
 /// "to tomorrow", or "to Thursday" when the days between are taken.
 String _movesTo(DaySwapPlan plan, int scheduleId, DateTime now) {
