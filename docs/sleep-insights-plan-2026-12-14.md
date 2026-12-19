@@ -522,6 +522,34 @@ On `fix/sleep-day-cutoff`. Found on the phone: at 00:01 the Sleep page switched 
 
 **On an older iOS or Android, if available:** the fallback behaves as the UI said it would.
 
+### As built (2026-12-19)
+
+Branch `feature/sleep-p8-alarm`. No schema change: the alarm the person set lives in `SharedPreferences` (`wake_alarm_v1`), on this device only.
+
+**Answers to the "not verified yet" list** (Context7 and the iOS 26.5 SDK interface):
+- **Android:** `flutter_local_notifications` 18.0.1 already has `AndroidScheduleMode.alarmClock` (`AlarmManagerCompat.setAlarmClock`), the alarm audio usage and the alarm category. No Kotlin and no new dependency. `AndroidManifest.xml` already declared `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM`, so it is untouched. Google Play may ask for a declaration of `USE_EXACT_ALARM` at store submission.
+- **AlarmKit and the app:** `AlarmManager.AlarmConfiguration.alarm` takes a `stopIntent` and a `secondaryIntent`, both `LiveActivityIntent`. The same intent (`openAppWhenRun = true`) is passed to both, so Stop and the Open button each bring the app forward. Whether Stop really opens the app on a locked phone is not documented: it is the first thing to check on the device.
+- **`flutter_alarmkit` was not used.** It needs a Widget Extension target, `NSSupportsLiveActivities`, Bonjour and local-network keys, a scene manifest and AppDelegate patching. `ios/Runner/AlarmKitBridge.swift` is a small channel of our own instead (`herculex/alarmkit`: `isSupported`, `authorizationStatus`, `requestAuthorization`, `schedule`, `cancel`, `takeOpenedPayload`).
+- **Native changes (approved by the founder):** `NSAlarmKitUsageDescription` in `Info.plist`, `AlarmKitBridge.swift` in `project.pbxproj`, and one `attach` line in `AppDelegate.swift`. The Podfile, entitlements, `AndroidManifest.xml` and the drift `schemaVersion` were not touched.
+
+**Open question 5, answered by the founder (2026-12-19): option B.** Below iOS 26 the recommended time is shown everywhere, and what is set is a notification called "Reminder", with the line "Won't ring if your phone is on silent. Set a clock alarm too."
+
+**What was built**
+- **`WakeTimeRecommender`** (`sleep/domain/wake_time_recommender.dart`, pure): cycle 90 min, shortfall tolerance 30 min, cycles `ceil((need - 30) / 90)` clamped to 3..7, debt repaid by at most 1 h (the same rule as `suggestedBedtime`), bedtime floored to 5 min. The alarm is the end of the last cycle at or before `wakeBy`, which is the earlier of (first session start - 60 min) and the usual wake. A time within 10 min of a cycle end counts as fitting. `wakeFeedback` says whether a picked time fits, cuts a cycle, is under the goal, or is later than the deadline; a "later" alternative past the deadline is never offered.
+- **Fall-asleep time** (`sleep_latency.dart`): the median wait to the first non-awake segment over the newest 14 nights, at least 3 usable nights, else 15 min; waits over 90 min are dropped; clamped to 5..60.
+- **Platform layer** (`services/platform/`): `AlarmService` with `AlarmKitAlarmService`, `NotificationAlarmService` (id 4120, channel `wake_alarm`; on Android `alarmClock` with an `inexactAllowWhileIdle` fallback, insistent, alarm sound) and `PlatformAlarmService`, which picks AlarmKit when iOS reports support. `PlatformCapabilities.hasWakeAlarm` hides the card where there is no alarm.
+- **The card** (`SleepWakeAlarmCard`, `SleepCycleWaves`, `SleepAlarmAccessSheet`) sits directly under the Tonight card in the same layout slot. Recommended / My own, a draggable cycle picker that snaps to cycle ends with one haptic per new cycle, a feedback line (warning colour when it cuts a cycle), a wind-down checkbox that is off until ticked, and a "Set alarm" button. Nothing is set until it is pressed. A refusal sets nothing and changes nothing else. "Take it back" cancels the alarm and its reminder. The access screen is one "Continue" button that always opens the system prompt.
+- **The wind-down reminder** is 45 min before the bedtime, id 4101 (the existing one), only when the box is ticked.
+- **Check-in:** the alarm carries `sleepCheckInPayload(<wake morning>)`. On iOS 26 the native side keeps it when the alarm is stopped, and `app.dart` pulls it with `takeOpenedPayload` on launch and on resume (`_drainOpenedAlarm`), which opens the existing check-in. On the notification paths the existing `SleepCheckInTaps` dispatch does it.
+
+**Checks:** whole suite 5,840 passed, 9 skipped; `dart analyze` at the 171 baseline (0 in the new files); `check_structure` at 62. The iOS release build compiles `AlarmKitBridge.swift` (iOS 26.0 and 26.1 forms of the alert) and carries the plist key; the Supabase check prints 0.
+
+**Not built / differs from the plan**
+- **The calendar input** (step 1, optional) is left out: the first fixed event is the first planned session of tomorrow.
+- The alarm card is a separate card under Tonight, not inside it.
+- **Not run on a device:** the AlarmKit ring on silent, Stop opening the check-in, and everything on Android and on iOS below 26. The Android insistent flag and `alarmClock` behaviour are from the plugin source and docs only.
+- The first fixed event is the earliest session of tomorrow that has a start time and is not done, skipped or moved; a session with no time counts as no event.
+
 ---
 
 ## Open questions for the founder (answer before the phase that needs them)
@@ -530,7 +558,7 @@ On `fix/sleep-day-cutoff`. Found on the phone: at 00:01 the Sleep page switched 
 2. **Phase 5:** answered 2026-12-14: Insights stays its own page, with one entry card on Home and one in Labs.
 3. **Phase 5:** answered 2026-12-14: yes, after one confirm that lists every move. The next upper day comes to today, the leg day moves to tomorrow, and the sessions after it shift up to the first free day (a rest day counts as free). Never two sessions on one day, never a dropped one; completed and skipped sessions stay.
 4. **Phase 6:** should AI rewrite the top coach item into the coach voice, or stay deterministic for now?
-5. **Phase 8:** below iOS 26 the alarm can't ring through silent mode. Ship the fallback with a clear note, or hide the alarm on older iOS?
+5. **Phase 8:** answered 2026-12-19: ship the fallback with a clear note (option B), not hide the alarm on older iOS.
 
 ## Size at a glance
 
