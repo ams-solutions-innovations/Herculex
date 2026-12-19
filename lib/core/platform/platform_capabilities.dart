@@ -35,6 +35,10 @@ class PlatformCapabilities {
       (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
 
   bool get hasLocalNotifications => isNative;
+
+  /// A wake-up alarm or reminder at a set minute. Phones only: the desktop
+  /// builds have notifications but nobody sleeps next to them.
+  bool get hasWakeAlarm => isAndroid || isIOS;
   bool get hasHealthPlatform => isNative;
   bool get hasWatchBridge => isNative;
   bool get hasHomeWidgets => isNative;

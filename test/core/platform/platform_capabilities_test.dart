@@ -28,6 +28,24 @@ void main() {
       expect(caps.requiresInitialSync, isFalse);
     });
 
+    test('only the phones can set a wake-up alarm', () {
+      for (final platform in TargetPlatform.values) {
+        final native = PlatformCapabilities(isWeb: false, platform: platform);
+        expect(
+          native.hasWakeAlarm,
+          platform == TargetPlatform.android || platform == TargetPlatform.iOS,
+          reason: platform.name,
+        );
+      }
+      // A phone's browser is still a browser.
+      expect(
+        const PlatformCapabilities.web(
+          platform: TargetPlatform.iOS,
+        ).hasWakeAlarm,
+        isFalse,
+      );
+    });
+
     test('the web has none of them and needs an account', () {
       const caps = PlatformCapabilities.web();
       expect(caps.isNative, isFalse);
