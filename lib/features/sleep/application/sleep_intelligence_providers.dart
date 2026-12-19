@@ -183,35 +183,35 @@ Stream<R> _combineLatest<A, B, R>(
 
 // ── Today and tonight ──────────────────────────────────────────────────────
 
-/// The usual bedtime of tonight as a moment: before noon on the clock it falls
-/// after midnight, so on tomorrow's date. Null while the rhythm has no usual
-/// bedtime.
-DateTime? usualBedtimeTonight(SleepRhythm rhythm, DateTime now) {
+/// The usual bedtime of the evening that began on [eveningDate] (the sleep
+/// day's date) as a moment: before noon on the clock it falls after midnight,
+/// so on the next date. Null while the rhythm has no usual bedtime.
+DateTime? usualBedtimeTonight(SleepRhythm rhythm, DateTime eveningDate) {
   final minute = rhythm.usualBedtimeMinute;
   if (minute == null) return null;
-  final day = minute >= 12 * 60 ? now : now.addDays(1);
+  final day = minute >= 12 * 60 ? eveningDate : eveningDate.addDays(1);
   return DateTime(day.year, day.month, day.day, 0, minute);
 }
 
 /// What today holds so far, for tonight's outlook: read again when today's
 /// food or training changes. The night it leads into is filed under tomorrow.
 final tonightExposuresProvider = FutureProvider<Set<DayExposure>>((ref) async {
-  final now = ref.watch(clockProvider).now();
-  final tomorrow = dateIso(now.addDays(1));
+  // The evening's date, not the calendar's: at 00:30 it is still the day
+  // whose food and training the night follows.
+  final today = ref.watch(sleepDayProvider).date;
+  final tomorrow = dateIso(today.addDays(1));
   // Awaited, so the first emission is part of this build and only later ones
   // (a meal logged, a session saved) read it again.
-  await ref.watch(
-    entriesForDateProvider(DateTime(now.year, now.month, now.day)).future,
-  );
+  await ref.watch(entriesForDateProvider(today).future);
   await ref.watch(recentSessionsProvider.future);
   final nights = await ref.watch(nightFeaturesProvider.future);
   final norms = await ref.watch(personalNormsProvider.future);
-  final rhythm = computeRhythm(nights, asOfIso: dateIso(now));
+  final rhythm = computeRhythm(nights, asOfIso: dateIso(today));
   final inputs = await ref
       .watch(dayInputsRepositoryProvider)
       .forNights(
         [tomorrow],
-        bedtimes: {tomorrow: usualBedtimeTonight(rhythm, now)},
+        bedtimes: {tomorrow: usualBedtimeTonight(rhythm, today)},
       );
   return exposuresFor(inputs[tomorrow]!, norms);
 });
@@ -225,13 +225,15 @@ Set<String> offNights(Map<String, Set<SleepTag>> tagged) => {
 };
 
 /// Everything the engine says about the night [nightIso], most important
-/// first. The outlook is only there for today's night, from mid-afternoon.
+/// first. The outlook is only there for the evening of the sleep day, from
+/// mid-afternoon until the morning starts.
 final sleepIntelligenceProvider =
     FutureProvider.family<SleepIntelligenceReport, String>((
       ref,
       nightIso,
     ) async {
       final now = ref.watch(clockProvider).now();
+      final day = ref.watch(sleepDayProvider);
       final needHours = ref.watch(sleepTargetHoursProvider);
       final use24h = ref.watch(use24HourClockProvider);
       ref.watch(_sleepTagWritesProvider);
@@ -269,12 +271,11 @@ final sleepIntelligenceProvider =
       );
 
       TonightOutlook? outlook;
-      if (nightIso == dateIso(now) &&
-          now.hour >= SleepIntelligenceParams.outlookFromHour) {
+      if (nightIso == dateIso(day.date) && day.isEvening) {
         final records = await ref.watch(
           sleepHistoryProvider(wakePatternDays).future,
         );
-        final tomorrow = now.addDays(1);
+        final tomorrow = day.date.addDays(1);
         final usualWake = wakeByWeekday(
           records,
         )[tomorrow.weekday - DateTime.monday].typical;
@@ -292,7 +293,7 @@ final sleepIntelligenceProvider =
                   0,
                   usualWake % 1440,
                 ),
-          usualBedtime: usualBedtimeTonight(rhythm, now),
+          usualBedtime: usualBedtimeTonight(rhythm, day.date),
           use24h: use24h,
         );
       }
@@ -319,7 +320,7 @@ final sleepIntelligenceProvider =
           use24h: use24h,
           // The trial belongs to today's page: an older night would show
           // where the trial stands now, not where it stood then.
-          trial: nightIso == dateIso(now)
+          trial: nightIso == dateIso(day.date)
               ? await ref.watch(sleepTrialProgressProvider.future)
               : null,
         ),
@@ -355,6 +356,7 @@ class SleepTrialController extends Notifier<SleepTrial?> {
       if (progress?.result.status == TrialStatus.running) return null;
     }
     final now = ref.read(clockProvider).now();
+    final today = ref.read(sleepDayProvider).date;
     final tonight = await ref.read(tonightExposuresProvider.future);
     // A stored trial may have changed while we waited.
     if (state != null) {
@@ -365,7 +367,7 @@ class SleepTrialController extends Notifier<SleepTrial?> {
       id: 'trial-${now.millisecondsSinceEpoch}',
       avoid: avoid,
       outcome: outcome,
-      startIso: addIsoDays(dateIso(now), tonight.contains(avoid) ? 2 : 1),
+      startIso: addIsoDays(dateIso(today), tonight.contains(avoid) ? 2 : 1),
     );
     await ref.read(sleepTrialRepositoryProvider).save(trial);
     state = trial;

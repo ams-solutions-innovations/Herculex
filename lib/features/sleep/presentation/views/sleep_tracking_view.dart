@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
@@ -13,12 +12,12 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
@@ -38,6 +37,7 @@ import 'package:herculex/features/sleep/domain/night_notes.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
+import 'package:herculex/features/sleep/domain/sleep_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_verdict.dart';
@@ -113,9 +113,9 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     // page reads it again.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final now = ref.read(clockProvider).now();
-      final today = sleepIntelligenceProvider(dateIso(now));
-      if (now.hour >= SleepIntelligenceParams.outlookFromHour &&
+      final day = ref.read(sleepDayProvider);
+      final today = sleepIntelligenceProvider(dateIso(day.date));
+      if (day.isEvening &&
           ref.exists(today) &&
           ref.read(today).hasValue &&
           ref.read(today).requireValue.outlook == null) {
@@ -160,7 +160,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   void _goToNextDay() {
     final selected = ref.read(selectedSleepDateProvider);
-    if (!_sameDay(selected, ref.read(clockProvider).now())) {
+    if (!_sameDay(selected, ref.read(sleepDayProvider).date)) {
       _showDate(selected.addDays(1));
     }
   }
@@ -209,7 +209,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         isToday: night.isToday,
         onPrevious: _goToPreviousDay,
         onNext: night.isToday ? null : _goToNextDay,
-        onToday: () => _showDate(ref.read(clockProvider).now()),
+        onToday: () => _showDate(ref.read(sleepDayProvider).date),
       ),
       const SizedBox(height: HxSpace.x4),
       // Only today is asked about.

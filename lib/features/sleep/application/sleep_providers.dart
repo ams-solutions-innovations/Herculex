@@ -1,5 +1,7 @@
 // Riverpod application providers for sleep management, recovery scores, and lifting correlations.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
@@ -8,7 +10,9 @@ import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/data/sleep_check_in_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_repository.dart';
 import 'package:herculex/features/sleep/data/sleep_tags_repository.dart';
+import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
+import 'package:herculex/features/sleep/domain/sleep_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
@@ -112,11 +116,90 @@ final wakePatternProvider = Provider<AsyncValue<List<WeekdayWake>>>(
       ref.watch(sleepHistoryProvider(wakePatternDays)).whenData(wakeByWeekday),
 );
 
-/// Currently selected calendar date in sleep analysis views.
-final selectedSleepDateProvider = StateProvider<DateTime>((ref) {
-  final clock = ref.watch(clockProvider);
-  return clock.now();
-});
+/// Which day the Sleep page is on, and whether it is evening or morning.
+///
+/// The one place the clock becomes a sleep day: it asks [sleepDayFor] and
+/// nothing else compares the calendar date with a night. It reads again at
+/// midnight, at the cut-off, when the evening starts, and the moment the last
+/// sleep ends, or when a record turns up that ended after midnight.
+///
+/// Not auto-disposed: one clock for the whole app, and a screen leaving does
+/// not stop it ticking.
+final sleepDayProvider = NotifierProvider<SleepDayNotifier, SleepDay>(
+  SleepDayNotifier.new,
+);
+
+class SleepDayNotifier extends Notifier<SleepDay> {
+  Timer? _timer;
+
+  /// Read again at every boundary, told only when the day really changed.
+  @override
+  bool updateShouldNotify(SleepDay previous, SleepDay next) => previous != next;
+
+  @override
+  SleepDay build() {
+    final clock = ref.watch(clockProvider);
+    ref.onDispose(() => _timer?.cancel());
+    final now = clock.now();
+    // A sleep that ended after midnight is filed under the new date.
+    final record = ref
+        .watch(sleepRecordForNightProvider(dateIso(now)))
+        .valueOrNull;
+    final lastSleep = _spanOf(record);
+    _scheduleNext(now, lastSleep);
+    return sleepDayFor(now, lastSleep: lastSleep);
+  }
+
+  void _scheduleNext(DateTime now, SleepSpan? lastSleep) {
+    _timer?.cancel();
+    final today = now.dateOnly;
+    final next =
+        [
+              today.addDays(1),
+              DateTime(
+                today.year,
+                today.month,
+                today.day,
+                defaultSleepDayCutoffHour,
+              ),
+              DateTime(
+                today.year,
+                today.month,
+                today.day,
+                SleepIntelligenceParams.outlookFromHour,
+              ),
+              ?lastSleep?.end,
+            ]
+            .where((t) => t.isAfter(now))
+            .fold<DateTime?>(
+              null,
+              (soonest, t) =>
+                  soonest == null || t.isBefore(soonest) ? t : soonest,
+            );
+    if (next == null) return;
+    _timer = Timer(next.difference(now), ref.invalidateSelf);
+  }
+
+  /// Bed to wake of [record]; null without a wake time. A record with no bed
+  /// time starts as long before the wake as it says it slept.
+  static SleepSpan? _spanOf(SleepRecord? record) {
+    final wake = record?.wakeTime;
+    if (record == null || wake == null) return null;
+    return SleepSpan(
+      start:
+          record.bedtime ??
+          wake.subtract(Duration(minutes: (record.totalHours * 60).round())),
+      end: wake,
+    );
+  }
+}
+
+/// The sleep date shown on the Sleep page. It starts on, and follows, the
+/// current [sleepDayProvider] date, so the page opens on tonight's evening at
+/// 00:30 and on the new morning from the cut-off.
+final selectedSleepDateProvider = StateProvider<DateTime>(
+  (ref) => ref.watch(sleepDayProvider.select((day) => day.date)),
+);
 
 /// The user's nightly sleep goal in hours, kept on this phone and synced with
 /// the account.

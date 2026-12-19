@@ -12,7 +12,7 @@ List<DateTime> _weekEnding(DateTime end) => [
 class _Night {
   const _Night({
     required this.date,
-    required this.now,
+    required this.sleepDay,
     required this.record,
     required this.picture,
     required this.report,
@@ -27,7 +27,9 @@ class _Night {
   });
 
   final DateTime date;
-  final DateTime now;
+
+  /// Which day the page is on, and whether it is evening or morning.
+  final SleepDay sleepDay;
   final SleepRecord? record;
 
   /// Null without a record.
@@ -48,7 +50,7 @@ class _Night {
 
   _Night withVerdict(SleepVerdict verdict) => _Night(
     date: date,
-    now: now,
+    sleepDay: sleepDay,
     record: record,
     picture: picture,
     report: report,
@@ -63,7 +65,16 @@ class _Night {
   );
 
   String get iso => dateIso(date);
-  bool get isToday => _sameDay(date, now);
+
+  /// The night on screen is the sleep day's, which at 00:30 is still the
+  /// evening's date.
+  bool get isToday => _sameDay(date, sleepDay.date);
+
+  /// Whether [day] is the sleep day's date.
+  bool isDay(DateTime day) => _sameDay(day, sleepDay.date);
+
+  /// The sleep day's `dateIso`.
+  String get todayIso => dateIso(sleepDay.date);
 
   Map<String, SleepRecord> get recordsByDay => {
     for (final r in history.valueOrNull ?? const <SleepRecord>[]) r.dateIso: r,
@@ -96,10 +107,10 @@ class _Night {
 
 extension on _SleepTrackingViewState {
   _Night _readNight(WidgetRef ref) {
-    final now = ref.watch(clockProvider).now();
+    final sleepDay = ref.watch(sleepDayProvider);
     final date = ref.watch(selectedSleepDateProvider);
     final iso = dateIso(date);
-    final isToday = _sameDay(date, now);
+    final isToday = _sameDay(date, sleepDay.date);
     final goalHours = ref.watch(sleepTargetHoursProvider);
     final use24h = ref.watch(use24HourClockProvider);
     final record = ref.watch(selectedSleepRecordProvider).valueOrNull;
@@ -130,7 +141,7 @@ extension on _SleepTrackingViewState {
 
     final night = _Night(
       date: date,
-      now: now,
+      sleepDay: sleepDay,
       record: record,
       picture: picture,
       report: report,
@@ -146,7 +157,7 @@ extension on _SleepTrackingViewState {
     if (record == null || impact == null) return night;
 
     final workout = isToday
-        ? ref.watch(todaysScheduledWorkoutProvider).valueOrNull
+        ? ref.watch(sleepDayWorkoutProvider).valueOrNull
         : null;
     final usualSleep = night.deviationOf(SleepMetric.totalSleep)?.baseline;
     final deep = night.stages?.deepMinutes;

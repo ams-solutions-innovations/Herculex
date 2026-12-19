@@ -6,7 +6,7 @@ import 'package:herculex/features/notifications/application/notification_setting
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
-import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 
 /// How long the evening alert waits for the day's report before it settles
@@ -30,13 +30,14 @@ final sleepOutlookRescheduleProvider = Provider<Future<void> Function()>((ref) {
       bool enabledNow() =>
           ref.read(notificationSettingsProvider).sleepOutlookEnabled;
       final now = ref.read(clockProvider).now();
-      final today = sleepIntelligenceProvider(dateIso(now));
+      final day = ref.read(sleepDayProvider);
+      final today = sleepIntelligenceProvider(dateIso(day.date));
 
       SleepIntelligenceReport? report;
       if (enabledNow()) {
         // A report built before the outlook exists (it starts at 15:00) is
-        // kept by the provider; read it again once the hour has come.
-        if (now.hour >= SleepIntelligenceParams.outlookFromHour &&
+        // kept by the provider; read it again once the evening has come.
+        if (day.isEvening &&
             ref.exists(today) &&
             ref.read(today).hasValue &&
             ref.read(today).requireValue.outlook == null) {
@@ -56,7 +57,7 @@ final sleepOutlookRescheduleProvider = Provider<Future<void> Function()>((ref) {
         outlook: enabled ? report?.outlook : null,
         usualBedtime: !enabled || report == null
             ? null
-            : usualBedtimeTonight(report.rhythm, now),
+            : usualBedtimeTonight(report.rhythm, day.date),
         now: now,
         use24h: ref.read(use24HourClockProvider),
       );

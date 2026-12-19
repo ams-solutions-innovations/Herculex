@@ -127,7 +127,9 @@ final dailyBriefProvider = FutureProvider.autoDispose<DailyBrief>(
 Future<BriefSleep?> _sleep(Ref ref, DateTime now) async {
   final records = await ref.watch(sleepHistoryProvider(_historyDays).future);
   if (records.isEmpty) return null;
-  final today = now.dateOnly;
+  // The sleep day, not the calendar's: at 00:30 it is still the evening of
+  // the date before, with last night's sleep and tonight's bedtime.
+  final today = ref.watch(sleepDayProvider).date;
   final todayIso = dateIso(today);
   final need = ref.watch(sleepTargetHoursProvider);
   final report = await ref.watch(sleepIntelligenceProvider(todayIso).future);

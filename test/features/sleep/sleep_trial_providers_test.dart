@@ -13,6 +13,7 @@ import 'package:herculex/features/sleep/domain/intelligence/sleep_trial.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
+import '../../support/fixed_sleep_day.dart';
 import '../../support/test_database.dart';
 
 const _stored = SleepTrial(
@@ -36,6 +37,7 @@ Future<ProviderContainer> _container({
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       clockProvider.overrideWithValue(FakeClock(now)),
+      fixedSleepDayAt(now),
       nightFeaturesProvider.overrideWith((ref) => Stream.value(nights)),
       dayExposuresProvider.overrideWith((ref) async => exposures),
       tonightExposuresProvider.overrideWith((ref) async => tonight),
@@ -181,6 +183,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           sharedPreferencesProvider.overrideWithValue(prefs),
           clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 4, 9))),
+          fixedSleepDayAt(DateTime(2026, 12, 4, 9)),
         ],
       );
     });

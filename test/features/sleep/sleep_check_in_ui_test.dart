@@ -17,6 +17,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
+import '../../support/fixed_sleep_day.dart';
 
 const _night = '2026-12-14';
 
@@ -43,6 +44,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 14, 9))),
+        fixedSleepDayAt(DateTime(2026, 12, 14, 9)),
         sleepRecordForNightProvider(
           _night,
         ).overrideWith((ref) => Stream.value(record)),
