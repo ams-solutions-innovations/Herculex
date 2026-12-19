@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:herculex/app/providers.dart' show clockProvider;
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
@@ -95,6 +96,10 @@ class SleepTrackingView extends ConsumerStatefulWidget {
 
 class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  // Presentation only. The outlook can already be ready at 15:00.
+  static const _tonightFromHour = 18;
+  Timer? _switchTimer;
+  bool _tonightFirst = false;
   bool _isSyncing = false;
   double _horizontalDragDistance = 0;
 
@@ -113,6 +118,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _followSleepDate(ref.read(sleepDayProvider).date);
     // A report built in the morning has no outlook; once it is past 15:00 the
     // page reads it again.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -131,8 +137,30 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _switchTimer?.cancel();
     _daySlide.dispose();
     super.dispose();
+  }
+
+  // At 00:30 the sleep date is still yesterday, so its 18:00 has passed.
+  // A new wake date (including an early wake) starts on Last night again.
+  void _followSleepDate(DateTime date, {bool resuming = false}) {
+    _switchTimer?.cancel();
+    final switchAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      _tonightFromHour,
+    );
+    final remaining = switchAt.difference(ref.read(clockProvider).now());
+    if (remaining <= Duration.zero) {
+      _tonightFirst = true;
+      return;
+    }
+    if (!resuming) _tonightFirst = false;
+    _switchTimer = Timer(remaining, () {
+      setState(() => _tonightFirst = true);
+    });
   }
 
   /// Tonight's outlook only exists from 15:00, and nothing re-reads the report
@@ -140,6 +168,12 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (_switchTimer?.isActive ?? false) {
+        setState(
+          () =>
+              _followSleepDate(ref.read(sleepDayProvider).date, resuming: true),
+        );
+      }
       ref.invalidate(sleepIntelligenceProvider);
       // Access may have been granted in the Health app's own settings.
       ref.invalidate(nightVitalsAccessProvider);
@@ -151,7 +185,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   void _slideTo(DateTime? from, DateTime to) {
     if (from == null || _sameDay(from, to)) return;
-    _slideFrom = to.isBefore(from) ? -1 : 1;
+    _slide(forward: to.isAfter(from));
+  }
+
+  void _slide({required bool forward}) {
+    _slideFrom = forward ? 1 : -1;
     if (HxMotion.isReduced(context)) {
       _daySlide.value = 1;
     } else {
@@ -159,14 +197,14 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     }
   }
 
-  void _goToPreviousDay() =>
-      _showDate(ref.read(selectedSleepDateProvider).addDays(-1));
+  void _showTonight(bool tonight) {
+    setState(() => _tonightFirst = tonight);
+    _slide(forward: tonight);
+  }
 
-  void _goToNextDay() {
-    final selected = ref.read(selectedSleepDateProvider);
-    if (!_sameDay(selected, ref.read(sleepDayProvider).date)) {
-      _showDate(selected.addDays(1));
-    }
+  void _backToLastNight() {
+    _tonightFirst = false;
+    _showDate(ref.read(sleepDayProvider).date);
   }
 
   Future<void> _syncHealthData() async {
@@ -203,17 +241,44 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(sleepDayProvider.select((day) => day.date), (_, date) {
+      _followSleepDate(date);
+    });
     ref.listen<DateTime>(selectedSleepDateProvider, _slideTo);
     final night = _readNight(ref);
     final layout = ref.watch(sleepLayoutProvider);
+
+    final tonightFirst = night.isToday && _tonightFirst;
+
+    void previous() {
+      if (tonightFirst) {
+        _showTonight(false);
+      } else {
+        _showDate(night.date.addDays(-1));
+      }
+    }
+
+    void next() {
+      if (!night.isToday) {
+        final date = night.date.addDays(1);
+        if (night.isDay(date)) {
+          _backToLastNight();
+        } else {
+          _showDate(date);
+        }
+      } else if (!tonightFirst) {
+        _showTonight(true);
+      }
+    }
 
     final children = <Widget>[
       _DateNavigator(
         date: night.date,
         isToday: night.isToday,
-        onPrevious: _goToPreviousDay,
-        onNext: night.isToday ? null : _goToNextDay,
-        onToday: () => _showDate(ref.read(sleepDayProvider).date),
+        tonightFirst: tonightFirst,
+        onPrevious: previous,
+        onNext: tonightFirst ? null : next,
+        onToday: _backToLastNight,
       ),
       const SizedBox(height: HxSpace.x4),
       // Only today is asked about.
@@ -221,7 +286,12 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       const HealthReconnectCard(),
     ];
 
-    for (final group in SleepCardGroup.values) {
+    final groups = [
+      if (tonightFirst) SleepCardGroup.tonight,
+      for (final group in SleepCardGroup.values)
+        if (!tonightFirst || group != SleepCardGroup.tonight) group,
+    ];
+    for (final group in groups) {
       final tonight = group == SleepCardGroup.tonight;
       if (tonight && !night.isToday) continue;
       final cards = <Widget>[
@@ -234,7 +304,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
             ),
           ),
         for (final card in layout.visibleIn(group)) ?_card(card, night, layout),
-        if (tonight) ?_wakeAlarm(),
+        if (tonight) ?_wakeAlarm(night),
       ];
       if (cards.isEmpty) continue;
       final earlierNight = group == SleepCardGroup.lastNight && !night.isToday;
@@ -255,9 +325,9 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       onHorizontalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
         if (_horizontalDragDistance > 50 || velocity > 200) {
-          _goToPreviousDay();
+          previous();
         } else if (_horizontalDragDistance < -50 || velocity < -200) {
-          _goToNextDay();
+          next();
         }
         _horizontalDragDistance = 0;
       },
@@ -294,7 +364,12 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // The date stays put; the day under it slides.
           children.first,
           for (final child in children.skip(1))
-            _DaySlide(animation: _daySlide, from: _slideFrom, child: child),
+            _DaySlide(
+              key: child.key,
+              animation: _daySlide,
+              from: _slideFrom,
+              child: child,
+            ),
           Center(
             child: OutlinedButton.icon(
               onPressed: () => SleepLayoutSheet.show(context),
@@ -320,10 +395,27 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   }
 
   // The layout switch hides only the outlook. The two actions work without it.
-  Widget? _wakeAlarm() {
+  Widget? _wakeAlarm(_Night night) {
     final kind = ref.watch(alarmKindProvider).valueOrNull;
     if (kind == null || kind == AlarmKind.none) return null;
-    return SleepWakeAlarmCard(kind: kind);
+    // Keep an unsaved pick across same-night swipes, never across wake dates.
+    return Column(
+      key: ValueKey('wake-${night.iso}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (night.sleepDay.isMorning)
+          Padding(
+            padding: const EdgeInsets.only(bottom: HxSpace.x2),
+            child: Text(
+              'Wake times count from now and can fall later today.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.hx.onSurfaceVariant,
+              ),
+            ),
+          ),
+        SleepWakeAlarmCard(kind: kind),
+      ],
+    );
   }
 
   Widget? _outlook(_Night night) {

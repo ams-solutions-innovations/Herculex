@@ -18,11 +18,12 @@ class _GroupTitle extends StatelessWidget {
   );
 }
 
-/// Steps through nights; there is no night after today.
+/// Steps through nights; Tonight is the last stop.
 class _DateNavigator extends StatelessWidget {
   const _DateNavigator({
     required this.date,
     required this.isToday,
+    required this.tonightFirst,
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
@@ -30,6 +31,7 @@ class _DateNavigator extends StatelessWidget {
 
   final DateTime date;
   final bool isToday;
+  final bool tonightFirst;
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onToday;
@@ -52,12 +54,13 @@ class _DateNavigator extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded),
                 visualDensity: VisualDensity.compact,
+                tooltip: tonightFirst ? 'Last night' : 'Previous night',
                 onPressed: onPrevious,
               ),
               Expanded(
                 child: Text(
                   isToday
-                      ? sleepNightHeader(date)
+                      ? sleepNightHeader(date, tonight: tonightFirst)
                       : DateFormat('EEEE, MMM d').format(date),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -69,6 +72,7 @@ class _DateNavigator extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.chevron_right_rounded),
                 visualDensity: VisualDensity.compact,
+                tooltip: isToday ? 'Tonight' : 'Next night',
                 onPressed: onNext,
               ),
             ],
@@ -88,6 +92,7 @@ class _DateNavigator extends StatelessWidget {
 /// A card that slides in when the day changes.
 class _DaySlide extends StatelessWidget {
   const _DaySlide({
+    super.key,
     required this.animation,
     required this.from,
     required this.child,

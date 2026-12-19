@@ -25,6 +25,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_timeline_card
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_clock.dart';
 import '../../support/fixed_sleep_day.dart';
 import '../../support/sleep_page_harness.dart';
 import '../../support/sleep_report_fixture.dart';
@@ -347,10 +348,12 @@ void main() {
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
+        final morning = DateTime(2026, 12, 9, 9);
         final container = ProviderContainer(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            fixedSleepDayAt(DateTime(2026, 12, 9, 9)),
+            clockProvider.overrideWithValue(FakeClock(morning)),
+            fixedSleepDayAt(morning),
             selectedSleepRecordProvider.overrideWith(
               (ref) => Stream.value(null),
             ),
