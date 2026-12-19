@@ -1,6 +1,6 @@
 // Stepping between days on the Sleep page: the cards slide in the swipe
 // direction, stay still when the phone asks for no motion, and a way back to
-// today shows on every other day.
+// last night shows on earlier days.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,18 +29,25 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  testWidgets('today has no way back, an earlier day does', (tester) async {
+  testWidgets('earlier dates have a shortcut back to last night', (
+    tester,
+  ) async {
     final container = await pumpSleepPage(tester, prefs: prefs);
-    expect(find.text('Back to today'), findsNothing);
+    expect(find.text('Last night, Tue 8 to Wed 9 Dec'), findsOneWidget);
+    expect(find.text('Back to last night'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Back to today'), findsOneWidget);
+    expect(find.text('Tuesday, Dec 8'), findsOneWidget);
+    expect(find.text('Last night'), findsNothing);
+    expect(find.text('Tonight'), findsNothing);
+    expect(find.text('Back to last night'), findsOneWidget);
     expect(container.read(selectedSleepDateProvider).day, 8);
 
-    await tester.tap(find.text('Back to today'));
+    await tester.tap(find.text('Back to last night'));
     await tester.pumpAndSettle();
-    expect(find.text('Back to today'), findsNothing);
+    expect(find.text('Back to last night'), findsNothing);
+    expect(find.text('Last night, Tue 8 to Wed 9 Dec'), findsOneWidget);
     expect(container.read(selectedSleepDateProvider).day, 9);
   });
 

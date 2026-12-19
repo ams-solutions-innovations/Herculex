@@ -39,6 +39,7 @@ import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
 import 'package:herculex/features/sleep/domain/sleep_day.dart';
+import 'package:herculex/features/sleep/domain/sleep_night_header.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_verdict.dart';
@@ -225,7 +226,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         for (final card in layout.visibleIn(group)) ?_card(card, night, layout),
       ];
       if (cards.isEmpty) continue;
-      children.add(_GroupTitle(group.label));
+      final earlierNight = group == SleepCardGroup.lastNight && !night.isToday;
+      children.add(_GroupTitle(earlierNight ? 'That night' : group.label));
       for (final card in cards) {
         children
           ..add(card)

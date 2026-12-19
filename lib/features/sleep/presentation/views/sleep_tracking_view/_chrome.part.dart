@@ -54,13 +54,16 @@ class _DateNavigator extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 onPressed: onPrevious,
               ),
-              Text(
-                isToday
-                    ? 'Today, ${DateFormat('MMM d').format(date)}'
-                    : DateFormat('EEEE, MMM d').format(date),
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+              Expanded(
+                child: Text(
+                  isToday
+                      ? sleepNightHeader(date)
+                      : DateFormat('EEEE, MMM d').format(date),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
               ),
               IconButton(
@@ -74,7 +77,7 @@ class _DateNavigator extends StatelessWidget {
             TextButton.icon(
               onPressed: onToday,
               icon: const Icon(Icons.today_rounded, size: 18),
-              label: const Text('Back to today'),
+              label: const Text('Back to last night'),
             ),
         ],
       ),
