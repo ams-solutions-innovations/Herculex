@@ -28,6 +28,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_vitals_card.d
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
+import '../../support/fixed_sleep_day.dart';
 import '../../support/sleep_report_fixture.dart';
 
 SleepInsight _insight(int n) => SleepInsight(
@@ -350,6 +351,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 9, 16))),
+          fixedSleepDayAt(DateTime(2026, 12, 9, 16)),
           use24HourClockProvider.overrideWithValue(true),
           selectedSleepDateProvider.overrideWith((ref) => selected),
           selectedSleepRecordProvider.overrideWith((ref) => Stream.value(null)),

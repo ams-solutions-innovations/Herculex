@@ -79,7 +79,7 @@ extension on _SleepTrackingViewState {
                 // older one is missing is not known.
                 why: records[dateIso(day)] != null
                     ? null
-                    : _sameDay(day, night.now)
+                    : night.isDay(day)
                     ? 'Not synced yet'
                     : 'No data',
               ),
@@ -91,7 +91,7 @@ extension on _SleepTrackingViewState {
           data: (history) => SleepGradientTrendChart(
             history: history,
             targetHours: night.goalHours,
-            todayIso: dateIso(night.now),
+            todayIso: night.todayIso,
           ),
           loading: () => const Center(
             child: Padding(
@@ -105,7 +105,10 @@ extension on _SleepTrackingViewState {
         final pattern = ref.watch(wakePatternProvider).valueOrNull;
         return pattern == null
             ? null
-            : SleepWakePatternCard(pattern: pattern, today: night.now);
+            : SleepWakePatternCard(
+                pattern: pattern,
+                today: night.sleepDay.date,
+              );
       default:
         return null;
     }

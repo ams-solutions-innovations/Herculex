@@ -7,16 +7,19 @@ import 'package:herculex/features/health/domain/night_biometrics.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
+import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
+import 'package:herculex/features/sleep/domain/sleep_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_clock.dart';
+import 'fixed_sleep_day.dart';
 
 /// The morning the Sleep page tests look at.
 final sleepPageDay = DateTime(2026, 12, 9);
@@ -61,8 +64,11 @@ Future<ProviderContainer> pumpSleepPage(
         (ref) => Future.value(SleepLiftingCorrelation.empty()),
       ),
       nightVitalsAccessProvider.overrideWith((ref) async => true),
+      // The morning of [sleepPageDay]; the real one keeps a timer running.
+      fixedSleepDay(SleepDay(date: sleepPageDay, phase: SleepDayPhase.morning)),
       // Nothing planned; the real one keeps a timer running until midnight.
       todaysScheduledWorkoutProvider.overrideWith((ref) async => null),
+      sleepDayWorkoutProvider.overrideWith((ref) async => null),
       if (report != null)
         sleepIntelligenceProvider(
           sleepPageIso,

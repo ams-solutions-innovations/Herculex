@@ -21,6 +21,7 @@ import 'package:herculex/features/hercul/domain/hercul_rule.dart';
 import 'package:herculex/features/labs/application/labs_providers.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
 
 /// How far back Labs looks for something worth saying.
 const _labsDays = 30;
@@ -67,7 +68,8 @@ Future<List<CoachItem>> _source(
 final coachItemsProvider = FutureProvider.autoDispose<List<CoachItem>>((
   ref,
 ) async {
-  final todayIso = dateIso(ref.watch(clockProvider).now());
+  // The sleep day's report: at 00:30 it is still the evening's.
+  final todayIso = dateIso(ref.watch(sleepDayProvider).date);
   final lists = await Future.wait([
     _source(
       'brief',

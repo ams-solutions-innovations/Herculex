@@ -21,6 +21,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../support/fake_clock.dart';
+import '../../support/fixed_sleep_day.dart';
 import '../../support/sleep_report_fixture.dart';
 import '../../support/test_database.dart';
 import '../notifications/notification_schedulers_test.dart'
@@ -226,6 +227,7 @@ void main() {
             appDatabaseProvider.overrideWithValue(db),
             sharedPreferencesProvider.overrideWithValue(prefs),
             clockProvider.overrideWithValue(FakeClock(now)),
+            fixedSleepDayAt(now),
             localNotificationsPluginProvider.overrideWithValue(fake),
             // The real notifier would ask the system for permission.
             notificationSettingsProvider.overrideWith(
