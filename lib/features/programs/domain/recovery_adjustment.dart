@@ -37,3 +37,6 @@ class RecoveryAdjustmentState {
 
   bool get isApplied => appliedProposalId != null;
 }
+
+/// "1 set", "4 sets".
+String setsLabel(int sets) => sets == 1 ? '1 set' : '$sets sets';

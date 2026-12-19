@@ -8,25 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/programs/application/lighter_session.dart';
 import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
-import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
 
-SleepWeightliftingImpact _impact(double factor) => SleepWeightliftingImpact(
-  readinessLevel: LiftingReadinessLevel.cautious,
-  volumeFactor: factor,
-  strengthCapacityPercent: 95,
-  maxRecommendedRpe: 8,
-  statusBadge: 'LIGHTER TODAY',
-  headline: 'Good sleep, but short: fewer sets today',
-  alertnessExplanation: '',
-  muscleRepairExplanation: '',
-  tacticalTips: const [],
-);
+const _reason = 'Good sleep, but short: fewer sets today';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -144,13 +134,17 @@ void main() {
   });
 
   test('previews, applies and undoes, leaving the program alone', () async {
-    final controller = container.read(sleepApplyControllerProvider);
+    final controller = container.read(lighterSessionControllerProvider);
     final programBefore = await programSnapshot();
     final original = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
 
-    final preview = await controller.preview(_impact(0.85), original);
+    final preview = await controller.preview(
+      original,
+      volumeFactor: 0.85,
+      reason: _reason,
+    );
     expect(preview, isNotNull);
     expect(preview!.before, original.workingSets);
     expect(preview.after, lessThan(preview.before));
@@ -166,7 +160,7 @@ void main() {
     expect(applied.workingSets, preview.after);
     expect(await programSnapshot(), programBefore);
 
-    await controller.undo(applied.appliedProposalId!);
+    await controller.undo(applied);
     final restored = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
@@ -176,43 +170,59 @@ void main() {
   });
 
   test('offers nothing for a night that asks for no lighter session', () async {
-    final controller = container.read(sleepApplyControllerProvider);
+    final controller = container.read(lighterSessionControllerProvider);
     final state = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
 
-    expect(await controller.preview(_impact(1.0), state), isNull);
-    expect(await controller.preview(_impact(1.05), state), isNull);
+    expect(
+      await controller.preview(state, volumeFactor: 1.0, reason: _reason),
+      isNull,
+    );
+    expect(
+      await controller.preview(state, volumeFactor: 1.05, reason: _reason),
+      isNull,
+    );
     expect(await db.select(db.adaptationProposals).get(), isEmpty);
   });
 
   test('does not offer a second time once it is applied', () async {
-    final controller = container.read(sleepApplyControllerProvider);
+    final controller = container.read(lighterSessionControllerProvider);
     final state = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
-    await controller.apply((await controller.preview(_impact(0.85), state))!);
+    await controller.apply(
+      (await controller.preview(state, volumeFactor: 0.85, reason: _reason))!,
+    );
 
     final applied = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
-    expect(await controller.preview(_impact(0.85), applied), isNull);
+    expect(
+      await controller.preview(applied, volumeFactor: 0.85, reason: _reason),
+      isNull,
+    );
   });
 
   test('offers again after an undo', () async {
-    final controller = container.read(sleepApplyControllerProvider);
+    final controller = container.read(lighterSessionControllerProvider);
     final state = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
-    await controller.apply((await controller.preview(_impact(0.85), state))!);
+    await controller.apply(
+      (await controller.preview(state, volumeFactor: 0.85, reason: _reason))!,
+    );
     final applied = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
-    await controller.undo(applied.appliedProposalId!);
+    await controller.undo(applied);
     final restored = (await container.read(
       sleepWorkoutAdjustmentProvider.future,
     ))!;
 
-    expect(await controller.preview(_impact(0.85), restored), isNotNull);
+    expect(
+      await controller.preview(restored, volumeFactor: 0.85, reason: _reason),
+      isNotNull,
+    );
   });
 }

@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/core/notifications/app_notice.dart';
-import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/programs/data/weekly_adaptation_repository.dart';
 import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
+import 'package:herculex/features/programs/presentation/sheets/lighter_session_flow.dart';
 import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
-import 'package:herculex/features/sleep/presentation/sheets/sleep_apply_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_sets_swap.dart';
 
 /// Today's session under the training suggestion, with a button that makes the
@@ -32,28 +29,13 @@ class _SleepApplyToWorkoutState extends ConsumerState<SleepApplyToWorkout> {
   Future<void> _apply(RecoveryAdjustmentState state) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final notices = AppNotice.of(context);
     try {
-      final controller = ref.read(sleepApplyControllerProvider);
-      final preview = await controller.preview(widget.impact, state);
-      if (!mounted) return;
-      if (preview == null) {
-        notices.show(
-          "Nothing to trim in today's session.",
-          kind: AppNoticeKind.info,
-        );
-        return;
-      }
-      final done = await SleepApplySheet.show(
+      await offerLighterSession(
         context,
-        preview: preview,
-        onConfirm: () => controller.apply(preview),
-      );
-      if (done) Haptics.medium();
-    } on Object {
-      notices.show(
-        'Could not change today. Please try again.',
-        kind: AppNoticeKind.error,
+        ref,
+        state: state,
+        volumeFactor: widget.impact.volumeFactor,
+        reason: widget.impact.headline,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -63,19 +45,8 @@ class _SleepApplyToWorkoutState extends ConsumerState<SleepApplyToWorkout> {
   Future<void> _undo(RecoveryAdjustmentState state) async {
     if (_busy || state.appliedProposalId == null) return;
     setState(() => _busy = true);
-    final notices = AppNotice.of(context);
     try {
-      await ref
-          .read(sleepApplyControllerProvider)
-          .undo(state.appliedProposalId!);
-      Haptics.medium();
-    } on AdaptationStaleException catch (e) {
-      notices.show(e.toString(), kind: AppNoticeKind.error);
-    } on Object {
-      notices.show(
-        'Could not undo this. Please try again.',
-        kind: AppNoticeKind.error,
-      );
+      await undoLighterSession(context, ref, state: state);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

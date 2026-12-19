@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/features/programs/application/lighter_session.dart';
 import 'package:herculex/features/programs/data/weekly_adaptation_repository.dart';
 import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
 import 'package:herculex/features/programs/domain/weekly_adaptation_engine.dart';
@@ -31,7 +32,7 @@ const _after = RecoveryAdjustmentState(
   appliedProposalId: 1,
 );
 
-final _preview = SleepApplyPreview(
+final _preview = LighterSessionPreview(
   proposal: StoredAdaptationProposal(
     id: 1,
     sourceScheduleId: 7,
@@ -69,36 +70,37 @@ SleepWeightliftingImpact _impact(double factor) => SleepWeightliftingImpact(
 /// The state the card reads, standing in for the database.
 final _state = StateProvider<RecoveryAdjustmentState?>((ref) => _before);
 
-class _FakeController implements SleepApplyController {
+class _FakeController implements LighterSessionController {
   _FakeController(this._ref, {this.offered, this.confirmThrows});
 
   final Ref _ref;
 
   /// What a preview returns; null means "nothing to trim".
-  final SleepApplyPreview? offered;
+  final LighterSessionPreview? offered;
   final Object? confirmThrows;
   int previews = 0;
   int applied = 0;
   int undone = 0;
 
   @override
-  Future<SleepApplyPreview?> preview(
-    SleepWeightliftingImpact impact,
-    RecoveryAdjustmentState state,
-  ) async {
+  Future<LighterSessionPreview?> preview(
+    RecoveryAdjustmentState state, {
+    required double volumeFactor,
+    required String reason,
+  }) async {
     previews++;
     return offered;
   }
 
   @override
-  Future<void> apply(SleepApplyPreview preview) async {
+  Future<void> apply(LighterSessionPreview preview) async {
     if (confirmThrows != null) throw confirmThrows!;
     applied++;
     _ref.read(_state.notifier).state = _after;
   }
 
   @override
-  Future<void> undo(int proposalId) async {
+  Future<void> undo(RecoveryAdjustmentState state) async {
     undone++;
     _ref.read(_state.notifier).state = _before;
   }
@@ -109,7 +111,7 @@ late _FakeController _controller;
 Widget _card({
   required double factor,
   bool reduceMotion = false,
-  SleepApplyPreview? offered,
+  LighterSessionPreview? offered,
   Object? confirmThrows,
   RecoveryAdjustmentState? start = _before,
 }) => ProviderScope(
@@ -118,7 +120,7 @@ Widget _card({
     sleepWorkoutAdjustmentProvider.overrideWith(
       (ref) async => ref.watch(_state),
     ),
-    sleepApplyControllerProvider.overrideWith(
+    lighterSessionControllerProvider.overrideWith(
       (ref) => _controller = _FakeController(
         ref,
         offered: offered,
