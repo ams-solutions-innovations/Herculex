@@ -66,6 +66,30 @@ class SleepRepository {
         );
   }
 
+  /// The recorded stages of the newest [nights] nights, newest night first,
+  /// each in time order. A night with no recorded stages is left out.
+  Future<List<List<SleepSegment>>> recentNightSegments(int nights) async {
+    final stages = SleepStage.values.asNameMap();
+    final cutoffIso = _formatDateIso(_clock.now().addDays(-nights));
+    final rows =
+        await (_db.select(_db.sleepSegments)
+              ..where((t) => t.dateIso.isBiggerOrEqualValue(cutoffIso))
+              ..orderBy([(t) => OrderingTerm.asc(t.startAt)]))
+            .get();
+    final byNight = <String, List<SleepSegment>>{};
+    for (final r in rows) {
+      final stage = stages[r.stage];
+      if (stage == null) continue;
+      (byNight[r.dateIso] ??= []).add((
+        stage: stage,
+        from: r.startAt,
+        to: r.endAt,
+      ));
+    }
+    final newestFirst = byNight.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [for (final k in newestFirst.take(nights)) byNight[k]!];
+  }
+
   /// Retrieves a list of historical [SleepRecord] entries spanning the past [days] days.
   ///
   /// Sorted in descending order (most recent day first).
