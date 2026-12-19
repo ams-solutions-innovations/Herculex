@@ -57,6 +57,10 @@ class SleepWeightliftingImpact {
     muscleRepairExplanation,
   );
 
+  /// Whether last night asks for a lighter session, which is when an
+  /// "Apply to today's workout" button makes sense.
+  bool get offersLighterSession => volumeFactor < 1;
+
   @override
   String toString() =>
       'SleepWeightliftingImpact(readiness: ${readinessLevel.name}, '

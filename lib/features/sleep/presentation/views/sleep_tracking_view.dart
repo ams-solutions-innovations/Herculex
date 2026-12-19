@@ -46,6 +46,7 @@ import 'package:herculex/features/sleep/presentation/sheets/sleep_layout_sheet.d
 import 'package:herculex/features/sleep/presentation/sheets/sleep_training_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_why_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_bedtime_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';

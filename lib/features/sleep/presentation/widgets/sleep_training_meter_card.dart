@@ -13,10 +13,14 @@ class SleepTrainingMeterCard extends StatelessWidget {
     super.key,
     required this.impact,
     required this.onDetails,
+    this.action,
   });
 
   final SleepWeightliftingImpact impact;
   final VoidCallback onDetails;
+
+  /// Sits under the headline, above "Training details": the Apply button.
+  final Widget? action;
 
   static int stepOf(LiftingReadinessLevel level) => switch (level) {
     LiftingReadinessLevel.peak => 2,
@@ -73,6 +77,7 @@ class SleepTrainingMeterCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(impact.headline, style: theme.textTheme.bodyMedium),
+          ?action,
           TextButton(
             onPressed: onDetails,
             child: const Text('Training details'),
