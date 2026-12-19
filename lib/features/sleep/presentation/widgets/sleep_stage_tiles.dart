@@ -15,6 +15,7 @@ class SleepStageTiles extends StatelessWidget {
     required this.stages,
     this.usuals,
     this.wakeUps,
+    this.onStageTap,
   });
 
   final SleepStageBreakdown stages;
@@ -24,6 +25,9 @@ class SleepStageTiles extends StatelessWidget {
 
   /// How many times the user woke, when the stages recorded it.
   final int? wakeUps;
+
+  /// Called with the stage of a tapped tile, so the ring can bring it forward.
+  final ValueChanged<SleepStage>? onStageTap;
 
   /// How [minutes] sits against [usual], or null with nothing to compare.
   static String? against(double minutes, RobustBaseline? usual) {
@@ -46,7 +50,12 @@ class SleepStageTiles extends StatelessWidget {
       final n => '$n wake-ups',
     };
     Widget tile(SleepStage stage, double minutes, String? note) => Expanded(
-      child: _Tile(stage: stage, minutes: minutes, note: note),
+      child: _Tile(
+        stage: stage,
+        minutes: minutes,
+        note: note,
+        onTap: onStageTap == null ? null : () => onStageTap!(stage),
+      ),
     );
 
     return Column(
@@ -95,56 +104,69 @@ class SleepStageTiles extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.stage, required this.minutes, this.note});
+  const _Tile({
+    required this.stage,
+    required this.minutes,
+    this.note,
+    this.onTap,
+  });
 
   final SleepStage stage;
   final double minutes;
   final String? note;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
     return GlassContainer(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.zero,
       borderRadius: HxRadius.lg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: HxRadius.lgAll,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: sleepStageColor(stage),
-                  shape: BoxShape.circle,
+              Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: sleepStageColor(stage),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    sleepStageName(stage),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: hx.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                formatSleepMinutes(minutes.round()),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 6),
               Text(
-                sleepStageName(stage),
+                note ?? ' ',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: hx.onSurfaceVariant,
+                  fontSize: 11,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            formatSleepMinutes(minutes.round()),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          Text(
-            note ?? ' ',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: hx.onSurfaceVariant,
-              fontSize: 11,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

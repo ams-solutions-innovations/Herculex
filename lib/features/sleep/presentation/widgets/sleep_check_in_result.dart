@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
@@ -30,6 +31,8 @@ class SleepCheckInResult extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         if (measured != null) ...[
+          const SizedBox(height: HxSpace.x4),
+          _FeltAndMeasured(mood: mood, score: measured.score),
           const SizedBox(height: HxSpace.x5),
           _Comparison(
             result: compareFeltToMeasured(mood, measured.category),
@@ -37,6 +40,64 @@ class SleepCheckInResult extends StatelessWidget {
             calm: hx.success,
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// How the night felt and how the watch scored it, as two bars that grow
+/// together so the gap between them is seen.
+class _FeltAndMeasured extends StatelessWidget {
+  const _FeltAndMeasured({required this.mood, required this.score});
+
+  final SleepMood mood;
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final label = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: hx.onSurfaceVariant);
+
+    Widget bar(String name, double share, Color color) => Row(
+      children: [
+        SizedBox(width: 78, child: Text(name, style: label)),
+        Expanded(
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: hx.outlineVariant.withValues(alpha: 0.35),
+                  borderRadius: HxRadius.pillAll,
+                ),
+              ),
+              HxGrow(
+                child: FractionallySizedBox(
+                  widthFactor: share.clamp(0.02, 1.0),
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: HxRadius.pillAll,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      children: [
+        bar('You felt', mood.value / 5, SleepMoodFace.colorFor(context, mood)),
+        const SizedBox(height: HxSpace.x2),
+        bar('Your watch', score / 100, hx.domainRecovery),
       ],
     );
   }

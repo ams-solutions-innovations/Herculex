@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -53,7 +54,7 @@ class SleepNightBarsCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final n in nights)
+              for (final (i, n) in nights.indexed)
                 Expanded(
                   child: InkWell(
                     onTap: () => onOpen(n.day),
@@ -73,15 +74,21 @@ class SleepNightBarsCard extends StatelessWidget {
                                     height: 2,
                                     color: hx.outlineVariant,
                                   )
-                                : Container(
-                                    width: 18,
-                                    height:
-                                        _barHeight *
-                                        n.score!.clamp(0, 100) /
-                                        100,
-                                    decoration: BoxDecoration(
-                                      color: colorOf(n.score!),
-                                      borderRadius: BorderRadius.circular(6),
+                                // Each night grows from the baseline, one
+                                // after the other, oldest first.
+                                : HxGrow(
+                                    axis: Axis.vertical,
+                                    delay: HxMotion.stagger * i,
+                                    child: Container(
+                                      width: 18,
+                                      height:
+                                          _barHeight *
+                                          n.score!.clamp(0, 100) /
+                                          100,
+                                      decoration: BoxDecoration(
+                                        color: colorOf(n.score!),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
                                     ),
                                   ),
                           ),

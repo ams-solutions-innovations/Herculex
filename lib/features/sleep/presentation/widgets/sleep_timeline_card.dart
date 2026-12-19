@@ -1,9 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/health/domain/sleep_night_detail.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
+import 'package:herculex/features/sleep/domain/night_heart_series.dart';
 import 'package:herculex/features/sleep/domain/night_notes.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
+import 'package:herculex/features/sleep/domain/night_scrub.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_ring.dart';
@@ -21,13 +28,15 @@ const _laneHeight = 26.0;
 const _labelWidth = 44.0;
 
 /// The night hour by hour, one lane per stage, with the numbered notes under
-/// it.
-class SleepTimelineCard extends StatelessWidget {
+/// it. Drag a finger along the night and a playhead names the moment under it,
+/// and [onFocus] lets the ring light the same moment.
+class SleepTimelineCard extends ConsumerStatefulWidget {
   const SleepTimelineCard({
     super.key,
     required this.night,
     required this.use24h,
     this.asleepPercent,
+    this.onFocus,
   });
 
   final StagedNight night;
@@ -35,6 +44,69 @@ class SleepTimelineCard extends StatelessWidget {
 
   /// Share of the time in bed spent asleep, when known.
   final int? asleepPercent;
+
+  /// Called with the moment under the finger, and with null when it lifts.
+  final ValueChanged<DateTime?>? onFocus;
+
+  @override
+  ConsumerState<SleepTimelineCard> createState() => _SleepTimelineCardState();
+}
+
+class _SleepTimelineCardState extends ConsumerState<SleepTimelineCard> {
+  final _at = ValueNotifier<DateTime?>(null);
+
+  /// Set at the first touch. The night's heart rate is read from the health
+  /// store only then, not when the page opens.
+  bool _touched = false;
+
+  /// The stretch the playhead last sat in; a change is a snap.
+  SleepSegment? _segment;
+
+  StagedNight get night => widget.night;
+  bool get use24h => widget.use24h;
+  int? get asleepPercent => widget.asleepPercent;
+
+  @override
+  void dispose() {
+    _at.dispose();
+    super.dispose();
+  }
+
+  void _scrub(double dx, double width) {
+    if (!_touched) setState(() => _touched = true);
+    final at = nightTimeAt(night, (dx - _labelWidth) / (width - _labelWidth));
+    final segment = segmentAt(night, at);
+    if (segment != _segment) {
+      _segment = segment;
+      Haptics.selection();
+    }
+    _at.value = at;
+    widget.onFocus?.call(at);
+  }
+
+  /// The finger lifted.
+  void _release() {
+    _segment = null;
+    _clear();
+  }
+
+  /// Takes the playhead away. A tap that turns into a drag cancels first and
+  /// scrubs straight after, so the stretch it was in is kept: the drag does
+  /// not snap a second time.
+  void _clear() {
+    _at.value = null;
+    widget.onFocus?.call(null);
+  }
+
+  /// "03:10 · Deep · HR 48", for the moment under the finger. The heart rate
+  /// is left out until the store has answered, or when it has no reading near.
+  String _readout(DateTime at, NightHeartSeries? heart) {
+    final stage = segmentAt(night, at)?.stage;
+    final bpm = heart?.bpmAt(at);
+    return '${clockText(at, use24h: use24h)} · '
+        '${stage == null ? 'No data' : sleepStageName(stage)}'
+        '${bpm == null ? '' : ' · HR $bpm'}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +118,12 @@ class SleepTimelineCard extends StatelessWidget {
       fontSize: 11,
     );
     final length = night.to.difference(night.from);
+    final heart = _touched
+        ? ref
+              .watch(nightHeartRateProvider((from: night.from, to: night.to)))
+              .asData
+              ?.value
+        : null;
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
@@ -54,26 +132,53 @@ class SleepTimelineCard extends StatelessWidget {
         children: [
           SleepSectionTitle(
             'YOUR NIGHT, HOUR BY HOUR',
-            trailing: Text(
-              asleepPercent == null
-                  ? '${formatSleepMinutes(length.inMinutes)} in bed'
-                  : '${formatSleepMinutes(length.inMinutes)} in bed · '
-                        '$asleepPercent% asleep',
-              style: muted,
+            trailing: ValueListenableBuilder<DateTime?>(
+              valueListenable: _at,
+              builder: (context, at, _) => at != null
+                  ? Text(
+                      _readout(at, heart),
+                      style: muted?.copyWith(
+                        color: hx.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  : Text(
+                      asleepPercent == null
+                          ? '${formatSleepMinutes(length.inMinutes)} in bed'
+                          : '${formatSleepMinutes(length.inMinutes)} in bed · '
+                                '$asleepPercent% asleep',
+                      style: muted,
+                    ),
             ),
           ),
           const SizedBox(height: 14),
           SizedBox(
             height: _laneHeight * sleepTimelineLanes.length + 14,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _TimelinePainter(
-                night: night,
-                notes: notes,
-                grid: hx.outlineVariant.withValues(alpha: 0.35),
-                marker: hx.onSurface,
-                markerText: hx.background,
-                labelStyle: muted ?? const TextStyle(fontSize: 11),
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                key: const ValueKey('sleep-timeline-scrub'),
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (d) =>
+                    _scrub(d.localPosition.dx, box.maxWidth),
+                onHorizontalDragUpdate: (d) =>
+                    _scrub(d.localPosition.dx, box.maxWidth),
+                onHorizontalDragEnd: (_) => _release(),
+                onHorizontalDragCancel: _release,
+                onTapDown: (d) => _scrub(d.localPosition.dx, box.maxWidth),
+                onTapUp: (_) => _release(),
+                onTapCancel: _clear,
+                child: CustomPaint(
+                  painter: _TimelinePainter(
+                    night: night,
+                    notes: notes,
+                    grid: hx.outlineVariant.withValues(alpha: 0.35),
+                    marker: hx.onSurface,
+                    markerText: hx.background,
+                    labelStyle: muted ?? const TextStyle(fontSize: 11),
+                    playhead: _at,
+                  ),
+                ),
               ),
             ),
           ),
@@ -137,7 +242,8 @@ class _TimelinePainter extends CustomPainter {
     required this.marker,
     required this.markerText,
     required this.labelStyle,
-  });
+    required this.playhead,
+  }) : super(repaint: playhead);
 
   final StagedNight night;
   final List<NightNote> notes;
@@ -145,6 +251,9 @@ class _TimelinePainter extends CustomPainter {
   final Color marker;
   final Color markerText;
   final TextStyle labelStyle;
+
+  /// The moment being dragged over, if any.
+  final ValueListenable<DateTime?> playhead;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -207,6 +316,19 @@ class _TimelinePainter extends CustomPainter {
         centre,
         centred: true,
       );
+    }
+
+    if (playhead.value case final at?) {
+      final px = x(at);
+      canvas.drawLine(
+        Offset(px, top),
+        Offset(px, size.height),
+        Paint()
+          ..color = marker
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawCircle(Offset(px, top), 4, Paint()..color = marker);
     }
   }
 

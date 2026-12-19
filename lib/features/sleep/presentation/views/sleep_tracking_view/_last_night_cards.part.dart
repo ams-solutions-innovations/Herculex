@@ -22,7 +22,12 @@ extension on _SleepTrackingViewState {
             layout
                 .visibleIn(SleepCardGroup.lastNight)
                 .contains(SleepCard.today);
+        // The ring draws the night on the first open of each day only.
+        final intro = ref.read(sleepIntroStoreProvider);
+        final today = dateIso(night.now);
         return SleepSummaryCard(
+          playIntro: intro.shouldPlayOn(today),
+          onIntroStarted: () => unawaited(intro.markPlayed(today)),
           record: record,
           picture: night.picture!,
           score: night.score,
@@ -47,6 +52,8 @@ extension on _SleepTrackingViewState {
             night: staged,
             use24h: night.use24h,
             asleepPercent: (record!.sleepEfficiency * 100).round(),
+            onFocus: (at) => ref.read(sleepNightFocusProvider.notifier).state =
+                at == null ? null : ScrubFocus(at),
           ),
           _ => null,
         };
@@ -55,6 +62,7 @@ extension on _SleepTrackingViewState {
         if (stages == null) return null;
         final picture = night.picture;
         return SleepStageTiles(
+          onStageTap: _pointAtStage,
           stages: stages,
           usuals: night.usuals,
           wakeUps: picture is StagedNight
@@ -64,6 +72,15 @@ extension on _SleepTrackingViewState {
       default:
         return null;
     }
+  }
+
+  /// Brings the stage's stretches forward on the ring.
+  void _pointAtStage(SleepStage stage) {
+    final focus = ref.read(sleepNightFocusProvider.notifier);
+    focus.state = StageFocus(stage, switch (focus.state) {
+      StageFocus(:final nonce) => nonce + 1,
+      _ => 1,
+    });
   }
 
   void _openWhy(_Night night) => SleepWhySheet.show(

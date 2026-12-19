@@ -16,6 +16,7 @@ export 'hx_pill.dart';
 export 'hx_quick_add_button.dart';
 export 'hx_rail_frame.dart';
 export 'hx_rail_tool.dart';
+export 'hx_reveal.dart';
 export 'hx_screen_shell.dart';
 export 'hx_settings.dart';
 export 'hx_sheet.dart';

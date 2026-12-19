@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
@@ -99,7 +100,12 @@ class _Comparison extends StatelessWidget {
       pattern.medianWithout.abs(),
     ].reduce((a, b) => a > b ? a : b);
 
-    Widget bar(String label, double value, Color color) => Padding(
+    Widget bar(
+      String label,
+      double value,
+      Color color, {
+      Duration delay = Duration.zero,
+    }) => Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,13 +122,20 @@ class _Comparison extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 3),
-          FractionallySizedBox(
-            widthFactor: top == 0 ? 0.02 : (value.abs() / top).clamp(0.02, 1.0),
-            child: Container(
-              height: 8,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: HxRadius.pillAll,
+          // Grows from the left, so the two lengths are seen being compared.
+          HxGrow(
+            delay: delay,
+            child: FractionallySizedBox(
+              widthFactor: top == 0
+                  ? 0.02
+                  : (value.abs() / top).clamp(0.02, 1.0),
+              alignment: Alignment.centerLeft,
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: HxRadius.pillAll,
+                ),
               ),
             ),
           ),
@@ -160,7 +173,12 @@ class _Comparison extends StatelessWidget {
           pattern.medianWith,
           pattern.isWorse ? hx.warning : hx.success,
         ),
-        bar('Other nights', pattern.medianWithout, hx.domainRecovery),
+        bar(
+          'Other nights',
+          pattern.medianWithout,
+          hx.domainRecovery,
+          delay: HxMotion.stagger * 4,
+        ),
         const SizedBox(height: 6),
         Text(
           '${pattern.nWith} nights after it, ${pattern.nWithout} others. '

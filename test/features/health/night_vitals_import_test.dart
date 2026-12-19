@@ -127,6 +127,21 @@ void main() {
     },
   );
 
+  test('a night\'s heart rate is read on demand, heart rate only', () async {
+    addPoints(_nightPoints(bed, wake));
+    final readings = await service().readNightHeartRate(bed, wake);
+    expect(readings, isNotEmpty);
+    expect(readings.map((r) => r.kind).toSet(), {BiometricKind.heartRate});
+    expect(readings.first.value, 50);
+    expect(vitalReads().single.types, const [_hr]);
+  });
+
+  test('no heart-rate readings when the app is off screen', () async {
+    addPoints(_nightPoints(bed, wake));
+    health.inForeground = false;
+    expect(await service().readNightHeartRate(bed, wake), isEmpty);
+  });
+
   test('vitals are read only for nights with bedtime and wake time', () async {
     await seedNight('2026-12-06', bed, wake);
     // Last night has a total but no times.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
+import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
@@ -90,6 +91,7 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
     );
     await tags.setTags(widget.night, _tags);
     await checkIns.save(checkIn);
+    Haptics.medium();
     if (mounted) setState(() => _saved = true);
   }
 
@@ -170,6 +172,15 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // One face that bends into whichever rating is picked.
+        Center(
+          child: AnimatedOpacity(
+            opacity: _mood == null ? 0.35 : 1,
+            duration: HxMotion.scaled(context, HxMotion.base),
+            child: SleepMoodFace(mood: _mood ?? SleepMood.okay, size: 72),
+          ),
+        ),
+        const SizedBox(height: HxSpace.x4),
         Row(
           children: [
             for (final mood in SleepMood.values)
@@ -177,7 +188,11 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
                 child: _FaceButton(
                   mood: mood,
                   selected: _mood == mood,
-                  onTap: () => setState(() => _mood = mood),
+                  onTap: () {
+                    // Each face is a stop on the scale.
+                    if (_mood != mood) Haptics.selection();
+                    setState(() => _mood = mood);
+                  },
                 ),
               ),
           ],
