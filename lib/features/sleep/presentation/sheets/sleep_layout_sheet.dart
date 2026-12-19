@@ -52,16 +52,17 @@ class SleepLayoutSheet extends ConsumerWidget {
                     type: MaterialType.transparency,
                     child: Row(
                       children: [
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Icon(
-                              Icons.drag_handle,
-                              color: hx.onSurfaceVariant,
+                        if (layout.slotsOf(group).length > 1)
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Icon(
+                                Icons.drag_handle,
+                                color: hx.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
                         Expanded(
                           child: Text(
                             slot.card.label,

@@ -310,6 +310,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   Widget? _card(SleepCard card, _Night night, SleepCardLayout layout) =>
       switch (card.group) {
         SleepCardGroup.lastNight => _lastNightCard(card, night, layout),
+        SleepCardGroup.tonight => _tonightCard(night),
         SleepCardGroup.body => _bodyCard(card, night),
         SleepCardGroup.week => _weekCard(card, night),
         SleepCardGroup.affects => _affectsCard(card, night, layout),
