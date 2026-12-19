@@ -238,6 +238,33 @@ WakeFeedback wakeFeedback({
   );
 }
 
+/// Where a handle dragged to [rawMinutes] after falling asleep lands: on the
+/// end of a cycle when it is within [WakeTimeParams.fitMarginMin] of one,
+/// otherwise on the nearest five minutes. [cycleEnd] is the number of that
+/// cycle when it snapped, null otherwise. The result stays inside
+/// [minMinutes]..[maxMinutes].
+({int minutes, int? cycleEnd}) snapWakeMinutes(
+  int rawMinutes, {
+  required int minMinutes,
+  required int maxMinutes,
+}) {
+  const cycle = WakeTimeParams.cycleMinutes;
+  final raw = rawMinutes.clamp(minMinutes, maxMinutes);
+  final nearestEnd = (raw / cycle).round();
+  final end = nearestEnd * cycle;
+  if (nearestEnd >= 1 &&
+      (raw - end).abs() <= WakeTimeParams.fitMarginMin &&
+      end >= minMinutes &&
+      end <= maxMinutes) {
+    return (minutes: end, cycleEnd: nearestEnd);
+  }
+  const step = WakeTimeParams.roundMin;
+  return (
+    minutes: ((raw / step).round() * step).clamp(minMinutes, maxMinutes),
+    cycleEnd: null,
+  );
+}
+
 /// Whole cycles that cover [minutes] (at least zero).
 int _cyclesFor(int minutes) => minutes <= 0
     ? 0

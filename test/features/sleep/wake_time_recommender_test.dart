@@ -203,4 +203,30 @@ void main() {
       expect(_hm(f.later!), '06:30');
     });
   });
+
+  group('snapWakeMinutes', () {
+    ({int minutes, int? cycleEnd}) snap(int raw) =>
+        snapWakeMinutes(raw, minMinutes: 270, maxMinutes: 630);
+
+    test('lands on a cycle end within ten minutes of it', () {
+      expect(snap(445), (minutes: 450, cycleEnd: 5));
+      expect(snap(458), (minutes: 450, cycleEnd: 5));
+      expect(snap(440), (minutes: 450, cycleEnd: 5));
+    });
+
+    test('rounds to five minutes anywhere else', () {
+      expect(snap(473), (minutes: 475, cycleEnd: null));
+      expect(snap(481), (minutes: 480, cycleEnd: null));
+    });
+
+    test('stays inside the range', () {
+      expect(snap(100), (minutes: 270, cycleEnd: 3));
+      expect(snap(900), (minutes: 630, cycleEnd: 7));
+    });
+
+    test('a range that cuts a cycle end off does not snap to it', () {
+      final r = snapWakeMinutes(275, minMinutes: 275, maxMinutes: 630);
+      expect(r, (minutes: 275, cycleEnd: null));
+    });
+  });
 }

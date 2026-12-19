@@ -75,6 +75,60 @@ void main() {
     });
   });
 
+  group('nextClockTime', () {
+    test('is later the same day when the clock has not got there', () {
+      expect(
+        nextClockTime(DateTime(2026, 12, 20, 22, 45), 23 * 60 + 15),
+        DateTime(2026, 12, 20, 23, 15),
+      );
+    });
+
+    test('is the next morning for a time already passed', () {
+      expect(
+        nextClockTime(DateTime(2026, 12, 20, 23), 6 * 60 + 40),
+        DateTime(2026, 12, 21, 6, 40),
+      );
+    });
+
+    test('is the next day at the very same minute', () {
+      expect(
+        nextClockTime(DateTime(2026, 12, 20, 6, 40), 6 * 60 + 40),
+        DateTime(2026, 12, 21, 6, 40),
+      );
+    });
+
+    test('crosses a month and a year end', () {
+      expect(
+        nextClockTime(DateTime(2026, 12, 31, 23, 30), 7 * 60),
+        DateTime(2027, 1, 1, 7),
+      );
+    });
+  });
+
+  group('ceilToFive', () {
+    test('rounds up to the next five minutes', () {
+      expect(
+        ceilToFive(DateTime(2026, 12, 20, 22, 41)),
+        DateTime(2026, 12, 20, 22, 45),
+      );
+      expect(
+        ceilToFive(DateTime(2026, 12, 20, 22, 56)),
+        DateTime(2026, 12, 20, 23),
+      );
+    });
+
+    test('keeps a multiple of five, and rounds up one with seconds', () {
+      expect(
+        ceilToFive(DateTime(2026, 12, 20, 22, 45)),
+        DateTime(2026, 12, 20, 22, 45),
+      );
+      expect(
+        ceilToFive(DateTime(2026, 12, 20, 22, 45, 10)),
+        DateTime(2026, 12, 20, 22, 50),
+      );
+    });
+  });
+
   group('WakeAlarmStore', () {
     late WakeAlarmStore store;
     final now = DateTime(2026, 12, 20, 22);
