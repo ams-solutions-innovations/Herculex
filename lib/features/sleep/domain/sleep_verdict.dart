@@ -150,7 +150,7 @@ String _today(SleepVerdictInput input) {
     LiftingReadinessLevel.cautious =>
       title == null
           ? 'Ease back a little today.'
-          : '$title: do one set less per exercise.',
+          : '$title: fewer sets today.',
     LiftingReadinessLevel.compromised =>
       title == null ? 'Keep today easy.' : 'Go easy on $title: cut the volume.',
   };

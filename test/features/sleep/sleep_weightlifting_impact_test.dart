@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart';
 
-const _combined = 'Good sleep, but short: one set less per exercise';
+const _combined = 'Good sleep, but short: fewer sets today';
 
 void main() {
   group('a good score on a night under the goal', () {
