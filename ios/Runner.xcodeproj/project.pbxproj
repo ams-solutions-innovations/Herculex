@@ -33,6 +33,7 @@
 		DC38F970ADDF87CF72A26EF7 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDBD5F0EA588413149C8D5A /* WatchProtocol.swift */; };
 		DE0CC224F0C1F3B77CEF6B27 /* HerculexWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D761DFE90FA95F634E1B804 /* HerculexWatchWidgets.swift */; };
 		F630DECC76BCF14F1F99BC25 /* AppleWatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D94E3AA126686AAE1DCACCBD /* AppleWatchBridge.swift */; };
+		A1A4C0DE26686AAE1DCACC01 /* AlarmKitBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A4C0DE26686AAE1DCACC02 /* AlarmKitBridge.swift */; };
 		F7F0D05FBAC238F77DDE99C8 /* WatchTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A95F9FEECBD3FBE5340E212 /* WatchTransport.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 /* End PBXBuildFile section */
@@ -136,6 +137,7 @@
 		ACDBD5F0EA588413149C8D5A /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchShared/WatchProtocol.swift; sourceTree = SOURCE_ROOT; };
 		B6C323D2D4613EFF0FC72942 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		D94E3AA126686AAE1DCACCBD /* AppleWatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runner/AppleWatchBridge.swift; sourceTree = SOURCE_ROOT; };
+		A1A4C0DE26686AAE1DCACC02 /* AlarmKitBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runner/AlarmKitBridge.swift; sourceTree = SOURCE_ROOT; };
 		D9F1E1EDA5680EEE874092F7 /* HerculexWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HerculexWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC5ADFD7C429FAFB59B2793C /* HerculexWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HerculexWatch/HerculexWatch.entitlements; sourceTree = SOURCE_ROOT; };
 		DE93F4A4DE76B36E2DE775AF /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
@@ -288,6 +290,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				D94E3AA126686AAE1DCACCBD /* AppleWatchBridge.swift */,
+				A1A4C0DE26686AAE1DCACC02 /* AlarmKitBridge.swift */,
 				E792C3FB95B76F792AF30651 /* Runner.entitlements */,
 			);
 			path = Runner;
@@ -639,6 +642,7 @@
 				DC38F970ADDF87CF72A26EF7 /* WatchProtocol.swift in Sources */,
 				5F06D7149F5063C237464CD5 /* WatchTransport.swift in Sources */,
 				F630DECC76BCF14F1F99BC25 /* AppleWatchBridge.swift in Sources */,
+				A1A4C0DE26686AAE1DCACC01 /* AlarmKitBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

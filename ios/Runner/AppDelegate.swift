@@ -27,6 +27,7 @@ import flutter_local_notifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let messenger = engineBridge.applicationRegistrar.messenger()
     AppleWatchBridge.shared.attach(messenger)
+    AlarmKitBridge.shared.attach(messenger)
 
     let channel = FlutterMethodChannel(
       name: "com.ams.herculex/storage_privacy",
