@@ -44,6 +44,7 @@ extension on _SleepTrackingViewState {
           outlook: outlook,
           use24h: night.use24h,
           onTry: night.canTry ? _tryPattern : null,
+          onWindDown: () => context.push(AppRoutes.sleepWindDown),
         );
       default:
         return null;

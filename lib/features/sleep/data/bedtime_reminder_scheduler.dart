@@ -57,8 +57,8 @@ class BedtimeReminderScheduler {
           androidScheduleMode: mode,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
-          // It only opens the Sleep page, as the outlook's tap does.
-          payload: sleepOutlookNotificationPayload,
+          // The tap opens the wind-down screen.
+          payload: sleepWindDownNotificationPayload,
         );
         return true;
       } on Exception catch (e) {

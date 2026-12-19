@@ -21,6 +21,7 @@ class SleepTonightOutlookCard extends StatelessWidget {
     required this.outlook,
     required this.use24h,
     this.onTry,
+    this.onWindDown,
   });
 
   final TonightOutlook outlook;
@@ -29,6 +30,9 @@ class SleepTonightOutlookCard extends StatelessWidget {
   /// "Try it for 10 nights" under a warning the user can act on. Hidden while
   /// null.
   final void Function(PersonalPattern pattern)? onTry;
+
+  /// "Wind down", which opens the breathing screen. Hidden while null.
+  final VoidCallback? onWindDown;
 
   /// Whether there is anything to put on the card: a bedtime, a debt worth a
   /// line, or something expected or suggested.
@@ -75,6 +79,14 @@ class SleepTonightOutlookCard extends StatelessWidget {
           // How far behind is said once, by the debt card under Week.
           if (outlook.debtHours >= _minDebtHours)
             Text('An earlier night helps you catch up.', style: muted),
+          if (onWindDown != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onWindDown,
+              icon: const Icon(Icons.self_improvement_rounded, size: 18),
+              label: const Text('Wind down'),
+            ),
+          ],
           for (final p in outlook.expected) ...[
             const SizedBox(height: 10),
             _Line(

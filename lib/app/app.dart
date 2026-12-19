@@ -220,6 +220,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             await _openWeeklyReport();
           } else if (isSleepOutlookPayload(payload)) {
             await _openSleepOutlook();
+          } else if (isSleepWindDownPayload(payload)) {
+            await _openSleepWindDown();
           } else if (sleepCheckInDateFromPayload(payload) case final night?) {
             await _openSleepCheckIn(night);
           } else if (coachStoryDateFromPayload(payload) != null) {
@@ -1116,6 +1118,16 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     unawaited(router.push(AppRoutes.sleep));
   }
 
+  /// Navigation only: the wind-down screen shows and saves nothing. Sleep is
+  /// put underneath it, so "I'm done" lands there.
+  Future<void> _openSleepWindDown() async {
+    if (!await _appAccess()) return;
+    ref.read(mainTabIndexProvider.notifier).state = MainTab.sleep.index;
+    final router = ref.read(routerProvider);
+    router.go(AppRoutes.app);
+    unawaited(router.push(AppRoutes.sleepWindDown));
+  }
+
   /// Opens the morning check-in over the sleep tab.
   Future<void> _openSleepCheckIn(String night) async {
     if (!await _appAccess()) return;
@@ -1303,6 +1315,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
           _handleFastingScheduleTap;
       WorkoutNotificationService.onWeeklyReportTap = _openWeeklyReport;
       WorkoutNotificationService.onSleepOutlookTap = _openSleepOutlook;
+      WorkoutNotificationService.onSleepWindDownTap = _openSleepWindDown;
       SleepCheckInTaps.onOpen = _openSleepCheckIn;
       SleepCheckInTaps.onAnswer = _answerSleepCheckIn;
       CoachStoryTaps.onOpen = (_) => _openCoachStory();

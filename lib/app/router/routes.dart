@@ -87,6 +87,7 @@ abstract final class AppRoutes {
   static const health = '/health';
   static const steps = '/steps';
   static const sleep = '/sleep';
+  static const sleepWindDown = '/sleep/wind-down';
   static const cycle = '/cycle';
   static const healthSamsung = '/health/samsung';
   static const healthApple = '/health/apple';
