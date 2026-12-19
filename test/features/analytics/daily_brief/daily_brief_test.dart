@@ -298,9 +298,9 @@ void main() {
       );
     });
 
-    test('never promises one set less per exercise', () {
+    test('never promises a flat set cut per exercise', () {
       for (final brief in [legsTired(), upperTired()]) {
-        expect(_words(brief), isNot(contains('one set less')));
+        expect(_words(brief), isNot(matches(RegExp(r'one\s+set\s+less'))));
         expect(_words(brief), isNot(matches(_jargon)));
       }
     });
