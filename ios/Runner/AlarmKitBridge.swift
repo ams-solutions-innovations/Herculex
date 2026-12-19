@@ -136,15 +136,12 @@ enum AlarmKitScheduler {
         let id = AlarmKitBridge.alarmId()
         try? manager.cancel(id: id)
 
-        let alert = AlarmPresentation.Alert(
-            title: LocalizedStringResource(stringLiteral: title),
-            secondaryButton: AlarmButton(
-                text: LocalizedStringResource(stringLiteral: openLabel),
-                textColor: .white,
-                systemImageName: "moon.zzz.fill"
-            ),
-            secondaryButtonBehavior: .custom
+        let openButton = AlarmButton(
+            text: LocalizedStringResource(stringLiteral: openLabel),
+            textColor: .white,
+            systemImageName: "moon.zzz.fill"
         )
+        let alert = makeAlert(title: title, openButton: openButton)
         let attributes = AlarmAttributes<HerculexAlarmMetadata>(
             presentation: AlarmPresentation(alert: alert),
             tintColor: color(args["tintHex"] as? String)
@@ -162,6 +159,25 @@ enum AlarmKitScheduler {
         } catch {
             return false
         }
+    }
+
+    /// iOS 26.1 added the form without a stop button (the system supplies it);
+    /// 26.0 needs the button spelled out.
+    private static func makeAlert(title: String, openButton: AlarmButton) -> AlarmPresentation.Alert {
+        let resource = LocalizedStringResource(stringLiteral: title)
+        if #available(iOS 26.1, *) {
+            return AlarmPresentation.Alert(
+                title: resource,
+                secondaryButton: openButton,
+                secondaryButtonBehavior: .custom
+            )
+        }
+        return AlarmPresentation.Alert(
+            title: resource,
+            stopButton: AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle"),
+            secondaryButton: openButton,
+            secondaryButtonBehavior: .custom
+        )
     }
 
     /// `#RRGGBB` from Dart, so the alarm wears the app's accent. The colour
