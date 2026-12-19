@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-12T16:00:00.000Z"
+last_updated: "2026-12-19T15:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,18 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-19 (sleep plan Phase 8: the wake-up alarm)
+
+Outside the GSD phases; plan: `docs/sleep-insights-plan-2026-12-14.md` ("As built (2026-12-19)" at the end of Phase 8). With this, all eight phases of that plan are built.
+
+- **Merged to master and pushed** (`d11b0d18`; the branch is deleted on both copies): `c624ed22` recommender and measured fall-asleep time, `906f9170` alarm services (AlarmKit channel, notification fallback, Android `alarmClock`), `d907a37e` the stored alarm and tonight's recommendation, `00070bf8` wording and snap rules, `afaa27b2` test support, `b1d16034` the card, cycle waves and access sheet, `1d9adec0` + `42bf0ef9` `AlarmKitBridge.swift` and `NSAlarmKitUsageDescription`, `ce1ab480` the check-in opens when the alarm is stopped, `b6dfe0d3` docs.
+- **Founder decisions:** below iOS 26 show the recommended time everywhere and set a notification called "Reminder" that says it won't ring on silent (option B). Approved the `Info.plist` key, the `project.pbxproj` reference and the `AppDelegate.swift` line. The Podfile, entitlements, `AndroidManifest.xml` (it already declared `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM`) and the drift schema (still v58) were not touched; the set alarm lives in SharedPreferences, device-only.
+- **Verified (ran this session):** whole suite 5,840 passed, 9 skipped, 0 failed; `dart analyze` 171 (the baseline, 0 in the new files); `check_structure` 62; iOS release build compiles; Supabase string check prints 0; the built app carries the plist key and the bridge.
+- **OWED, on the iPhone (iOS 26+):** an alarm 2 minutes ahead rings with the phone on silent; Stop (or the Open button) opens the check-in (the docs do not say whether Stop opens the app: the morning check-in notification is the backstop); the wind-down reminder arrives; "Take it back" cancels both. Todoist task `6jCcffV5xh7v92rP`. Nothing was run on Android (`alarmClock`, insistent flag) or iOS below 26 (the "Reminder" path).
+- **Installed on the iPhone:** an over-the-air link was sent from the branch build `42bf0ef9` (code identical to master apart from docs); not confirmed installed when this was written.
+- **Seen, not fixed:** `USE_EXACT_ALARM` may need a Play Console declaration at store submission. Insights' recovery call says "Do one set less per exercise" (`brief_calls.dart`), which is not what the recovery reducer does. Phase 6 open question 4 (AI rewrite of the top coach item) is still unanswered.
+- Todoist: Phase 8 task completed, phone-check task added.
 
 ## Session update — 2026-12-12 (account gate, account data choice, Labs)
 
