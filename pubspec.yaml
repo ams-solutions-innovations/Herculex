@@ -117,6 +117,8 @@ flutter:
     - assets/images/
     - assets/images/exercises/
     - assets/images/avatars/
+    # Simplified (Sage) drawing kit, see HxDoodle.
+    - assets/doodles/
     - assets/programs/
   fonts:
     # Variable fonts (SIL OFL 1.1 — licenses in assets/fonts/). Flutter maps
