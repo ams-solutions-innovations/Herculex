@@ -136,6 +136,42 @@ void main() {
     expectFirst(tester, tonightFirst: true);
   });
 
+  testWidgets(
+    'switching sections cross-fades the lead without moving its top edge',
+    (tester) async {
+      await pumpAt(tester, DateTime(2026, 12, 9, 8), outlook: false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tonight'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final windDown = find.text('Wind down').first;
+      final top = tester.getTopLeft(windDown).dy;
+      final transitions = tester.widgetList<FadeTransition>(
+        find.ancestor(of: windDown, matching: find.byType(FadeTransition)),
+      );
+      expect(
+        transitions.any((t) => t.opacity.value > 0 && t.opacity.value < 1),
+        isTrue,
+      );
+      expect(find.text(last), findsOneWidget);
+      expect(find.text(tonight), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(windDown).dy, closeTo(top, 1));
+      expectFirst(tester, tonightFirst: true);
+    },
+  );
+
+  testWidgets('Reduce Motion switches sections immediately', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(reduceMotion: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpAt(tester, DateTime(2026, 12, 9, 8), outlook: false);
+    await tester.tap(find.byTooltip('Tonight'));
+    await tester.pump();
+    expect(find.text(last), findsNothing);
+    expectFirst(tester, tonightFirst: true);
+  });
+
   testWidgets('18:00 does not pull someone out of an earlier night', (
     tester,
   ) async {

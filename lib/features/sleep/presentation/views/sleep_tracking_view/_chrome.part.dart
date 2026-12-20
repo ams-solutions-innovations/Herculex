@@ -114,6 +114,55 @@ class _HistoryPill extends StatelessWidget {
   );
 }
 
+/// Cross-fade the opening heading and card. The alarm stays in the keyed
+/// list below them so swapping sections cannot replace a draft alarm.
+class _SectionSwitch extends StatelessWidget {
+  const _SectionSwitch({required this.section, required this.child});
+
+  final SleepCardGroup section;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (HxMotion.isReduced(context)) return child;
+    return AnimatedSwitcher(
+      duration: HxMotion.slow,
+      switchInCurve: HxMotion.emphasized,
+      switchOutCurve: HxMotion.standard,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topLeft,
+        fit: StackFit.passthrough,
+        children: [
+          for (final outgoing in previous)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(child: ExcludeSemantics(child: outgoing)),
+            ),
+          ?current,
+        ],
+      ),
+      transitionBuilder: (child, animation) {
+        final from = child.key == const ValueKey(SleepCardGroup.tonight)
+            ? 0.1
+            : -0.1;
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(
+              begin: Offset(from, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: KeyedSubtree(key: ValueKey(section), child: child),
+    );
+  }
+}
+
 /// A card that slides in when the day changes.
 class _DaySlide extends StatelessWidget {
   const _DaySlide({

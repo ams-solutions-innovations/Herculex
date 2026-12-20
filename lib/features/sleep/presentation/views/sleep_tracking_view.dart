@@ -328,10 +328,20 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       ];
       if (cards.isEmpty) continue;
       final earlierNight = group == SleepCardGroup.lastNight && !night.isToday;
-      children.add(_GroupTitle(earlierNight ? 'That night' : group.label));
+      final lead = night.isToday && group == groups.first;
+      final label = earlierNight ? 'That night' : group.label;
+      children.add(
+        lead
+            ? _SectionSwitch(section: group, child: _GroupTitle(label))
+            : _GroupTitle(label),
+      );
       for (final card in cards) {
         children
-          ..add(card)
+          ..add(
+            lead && card == cards.first
+                ? _SectionSwitch(section: group, child: card)
+                : card,
+          )
           ..add(const SizedBox(height: HxSpace.x4));
       }
       children.add(const SizedBox(height: HxSpace.x2));
@@ -396,12 +406,15 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
           // The date stays put; the day under it slides.
           children.first,
           for (final child in children.skip(1))
-            _DaySlide(
-              key: child.key,
-              animation: _daySlide,
-              from: _slideFrom,
-              child: child,
-            ),
+            if (child is _SectionSwitch)
+              child
+            else
+              _DaySlide(
+                key: child.key,
+                animation: _daySlide,
+                from: _slideFrom,
+                child: child,
+              ),
           Center(
             child: OutlinedButton.icon(
               onPressed: () => SleepLayoutSheet.show(context),
