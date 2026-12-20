@@ -46,6 +46,7 @@ import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_verdict.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart';
+import 'package:herculex/features/sleep/presentation/sheets/sleep_calendar_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_goal_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_layout_sheet.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_training_sheet.dart';
@@ -68,6 +69,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_rhythm_card.d
 import 'package:herculex/features/sleep/presentation/widgets/sleep_stage_tiles.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_timeline_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_week_strip.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_today_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_tonight_outlook_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_training_meter_card.dart';
@@ -253,6 +255,27 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     _showDate(ref.read(sleepDayProvider).date);
   }
 
+  /// Opens [day] from the strip or the calendar. The newest night is the
+  /// sleep day itself, which also puts the page back on its opening card.
+  void _selectNight(_Night night, DateTime day) {
+    if (_sameDay(day, night.date)) return;
+    if (night.isDay(day)) {
+      _backToLastNight();
+    } else {
+      _showDate(day);
+    }
+  }
+
+  Future<void> _openCalendar(_Night night) async {
+    final picked = await SleepCalendarSheet.show(
+      context,
+      selected: night.date,
+      latest: night.sleepDay.date,
+    );
+    if (picked == null || !mounted) return;
+    _selectNight(night, picked);
+  }
+
   Future<void> _syncHealthData() async {
     setState(() => _isSyncing = true);
     // Taken before the awaits: the page may be gone by the time they finish.
@@ -324,6 +347,15 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         tonightFirst: tonightFirst,
         onPrevious: previous,
         onNext: tonightFirst ? null : next,
+        onOpenCalendar: () => _openCalendar(night),
+      ),
+      const SizedBox(height: HxSpace.x2),
+      SleepWeekStrip(
+        selected: night.date,
+        latest: night.sleepDay.date,
+        recordsByDay: night.recordsByDay,
+        goalHours: ref.watch(sleepTargetHoursProvider),
+        onSelect: (day) => _selectNight(night, day),
       ),
       const SizedBox(height: HxSpace.x4),
       SleepCheckInCard(
