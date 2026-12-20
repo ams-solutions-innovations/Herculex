@@ -69,10 +69,19 @@ abstract interface class GeminiBackend {
 class UnconfiguredGeminiBackend
     implements
         GeminiBackend,
+        WorkoutPhotosBackend,
         PhysiqueCheckInBackend,
         WeeklyReportBackend,
         SleepCoachBackend {
   const UnconfiguredGeminiBackend();
+
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutPhotos({
+    required List<AiPhoto> photos,
+    String? userNote,
+  }) async {
+    throw _notConfigured();
+  }
 
   @override
   Future<Map<String, dynamic>> analyzeFoodPhoto({

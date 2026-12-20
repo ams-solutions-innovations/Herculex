@@ -645,3 +645,117 @@ Deno.test("food_photo sends all three photos in one request for one quota unit",
   assertEquals(r.body.result.photosAnalyzed, 3);
   assertEquals(r.body.result.kcalPer100g, 160);
 });
+
+// ── workout_plan_photo: workouts from screenshots ─────────────────────────
+
+const planReading = () =>
+  reply(JSON.stringify({
+    title: "Push day",
+    weightUnit: "kg",
+    secret: "dropped",
+    exercises: [{
+      name: "Bench Press (Barbell)",
+      sets: [{ reps: 8, weight: 60 }, { reps: 8, weight: 60 }],
+    }],
+  }));
+
+const screenshots = (count: number) =>
+  Array.from({ length: count }, (_, i) => photo(`AQID${i}`));
+
+Deno.test("workout_plan_photo is limited to fifteen a day by default", () => {
+  if (Deno.env.get("GEMINI_LIMIT_WORKOUT_PLAN_PHOTO") === undefined) {
+    assertEquals(limitForKind("workout_plan_photo"), 15);
+  }
+});
+
+Deno.test("workout_plan_photo takes one to six images", () => {
+  for (const count of [1, 3, 6]) {
+    assertEquals(
+      validateRequestImages({
+        kind: "workout_plan_photo",
+        images: screenshots(count),
+      }),
+      null,
+    );
+  }
+});
+
+Deno.test("workout_plan_photo with a seventh image is refused before quota", async () => {
+  const r = await send({
+    kind: "workout_plan_photo",
+    images: screenshots(7),
+  });
+  assertEquals(r.status, 400);
+  assertEquals(r.body.error, "At most 6 images are allowed.");
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("workout_plan_photo without an image does not spend quota", async () => {
+  const r = await send({ kind: "workout_plan_photo" });
+  assertEquals(r.status, 400);
+  assertEquals(r.quotaCalls.length, 0);
+  assertEquals(r.geminiCalls.length, 0);
+});
+
+Deno.test("workout_plan_photo with a bad image among the screenshots is refused before quota", async () => {
+  const r = await send({
+    kind: "workout_plan_photo",
+    images: [photo("AQID"), { mimeType: "image/gif", data: "x" }],
+  });
+  assertEquals(r.status, 400);
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("workout_plan_photo sends every screenshot in one request for one quota unit", async () => {
+  const r = await send(
+    {
+      kind: "workout_plan_photo",
+      images: screenshots(3),
+      userNote: "from Instagram",
+    },
+    { gemini: [planReading()] },
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls.length, 1);
+  assertEquals(r.quotaCalls[0].p_kind, "workout_plan_photo");
+  assertEquals(r.geminiCalls.length, 1);
+  const [text, ...images] = r.geminiCalls[0].contents[0].parts;
+  assertEquals(
+    images.map((p: Json) => p.inline_data.data),
+    ["AQID0", "AQID1", "AQID2"],
+  );
+  assert(text.text.includes("3 images"));
+  assert(text.text.includes("from Instagram"));
+});
+
+Deno.test("workout_plan_photo returns only the checked reading", async () => {
+  const r = await send(
+    { kind: "workout_plan_photo", images: screenshots(1) },
+    { gemini: [planReading()] },
+  );
+  assertEquals(r.body.result.title, "Push day");
+  assertEquals(r.body.result.weightUnit, "kg");
+  assertEquals(r.body.result.exercises[0].name, "Bench Press (Barbell)");
+  assertEquals(r.body.result.exercises[0].sets.length, 2);
+  assertEquals(r.body.result.secret, undefined);
+  assertEquals(r.body.result.photosAnalyzed, 1);
+});
+
+Deno.test("workout_plan_photo that finds no workout answers with an empty list", async () => {
+  const r = await send(
+    { kind: "workout_plan_photo", images: screenshots(2) },
+    { gemini: [reply(JSON.stringify({ exercises: [] }))] },
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.body.result.exercises, []);
+  assertEquals(r.body.result.photosAnalyzed, 2);
+});
+
+Deno.test("a spent workout photo quota names the feature", async () => {
+  const r = await send(
+    { kind: "workout_plan_photo", images: screenshots(1) },
+    { allowed: false },
+  );
+  assertEquals(r.status, 429);
+  assert(String(r.body.error).includes("Workout photo scans"));
+});

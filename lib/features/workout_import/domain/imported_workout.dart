@@ -7,7 +7,10 @@ library;
 enum ImportSource {
   hevy('hevy', 'Hevy'),
   appleHealth('apple_health', 'Apple Health'),
-  healthConnect('health_connect', 'Health Connect');
+  healthConnect('health_connect', 'Health Connect'),
+
+  /// A workout read from screenshots and confirmed by the user.
+  photo('workout_photo', 'Photos');
 
   final String id;
   final String label;

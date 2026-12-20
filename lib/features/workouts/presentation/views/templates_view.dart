@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
@@ -125,25 +127,30 @@ class TemplatesView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 120),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
           children: [
             _IconPill(
               icon: Icons.create_new_folder_outlined,
               label: 'Folder',
               onTap: () => _createFolder(context, ref),
             ),
-            const SizedBox(width: 10),
             _IconPill(
               icon: Icons.add,
               label: 'Template',
               onTap: () => TemplateBuilderView.show(context),
             ),
-            const SizedBox(width: 10),
             _IconPill(
               icon: Icons.repeat_rounded,
               label: 'Circuit',
               onTap: () => CircuitBuilderView.show(context),
+            ),
+            _IconPill(
+              icon: Icons.photo_library_outlined,
+              label: 'Photos',
+              onTap: () => context.push(AppRoutes.workoutScan),
             ),
           ],
         ),

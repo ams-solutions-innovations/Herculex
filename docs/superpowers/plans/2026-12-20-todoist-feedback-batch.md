@@ -11,6 +11,7 @@ Sizes: **S** ≤ ½ day · **M** 1–2 days · **L** 3+ days.
 ## Status (2026-12-20)
 - **Wave 1 done:** merged and pushed (449ca7f7), installed. 1.8 had already shipped in 0877e451.
 - **Next:** Wave 1 v2 (below). After that, 2A → 2B → 2C, then Wave 3.
+- **Wave 3:** 3.0 done (branch `feature/wave-3`; the Edge Function change is written and tested but NOT deployed). 3.1, 3.2 and 3.3 are not started: each needs the founder's answer first (see "Order and open questions").
 
 ## Wave 1 v2: the founder's phone pass, 20 Dec (S, plus one M first)
 
@@ -187,6 +188,12 @@ Not changing: Wind down "I'm done" only closes the screen, so it already works a
   - a review screen;
   - Save as template / Log as workout.
 - AI never writes; the user confirms. Shares the multi-image plumbing with 2C.3.
+- **Done (2026-12-20).** Workouts → Templates → "Photos" pill → `lib/features/workout_scan/`.
+  - New Edge Function kind `workout_plan_photo` (1–6 images, one quota unit, 15 a day, `GEMINI_LIMIT_WORKOUT_PLAN_PHOTO`). The reading is whitelisted server-side in `workout_plan_guard.ts` (bounded counts and numbers, null where unsure). **Not deployed.** Until it is, the screen says "not available yet" and no quota is spent.
+  - The live function was downloaded and diffed against master 0f886f45 on 2026-12-20: the only difference is the undeployed 2C.3 food change (`index.ts`, `prompts.ts`); the other 9 files are identical. A deploy ships both changes.
+  - Names go through `ImportExerciseResolver` (source `ImportSource.photo`); no match becomes a custom exercise, exactly as in an import. The review screen shows each match, lets you rename, edit sets or remove an exercise.
+  - "Log as workout" goes through the import repository: marked "Imported from Photos", listed in Settings → Import workouts, undoable there. Screenshots carry no times, so the start is estimated from the set count (15 min–2 h) and the end is now or a time you pick.
+  - A template set cannot hold an exercise note or a hold time, so those go into the template's notes.
 
 ### 3.1 Lock-screen voice log widget ("food ramble") · L
 - **Want:** tap a lock-screen widget → the app opens straight into the existing ramble voice flow (`rambler_food_dialog.dart`, `speech_to_text`) → talk → confirm, or say "ok that's it" → it logs and closes.
