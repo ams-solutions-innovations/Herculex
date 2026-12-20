@@ -100,6 +100,7 @@ Future<void> main() async {
     orElse: () => AppColorTheme.classicBlue,
   );
   AppColors.colorTheme = effectiveColorTheme;
+  AppColors.design = HxDesign.fromStored(prefs.getString('app_design'));
 
   final isDark = effectiveBrightness == Brightness.dark;
   SystemChrome.setSystemUIOverlayStyle(

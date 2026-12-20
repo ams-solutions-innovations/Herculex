@@ -81,6 +81,34 @@ class AppColorThemeNotifier extends StateNotifier<AppColorTheme> {
   }
 }
 
+/// Standard or a Simplified design. Follows the account (`app_design` is a
+/// synced key); an unknown or missing value means Standard. The stored
+/// colour theme is left alone, so it comes back when Standard is chosen.
+final appDesignProvider = StateNotifierProvider<AppDesignNotifier, HxDesign>((
+  ref,
+) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final initial = HxDesign.fromStored(
+    prefs.getString(AppDesignNotifier.prefsKey),
+  );
+  AppColors.design = initial;
+  return AppDesignNotifier(initial, prefs);
+});
+
+class AppDesignNotifier extends StateNotifier<HxDesign> {
+  AppDesignNotifier(super.initial, this._prefs);
+
+  static const prefsKey = 'app_design';
+
+  final SharedPreferences _prefs;
+
+  void set(HxDesign design) {
+    state = design;
+    _prefs.setString(prefsKey, design.name);
+    AppColors.design = design;
+  }
+}
+
 /// Keeps the Android home-screen widgets on the app's colour theme and on the
 /// user's Widgets settings (light/dark, transparency, shape). Until the user
 /// picks a widget theme mode, the widgets follow the app's own.
@@ -89,10 +117,14 @@ final widgetThemeSyncControllerProvider = Provider<void>((ref) {
   final appTheme = ref.watch(appColorThemeProvider);
   final appearance = ref.watch(widgetAppearanceProvider);
   final theme = appearance.colorTheme ?? appTheme;
+  // An explicit widget colour theme stays a Standard palette.
+  final design = appearance.colorTheme == null
+      ? ref.watch(appDesignProvider)
+      : HxDesign.standard;
   WidgetSyncService().syncTheme(
     mode: appearance.resolvedMode(appMode),
-    dark: HxColors.of(Brightness.dark, theme),
-    light: HxColors.of(Brightness.light, theme),
+    dark: HxColors.of(Brightness.dark, theme, design),
+    light: HxColors.of(Brightness.light, theme, design),
     transparency: appearance.transparency,
     shape: appearance.shape,
   );
