@@ -60,6 +60,11 @@ import {
   sleepCoachPrompt,
   sleepCoachSystemInstruction,
 } from "./sleep_coach_guard.ts";
+import {
+  maxWorkoutPhotos,
+  normalizeWorkoutPlanResult,
+  workoutPlanPrompt,
+} from "./workout_plan_guard.ts";
 
 type GeminiKind =
   | "food_photo"
@@ -74,7 +79,8 @@ type GeminiKind =
   | "weekly_report"
   | "physique_checkin"
   | "labs_report"
-  | "sleep_coach";
+  | "sleep_coach"
+  | "workout_plan_photo";
 
 type GeminiImage = {
   mimeType?: string;
@@ -169,6 +175,11 @@ const kindLimits: Record<GeminiKind, number> = {
   labs_report: Number(Deno.env.get("GEMINI_LIMIT_LABS_REPORT") ?? "5"),
   // Default 5 per day per user: one ask a day plus a few retries.
   sleep_coach: Number(Deno.env.get("GEMINI_LIMIT_SLEEP_COACH") ?? "5"),
+  // Default 15 per day per user: a long routine is several screenshots, but
+  // one request, so a day of retries still fits.
+  workout_plan_photo: Number(
+    Deno.env.get("GEMINI_LIMIT_WORKOUT_PLAN_PHOTO") ?? "15",
+  ),
 };
 
 /// Vrne dnevno mejo za `kind`; neznan ali manjkajoc `kind` pade nazaj na
@@ -196,6 +207,7 @@ const kindDisplayNames: Record<GeminiKind, string> = {
   physique_checkin: "Physique check-ins",
   labs_report: "Labs explanations",
   sleep_coach: "Sleep coach replies",
+  workout_plan_photo: "Workout photo scans",
 };
 
 /// Najvecja base64 dolzina ene slike (~1,9 MB izvirnika, ker je base64
@@ -444,6 +456,34 @@ export async function handleRequest(req: Request): Promise<Response> {
         // Tells the app how many photos this reading is really based on.
         return json({
           result: { ...result, photosAnalyzed: photos.images.length },
+          provenance: { modelVersion },
+        });
+      }
+
+      case "workout_plan_photo": {
+        const screenshots = validateImages(
+          payload.images ?? [],
+          maxWorkoutPhotos,
+        );
+        if ("error" in screenshots) {
+          return json({ error: screenshots.error }, 400);
+        }
+        const { result, modelVersion } = await generateJson({
+          budget,
+          images: screenshots.images,
+          promptText: workoutPlanPrompt(
+            payload.userNote,
+            screenshots.images.length,
+          ),
+          temperature: 0.1,
+        });
+        // The reading is whitelisted here; the app never sees model-invented
+        // fields. An empty list means the images held no workout.
+        return json({
+          result: {
+            ...normalizeWorkoutPlanResult(result),
+            photosAnalyzed: screenshots.images.length,
+          },
           provenance: { modelVersion },
         });
       }
@@ -877,6 +917,13 @@ export function validateRequestImages(payload: GeminiRequest): string | null {
       const photos = listOrSingle(payload.images, payload.image);
       if (photos.length === 0) return "Image is required.";
       return check(photos, maxFoodPhotos);
+    }
+    case "workout_plan_photo": {
+      // Screenshots only ever come as a list; there is no legacy single field.
+      if (!payload.images || payload.images.length === 0) {
+        return "Image is required.";
+      }
+      return check(payload.images, maxWorkoutPhotos);
     }
     case "nutrition_label":
     case "exercise_identification":
