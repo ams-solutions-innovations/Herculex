@@ -40,6 +40,11 @@ extension CalendarDateMath on DateTime {
   DateTime get dateOnly =>
       isUtc ? DateTime.utc(year, month, day) : DateTime(year, month, day);
 
+  /// Midnight on the first day of this date's week, where a week starts on
+  /// [firstWeekday] (a [DateTime] weekday: `DateTime.monday` … `sunday`).
+  DateTime weekStart({int firstWeekday = DateTime.monday}) =>
+      dateOnly.addDays(-((weekday - firstWeekday) % 7));
+
   /// Whole calendar days from this date to [other]'s date, ignoring the time
   /// of day: negative when [other] is earlier.
   int calendarDaysUntil(DateTime other) => DateTime.utc(
@@ -48,3 +53,13 @@ extension CalendarDateMath on DateTime {
     other.day,
   ).difference(DateTime.utc(year, month, day)).inDays;
 }
+
+const _mondayFirstLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/// One-letter weekday headers for a week that starts on [firstWeekday] (a
+/// [DateTime] weekday, Monday = 1): `M T W T F S S` for Monday, `S M T W T F S`
+/// for Sunday.
+List<String> weekdayLettersFrom(int firstWeekday) => [
+  for (var i = 0; i < 7; i++)
+    _mondayFirstLetters[(firstWeekday - DateTime.monday + i) % 7],
+];

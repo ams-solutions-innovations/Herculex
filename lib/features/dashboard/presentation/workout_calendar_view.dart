@@ -7,6 +7,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/calendar_day_details.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:intl/intl.dart';
 
 /// The month behind the Home calendar card: what was trained and what is
@@ -42,16 +43,27 @@ class _WorkoutCalendarViewState extends ConsumerState<WorkoutCalendarView> {
     final theme = Theme.of(context);
     final today = ref.watch(localDayProvider);
     final last = DateTime(_selected.year, _selected.month + 1, 0);
+    final firstWeekday = ref.watch(firstWeekdayProvider);
     final weeks = <(DateTime, List<CalendarDaySummary>?)>[
       for (
-        var monday = calendarMonday(DateTime(_selected.year, _selected.month));
-        !monday.isAfter(last);
-        monday = monday.addDays(7)
+        var weekStart = calendarWeekStart(
+          DateTime(_selected.year, _selected.month),
+          firstWeekday,
+        );
+        !weekStart.isAfter(last);
+        weekStart = weekStart.addDays(7)
       )
-        (monday, ref.watch(weekCalendarSummaryProvider(monday)).valueOrNull),
+        (
+          weekStart,
+          ref.watch(weekCalendarSummaryProvider(weekStart)).valueOrNull,
+        ),
     ];
     final day = ref
-        .watch(weekCalendarSummaryProvider(calendarMonday(_selected)))
+        .watch(
+          weekCalendarSummaryProvider(
+            calendarWeekStart(_selected, firstWeekday),
+          ),
+        )
         .valueOrNull
         ?.where((s) => DateUtils.isSameDay(s.date, _selected))
         .firstOrNull;
@@ -102,15 +114,7 @@ class _WorkoutCalendarViewState extends ConsumerState<WorkoutCalendarView> {
               children: [
                 Row(
                   children: [
-                    for (final letter in const [
-                      'M',
-                      'T',
-                      'W',
-                      'T',
-                      'F',
-                      'S',
-                      'S',
-                    ])
+                    for (final letter in weekdayLettersFrom(firstWeekday))
                       Expanded(
                         child: Text(
                           letter,
@@ -121,24 +125,25 @@ class _WorkoutCalendarViewState extends ConsumerState<WorkoutCalendarView> {
                   ],
                 ),
                 const SizedBox(height: HxSpace.x2),
-                for (final (monday, summaries) in weeks)
+                for (final (weekStart, summaries) in weeks)
                   Row(
                     children: [
                       for (var i = 0; i < 7; i++)
                         Expanded(
                           child: _DayCell(
-                            date: monday.addDays(i),
+                            date: weekStart.addDays(i),
                             mark: summaries?[i].mark ?? CalendarDayMark.none,
-                            inMonth: monday.addDays(i).month == _selected.month,
+                            inMonth:
+                                weekStart.addDays(i).month == _selected.month,
                             isToday: DateUtils.isSameDay(
-                              monday.addDays(i),
+                              weekStart.addDays(i),
                               today,
                             ),
                             selected: DateUtils.isSameDay(
-                              monday.addDays(i),
+                              weekStart.addDays(i),
                               _selected,
                             ),
-                            onTap: () => _select(monday.addDays(i)),
+                            onTap: () => _select(weekStart.addDays(i)),
                           ),
                         ),
                     ],

@@ -8,6 +8,7 @@ import 'package:herculex/features/workout_import/data/workout_import_repository.
 import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/domain/hevy_csv.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_import/domain/replace_review.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 
 import '../../support/fake_clock.dart';
@@ -300,6 +301,93 @@ void main() {
         'Push',
         'Strength training',
       ]);
+    });
+
+    group('replace review', () {
+      Future<int> summaryId() async => (await (db.select(
+        db.workoutSessions,
+      )..where((s) => s.name.equals('Strength training'))).getSingle()).id;
+
+      Future<List<String?>> names() async =>
+          ((await db.select(db.workoutSessions).get())
+                ..sort((a, b) => a.startedAt.compareTo(b.startedAt)))
+              .map((s) => s.name)
+              .toList();
+
+      setUp(() async {
+        await repo.importWorkouts(ImportSource.appleHealth, [
+          health('same', start: push().startedAt).toImported(),
+        ]);
+      });
+
+      test('the preview pairs the summary with its workout and touches '
+          'nothing', () async {
+        final preview = await repo.preview(ImportSource.hevy, [push()]);
+
+        final pair = preview.replacePairs.single;
+        expect(pair.summary.title, 'Strength training');
+        expect(pair.summary.caloriesKcal, 320);
+        expect(pair.replacement.title, 'Push');
+        expect(preview.replacedSummaries, 1);
+        expect(await names(), ['Strength training']);
+      });
+
+      test('replace swaps the summary for the workout', () async {
+        final id = await summaryId();
+        final outcome = await repo.importWorkouts(
+          ImportSource.hevy,
+          [push()],
+          choices: {id: ReplaceChoice.replace},
+        );
+
+        expect(outcome.workouts, 1);
+        expect(await names(), ['Push']);
+      });
+
+      test('keep both adds the workout beside the summary', () async {
+        final id = await summaryId();
+        final outcome = await repo.importWorkouts(
+          ImportSource.hevy,
+          [push()],
+          choices: {id: ReplaceChoice.keepBoth},
+        );
+
+        expect(outcome.workouts, 1);
+        expect(await names(), ['Strength training', 'Push']);
+      });
+
+      test('skip imports nothing for the pair and creates nothing', () async {
+        final id = await summaryId();
+        final outcome = await repo.importWorkouts(
+          ImportSource.hevy,
+          [push()],
+          choices: {id: ReplaceChoice.skip},
+        );
+
+        expect(outcome.workouts, 0);
+        expect(outcome.skipped, 1);
+        expect(outcome.createdExercises, isEmpty);
+        expect(await names(), ['Strength training']);
+      });
+
+      test('with no choices an import replaces, as it always did', () async {
+        await repo.importWorkouts(ImportSource.hevy, [push()]);
+
+        expect(await names(), ['Push']);
+      });
+
+      test('workouts outside any pair import whatever is chosen', () async {
+        final id = await summaryId();
+        final legs = workouts.firstWhere((w) => w.title == 'Legs');
+        final outcome = await repo.importWorkouts(
+          ImportSource.hevy,
+          [push(), legs],
+          choices: {id: ReplaceChoice.skip},
+        );
+
+        expect(outcome.workouts, 1);
+        expect(await names(), ['Legs', 'Strength training']);
+      });
     });
 
     test('are kept when only briefly overlapped, or filled in', () async {

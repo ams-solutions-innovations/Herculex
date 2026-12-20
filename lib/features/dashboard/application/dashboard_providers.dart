@@ -13,6 +13,7 @@ import 'package:herculex/features/nutrition/application/nutrition_providers.dart
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 
@@ -248,7 +249,11 @@ final workoutStreakProvider = Provider.autoDispose<Streak>((ref) {
   if (dates == null) {
     return Streak.zero;
   }
-  return StreakCalculator.weekly(dates, ref.watch(clockProvider).now());
+  return StreakCalculator.weekly(
+    dates,
+    ref.watch(clockProvider).now(),
+    firstWeekday: ref.watch(firstWeekdayProvider),
+  );
 });
 
 /// Selected date in the dashboard workout calendar view (defaults to today).
@@ -282,10 +287,8 @@ final _weekScheduledWorkoutsProvider =
       anchorDate,
     ) {
       final db = ref.watch(appDatabaseProvider);
-      final monday = DateTime(
-        anchorDate.year,
-        anchorDate.month,
-        anchorDate.day - (anchorDate.weekday - 1),
+      final monday = anchorDate.weekStart(
+        firstWeekday: ref.watch(firstWeekdayProvider),
       );
       final dateIsos = [
         for (var i = 0; i < 7; i++)
@@ -345,12 +348,9 @@ final _weekCompletedSessionsProvider =
       anchorDate,
     ) {
       final db = ref.watch(appDatabaseProvider);
-      final monday = DateTime(
-        anchorDate.year,
-        anchorDate.month,
-        anchorDate.day - (anchorDate.weekday - 1),
+      final startOfWeek = anchorDate.weekStart(
+        firstWeekday: ref.watch(firstWeekdayProvider),
       );
-      final startOfWeek = DateTime(monday.year, monday.month, monday.day);
       final endOfWeek = DateTime(
         startOfWeek.year,
         startOfWeek.month,
@@ -395,10 +395,8 @@ final weekCalendarSummaryProvider =
 
       // Calendar days, not `Duration(days: n)` steps — those land an hour off
       // across a DST change and then match the wrong date.
-      final monday = DateTime(
-        anchorDate.year,
-        anchorDate.month,
-        anchorDate.day - (anchorDate.weekday - 1),
+      final monday = anchorDate.weekStart(
+        firstWeekday: ref.watch(firstWeekdayProvider),
       );
       final todayIso = _isoDate(ref.watch(localDayProvider));
 

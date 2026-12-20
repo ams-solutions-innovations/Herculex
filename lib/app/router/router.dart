@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/insights_routes.dart';
+import 'package:herculex/app/router/settings_routes.dart';
 import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/rail_tool_page.dart';
 import 'package:herculex/app/router/routes.dart';
@@ -64,12 +65,6 @@ import 'package:herculex/features/profile/presentation/dream_physique_view.dart'
 import 'package:herculex/features/profile/presentation/profile_view.dart';
 import 'package:herculex/features/programs/presentation/views/rotation_pools_view.dart';
 import 'package:herculex/features/recovery/presentation/recovery_view.dart';
-import 'package:herculex/features/settings/presentation/account_settings_view.dart';
-import 'package:herculex/features/settings/presentation/appearance_settings_view.dart';
-import 'package:herculex/features/settings/presentation/calendar_settings_view.dart';
-import 'package:herculex/features/settings/presentation/data_library_settings_view.dart';
-import 'package:herculex/features/settings/presentation/permissions_settings_view.dart';
-import 'package:herculex/features/settings/presentation/preferences_settings_view.dart';
 import 'package:herculex/features/settings/presentation/settings_view.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/not_on_web_view.dart';
@@ -462,30 +457,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsView(),
       ),
-      GoRoute(
-        path: AppRoutes.settingsAppearance,
-        builder: (_, _) => const AppearanceSettingsView(),
-      ),
-      GoRoute(
-        path: AppRoutes.settingsPermissions,
-        builder: (_, _) => const PermissionsSettingsView(),
-      ),
-      GoRoute(
-        path: AppRoutes.settingsPreferences,
-        builder: (_, _) => const PreferencesSettingsView(),
-      ),
-      GoRoute(
-        path: AppRoutes.settingsData,
-        builder: (_, _) => const DataLibrarySettingsView(),
-      ),
-      GoRoute(
-        path: AppRoutes.settingsAccount,
-        builder: (_, _) => const AccountSettingsView(),
-      ),
-      GoRoute(
-        path: AppRoutes.settingsCalendar,
-        builder: (_, _) => const CalendarSettingsView(),
-      ),
+      ...settingsRoutes(),
       GoRoute(
         path: AppRoutes.dreamPhysique,
         builder: (_, _) => const DreamPhysiqueView(),

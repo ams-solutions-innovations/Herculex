@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/services/ai/ai_backend_exception.dart';
 import 'package:herculex/services/ai/ai_backends.dart';
+import 'package:herculex/services/ai/gemini_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 export 'package:herculex/services/ai/ai_backend_exception.dart';
 export 'package:herculex/services/ai/ai_backends.dart';
+export 'package:herculex/services/ai/gemini_backend.dart';
 
 const dreamPhysiqueImageConsentVersion = 'dream_physique_images_v1';
 
@@ -34,196 +36,10 @@ final weeklyReportBackendProvider = Provider<WeeklyReportBackend>((ref) {
   return const UnconfiguredGeminiBackend();
 });
 
-abstract interface class GeminiBackend {
-  Future<Map<String, dynamic>> analyzeFoodPhoto({
-    required List<int> imageBytes,
-    required String mimeType,
-    String? userNote,
-  });
-
-  Future<Map<String, dynamic>> analyzeNutritionLabel({
-    required List<int> imageBytes,
-    required String mimeType,
-    required String ocrText,
-  });
-
-  Future<String> identifyExercise({
-    required List<int> imageBytes,
-    required String mimeType,
-  });
-
-  Future<Map<String, dynamic>> identifyExerciseDetailed({
-    required List<int> imageBytes,
-    required String mimeType,
-  });
-
-  Future<Map<String, dynamic>> analyzeSupplementPhoto({
-    required List<int> imageBytes,
-    required String mimeType,
-    String? userNote,
-  });
-
-  Future<Map<String, dynamic>> analyzeBarcodeProduct({
-    required List<int> imageBytes,
-    required String mimeType,
-    required String barcode,
-    String? userNote,
-  });
-
-  Future<Map<String, dynamic>> estimateBodyFat({
-    required List<Map<String, dynamic>> images,
-    Map<String, dynamic>? biometrics,
-    String? userNote,
-  });
-
-  Future<Map<String, dynamic>> analyzeDreamPhysique({
-    required List<Map<String, dynamic>> currentImages,
-    required List<Map<String, dynamic>> targetImages,
-    Map<String, dynamic>? biometrics,
-    String? userNote,
-  });
-
-  Future<Map<String, dynamic>> analyzeRamblerText({
-    required String text,
-    String? preferredMealKey,
-  });
-
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  generateProgramBrief({
-    required Map<String, dynamic> profileInputs,
-    String? userNote,
-  });
-}
-
-class UnconfiguredGeminiBackend
-    implements
-        GeminiBackend,
-        PhysiqueCheckInBackend,
-        WeeklyReportBackend,
-        SleepCoachBackend {
-  const UnconfiguredGeminiBackend();
-
-  @override
-  Future<Map<String, dynamic>> analyzeFoodPhoto({
-    required List<int> imageBytes,
-    required String mimeType,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> analyzeNutritionLabel({
-    required List<int> imageBytes,
-    required String mimeType,
-    required String ocrText,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<String> identifyExercise({
-    required List<int> imageBytes,
-    required String mimeType,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> identifyExerciseDetailed({
-    required List<int> imageBytes,
-    required String mimeType,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> analyzeSupplementPhoto({
-    required List<int> imageBytes,
-    required String mimeType,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> analyzeBarcodeProduct({
-    required List<int> imageBytes,
-    required String mimeType,
-    required String barcode,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> estimateBodyFat({
-    required List<Map<String, dynamic>> images,
-    Map<String, dynamic>? biometrics,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> analyzeDreamPhysique({
-    required List<Map<String, dynamic>> currentImages,
-    required List<Map<String, dynamic>> targetImages,
-    Map<String, dynamic>? biometrics,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<Map<String, dynamic>> analyzeRamblerText({
-    required String text,
-    String? preferredMealKey,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  generateProgramBrief({
-    required Map<String, dynamic> profileInputs,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  analyzePhysiqueCheckIn({
-    required List<Map<String, dynamic>> baselineImages,
-    required List<Map<String, dynamic>> currentImages,
-    required Map<String, dynamic> context,
-    String? userNote,
-  }) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  generateWeeklyReportNarrative({required Map<String, dynamic> facts}) async {
-    throw _notConfigured();
-  }
-
-  @override
-  Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
-  generateSleepCoach({required Map<String, dynamic> facts}) async {
-    throw _notConfigured();
-  }
-
-  Exception _notConfigured() => Exception(
-    'AI analysis is not configured. Build with Supabase credentials and deploy '
-    'the gemini-analyze Edge Function with a server-side GEMINI_API_KEY secret.',
-  );
-}
-
 class SupabaseGeminiBackend
     implements
         GeminiBackend,
+        FoodPhotosBackend,
         PhysiqueCheckInBackend,
         WeeklyReportBackend,
         SleepCoachBackend {
@@ -240,6 +56,26 @@ class SupabaseGeminiBackend
     final data = await _invoke({
       'kind': 'food_photo',
       'image': _imagePayload(imageBytes, mimeType),
+      'userNote': userNote,
+    });
+    return _resultMap(data);
+  }
+
+  /// The first photo goes in `image`, exactly as before, and all of them in
+  /// `images`. A function that predates `images` reads the first photo only
+  /// and answers as it always did.
+  @override
+  Future<Map<String, dynamic>> analyzeFoodPhotos({
+    required List<FoodPhoto> photos,
+    String? userNote,
+  }) async {
+    final payload = [
+      for (final p in photos) _imagePayload(p.bytes, p.mimeType),
+    ];
+    final data = await _invoke({
+      'kind': 'food_photo',
+      'image': payload.first,
+      'images': payload,
       'userNote': userNote,
     });
     return _resultMap(data);

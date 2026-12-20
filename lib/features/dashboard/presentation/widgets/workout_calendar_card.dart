@@ -10,6 +10,7 @@ import 'package:herculex/features/dashboard/application/dashboard_providers.dart
 import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/calendar_day_details.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:intl/intl.dart';
 
 /// Interactive Workout Calendar widget on the dashboard (§18).
@@ -164,12 +165,13 @@ class _CalendarBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final monday = calendarMonday(selectedDate);
+    final firstWeekday = ref.watch(firstWeekdayProvider);
+    final weekStart = calendarWeekStart(selectedDate, firstWeekday);
     final today = ref.watch(localDayProvider);
     // The weeks either side are read ahead, so a swipe has no spinner.
-    ref.watch(weekCalendarSummaryProvider(monday.addDays(-7)));
-    ref.watch(weekCalendarSummaryProvider(monday.addDays(7)));
-    final weekAsync = ref.watch(weekCalendarSummaryProvider(monday));
+    ref.watch(weekCalendarSummaryProvider(weekStart.addDays(-7)));
+    ref.watch(weekCalendarSummaryProvider(weekStart.addDays(7)));
+    final weekAsync = ref.watch(weekCalendarSummaryProvider(weekStart));
     final step = mode == CalendarViewMode.week ? 7 : 1;
 
     return GestureDetector(
@@ -209,8 +211,11 @@ class _CalendarBody extends ConsumerWidget {
           return Column(
             children: [
               _WeekNavigator(
-                monday: monday,
-                isThisWeek: DateUtils.isSameDay(monday, calendarMonday(today)),
+                weekStart: weekStart,
+                isThisWeek: DateUtils.isSameDay(
+                  weekStart,
+                  calendarWeekStart(today, firstWeekday),
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -244,16 +249,16 @@ class _TodayButton extends ConsumerWidget {
 
 /// "‹ Dec 7 – 13 ›", with Today once another week is shown.
 class _WeekNavigator extends ConsumerWidget {
-  const _WeekNavigator({required this.monday, required this.isThisWeek});
+  const _WeekNavigator({required this.weekStart, required this.isThisWeek});
 
-  final DateTime monday;
+  final DateTime weekStart;
   final bool isThisWeek;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sunday = monday.addDays(6);
-    final from = DateFormat('MMM d').format(monday);
-    final to = monday.month == sunday.month
+    final sunday = weekStart.addDays(6);
+    final from = DateFormat('MMM d').format(weekStart);
+    final to = weekStart.month == sunday.month
         ? '${sunday.day}'
         : DateFormat('MMM d').format(sunday);
     return Row(

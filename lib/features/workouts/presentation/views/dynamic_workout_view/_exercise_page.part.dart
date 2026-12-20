@@ -39,6 +39,7 @@ class _ExercisePage extends ConsumerWidget {
           )
         : LoggingMetric.weightReps;
     final active = activeSet;
+    final rpeOn = ref.watch(rpeEnabledProvider);
     final target = active == null
         ? null
         : ref.watch(workoutTargetsProvider(we.id)).valueOrNull?[active.id];
@@ -118,6 +119,7 @@ class _ExercisePage extends ConsumerWidget {
                       _SetHeadline(
                         set: active,
                         number: numberSets(sets)[activeSetIndex],
+                        showRpe: rpeOn,
                         targetRpeX10: active.plannedRpeX10 ?? target?.rpeX10,
                         onTap: () => onOpenRpe(active, activeSetIndex),
                       ),

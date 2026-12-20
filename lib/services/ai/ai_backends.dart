@@ -23,3 +23,15 @@ abstract interface class SleepCoachBackend {
   Future<(Map<String, dynamic> result, Map<String, dynamic> provenance)>
   generateSleepCoach({required Map<String, dynamic> facts});
 }
+
+/// One photo of a meal.
+typedef FoodPhoto = ({List<int> bytes, String mimeType});
+
+/// Reads up to three photos of one meal (label, nutrition table, plate) in a
+/// single request. The reading is a draft: the AI never writes to the diary.
+abstract interface class FoodPhotosBackend {
+  Future<Map<String, dynamic>> analyzeFoodPhotos({
+    required List<FoodPhoto> photos,
+    String? userNote,
+  });
+}

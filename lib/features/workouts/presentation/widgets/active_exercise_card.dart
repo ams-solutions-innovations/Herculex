@@ -19,6 +19,8 @@ import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_feedback.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
@@ -342,6 +344,9 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                           isCompleted: completed,
                         );
                         if (completed) {
+                          unawaited(
+                            ref.read(workoutFeedbackProvider).onSetChecked(),
+                          );
                           if (!rows[i].isWarmup) {
                             ref
                                 .read(gamificationServiceProvider)
@@ -822,7 +827,9 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
     List<SetEntryData> currentRows,
     LoggingMetric metric,
   ) {
-    if (!metric.isRepBased || currentRows.isEmpty) {
+    if (!metric.isRepBased ||
+        currentRows.isEmpty ||
+        !ref.watch(rpeEnabledProvider)) {
       return null;
     }
     final active = currentRows.where((s) => !s.isCompleted).firstOrNull;
@@ -1358,11 +1365,13 @@ class _HeaderRow extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(width: 4),
-          Expanded(
-            flex: 2,
-            child: Text('RPE', style: s, textAlign: TextAlign.center),
-          ),
+          if (ref.watch(rpeEnabledProvider)) ...[
+            const SizedBox(width: 4),
+            Expanded(
+              flex: 2,
+              child: Text('RPE', style: s, textAlign: TextAlign.center),
+            ),
+          ],
           const SizedBox(width: 64),
         ],
       ),
@@ -1950,8 +1959,10 @@ class _SetRowState extends ConsumerState<_SetRow> {
                   const SizedBox(width: 4),
                   Expanded(flex: 2, child: _fieldInput(field)),
                 ],
-                const SizedBox(width: 4),
-                Expanded(flex: 2, child: _rpeField(context)),
+                if (ref.watch(rpeEnabledProvider)) ...[
+                  const SizedBox(width: 4),
+                  Expanded(flex: 2, child: _rpeField(context)),
+                ],
                 InkWell(
                   onTap: widget.onAccessories,
                   borderRadius: BorderRadius.circular(6),

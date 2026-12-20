@@ -11,14 +11,31 @@
 // Zato: skrajsevanje teh promptov ni ciscenje. Preden karkoli odstranis,
 // preveri, kdo tisto polje bere.
 
-export function foodPhotoPrompt(userNote?: string | null): string {
+export function foodPhotoPrompt(
+  userNote?: string | null,
+  imageCount = 1,
+): string {
   const note = userNote?.trim()
     ? `User note about quantity, ingredients or preparation: "${userNote.trim()}"`
+    : "";
+  // One photo keeps the prompt it always had. Several are one meal seen from
+  // different sides, usually the package, its nutrition table and the plate.
+  const several = imageCount > 1
+    ? `
+The ${imageCount} images show one meal, not ${imageCount} meals. Typically one
+is the front of the package, one is the printed nutrition table and one is the
+plate. Combine them into a single answer:
+- Values from a printed nutrition table or label beat any estimate from the
+  plate; use them for the per-100 g numbers.
+- Use the plate to judge the portion actually eaten.
+- Take the name and brand from the packaging when it is visible.
+- Do not count the same food twice because it appears in more than one image.
+`
     : "";
   return `
 You are a nutrition expert analyzing a food photo for a Slovenian-language food diary.
 ${note}
-
+${several}
 Estimate:
 1. Food or dish name in Slovenian.
 2. A practical default portion: portionAmount + portionUnit plus its total

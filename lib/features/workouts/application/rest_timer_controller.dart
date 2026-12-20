@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
+import 'package:herculex/features/workouts/application/workout_feedback.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/services/platform/workout_notification_service.dart';
 
@@ -150,6 +151,9 @@ class RestTimerController extends Notifier<RestTimerState> {
     _ticker?.cancel();
     _ticker = null;
     state = RestTimerState.idle;
+    // Settings → Workouts → Rest timer sound. Not on cancel(): a skipped rest
+    // is the lifter's own doing.
+    unawaited(ref.read(workoutFeedbackProvider).onRestFinished());
   }
 }
 

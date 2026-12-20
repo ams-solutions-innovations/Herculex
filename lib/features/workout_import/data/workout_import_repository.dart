@@ -4,6 +4,7 @@ import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_import/domain/replace_review.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
     show ResolvableExercise;
@@ -70,27 +71,39 @@ class WorkoutImportRepository {
       firstWorkout: fresh.isEmpty ? null : fresh.first.startedAt,
       lastWorkout: fresh.isEmpty ? null : fresh.last.startedAt,
       fresh: List.unmodifiable(fresh),
-      replacedSummaries: (await _replacedSummaries(source, fresh)).length,
+      replacePairs: await _replacePairs(source, fresh),
     );
   }
 
+  /// Writes the workouts [preview] listed.
+  ///
+  /// [choices] says, per replaceable health summary (keyed by its session
+  /// id), whether to replace it, keep both or skip. A summary without a
+  /// choice is replaced. Nothing is deleted or written before this call.
   Future<ImportOutcome> importWorkouts(
     ImportSource source,
-    List<ImportedWorkout> workouts,
-  ) async {
+    List<ImportedWorkout> workouts, {
+    Map<int, ReplaceChoice> choices = const {},
+  }) async {
     final plan = await _plan(source, workouts);
+    final resolution = resolveReplacements(
+      fresh: plan.fresh,
+      pairs: await _replacePairs(source, plan.fresh),
+      choices: choices,
+    );
+    final toImport = resolution.toImport;
     final resolver = ImportExerciseResolver(await _catalog());
 
     // Custom exercises are created first, outside the bulk transaction,
     // through the same path the exercise editor uses.
     final resolved = <String, MatchedExercise>{};
     final created = <String>[];
-    for (final workout in plan.fresh) {
+    for (final workout in toImport) {
       for (final exercise in workout.exercises) {
         final key = exercise.title.trim().toLowerCase();
         if (resolved.containsKey(key)) continue;
         final allSets = [
-          for (final w in plan.fresh)
+          for (final w in toImport)
             for (final e in w.exercises)
               if (e.title.trim().toLowerCase() == key) ...e.sets,
         ];
@@ -115,12 +128,11 @@ class WorkoutImportRepository {
 
     final uuids = <String>[];
     var sets = 0;
-    final replaced = await _replacedSummaries(source, plan.fresh);
     await _db.transaction(() async {
-      for (final summary in replaced) {
-        await _workouts.deleteSession(summary.id);
+      for (final id in resolution.sessionsToDelete) {
+        await _workouts.deleteSession(id);
       }
-      for (final workout in plan.fresh) {
+      for (final workout in toImport) {
         final uuid = sessionUuidFor(source, workout);
         sets += await _insertWorkout(source, workout, uuid, resolved);
         uuids.add(uuid);
@@ -129,7 +141,8 @@ class WorkoutImportRepository {
     return ImportOutcome(
       workouts: uuids.length,
       sets: sets,
-      skipped: plan.alreadyImported + plan.overlapping,
+      skipped:
+          plan.alreadyImported + plan.overlapping + resolution.skippedWorkouts,
       createdExercises: List.unmodifiable(created),
       sessionUuids: List.unmodifiable(uuids),
     );
@@ -333,6 +346,20 @@ class WorkoutImportRepository {
     }
     return replaced;
   }
+
+  Future<List<ReplacePair>> _replacePairs(
+    ImportSource source,
+    List<ImportedWorkout> fresh,
+  ) async => pairReplacements([
+    for (final session in await _replacedSummaries(source, fresh))
+      HealthSummary(
+        sessionId: session.id,
+        title: session.name ?? 'Workout',
+        startedAt: session.startedAt,
+        endedAt: session.endedAt!,
+        caloriesKcal: session.caloriesBurned,
+      ),
+  ], fresh);
 
   static bool _sameTimes(WorkoutSessionData session, ImportedWorkout workout) =>
       session.startedAt.difference(workout.startedAt).abs() <=

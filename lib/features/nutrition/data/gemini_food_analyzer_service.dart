@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/features/nutrition/domain/food_photo_merge.dart';
 import 'package:herculex/features/nutrition/domain/nutrition_label.dart';
 import 'package:herculex/services/ai/gemini_backend_service.dart';
 
@@ -19,6 +20,10 @@ class GeminiFoodAnalysisResult {
   final double rating;
   final String ratingReason;
 
+  /// How many of the photos sent the reading is based on. A server that
+  /// predates multi-photo analysis never says, which means one.
+  final int photosAnalyzed;
+
   const GeminiFoodAnalysisResult({
     required this.name,
     this.brand = 'Herculex AI',
@@ -32,7 +37,23 @@ class GeminiFoodAnalysisResult {
     this.fiberPer100g,
     required this.rating,
     required this.ratingReason,
+    this.photosAnalyzed = 1,
   });
+
+  /// The form fields this reading would fill in.
+  Map<FoodField, String> toFields() => {
+    FoodField.name: name,
+    FoodField.portionAmount: portionAmount.toStringAsFixed(
+      portionAmount % 1 == 0 ? 0 : 1,
+    ),
+    FoodField.portionUnit: portionUnit,
+    FoodField.servingGrams: estimatedServingGrams.toStringAsFixed(0),
+    FoodField.kcalPer100g: kcalPer100g.toStringAsFixed(0),
+    FoodField.proteinPer100g: proteinPer100g.toStringAsFixed(1),
+    FoodField.carbsPer100g: carbsPer100g.toStringAsFixed(1),
+    FoodField.fatPer100g: fatPer100g.toStringAsFixed(1),
+    FoodField.fiberPer100g: (fiberPer100g ?? 0).toStringAsFixed(1),
+  };
 
   factory GeminiFoodAnalysisResult.fromJson(Map<String, dynamic> json) {
     return GeminiFoodAnalysisResult(
@@ -50,6 +71,7 @@ class GeminiFoodAnalysisResult {
       rating: (json['rating'] as num?)?.toDouble() ?? 7.0,
       ratingReason:
           json['ratingReason'] as String? ?? 'Evaluated with Herculex AI.',
+      photosAnalyzed: (json['photosAnalyzed'] as num?)?.toInt() ?? 1,
     );
   }
 }
@@ -242,6 +264,35 @@ class GeminiFoodAnalyzerService {
     final parsedMap = await _backend.analyzeFoodPhoto(
       imageBytes: await imageFile.readAsBytes(),
       mimeType: _mimeType(imageFile.path),
+      userNote: userNote,
+    );
+    return GeminiFoodAnalysisResult.fromJson(parsedMap);
+  }
+
+  /// Reads up to [maxFoodPhotos] photos of one meal in a single request, and
+  /// returns an editable draft; the AI never writes to the diary.
+  ///
+  /// One photo, or a backend that only reads one, takes the single-photo
+  /// request, so this works against a function that predates multi-photo
+  /// analysis. Check [GeminiFoodAnalysisResult.photosAnalyzed] to see how
+  /// many photos were really read.
+  Future<GeminiFoodAnalysisResult> analyzeFoodPhotos({
+    required List<File> imageFiles,
+    String? userNote,
+  }) async {
+    if (imageFiles.isEmpty) {
+      throw ArgumentError.value(imageFiles, 'imageFiles', 'needs a photo');
+    }
+    final files = imageFiles.take(maxFoodPhotos).toList();
+    final backend = _backend;
+    if (files.length == 1 || backend is! FoodPhotosBackend) {
+      return analyzeFoodPhoto(imageFile: files.first, userNote: userNote);
+    }
+    final parsedMap = await (backend as FoodPhotosBackend).analyzeFoodPhotos(
+      photos: [
+        for (final file in files)
+          (bytes: await file.readAsBytes(), mimeType: _mimeType(file.path)),
+      ],
       userNote: userNote,
     );
     return GeminiFoodAnalysisResult.fromJson(parsedMap);

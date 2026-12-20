@@ -102,6 +102,7 @@ abstract final class AppRoutes {
   static const settingsAppearance = '/settings/appearance';
   static const settingsPermissions = '/settings/permissions';
   static const settingsPreferences = '/settings/preferences';
+  static const settingsWorkouts = '/settings/workouts';
   static const settingsData = '/settings/data';
   static const settingsAccount = '/settings/account';
   static const settingsCalendar = '/settings/calendar';

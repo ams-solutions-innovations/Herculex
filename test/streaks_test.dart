@@ -83,6 +83,38 @@ void main() {
       expect(s.activeToday, isFalse);
     });
 
+    test('weeks start on the first weekday the user chose', () {
+      // Sun 26 and Mon 27 July: two Monday-weeks in a row, but one
+      // Sunday-week.
+      final activity = [DateTime(2026, 7, 26), DateTime(2026, 7, 27)];
+
+      expect(StreakCalculator.weekly(activity, today).current, 2);
+      expect(
+        StreakCalculator.weekly(
+          activity,
+          today,
+          firstWeekday: DateTime.sunday,
+        ).current,
+        1,
+      );
+    });
+
+    test('one Sunday-week holds Sun and Sat of the same run', () {
+      // Sun 26 and Sat 1 Aug are the same Sunday-week but two Monday-weeks.
+      final activity = [DateTime(2026, 7, 26), DateTime(2026, 8, 1)];
+      final saturday = DateTime(2026, 8, 1, 12);
+
+      expect(
+        StreakCalculator.weekly(
+          activity,
+          saturday,
+          firstWeekday: DateTime.sunday,
+        ).current,
+        1,
+      );
+      expect(StreakCalculator.weekly(activity, saturday).current, 2);
+    });
+
     test('skipping a whole week breaks the run', () {
       final s = StreakCalculator.weekly([
         DateTime(2026, 7, 14),

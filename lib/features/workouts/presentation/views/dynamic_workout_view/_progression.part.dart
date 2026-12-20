@@ -2,49 +2,32 @@ part of '../dynamic_workout_view.dart';
 
 /// Where to go after a set of [current] is completed, given which exercises
 /// still have [open] sets: the session index of the next set's exercise, and
-/// the done step to show first, if any.
-///
-/// Supersets rotate through their exercises first. Otherwise the lifter stays
-/// on [current] until it is done, then moves to the next exercise with open
-/// sets (wrapping round to skipped ones). Nothing open anywhere means the
-/// workout is done.
+/// the done step to show first, if any. The choice itself is
+/// [nextExerciseIndex]; [supersetAutoScroll] is Settings → Workouts →
+/// Superset auto-scroll.
 (int?, _Done?) _nextStep(
   List<WorkoutExerciseData> exercises,
   WorkoutExerciseData current,
-  Map<int, bool> open,
-) {
-  final currentIdx = exercises.indexWhere((e) => e.id == current.id);
-  final group = current.supersetGroup;
-  int? nextIdx;
-  if (group != null) {
-    final mates = exercises.where((e) => e.supersetGroup == group).toList();
-    final pos = mates.indexWhere((e) => e.id == current.id);
-    for (var step = 1; step <= mates.length; step++) {
-      final candidate = mates[(pos + step) % mates.length];
-      if (open[candidate.id] == true) {
-        nextIdx = exercises.indexOf(candidate);
-        break;
-      }
-    }
-  } else if (open[current.id] == true) {
-    nextIdx = currentIdx;
-  }
-  if (nextIdx == null) {
-    for (final i in [
-      for (var i = currentIdx + 1; i < exercises.length; i++) i,
-      for (var i = 0; i < currentIdx; i++) i,
-    ]) {
-      if (open[exercises[i].id] == true) {
-        nextIdx = i;
-        break;
-      }
-    }
-  }
-
+  Map<int, bool> open, {
+  required bool supersetAutoScroll,
+}) {
+  ExerciseSlot slot(WorkoutExerciseData e) =>
+      ExerciseSlot(id: e.id, supersetGroup: e.supersetGroup);
+  final slots = [for (final e in exercises) slot(e)];
+  final nextIdx = nextExerciseIndex(
+    slots,
+    slot(current),
+    open,
+    supersetAutoScroll: supersetAutoScroll,
+  );
   if (nextIdx == null) return (null, _Done(_DoneStage.workout, current.id));
-  final finishedHere =
-      open[current.id] != true &&
-      (group == null || exercises[nextIdx].supersetGroup != group);
+  final finishedHere = exerciseFinishedHere(
+    slots,
+    slot(current),
+    nextIndex: nextIdx,
+    currentHasOpenSets: open[current.id] == true,
+    supersetAutoScroll: supersetAutoScroll,
+  );
   return (
     nextIdx,
     finishedHere

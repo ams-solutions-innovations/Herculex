@@ -17,6 +17,7 @@ import 'package:herculex/features/gamification/domain/strength_percentiles.dart'
 import 'package:herculex/features/gamification/domain/strength_tier_evaluator.dart';
 import 'package:herculex/features/gamification/domain/workout_xp_evaluator.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 
@@ -255,6 +256,9 @@ class GamificationService {
     required List<InAppNotificationItem> items,
   }) {
     if (items.isEmpty) return;
+    // Settings → Workouts → Live PR alert. Nothing is marked announced while
+    // it is off, so switching it back on announces the next PR normally.
+    if (!_ref.read(livePrAlertProvider)) return;
     if (_announcedKeysBySession.length > 4 &&
         !_announcedKeysBySession.containsKey(sessionId)) {
       _announcedKeysBySession.clear();

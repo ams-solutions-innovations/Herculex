@@ -4,6 +4,7 @@
 library;
 
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_import/domain/replace_review.dart';
 
 /// What an import would do, shown before the user confirms.
 class ImportPreview {
@@ -21,8 +22,10 @@ class ImportPreview {
   /// The new workouts themselves, oldest first.
   final List<ImportedWorkout> fresh;
 
-  /// Health summaries this import would replace with the full workout.
-  final int replacedSummaries;
+  /// Health summaries this import describes in full, each with the workout
+  /// that would replace it. The user decides each pair before anything is
+  /// written.
+  final List<ReplacePair> replacePairs;
 
   const ImportPreview({
     required this.newWorkouts,
@@ -32,8 +35,10 @@ class ImportPreview {
     this.firstWorkout,
     this.lastWorkout,
     this.fresh = const [],
-    this.replacedSummaries = 0,
+    this.replacePairs = const [],
   });
+
+  int get replacedSummaries => replacePairs.length;
 }
 
 class ImportLogEntry {

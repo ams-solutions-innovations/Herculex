@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_calendar.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_week_strip.dart';
@@ -65,7 +67,8 @@ class _SleepCalendarSheetState extends ConsumerState<SleepCalendarSheet> {
               const [])
         r.dateIso: r,
     };
-    final weeks = monthGridOf(_month);
+    final firstWeekday = ref.watch(firstWeekdayProvider);
+    final weeks = monthGridOf(_month, firstWeekday: firstWeekday);
     var counted = 0;
     var total = 0.0;
     for (final week in weeks) {
@@ -115,7 +118,7 @@ class _SleepCalendarSheetState extends ConsumerState<SleepCalendarSheet> {
           const SizedBox(height: HxSpace.x2),
           Row(
             children: [
-              for (final label in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+              for (final label in weekdayLettersFrom(firstWeekday))
                 Expanded(
                   child: Center(
                     child: Text(

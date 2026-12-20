@@ -96,6 +96,14 @@ class SettingsView extends ConsumerWidget {
             ],
             const HxSettingsDivider(),
             HxSettingsTile(
+              icon: Icons.fitness_center_rounded,
+              label: 'Workouts',
+              subtitle: 'Rest timer, sounds, effort, first weekday',
+              chevron: true,
+              onTap: () => context.push(AppRoutes.settingsWorkouts),
+            ),
+            const HxSettingsDivider(),
+            HxSettingsTile(
               icon: Icons.tune_rounded,
               label: 'Preferences',
               subtitle: 'Calories, coach tone, voice, goals',

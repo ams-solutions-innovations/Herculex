@@ -10,6 +10,7 @@ import 'package:herculex/features/analytics/domain/training_snapshot.dart';
 import 'package:herculex/features/analytics/domain/variant_performance.dart';
 import 'package:herculex/features/analytics/domain/weekly_muscle_volume.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/services/platform/widget_sync_service.dart';
 
@@ -112,6 +113,7 @@ final insightsWeekSummaryProvider = FutureProvider<InsightsWeekSummary>((
     cns: cns,
     recovery: recovery,
     now: ref.watch(clockProvider).now(),
+    firstWeekday: ref.watch(firstWeekdayProvider),
   );
 });
 
