@@ -1,0 +1,75 @@
+// Self-test for the phone-side watch outbox (ios/WatchShared/WatchProtocol.swift).
+// Run: tool/watch_outbox_selftest.sh
+import Foundation
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if !ok { failures += 1; print("FAIL (line \(line)): \(what)") }
+}
+func packet(_ kind: String, _ id: String) -> WatchJSON { ["id": id, "kind": kind, "payload": [:], "file": false] }
+func ids(_ outbox: [WatchJSON]) -> [String] { outbox.map(WatchOutbox.id) }
+
+// 1. A replacing publish keeps only the newest packet of its kind.
+var outbox: [WatchJSON] = []
+var dropped: [String] = []
+for n in 1...5 {
+    let r = WatchOutbox.appending(packet("catalog", "c\(n)"), to: outbox, replacing: true)
+    outbox = r.outbox; dropped += r.dropped
+}
+check(ids(outbox) == ["c5"], "catalog replaced: \(ids(outbox))")
+check(dropped == ["c1", "c2", "c3", "c4"], "dropped ids reported: \(dropped)")
+
+// 2. Replacing one kind leaves other kinds and their order alone.
+outbox = [packet("end", "e1"), packet("catalog", "c1"), packet("achievement", "a1")]
+var r = WatchOutbox.appending(packet("catalog", "c2"), to: outbox, replacing: true)
+check(ids(r.outbox) == ["e1", "a1", "c2"], "other kinds untouched: \(ids(r.outbox))")
+
+// 3. Non-replacing packets append in order, and the same id twice is a no-op.
+outbox = []
+for n in 1...3 { outbox = WatchOutbox.appending(packet("end", "e\(n)"), to: outbox).outbox }
+r = WatchOutbox.appending(packet("end", "e2"), to: outbox)
+check(ids(r.outbox) == ["e1", "e2", "e3"] && r.dropped.isEmpty, "duplicate id ignored: \(ids(r.outbox))")
+
+// 4. The per-kind cap drops the oldest packet of that kind only.
+outbox = [packet("end", "keep")]
+for n in 1...6 { outbox = WatchOutbox.appending(packet("achievement", "a\(n)"), to: outbox, maxPerKind: 4).outbox }
+check(ids(outbox) == ["keep", "a3", "a4", "a5", "a6"], "per-kind cap: \(ids(outbox))")
+
+// 5. The total cap drops the oldest overall but never the packet just added.
+outbox = []
+for n in 1...6 { outbox = WatchOutbox.appending(packet("k\(n)", "p\(n)"), to: outbox, maxTotal: 3).outbox }
+check(ids(outbox) == ["p4", "p5", "p6"], "total cap: \(ids(outbox))")
+check(WatchOutbox.appending(packet("x", "only"), to: [], maxTotal: 0).outbox.count == 1, "newest packet survives a zero cap")
+
+// 6. compacted() shrinks a bloated outbox from an older build.
+var bloated: [WatchJSON] = []
+for n in 1...300 { bloated.append(packet(n % 2 == 0 ? "catalog" : "workouts", "s\(n)")) }
+bloated.insert(packet("end", "e1"), at: 10)
+bloated.insert(packet("healthOwnership", "h1"), at: 20)
+let c = WatchOutbox.compacted(bloated, replaceableKinds: ["catalog", "workouts"])
+check(ids(c.outbox) == ["e1", "h1", "s299", "s300"].sorted { a, b in
+    ids(bloated).firstIndex(of: a)! < ids(bloated).firstIndex(of: b)! }, "compacted keeps newest snapshots: \(ids(c.outbox))")
+check(c.dropped.count == 298, "compacted drop count: \(c.dropped.count)")
+check(WatchOutbox.compacted(bloated, replaceableKinds: [], maxPerKind: 10, maxTotal: 1000).outbox.filter { WatchOutbox.kind($0) == "catalog" }.count == 10, "compacted per-kind cap")
+
+// 7. Async disk store: visible at once, on disk after flush, reloadable.
+let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hx-outbox-selftest-\(UUID().uuidString)")
+let store = WatchDiskStore(name: "t", asyncWrites: true, directory: dir)
+let started = Date()
+for n in 1...300 { store.update { $0["n"] = n; $0["blob"] = String(repeating: "x", count: 50_000) } }
+let elapsed = Date().timeIntervalSince(started)
+check(elapsed < 1.0, "300 async updates of a 50 kB state took \(elapsed)s on the calling thread")
+check(store.read("n") as? Int == 300, "read sees the newest in-memory state")
+store.flush()
+let reloaded = WatchDiskStore(name: "t", directory: dir)
+check(reloaded.read("n") as? Int == 300, "flushed state is on disk")
+check(!store.update { $0["bad"] = Date() }, "invalid JSON is rejected")
+check(store.read("bad") == nil, "rejected update leaves state unchanged")
+
+// 8. Synchronous store (the watch) writes before returning.
+let syncStore = WatchDiskStore(name: "s", directory: dir)
+syncStore.update { $0["v"] = 1 }
+check(WatchDiskStore(name: "s", directory: dir).read("v") as? Int == 1, "sync store is durable at once")
+try? FileManager.default.removeItem(at: dir)
+
+if failures == 0 { print("watch outbox self-test: all passed") } else { print("\(failures) failure(s)"); exit(1) }

@@ -3,7 +3,14 @@ import WatchConnectivity
 
 final class WatchTransport: NSObject, WCSessionDelegate {
     static let shared = WatchTransport()
+    #if os(iOS)
+    // The phone never waits for the disk; the watch keeps synchronous writes (see WatchDiskStore).
+    let disk = WatchDiskStore(name: "watch-transport", asyncWrites: true)
+    #else
     let disk = WatchDiskStore(name: "watch-transport")
+    #endif
+    // Snapshot kinds: only the newest one is worth sending.
+    static let snapshotKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session"]
     var onPacket: ((WatchJSON, @escaping (Bool) -> Void) -> Void)?
     var onStatus: (() -> Void)?
     private var applying = false
@@ -15,22 +22,48 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     func activate() {
         guard let session = session else { return }
         context = disk.read("context") as? WatchJSON ?? [:]
+        compactOutbox()
         session.delegate = self
         session.activate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.drain() }
     }
+    /// Collapses a bloated outbox from an older build and logs its size, so lag from a growing
+    /// `watch-transport.json` shows up in the device console.
+    private func compactOutbox() {
+        let before = disk.read("outbox") as? [WatchJSON] ?? []
+        let result = WatchOutbox.compacted(before, replaceableKinds: WatchTransport.snapshotKinds)
+        if !result.dropped.isEmpty { _ = disk.update { $0["outbox"] = result.outbox } }
+        let kinds = Dictionary(grouping: result.outbox, by: WatchOutbox.kind).mapValues { $0.count }
+        NSLog("[WatchTransport] outbox on launch: %d packets (was %d, dropped %d) %@",
+              result.outbox.count, before.count, result.dropped.count, kinds.description)
+    }
+    private func cancelTransfers(for ids: [String]) {
+        guard let session = session, !ids.isEmpty else { return }
+        let gone = Set(ids)
+        for transfer in session.outstandingUserInfoTransfers where gone.contains(transfer.userInfo["id"] as? String ?? "") {
+            transfer.cancel()
+        }
+        for transfer in session.outstandingFileTransfers where gone.contains(transfer.file.metadata?["packetId"] as? String ?? "") {
+            transfer.cancel()
+        }
+    }
     // Enqueue on disk before attempting delivery. The receiver acknowledges
     // only after its business transaction (not WC delivery) has committed.
     @discardableResult func enqueue(kind: String, payload: WatchJSON, id: String = UUID().uuidString,
-                                   asFile: Bool = false, persist: ((inout WatchJSON) -> Void)? = nil) -> Bool {
+                                   asFile: Bool = false, replacing: Bool = false,
+                                   persist: ((inout WatchJSON) -> Void)? = nil) -> Bool {
         let packet: WatchJSON = ["id": id, "kind": kind, "payload": payload, "file": asFile]
+        var dropped: [String] = []
         let saved = disk.update { state in
             persist?(&state)
-            var outbox = state["outbox"] as? [WatchJSON] ?? []
-            if !outbox.contains(where: { $0["id"] as? String == id }) { outbox.append(packet) }
-            state["outbox"] = outbox
+            let result = WatchOutbox.appending(packet, to: state["outbox"] as? [WatchJSON] ?? [], replacing: replacing)
+            dropped = result.dropped
+            state["outbox"] = result.outbox
         }
-        if saved { transmit(packet) }
+        if saved {
+            cancelTransfers(for: dropped)
+            transmit(packet)
+        }
         onStatus?()
         return saved
     }
@@ -45,13 +78,13 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         if file || WatchProtocol.encode(payload).utf8.count > 48_000 {
             // Retain file payloads in our outbox too: a failed WC file transfer
             // is retried after activation/reconnection rather than forgotten.
-            _ = enqueue(kind: kind, payload: payload, asFile: true)
+            _ = enqueue(kind: kind, payload: payload, asFile: true, replacing: true)
             return
         }
         var candidate = context
         candidate[kind] = payload
         if WatchProtocol.encode(["snapshots_json": WatchProtocol.encode(candidate)]).utf8.count > 48_000 {
-            _ = enqueue(kind: kind, payload: payload, asFile: true)
+            _ = enqueue(kind: kind, payload: payload, asFile: true, replacing: true)
             return
         }
         context[kind] = payload

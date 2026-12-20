@@ -15,6 +15,13 @@ final class AppleWatchBridge {
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             self.transport.flush()
         }
+        // Writes are queued off the main thread: make sure the last ones land before iOS suspends us.
+        for name in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification,
+                     UIApplication.willTerminateNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                self.transport.disk.flush()
+            }
+        }
     }
     func attach(_ messenger: FlutterBinaryMessenger) {
         let channel = FlutterMethodChannel(name: "com.example.herculex/wear", binaryMessenger: messenger)
