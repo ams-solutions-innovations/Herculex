@@ -8,6 +8,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/application/wake_alarm_providers.dart';
 import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
@@ -250,6 +251,51 @@ void main() {
     await swipe(tonight, -180);
     expect(container.read(selectedSleepDateProvider), sleepPageDay);
   });
+
+  testWidgets(
+    'after midnight the saved answer stays editable, including history',
+    (tester) async {
+      final now = DateTime(2026, 12, 10, 3, 59);
+      final container = await pumpAt(tester, now, outlook: true);
+      final repo = container.read(sleepCheckInRepositoryProvider);
+      const previous = '2026-12-08';
+      await repo.saveMood(sleepPageIso, SleepMood.good, now);
+      await repo.save(
+        SleepCheckIn(
+          dateIso: previous,
+          mood: SleepMood.poor,
+          savedAt: now,
+          note: 'Late noise',
+          feelings: const {MorningFeeling.groggy},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+      await tester.tap(find.byTooltip('Last night'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Previous night'));
+      await tester.pumpAndSettle();
+      expect(find.text('How did you sleep?'), findsNothing);
+      expect(find.text('Late noise'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Late noise',
+      );
+      expect(find.text('Skip for today'), findsNothing);
+      await tester.tap(find.text('Great').last);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(repo.forDate(previous)!.mood, SleepMood.great);
+      expect(repo.forDate(previous)!.feelings, {MorningFeeling.groggy});
+      expect(repo.forDate(sleepPageIso)!.mood, SleepMood.good);
+      expect(container.read(selectedSleepDateProvider), DateTime(2026, 12, 8));
+      expect(find.textContaining('You felt great'), findsOneWidget);
+    },
+  );
 
   testWidgets('a morning wake time can still be later the same day', (
     tester,

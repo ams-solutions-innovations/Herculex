@@ -22,22 +22,28 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_mood_face.dar
 /// Rates one night: a face, what happened and an optional note, then how that
 /// compares with what the watch measured.
 class SleepCheckInSheet extends ConsumerStatefulWidget {
-  const SleepCheckInSheet({super.key, required this.night});
+  const SleepCheckInSheet({
+    super.key,
+    required this.night,
+    this.editing = false,
+  });
 
   /// The `dateIso` the night is filed under.
   final String night;
+  final bool editing;
 
-  static Future<void> show(BuildContext context, {required String night}) =>
-      HxSheet.show<void>(
-        context,
-        builder: (context) => Padding(
-          // Keeps the note field above the keyboard.
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SleepCheckInSheet(night: night),
-        ),
-      );
+  static Future<void> show(
+    BuildContext context, {
+    required String night,
+    bool editing = false,
+  }) => HxSheet.show<void>(
+    context,
+    builder: (context) => Padding(
+      // Keeps the note field above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SleepCheckInSheet(night: night, editing: editing),
+    ),
+  );
 
   @override
   ConsumerState<SleepCheckInSheet> createState() => _SleepCheckInSheetState();
@@ -136,8 +142,10 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
             width: double.infinity,
             child: _saved
                 ? FilledButton(
-                    onPressed: _seeNight,
-                    child: const Text('See last night'),
+                    onPressed: widget.editing
+                        ? () => Navigator.pop(context)
+                        : _seeNight,
+                    child: Text(widget.editing ? 'Done' : 'See last night'),
                   )
                 : FilledButton(
                     onPressed: _mood == null ? null : _save,
@@ -150,8 +158,10 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
                   child: const Text('Change my answer'),
                 )
               : TextButton(
-                  onPressed: _skip,
-                  child: const Text('Skip for today'),
+                  onPressed: widget.editing
+                      ? () => Navigator.pop(context)
+                      : _skip,
+                  child: Text(widget.editing ? 'Cancel' : 'Skip for today'),
                 ),
         ],
       ),
@@ -198,7 +208,12 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
           ],
         ),
         const SizedBox(height: HxSpace.x5),
-        Text('Anything about last night?', style: heading),
+        Text(
+          widget.editing
+              ? 'Anything about that night?'
+              : 'Anything about last night?',
+          style: heading,
+        ),
         Text(
           'Tap all that fit. These power your patterns.',
           style: theme.textTheme.bodySmall?.copyWith(

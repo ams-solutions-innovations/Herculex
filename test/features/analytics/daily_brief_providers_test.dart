@@ -15,6 +15,7 @@ import 'package:herculex/features/nutrition/application/nutrition_providers.dart
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -135,6 +136,27 @@ void main() {
     expect(result.isNew, isTrue);
     expect(result.calls, isEmpty);
     expect(result.expectations, isNull);
+  });
+
+  test('Insights follows an edited morning without reopening', () async {
+    final night = dateIso(_now);
+    await container
+        .read(sleepRepositoryProvider)
+        .saveManualSleep(dateIso: night, totalHours: 7);
+    final repo = container.read(sleepCheckInRepositoryProvider);
+    await repo.saveMood(night, SleepMood.poor, _now);
+    final sub = container.listen(dailyBriefInputsProvider, (_, _) {});
+    addTearDown(sub.close);
+    expect(
+      (await container.read(dailyBriefInputsProvider.future)).sleep?.mood,
+      SleepMood.poor,
+    );
+    await repo.saveMood(night, SleepMood.great, _now);
+    await container.pump();
+    expect(
+      (await container.read(dailyBriefInputsProvider.future)).sleep?.mood,
+      SleepMood.great,
+    );
   });
 
   test('a logged account gets its calls, trends and the swap', () async {

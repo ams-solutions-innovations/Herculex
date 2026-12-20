@@ -4,15 +4,20 @@ import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
+import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_check_in_sheet.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_result.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_mood_face.dart';
 
-/// Asks how [night] felt until it is rated or skipped, then takes no space.
+/// The dashboard asks once. Sleep also shows the answer on rated nights.
 class SleepCheckInCard extends ConsumerWidget {
   const SleepCheckInCard({
     super.key,
     required this.night,
     this.gapBelow = HxSpace.x4,
+    this.ask = true,
+    this.showAnswer = false,
+    this.score,
   });
 
   /// The `dateIso` the night is filed under.
@@ -20,11 +25,30 @@ class SleepCheckInCard extends ConsumerWidget {
 
   /// Space under the card, only while it shows.
   final double gapBelow;
+  final bool ask;
+  final bool showAnswer;
+  final SleepRecoveryScore? score;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(sleepCheckInForDayProvider(night)).valueOrNull;
-    if (day == null || day.checkIn != null || day.skipped) {
+    if (day == null) return const SizedBox.shrink();
+    final answer = day.checkIn;
+    if (answer != null && showAnswer) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: gapBelow),
+        child: GlassContainer(
+          padding: const EdgeInsets.all(HxSpace.x4),
+          child: SleepCheckInSummary(
+            answer: answer,
+            score: score,
+            onEdit: () =>
+                SleepCheckInSheet.show(context, night: night, editing: true),
+          ),
+        ),
+      );
+    }
+    if (!ask || answer != null || day.skipped) {
       return const SizedBox.shrink();
     }
     final theme = Theme.of(context);

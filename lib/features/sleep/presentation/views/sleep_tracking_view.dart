@@ -294,8 +294,16 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         onToday: _backToLastNight,
       ),
       const SizedBox(height: HxSpace.x4),
-      // Only today is asked about.
-      if (night.isToday) SleepCheckInCard(night: night.iso),
+      SleepCheckInCard(
+        night: night.iso,
+        ask: night.isToday,
+        showAnswer: true,
+        score:
+            night.record?.dateIso == night.iso &&
+                night.record?.isManual == false
+            ? night.score
+            : null,
+      ),
       const HealthReconnectCard(),
     ];
 

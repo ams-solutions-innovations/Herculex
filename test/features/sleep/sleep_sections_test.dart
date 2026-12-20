@@ -405,12 +405,12 @@ void main() {
       expect(find.text('Aim for bed by 22:30'), findsOneWidget);
 
       // The same report on an earlier night: the outlook is for today only.
-      await pumpPage(
-        tester,
-        reports: {'2026-12-08': _report(outlook: outlook)},
-        selected: DateTime(2026, 12, 8),
-      );
+      await tester.tap(find.byTooltip('Previous night'));
+      await tester.pumpAndSettle();
       expect(find.byType(SleepTonightOutlookCard), findsNothing);
+      // Let the history check-in subscription close before the test ends.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
 
     testWidgets('an outlook with nothing to show draws no card', (

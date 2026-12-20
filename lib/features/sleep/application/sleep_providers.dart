@@ -54,8 +54,8 @@ final sleepCheckInRepositoryProvider = Provider<SleepCheckInRepository>((ref) {
 typedef SleepCheckInDay = ({SleepCheckIn? checkIn, bool skipped});
 
 /// The check-in of the night filed under a `dateIso`, live.
-final sleepCheckInForDayProvider =
-    StreamProvider.family<SleepCheckInDay, String>((ref, night) {
+final sleepCheckInForDayProvider = StreamProvider.autoDispose
+    .family<SleepCheckInDay, String>((ref, night) {
       final repo = ref.watch(sleepCheckInRepositoryProvider);
       return _readOnChange(
         repo.changes,
