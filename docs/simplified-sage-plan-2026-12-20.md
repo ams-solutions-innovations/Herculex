@@ -40,6 +40,25 @@ Settings → Appearance gets a **Design** choice:
 
 Founder priority: Home first. S1 and S2 are the minimum needed under Home, so S3 is the first new screen.
 
+## S1 as built (2026-12-21)
+
+Built as planned, with these differences:
+
+- The nav pill's unselected items are 44 px wide; the selected item takes the
+  rest of the row and scales its label down if a long name ("Nutrition",
+  "Workouts") does not fit a narrow phone. The quick-add circle is a solid
+  clay fill with a white "+" in Sage (it was tinted glass).
+- `HxNavBar` now creates its animation controllers in `initState`: the Sage
+  pill never reads them, and a lazy controller first created in `dispose()`
+  threw.
+- `AppAppearanceCard` (unused today) got the same Design and Style rows as the
+  Appearance screen.
+- Cards in the theme (`cardTheme`, dialogs) keep their radius; only `HxGlass`
+  uses `HxLook.cardRadius` (26) in Sage, because the theme never set a card
+  radius from `HxRadius.xl`.
+- The screen pass was a code scan, not screenshots; its findings are in
+  DEBT.md under "Sage S4".
+
 ## How this fits the existing plans
 
 - **Feedback batch, Wave 3** (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is being run by
