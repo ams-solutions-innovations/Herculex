@@ -32,7 +32,7 @@ Settings → Appearance gets a **Design** choice:
 | Phase | Scope | Depends on | Plan |
 | --- | --- | --- | --- |
 | **S1** Foundation | `HxDesign` (standard / sage); Sage palettes (day and night) behind `HxColors.of`, so all ~2,000 `AppColors.*` reads follow; `HxLook` extension (fonts, card radius, glass on/off); bundled Outfit and Inter; no blur in Sage; Sage nav pill with label; Design picker in Appearance. **Result: the whole app is reskinned with no layout change.** | — | [2026-12-20-simplified-s1-foundation.md](superpowers/plans/2026-12-20-simplified-s1-foundation.md) |
-| **S2** Drawing kit | SVG assets for the 10 drawings and 3 readiness poses, an `HxDoodle` widget that recolours ink, paper and blob from the palette, and empty-state figures. | S1 | to write when S1 is merged |
+| **S2** Drawing kit | SVG assets for the 10 drawings and 3 readiness poses, an `HxDoodle` widget that recolours ink, paper and blob from the palette, and empty-state figures. | S1 | [2026-12-21-simplified-s2-drawing-kit.md](superpowers/plans/2026-12-21-simplified-s2-drawing-kit.md) |
 | **S3** Home makeover | Greeting card (time of day, readiness pose, copy rule D6), Today tiles, and the dashboard order and "Adjust cards" sheet in Sage. Standard Home is unchanged. | S1, S2 | to write |
 | **S4** Loved screens, polish | Per-screen pass over Sleep, Log weight, rambler, Workouts, Nutrition and Profile: replace hard-coded colours (`Color(0x…)`, `Colors.white`) that clash with cream; sleep stage colours from the palette. Layout stays the same (D1). | S1 | to write |
 | **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2 | to write |
@@ -58,6 +58,26 @@ Built as planned, with these differences:
   radius from `HxRadius.xl`.
 - The screen pass was a code scan, not screenshots; its findings are in
   DEBT.md under "Sage S4".
+
+## S2 as built (2026-12-21)
+
+Built as planned, with these differences and limits:
+
+- 11 SVG files, not 13: the good and okay readiness poses reuse `wake_up` and
+  `coffee`; only `rough_night` is new. The drawings were cut from the canvas
+  boards, not redrawn; `<text>` z letters became paths.
+- `flutter_svg` resolved to 2.5.1 (the plan said 2.2.4, which is only the
+  cached floor). Recolouring goes through its `ColorMapper`
+  (`HxDoodleColors`); only ink, paper, clay and forest follow `context.hx`,
+  blobs and spot colours come from one day/night table. Night values other than
+  the canvas ones are starting values to tune on the phone.
+- `HxReadinessPose.fromScore` cut-points (good 75+, okay 50-74, rough under 50)
+  are a heuristic from the canvas examples; S3 owns the final bands.
+- Figures show in Sage on four empty states only: personal records, workout
+  templates, custom foods, custom recipes. Left for later (text-only or no
+  icon today): sleep and steps chart empties, weekly reports, supplements.
+- Not done: the other 7 drawings are not on any screen yet; S3 (Home) and S5
+  (Insights) place them.
 
 ## How this fits the existing plans
 
