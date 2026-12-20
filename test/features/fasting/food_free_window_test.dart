@@ -93,4 +93,38 @@ void main() {
     expect(w.mealsDuringFast, 0);
     expect(w.loggedFast, const Duration(hours: 20));
   });
+
+  group('firstMealInFast', () {
+    test('is the earliest timed meal between start and end', () {
+      final w = computeFoodFreeWindow(
+        fast: (start: d7(19, 0), end: d8(15, 0)),
+        timedMeals: [d7(18, 45), d8(11, 30), d8(8, 1), d8(18, 0)],
+        now: d8(20, 0),
+      );
+
+      expect(w.mealsDuringFast, 2);
+      expect(w.firstMealInFast, d8(8, 1));
+    });
+
+    test('is null when nothing was eaten during the fast', () {
+      final w = computeFoodFreeWindow(
+        fast: (start: d7(19, 0), end: d8(15, 0)),
+        timedMeals: [d7(18, 45), d8(18, 0)],
+        now: d8(20, 0),
+      );
+
+      expect(w.mealsDuringFast, 0);
+      expect(w.firstMealInFast, isNull);
+    });
+
+    test('a meal at the very end is not inside the fast', () {
+      final w = computeFoodFreeWindow(
+        fast: (start: d7(19, 0), end: d8(15, 0)),
+        timedMeals: [d8(15, 0)],
+        now: d8(20, 0),
+      );
+
+      expect(w.firstMealInFast, isNull);
+    });
+  });
 }

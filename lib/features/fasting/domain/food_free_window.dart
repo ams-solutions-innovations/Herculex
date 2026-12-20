@@ -17,6 +17,7 @@ class FoodFreeWindow {
     required this.isLowerBound,
     required this.mealsDuringFast,
     required this.loggedFast,
+    this.firstMealInFast,
   });
 
   /// The latest meal in the 24 h up to the start of the fast.
@@ -38,6 +39,10 @@ class FoodFreeWindow {
 
   /// The fast as it was logged: start to end, or to now while it runs.
   final Duration loggedFast;
+
+  /// The earliest meal with an eating time inside the fast, if any. Ending
+  /// the fast there is what "I broke it at that meal" means.
+  final DateTime? firstMealInFast;
 }
 
 /// Spec §8. [timedMeals] are eating times; the order does not matter.
@@ -52,6 +57,7 @@ FoodFreeWindow computeFoodFreeWindow({
   DateTime? lastBefore;
   DateTime? firstAfter;
   var during = 0;
+  DateTime? firstInFast;
   for (final meal in timedMeals) {
     final inLookBack =
         !meal.isBefore(start.subtract(kLastMealLookBack)) &&
@@ -64,7 +70,12 @@ FoodFreeWindow computeFoodFreeWindow({
           (firstAfter == null || meal.isBefore(firstAfter))) {
         firstAfter = meal;
       }
-      if (meal.isBefore(end)) during++;
+      if (meal.isBefore(end)) {
+        during++;
+        if (firstInFast == null || meal.isBefore(firstInFast)) {
+          firstInFast = meal;
+        }
+      }
     }
   }
 
@@ -75,5 +86,6 @@ FoodFreeWindow computeFoodFreeWindow({
     isLowerBound: lastBefore == null,
     mealsDuringFast: during,
     loggedFast: end.difference(start),
+    firstMealInFast: firstInFast,
   );
 }
