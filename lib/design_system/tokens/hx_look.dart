@@ -13,6 +13,7 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.fontBody,
     required this.cardRadius,
     required this.useGlass,
+    required this.showsDoodles,
   });
 
   final HxDesign design;
@@ -21,12 +22,16 @@ class HxLook extends ThemeExtension<HxLook> {
   final double cardRadius;
   final bool useGlass;
 
+  /// Whether the hand-drawn figures (`HxDoodle`) replace plain icons.
+  final bool showsDoodles;
+
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
     fontDisplay: 'SpaceGrotesk',
     fontBody: 'Manrope',
     cardRadius: HxRadius.xl,
     useGlass: true,
+    showsDoodles: false,
   );
 
   static const HxLook sage = HxLook(
@@ -35,6 +40,7 @@ class HxLook extends ThemeExtension<HxLook> {
     fontBody: 'Inter',
     cardRadius: 26,
     useGlass: false,
+    showsDoodles: true,
   );
 
   static HxLook of(HxDesign design) => switch (design) {
