@@ -19,6 +19,24 @@ class NormalizedBarcode {
     ],
     _ => [value],
   };
+
+  /// Every length the same product may be filed under elsewhere: the code
+  /// itself first, then each of the retail lengths (8, 12, 13, 14) it fits
+  /// in once its leading zeros are ignored. Open databases are not consistent
+  /// about which one they keep: an EAN-8 padded to 13, a UPC-A stored as
+  /// EAN-13, a GTIN-14 whose indicator digit is zero. Only leading zeros are
+  /// added or removed.
+  List<String> get equivalentForms {
+    final significant = value.replaceFirst(RegExp(r'^0+'), '');
+    return [
+      value,
+      for (final length in const [8, 12, 13, 14])
+        if (length >= significant.length && length != value.length)
+          value
+              .padLeft(length, '0')
+              .substring(value.length > length ? value.length - length : 0),
+    ];
+  }
 }
 
 /// Removes scanner formatting and validates retail check digits.

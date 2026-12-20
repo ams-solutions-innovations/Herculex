@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/core/utils/env.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/weekly_muscle_volume.dart';
@@ -17,7 +18,9 @@ import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/data/carb_cycle_service.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 import 'package:herculex/features/nutrition/data/nutrition_repository.dart';
+import 'package:herculex/features/nutrition/data/online_barcode_lookup.dart';
 import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
+import 'package:herculex/features/nutrition/data/usda_food_client.dart';
 import 'package:herculex/features/nutrition/data/watch_command_inbox.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_contract.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
@@ -42,6 +45,20 @@ final openFoodFactsClientProvider = Provider<OpenFoodFactsClient>((ref) {
   final c = OpenFoodFactsClient();
   ref.onDispose(c.dispose);
   return c;
+});
+
+final usdaFoodClientProvider = Provider<UsdaFoodClient>((ref) {
+  final c = UsdaFoodClient(apiKey: Env.usdaApiKey);
+  ref.onDispose(c.dispose);
+  return c;
+});
+
+/// What a scan tries online once the local and community catalogues missed.
+final onlineBarcodeLookupProvider = Provider<OnlineBarcodeLookup>((ref) {
+  return OnlineBarcodeLookup(
+    openFoodFacts: ref.watch(openFoodFactsClientProvider),
+    usda: ref.watch(usdaFoodClientProvider),
+  );
 });
 
 final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {
