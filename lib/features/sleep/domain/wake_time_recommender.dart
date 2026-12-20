@@ -34,8 +34,11 @@ abstract final class WakeTimeParams {
 
 /// What the alarm is fitted to.
 enum WakeAnchorKind {
-  /// The first training session or event of the day.
+  /// The first training session of the day.
   firstEvent,
+
+  /// The first timed event of the day in the phone's calendar.
+  calendarEvent,
 
   /// The time the user usually wakes on that weekday.
   usualWake,
@@ -50,13 +53,17 @@ class WakeBy {
 }
 
 /// The earlier of "an hour before [firstEvent]" and [usualWake], or null when
-/// neither is known.
-WakeBy? chooseWakeBy({DateTime? firstEvent, DateTime? usualWake}) {
+/// neither is known. [firstEventKind] says what the event is.
+WakeBy? chooseWakeBy({
+  DateTime? firstEvent,
+  WakeAnchorKind firstEventKind = WakeAnchorKind.firstEvent,
+  DateTime? usualWake,
+}) {
   final byEvent = firstEvent?.subtract(
     const Duration(minutes: WakeTimeParams.firstEventLeadMin),
   );
   if (byEvent != null && (usualWake == null || !usualWake.isBefore(byEvent))) {
-    return WakeBy(time: byEvent, kind: WakeAnchorKind.firstEvent);
+    return WakeBy(time: byEvent, kind: firstEventKind);
   }
   if (usualWake != null) {
     return WakeBy(time: usualWake, kind: WakeAnchorKind.usualWake);

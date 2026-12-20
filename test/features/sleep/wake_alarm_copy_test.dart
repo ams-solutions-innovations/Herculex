@@ -64,6 +64,19 @@ void main() {
       );
     });
 
+    test('late for a calendar event says that', () {
+      final l = line(
+        _fb(_at(21, 7), wakeBy: _at(21, 6, 30)),
+        kind: WakeAnchorKind.calendarEvent,
+      );
+      expect(
+        l.text,
+        endsWith(
+          "later than you need to be up for tomorrow's first calendar event.",
+        ),
+      );
+    });
+
     test('late for the usual wake says that instead', () {
       final l = line(
         _fb(_at(21, 7), wakeBy: _at(21, 6, 30)),
@@ -101,6 +114,14 @@ void main() {
         wakeRecommendationWhy(rec(WakeAnchorKind.firstEvent)),
         '7h 30m of sleep in 5 cycles. You usually fall asleep in about 20 min. '
         "The alarm is an hour before tomorrow's session.",
+      );
+    });
+
+    test('tied to a calendar event, without a time or a title', () {
+      expect(
+        wakeRecommendationWhy(rec(WakeAnchorKind.calendarEvent)),
+        '7h 30m of sleep in 5 cycles. You usually fall asleep in about 20 min. '
+        'The alarm is an hour before your first calendar event tomorrow.',
       );
     });
 

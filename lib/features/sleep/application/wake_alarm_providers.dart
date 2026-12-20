@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
@@ -8,7 +9,9 @@ import 'package:herculex/features/onboarding/application/permission_providers.da
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/data/bedtime_reminder_scheduler.dart';
+import 'package:herculex/features/sleep/data/device_calendar_events_source.dart';
 import 'package:herculex/features/sleep/data/wake_alarm_store.dart';
+import 'package:herculex/features/sleep/domain/calendar_first_event.dart';
 import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
 import 'package:herculex/features/sleep/domain/sleep_latency.dart';
@@ -72,6 +75,37 @@ final firstSessionTomorrowProvider = FutureProvider.autoDispose<DateTime?>((
   ]);
 });
 
+/// Where the phone's calendar events come from, or null where there is no
+/// phone calendar (the web).
+final calendarEventsSourceProvider = Provider<CalendarEventsSource?>(
+  (ref) => ref.watch(platformCapabilitiesProvider).hasDeviceCalendar
+      ? DeviceCalendarEventsSource()
+      : null,
+);
+
+/// When tomorrow's first timed calendar event starts. It reads the calendar
+/// only when the person has already agreed to that; it never asks, and a
+/// calendar that cannot be read counts as no event.
+final firstCalendarEventTomorrowProvider =
+    FutureProvider.autoDispose<DateTime?>((ref) async {
+      final source = ref.watch(calendarEventsSourceProvider);
+      if (source == null || !await source.canRead()) return null;
+      final tomorrow = ref
+          .watch(sleepDayProvider.select((d) => d.date))
+          .addDays(1);
+      try {
+        return firstCalendarEventStart(
+          tomorrow,
+          await source.slotsOn(tomorrow),
+          now: ref.read(clockProvider).now(),
+        );
+      } on Exception catch (error) {
+        // No title or time goes in the log: only what kind of failure it was.
+        debugPrint('Calendar read for the alarm failed: ${error.runtimeType}');
+        return null;
+      }
+    });
+
 /// The bedtime and alarm the app recommends for tonight, or null when it
 /// cannot say: it is not the evening, or there is neither a usual wake time
 /// nor a session with a time to fit the alarm to.
@@ -82,8 +116,13 @@ final wakeRecommendationProvider =
       final report = await ref.watch(
         sleepIntelligenceProvider(formatIsoDay(day.date)).future,
       );
+      final first = earlierFirstEvent(
+        session: await ref.watch(firstSessionTomorrowProvider.future),
+        calendar: await ref.watch(firstCalendarEventTomorrowProvider.future),
+      );
       final by = chooseWakeBy(
-        firstEvent: await ref.watch(firstSessionTomorrowProvider.future),
+        firstEvent: first?.time,
+        firstEventKind: first?.kind ?? WakeAnchorKind.firstEvent,
         usualWake: report.outlook?.usualWake,
       );
       if (by == null) return null;

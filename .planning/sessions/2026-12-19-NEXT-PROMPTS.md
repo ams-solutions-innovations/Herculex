@@ -1,13 +1,14 @@
 # Next-session prompts: 2026-12-19
 
-The sleep, insights and coach plan (`docs/sleep-insights-plan-2026-12-14.md`) is built through Phase 8, and the two same-day follow-ups are merged. One build prompt is left:
+The sleep, insights and coach plan (`docs/sleep-insights-plan-2026-12-14.md`) is built through Phase 8, and the two same-day follow-ups are merged. One build prompt was left, and it is built on `feature/alarm-calendar-event` (2026-12-20, not merged yet):
 
-1. **B: The calendar as the alarm's first fixed event.** Unblocked, but a consent screen on iPhone, so MEDIUM-HIGH.
+1. **B: The calendar as the alarm's first fixed event.** Built and tested; the prompt below is kept for reference.
 
 **Done:** Prompt A, Apply on Insights' "Today's call" (merged `4ab650ea`). Prompt C, Last night / Tonight on the Sleep page (merged `5f6cff91`; it switches to Tonight at 18:00, not by the SleepDay phase as the prompt proposed; see "As built (2026-12-19) - Last night and Tonight" in the plan).
 
 **Founder-only, not prompts:**
 - The Phase 8 device checks on the iPhone (Todoist `6jCcffV5xh7v92rP`). If Stop does not open the check-in, that becomes its own task: say what happened.
+- Prompt B on the phone: with full calendar access granted and an event at 08:00 tomorrow, the alarm card says it is an hour before your first calendar event. With the calendar not granted, nothing changes.
 - Check Sleep on the phone at about 08:00 and about 19:00: the header names the night, the two parts are clear (Prompt C's own phone check).
 - **Phase 6 open question 4** (should AI rewrite the top coach item into the coach voice, or stay deterministic?) is still unanswered; Phase 6 step 7 waits for it.
 - Android and iOS below 26 were never run for the alarm.
