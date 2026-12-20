@@ -24,6 +24,7 @@ class HxQuickAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final glass = context.hxLook.useGlass;
 
     // A screen-reader label, not a Tooltip: the tooltip popped up over the
     // content on every long press and it names nothing the "+" does not.
@@ -43,8 +44,11 @@ class HxQuickAddButton extends StatelessWidget {
           child: HxGlass(
             shape: BoxShape.circle,
             padding: EdgeInsets.zero,
-            fill: hx.quickAdd.withValues(alpha: open ? 0.32 : 0.22),
-            borderColor: hx.quickAdd.withValues(alpha: 0.55),
+            // Simplified designs fill the circle; glass tints it.
+            fill: glass
+                ? hx.quickAdd.withValues(alpha: open ? 0.32 : 0.22)
+                : hx.quickAdd,
+            borderColor: glass ? hx.quickAdd.withValues(alpha: 0.55) : null,
             child: Center(
               child: AnimatedRotation(
                 duration: HxMotion.base,
@@ -53,7 +57,7 @@ class HxQuickAddButton extends StatelessWidget {
                 // 28 at the bottom bar's 60 px, scaled for the rail's.
                 child: Icon(
                   Icons.add_rounded,
-                  color: hx.quickAdd,
+                  color: glass ? hx.quickAdd : hx.onPrimary,
                   size: size * 28 / 60,
                 ),
               ),

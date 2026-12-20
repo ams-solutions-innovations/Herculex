@@ -8,6 +8,8 @@ import 'package:herculex/design_system/components/hx_quick_add_button.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
+part 'hx_nav_bar/_sage_pill.part.dart';
+
 /// The app's single global bottom navigation: five destinations in one
 /// frosted pill, plus a separate quick-add button riding outside it on the
 /// right.
@@ -110,14 +112,10 @@ class _HxNavBarState extends State<HxNavBar> with TickerProviderStateMixin {
     ratio: 0.9,
   );
 
-  late final AnimationController _lens = AnimationController.unbounded(
-    vsync: this,
-    value: _restTarget,
-  );
-  late final AnimationController _grab = AnimationController(
-    vsync: this,
-    duration: HxMotion.base,
-  );
+  // Created in initState, not lazily: the Sage pill never reads them, and a
+  // lazy controller first created in dispose() looks up a dead context.
+  late final AnimationController _lens;
+  late final AnimationController _grab;
 
   double? _finger;
   int _hapticIndex = -1;
@@ -138,6 +136,8 @@ class _HxNavBarState extends State<HxNavBar> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _lens = AnimationController.unbounded(vsync: this, value: _restTarget);
+    _grab = AnimationController(vsync: this, duration: HxMotion.base);
     widget.pagePosition?.addListener(_onPage);
   }
 
@@ -255,6 +255,8 @@ class _HxNavBarState extends State<HxNavBar> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final glass = context.hxLook.useGlass;
+    final height = glass ? HxNavBar._barHeight : _SageNavPill.height;
     return Padding(
       padding: EdgeInsets.only(
         left: HxSpace.x4,
@@ -263,16 +265,23 @@ class _HxNavBarState extends State<HxNavBar> with TickerProviderStateMixin {
         bottom: bottomInset > 0 ? bottomInset + HxSpace.x2 : HxSpace.x4,
       ),
       child: SizedBox(
-        height: HxNavBar._barHeight,
+        height: height,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _bar(context)),
+            Expanded(
+              child: glass
+                  ? _bar(context)
+                  : _SageNavPill(
+                      currentIndex: widget.currentIndex,
+                      onTap: widget.onTap,
+                    ),
+            ),
             const SizedBox(width: HxSpace.x3),
             HxQuickAddButton(
               open: widget.quickAddOpen,
               onTap: widget.onQuickAddTap,
-              size: HxNavBar._barHeight,
+              size: height,
             ),
           ],
         ),
