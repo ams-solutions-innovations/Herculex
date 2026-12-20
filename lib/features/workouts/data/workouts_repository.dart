@@ -932,6 +932,18 @@ class WorkoutsRepository {
         .watch();
   }
 
+  /// Every finished workout, newest first: the history list, which groups
+  /// them by month and so needs all of them, not just the latest 25.
+  Stream<List<WorkoutSessionData>> watchHistorySessions() {
+    return (_db.select(_db.workoutSessions)
+          ..where((t) => t.endedAt.isNotNull() & t.deletedAt.isNull())
+          ..orderBy([
+            (t) =>
+                OrderingTerm(expression: t.startedAt, mode: OrderingMode.desc),
+          ]))
+        .watch();
+  }
+
   Stream<List<WorkoutSessionData>> watchCompletedSessions() {
     return (_db.select(_db.workoutSessions)
           ..where((t) => t.endedAt.isNotNull() & t.deletedAt.isNull())

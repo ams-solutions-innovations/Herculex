@@ -113,6 +113,12 @@ final recentSessionsProvider = StreamProvider<List<WorkoutSessionData>>((ref) {
   return ref.watch(workoutsRepositoryProvider).watchRecentSessions();
 });
 
+final historySessionsProvider = StreamProvider<List<WorkoutSessionData>>((
+  ref,
+) {
+  return ref.watch(workoutsRepositoryProvider).watchHistorySessions();
+});
+
 final completedSessionsProvider = StreamProvider<List<WorkoutSessionData>>((
   ref,
 ) {

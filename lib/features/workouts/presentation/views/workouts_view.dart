@@ -19,11 +19,13 @@ import 'package:herculex/features/programs/presentation/views/training_blocks_vi
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
 import 'package:herculex/features/workout_import/presentation/import_workouts_button.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/domain/history_months.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/templates_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/history_month_slivers.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:intl/intl.dart';
 
@@ -249,7 +251,7 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final recent = ref.watch(recentSessionsProvider);
+    final recent = ref.watch(historySessionsProvider);
     final canStart = ref.watch(platformCapabilitiesProvider).hasLiveWorkout;
 
     return GestureDetector(
@@ -279,24 +281,44 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                 builder: (context, constraints) {
                   final isWide =
                       constraints.maxWidth >= HxBreakpoints.twoColumns;
-                  Widget tile(int i) => _SessionTile(
-                    session: sessions[i],
+                  Widget tile(WorkoutSessionData session) => _SessionTile(
+                    session: session,
                     deleteMode: _deleteMode,
                     onLongPress: () => setState(() => _deleteMode = true),
-                    onDelete: () => _confirmDelete(sessions[i]),
+                    onDelete: () => _confirmDelete(session),
                     isGrid: isWide,
                   );
-                  const padding = EdgeInsets.fromLTRB(24, 12, 24, 120);
+                  final months = groupByMonth(
+                    sessions,
+                    startOf: (s) => s.startedAt,
+                    lengthOf: (s) => s.endedAt?.difference(s.startedAt),
+                  );
                   if (!isWide) {
-                    return ListView.builder(
-                      padding: padding,
-                      itemCount: sessions.length + 1,
-                      itemBuilder: (_, i) => i == 0
-                          ? const Align(
+                    return CustomScrollView(
+                      slivers: [
+                        const SliverPadding(
+                          padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
+                          sliver: SliverToBoxAdapter(
+                            child: Align(
                               alignment: Alignment.centerRight,
                               child: ImportWorkoutsButton(),
-                            )
-                          : tile(i - 1),
+                            ),
+                          ),
+                        ),
+                        ...historyMonthSlivers(
+                          months: months,
+                          rows: (month) => SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                            ),
+                            sliver: SliverList.builder(
+                              itemCount: month.count,
+                              itemBuilder: (_, i) => tile(month.items[i]),
+                            ),
+                          ),
+                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                      ],
                     );
                   }
                   // Wide window: responsive 2 or 3 columns of history instead of one long
@@ -341,22 +363,26 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                           ),
                         ),
                       ),
-                      SliverPadding(
-                        padding: padding,
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossAxisCount,
-                                crossAxisSpacing: 16,
-                                mainAxisSpacing: 12,
-                                mainAxisExtent: 84,
-                              ),
-                          delegate: SliverChildBuilderDelegate(
-                            (_, i) => tile(i),
-                            childCount: sessions.length,
+                      ...historyMonthSlivers(
+                        months: months,
+                        rows: (month) => SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  crossAxisSpacing: 16,
+                                  mainAxisSpacing: 12,
+                                  mainAxisExtent: 84,
+                                ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, i) => tile(month.items[i]),
+                              childCount: month.count,
+                            ),
                           ),
                         ),
                       ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
                     ],
                   );
                 },
