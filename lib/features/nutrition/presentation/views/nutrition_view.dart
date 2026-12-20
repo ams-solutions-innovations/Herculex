@@ -9,6 +9,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/theme/progress_scale.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
@@ -676,7 +677,7 @@ class _DesktopMacroCard extends StatelessWidget {
                       ? '${remaining.abs()} kcal over'
                       : '$remaining kcal left',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: isOver ? Colors.redAccent : Colors.greenAccent,
+                    color: isOver ? hx.danger : hx.success,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -690,7 +691,11 @@ class _DesktopMacroCard extends StatelessWidget {
                 minHeight: 6,
                 backgroundColor: AppColors.surfaceVariant,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  isOver ? Colors.redAccent : AppColors.macroKcal,
+                  HxProgressScale.colorOf(
+                    hx,
+                    value: totals.kcal.round(),
+                    goal: t.kcal,
+                  ),
                 ),
               ),
             ),
@@ -1874,6 +1879,36 @@ final mealMacroTotalsProvider = FutureProvider.autoDispose
 
 /// Resolves per-meal macro totals asynchronously and renders a compact
 /// "P · C · F" chip. Tapping cycles between grams and % of meal kcal.
+/// What the P / C / F chips on a meal say.
+///
+/// Percentages are each macro's share of the energy the three macros add up
+/// to (4 / 4 / 9 kcal per gram), so they always sum to 100 %. They used to
+/// divide by the entry's stored kcal, which food data routinely disagrees with
+/// (fibre, polyols, rounding): a 10 kcal snack read "C 180%".
+@visibleForTesting
+({String protein, String carbs, String fat}) mealMacroChipValues({
+  required double proteinG,
+  required double carbsG,
+  required double fatG,
+  required MacroDisplayMode mode,
+}) {
+  final split = MacroSplit.fromGrams(
+    proteinG: proteinG,
+    carbsG: carbsG,
+    fatG: fatG,
+  );
+  String one(double grams, double share) => switch (mode) {
+    MacroDisplayMode.percent =>
+      split.totalKcal > 0 ? '${(share * 100).round()}%' : '—',
+    MacroDisplayMode.grams => '${grams.toStringAsFixed(0)}g',
+  };
+  return (
+    protein: one(proteinG, split.proteinShare),
+    carbs: one(carbsG, split.carbsShare),
+    fat: one(fatG, split.fatShare),
+  );
+}
+
 class _MealMacroSummary extends ConsumerWidget {
   final List<FoodEntryData> entries;
   final String mealKey;
@@ -1898,40 +1933,35 @@ class _MealMacroSummary extends ConsumerWidget {
 
     return asyncTotals.when(
       data: (t) {
-        final totalKcal = t.kcal;
+        final chips = mealMacroChipValues(
+          proteinG: t.proteinG,
+          carbsG: t.carbsG,
+          fatG: t.fatG,
+          mode: mode,
+        );
 
-        // Percentages are of the meal's own energy, so they always sum to
-        // ~100 % regardless of how the day's targets are set.
-        String fmt(double grams, double kcalPer1g) => switch (mode) {
-          MacroDisplayMode.percent =>
-            totalKcal > 0
-                ? '${(grams * kcalPer1g / totalKcal * 100).round()}%'
-                : '—',
-          MacroDisplayMode.grams => '${grams.toStringAsFixed(0)}g',
-        };
-
-        return GestureDetector(
-          onTap: onToggle,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _MacroChip(
-                  'P',
-                  fmt(t.proteinG, 4),
-                  AppColors.macroProtein,
-                  theme,
-                ),
-                const SizedBox(width: 6),
-                _MacroChip('C', fmt(t.carbsG, 4), AppColors.macroCarbs, theme),
-                const SizedBox(width: 6),
-                _MacroChip('F', fmt(t.fatG, 9), AppColors.macroFat, theme),
-              ],
+        return Tooltip(
+          message: mode == MacroDisplayMode.percent
+              ? "Share of this meal's energy. Tap for grams."
+              : 'Grams. Tap for share of the meal\'s energy.',
+          child: GestureDetector(
+            onTap: onToggle,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _MacroChip('P', chips.protein, AppColors.macroProtein, theme),
+                  const SizedBox(width: 6),
+                  _MacroChip('C', chips.carbs, AppColors.macroCarbs, theme),
+                  const SizedBox(width: 6),
+                  _MacroChip('F', chips.fat, AppColors.macroFat, theme),
+                ],
+              ),
             ),
           ),
         );
@@ -1971,8 +2001,13 @@ class _MealCalorieGoal extends ConsumerWidget {
     return asyncTotals.when(
       data: (t) {
         final eaten = t.kcal.round();
-        final label = goal == null ? '$eaten kcal' : '$eaten of $goal kcal';
-        final over = goal != null && eaten > goal;
+        final over = goal != null && HxProgressScale.isOver(eaten, goal);
+        final label = goal == null
+            ? '$eaten kcal'
+            : over
+            ? '$eaten of $goal kcal · ${eaten - goal} over'
+            : '$eaten of $goal kcal';
+        final hx = context.hx;
 
         return Padding(
           padding: const EdgeInsets.only(top: 3),
@@ -1983,7 +2018,7 @@ class _MealCalorieGoal extends ConsumerWidget {
               Text(
                 label,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: over ? Colors.redAccent : AppColors.secondary,
+                  color: over ? hx.danger : AppColors.secondary,
                   fontWeight: over ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -1998,7 +2033,7 @@ class _MealCalorieGoal extends ConsumerWidget {
                       minHeight: 3,
                       backgroundColor: AppColors.surfaceVariant,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        over ? Colors.redAccent : AppColors.macroKcal,
+                        HxProgressScale.colorOf(hx, value: eaten, goal: goal),
                       ),
                     ),
                   ),

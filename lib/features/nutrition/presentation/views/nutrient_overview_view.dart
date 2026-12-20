@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/theme/progress_scale.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
-import 'package:herculex/features/nutrition/domain/food_insights.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/energy_hero_card.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/domain/supplement_intake.dart';
 import 'package:intl/intl.dart';
@@ -72,10 +74,17 @@ class NutrientOverviewView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              _EnergySplitCard(totals: totals, targets: targets),
+              EnergyHeroCard(totals: totals, targets: targets),
               const SizedBox(height: 20),
               _SectionTitle('Macronutrients'),
-              const SizedBox(height: 10),
+              const SizedBox(height: 2),
+              Text(
+                'Each bar is your progress towards today\'s goal for it.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.secondary,
+                ),
+              ),
+              const SizedBox(height: 8),
               _MacroBars(totals: totals, targets: targets),
               const SizedBox(height: 24),
               _SectionTitle('Micronutrients'),
@@ -123,136 +132,6 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-/// Donut-free energy split: a single stacked bar plus the three shares, which
-/// reads more precisely than a pie at this size.
-class _EnergySplitCard extends StatelessWidget {
-  final DailyTotals totals;
-  final MacroTargets? targets;
-
-  const _EnergySplitCard({required this.totals, required this.targets});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final split = MacroSplit.fromGrams(
-      proteinG: totals.proteinG,
-      carbsG: totals.carbsG,
-      fatG: totals.fatG,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  'ENERGY',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.secondary,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ),
-              Text(
-                '${totals.kcal.round()}',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.macroKcal,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  targets == null ? 'kcal' : 'of ${targets!.kcal} kcal',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.secondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: SizedBox(
-              height: 12,
-              // A day with no food (supplements only) has no split to draw —
-              // an empty track reads better than three zero-width segments.
-              child: split.totalKcal <= 0
-                  ? ColoredBox(color: AppColors.surfaceVariant)
-                  : Row(
-                      children: [
-                        Expanded(
-                          flex: (split.proteinShare * 1000).round().clamp(
-                            0,
-                            1000,
-                          ),
-                          child: ColoredBox(color: AppColors.macroProtein),
-                        ),
-                        Expanded(
-                          flex: (split.carbsShare * 1000).round().clamp(
-                            0,
-                            1000,
-                          ),
-                          child: ColoredBox(color: AppColors.macroCarbs),
-                        ),
-                        Expanded(
-                          flex: (split.fatShare * 1000).round().clamp(0, 1000),
-                          child: ColoredBox(color: AppColors.macroFat),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _legend(
-                theme,
-                'Protein',
-                split.proteinShare,
-                AppColors.macroProtein,
-              ),
-              _legend(theme, 'Carbs', split.carbsShare, AppColors.macroCarbs),
-              _legend(theme, 'Fat', split.fatShare, AppColors.macroFat),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _legend(ThemeData theme, String label, double share, Color color) =>
-      Expanded(
-        child: Row(
-          children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                '$label ${(share * 100).round()}%',
-                style: theme.textTheme.bodySmall,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
 class _MacroBars extends StatelessWidget {
   final DailyTotals totals;
   final MacroTargets? targets;
@@ -269,6 +148,7 @@ class _MacroBars extends StatelessWidget {
           target: targets?.proteinG.toDouble(),
           unit: 'g',
           color: AppColors.macroProtein,
+          vsGoal: true,
         ),
         _NutrientBar(
           label: 'Carbohydrate',
@@ -276,6 +156,7 @@ class _MacroBars extends StatelessWidget {
           target: targets?.carbsG.toDouble(),
           unit: 'g',
           color: AppColors.macroCarbs,
+          vsGoal: true,
         ),
         _NutrientBar(
           label: 'Fat',
@@ -283,6 +164,7 @@ class _MacroBars extends StatelessWidget {
           target: targets?.fatG.toDouble(),
           unit: 'g',
           color: AppColors.macroFat,
+          vsGoal: true,
         ),
       ],
     );
@@ -347,64 +229,94 @@ class _NutrientBar extends StatelessWidget {
   final String unit;
   final Color color;
 
+  /// A daily goal (macros) rather than a reference intake (micronutrients):
+  /// goals run green → amber → red only over; a reference intake is not a
+  /// budget, so going past it is flagged softly instead.
+  final bool vsGoal;
+
   const _NutrientBar({
     required this.label,
     required this.value,
     required this.target,
     required this.unit,
     required this.color,
+    this.vsGoal = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hx = context.hx;
     final t = target;
     final pct = t == null || t <= 0 ? null : value / t;
-    // Exceeding a reference intake isn't automatically bad, but it's worth
-    // flagging, so over-target bars switch colour rather than just filling.
-    final over = pct != null && pct > 1;
-    final barColor = over ? Colors.orangeAccent : color;
+    final over =
+        pct != null && HxProgressScale.isOver(value.round(), t!.round());
+    final barColor = vsGoal && pct != null
+        ? HxProgressScale.colorOf(hx, value: value.round(), goal: t!.round())
+        : over
+        ? Colors.orangeAccent
+        : color;
+    final difference = t == null ? 0.0 : (t - value).abs();
+    final noun = vsGoal ? 'goal' : 'daily reference';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-              Text(
-                '${_fmt(value)} $unit'
-                '${t == null ? '' : ' / ${_fmt(t)} $unit'}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.secondary,
-                ),
-              ),
-              if (pct != null) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 42,
-                  child: Text(
-                    '${(pct * 100).round()}%',
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: barColor,
-                    ),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
+              ),
+              if (pct != null)
+                Text(
+                  '${(pct * 100).round()}% of $noun',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: barColor,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: (pct ?? 0).clamp(0.0, 1.0),
-              minHeight: 6,
+              minHeight: 10,
               backgroundColor: AppColors.surfaceVariant,
               valueColor: AlwaysStoppedAnimation<Color>(barColor),
             ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${_fmt(value)} $unit'
+                  '${t == null ? '' : ' of ${_fmt(t)} $unit'}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ),
+              if (vsGoal && t != null)
+                Text(
+                  over
+                      ? '${_fmt(difference)} $unit over'
+                      : '${_fmt(difference)} $unit left',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: over ? hx.danger : AppColors.secondary,
+                    fontWeight: over ? FontWeight.w700 : FontWeight.normal,
+                  ),
+                ),
+            ],
           ),
         ],
       ),

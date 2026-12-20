@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/design_system/components/hx_progress_ring.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/theme/progress_scale.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 
@@ -20,14 +23,12 @@ class MacroRings extends StatelessWidget {
           label: 'KCAL',
           current: totals.kcal.round(),
           target: t?.kcal,
-          color: AppColors.macroKcal,
           theme: theme,
         ),
         _Ring(
           label: 'PROTEIN',
           current: totals.proteinG.round(),
           target: t?.proteinG,
-          color: AppColors.macroProtein,
           theme: theme,
           unit: 'g',
         ),
@@ -35,7 +36,6 @@ class MacroRings extends StatelessWidget {
           label: 'CARBS',
           current: totals.carbsG.round(),
           target: t?.carbsG,
-          color: AppColors.macroCarbs,
           theme: theme,
           unit: 'g',
         ),
@@ -43,7 +43,6 @@ class MacroRings extends StatelessWidget {
           label: 'FATS',
           current: totals.fatG.round(),
           target: t?.fatG,
-          color: AppColors.macroFat,
           theme: theme,
           unit: 'g',
         ),
@@ -56,7 +55,6 @@ class _Ring extends StatelessWidget {
   final String label;
   final int current;
   final int? target;
-  final Color color;
   final ThemeData theme;
   final String unit;
 
@@ -64,35 +62,35 @@ class _Ring extends StatelessWidget {
     required this.label,
     required this.current,
     required this.target,
-    required this.color,
     required this.theme,
     this.unit = '',
   });
 
   @override
   Widget build(BuildContext context) {
-    final pct = target == null || target == 0
-        ? null
-        : (current / target!).clamp(0.0, 1.0);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            SizedBox(
-              width: 64,
-              height: 64,
-              // Always pass a concrete value: a null value makes the indicator
-              // indeterminate (spins endlessly, looking like a perpetual sync).
-              child: CircularProgressIndicator(
-                value: pct ?? 0.0,
-                strokeWidth: 5,
-                backgroundColor: AppColors.surfaceVariant,
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-              ),
-            ),
-            Column(
+    final goal = target;
+    final hasGoal = goal != null && goal > 0;
+    final pct = hasGoal ? (current / goal).clamp(0.0, 1.0) : 0.0;
+    // Green → amber as the goal nears, red only past it. The ring stays one
+    // scale for all four so a colour never means two things on this row.
+    final color = hasGoal
+        ? HxProgressScale.colorOf(context.hx, value: current, goal: goal)
+        : AppColors.secondary;
+    final spoken = hasGoal
+        ? '$label $current of $goal$unit'
+        : '$label $current$unit';
+    return Semantics(
+      label: spoken,
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          HxProgressRing(
+            size: 64,
+            strokeWidth: 6,
+            value: pct,
+            color: color,
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
@@ -102,9 +100,9 @@ class _Ring extends StatelessWidget {
                     fontSize: 14,
                   ),
                 ),
-                if (target != null)
+                if (hasGoal)
                   Text(
-                    '/$target',
+                    '/$goal',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.secondary,
                       fontSize: 9,
@@ -112,18 +110,18 @@ class _Ring extends StatelessWidget {
                   ),
               ],
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: AppColors.secondary,
-            letterSpacing: 1.0,
-            fontSize: 9,
           ),
-        ),
-      ],
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: AppColors.secondary,
+              letterSpacing: 1.0,
+              fontSize: 9,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
