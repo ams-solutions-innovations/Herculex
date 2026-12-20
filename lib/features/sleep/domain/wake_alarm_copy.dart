@@ -36,11 +36,14 @@ WakeLine wakeFeedbackLine(
     if (better.isNotEmpty) buffer.write(' $better fits better.');
   }
   if (feedback.lateForFirstEvent) {
-    buffer.write(
-      kind == WakeAnchorKind.firstEvent
-          ? " It is later than you need to be up for tomorrow's session."
-          : ' It is later than you usually wake.',
-    );
+    buffer.write(switch (kind) {
+      WakeAnchorKind.firstEvent =>
+        " It is later than you need to be up for tomorrow's session.",
+      WakeAnchorKind.calendarEvent =>
+        " It is later than you need to be up for tomorrow's first calendar "
+            'event.',
+      WakeAnchorKind.usualWake || null => ' It is later than you usually wake.',
+    });
   }
   final warn =
       feedback.belowNeed ||
@@ -57,6 +60,9 @@ String wakeRecommendationWhy(WakeRecommendation r) {
   return switch (r.kind) {
     WakeAnchorKind.firstEvent =>
       "$sleep The alarm is an hour before tomorrow's session.",
+    WakeAnchorKind.calendarEvent =>
+      '$sleep The alarm is an hour before your first calendar event '
+          'tomorrow.',
     WakeAnchorKind.usualWake => '$sleep The alarm is when you usually wake.',
   };
 }

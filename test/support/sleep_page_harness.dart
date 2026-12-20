@@ -76,6 +76,7 @@ Future<ProviderContainer> pumpSleepPage(
       // override both.
       alarmServiceProvider.overrideWithValue(const NoAlarmService()),
       firstSessionTomorrowProvider.overrideWith((ref) async => null),
+      calendarEventsSourceProvider.overrideWithValue(null),
       if (report != null)
         sleepIntelligenceProvider(
           sleepPageIso,
