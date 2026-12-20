@@ -29,6 +29,7 @@ import 'package:herculex/features/nutrition/presentation/sheets/log_entry_sheet.
 import 'package:herculex/features/nutrition/presentation/sheets/quick_add_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/tdee_estimate_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/views/barcode_scanner_view.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/alcohol_coach_card.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/food_nutrition_gradient.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/macro_rings.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/tdee_estimate_badge.dart';
@@ -351,6 +352,10 @@ class _DayPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: MacroRings(totals: totals, targets: targets),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: AlcoholCoachCard(date: date),
               ),
               if (targets == null)
                 Padding(

@@ -6,6 +6,9 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/nutrition/application/alcohol_day_provider.dart';
+import 'package:herculex/features/nutrition/domain/alcohol_day_summary.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/alcohol_coach_card.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
@@ -56,6 +59,12 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
   Set<SleepTag> _tags = const {};
   bool _saved = false;
 
+  /// The evening before the night: the day whose food log can hold a drink.
+  late final DateTime _eveningDay = parseIsoDay(addIsoDays(widget.night, -1));
+
+  /// True while the night has no answer of its own, so the log may fill it in.
+  bool _mayPrefill = false;
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +76,26 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
     _note.text = checkIn?.note ?? '';
     // The evening tags already there, so saving does not drop them.
     _tags = ref.read(sleepTagsRepositoryProvider).tagsFor(widget.night);
+    // Only a night nobody has answered yet: a saved answer, even an unticked
+    // one, is the user's word and stays.
+    _mayPrefill = checkIn == null && _tags.isEmpty;
+    if (_mayPrefill) {
+      _prefillFrom(ref.read(alcoholDayProvider(_eveningDay)).valueOrNull);
+      ref.listenManual(alcoholDayProvider(_eveningDay), (_, next) {
+        final summary = next.valueOrNull;
+        if (!_mayPrefill || summary == null || !summary.hasAlcohol) return;
+        setState(() => _prefillFrom(summary));
+      });
+    }
+  }
+
+  /// Ticks Alcohol and starts the note from the log, once. The user can
+  /// untick the tag and rewrite the note.
+  void _prefillFrom(AlcoholDaySummary? summary) {
+    if (summary == null || !summary.hasAlcohol || !_mayPrefill) return;
+    _mayPrefill = false;
+    _tags = {..._tags, SleepTag.alcohol};
+    if (_note.text.trim().isEmpty) _note.text = summary.noteText;
   }
 
   @override
@@ -221,6 +250,13 @@ class _SleepCheckInSheetState extends ConsumerState<SleepCheckInSheet> {
           ),
         ),
         const SizedBox(height: HxSpace.x3),
+        AlcoholCoachCard(date: _eveningDay, compact: true),
+        if (ref
+                .watch(alcoholDayProvider(_eveningDay))
+                .valueOrNull
+                ?.hasAlcohol ??
+            false)
+          const SizedBox(height: HxSpace.x3),
         Wrap(
           spacing: 8,
           runSpacing: 8,
