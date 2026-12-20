@@ -110,6 +110,54 @@ void main() {
     expect(container.read(selectedSleepDateProvider), sleepPageDay);
   });
 
+  testWidgets('18:00 slides Tonight in instead of cutting to it', (
+    tester,
+  ) async {
+    final container = await pumpAt(
+      tester,
+      DateTime(2026, 12, 9, 17, 59),
+      outlook: true,
+    );
+    (container.read(clockProvider) as FakeClock).advance(
+      const Duration(minutes: 1),
+    );
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump(const Duration(milliseconds: 50));
+    final moving = tester.widgetList<FractionalTranslation>(
+      find.byType(FractionalTranslation),
+    );
+    expect(
+      moving.any((m) => m.translation.dx != 0),
+      isTrue,
+      reason: 'the page is still moving shortly after 18:00',
+    );
+    await tester.pumpAndSettle();
+    expectFirst(tester, tonightFirst: true);
+  });
+
+  testWidgets('18:00 does not pull someone out of an earlier night', (
+    tester,
+  ) async {
+    final container = await pumpAt(
+      tester,
+      DateTime(2026, 12, 9, 17, 59),
+      outlook: true,
+    );
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+    final shown = container.read(selectedSleepDateProvider);
+    (container.read(clockProvider) as FakeClock).advance(
+      const Duration(minutes: 1),
+    );
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(container.read(selectedSleepDateProvider), shown);
+    expect(find.text(tonight), findsNothing);
+    await tester.tap(find.text('Back to last night'));
+    await tester.pumpAndSettle();
+    expectFirst(tester, tonightFirst: false);
+  });
+
   testWidgets(
     'the alarm draft follows the night across swipes and resets on wake',
     (tester) async {

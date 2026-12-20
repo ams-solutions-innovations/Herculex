@@ -100,6 +100,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   static const _tonightFromHour = 18;
   Timer? _switchTimer;
   bool _tonightFirst = false;
+
+  /// The person chose a section by swiping or tapping an arrow. The 18:00
+  /// switch never overrides that while the page stays open.
+  bool _choseSection = false;
   bool _isSyncing = false;
   double _horizontalDragDistance = 0;
 
@@ -157,9 +161,13 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       _tonightFirst = true;
       return;
     }
-    if (!resuming) _tonightFirst = false;
+    if (!resuming) {
+      _tonightFirst = false;
+      _choseSection = false;
+    }
     _switchTimer = Timer(remaining, () {
-      setState(() => _tonightFirst = true);
+      if (!mounted || _choseSection || _tonightFirst) return;
+      _showTonight(true, byPerson: false);
     });
   }
 
@@ -180,8 +188,10 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     }
   }
 
-  void _showDate(DateTime date) =>
-      ref.read(selectedSleepDateProvider.notifier).state = date;
+  void _showDate(DateTime date) {
+    _choseSection = true;
+    ref.read(selectedSleepDateProvider.notifier).state = date;
+  }
 
   void _slideTo(DateTime? from, DateTime to) {
     if (from == null || _sameDay(from, to)) return;
@@ -197,8 +207,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
     }
   }
 
-  void _showTonight(bool tonight) {
-    setState(() => _tonightFirst = tonight);
+  void _showTonight(bool tonight, {bool byPerson = true}) {
+    setState(() {
+      _tonightFirst = tonight;
+      if (byPerson) _choseSection = true;
+    });
     _slide(forward: tonight);
   }
 
