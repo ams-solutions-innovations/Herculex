@@ -9,6 +9,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
+import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_context_label.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
@@ -603,6 +604,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
 
   Future<void> _editEntry(BuildContext context, BodyMeasurementData row) async {
     Haptics.selection();
+    if (widget.metric == 'bodyweight') return _editWeighIn(context, row);
     final initialText = row.value.truncateToDouble() == row.value
         ? row.value.toStringAsFixed(0)
         : row.value.toStringAsFixed(1);
@@ -646,6 +648,37 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
     await ref
         .read(measurementsRepositoryProvider)
         .updateMeasurement(id: row.id, value: value);
+    ref.invalidate(latestBodyweightProvider);
+  }
+
+  /// A weigh-in is corrected in the weigh-in sheet itself, so its day and
+  /// time can change as well as the weight. Photos are not part of a
+  /// correction.
+  Future<void> _editWeighIn(
+    BuildContext context,
+    BodyMeasurementData row,
+  ) async {
+    final now = ref.read(clockProvider).now();
+    final day = DateTime.parse(row.dateIso);
+    // An entry with no time starts at noon, never later than now.
+    final taken =
+        row.measuredAt ?? weighInOnDay(now: now, day: day, hour: 12, minute: 0);
+    final input = await WeightPickerSheet.show(
+      context,
+      initialKg: row.value,
+      initialMeasuredAt: taken,
+      title: 'Edit weight',
+      allowPhotos: false,
+    );
+    if (input == null || input.kg <= 0) return;
+    Haptics.medium();
+    await ref
+        .read(measurementsRepositoryProvider)
+        .updateMeasurement(
+          id: row.id,
+          value: input.kg,
+          measuredAt: input.measuredAt,
+        );
     ref.invalidate(latestBodyweightProvider);
   }
 

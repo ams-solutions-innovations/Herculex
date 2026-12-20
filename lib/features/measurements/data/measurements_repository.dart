@@ -209,11 +209,16 @@ class MeasurementsRepository {
     }
   }
 
-  /// Corrects the value while preserving the original measurement date and
-  /// sync identity. This is the safe path for fixing an accidental entry.
+  /// Corrects an entry while preserving its sync identity.
+  ///
+  /// With only [value] the date and time stay as they were. With [measuredAt]
+  /// the entry also moves to that day and time. A day holds one sample per
+  /// metric, so any other active sample already on the day it moves to is
+  /// retired, as logging a second one for that day would.
   Future<void> updateMeasurement({
     required int id,
     required double value,
+    DateTime? measuredAt,
   }) async {
     if (!value.isFinite || value <= 0) {
       throw ArgumentError.value(
@@ -227,14 +232,39 @@ class MeasurementsRepository {
     )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (row == null) return;
 
-    await (_db.update(
-      _db.bodyMeasurements,
-    )..where((t) => t.id.equals(id))).write(
-      BodyMeasurementsCompanion(
-        value: Value(value),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    final now = DateTime.now();
+    final newDay = measuredAt == null
+        ? null
+        : DateFormat('yyyy-MM-dd').format(measuredAt);
+    await _db.transaction(() async {
+      if (newDay != null && newDay != row.dateIso) {
+        await (_db.update(_db.bodyMeasurements)..where(
+              (t) =>
+                  t.dateIso.equals(newDay) &
+                  t.metric.equals(row.metric) &
+                  t.deletedAt.isNull() &
+                  t.id.equals(id).not(),
+            ))
+            .write(
+              BodyMeasurementsCompanion(
+                deletedAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+      }
+      await (_db.update(
+        _db.bodyMeasurements,
+      )..where((t) => t.id.equals(id))).write(
+        BodyMeasurementsCompanion(
+          value: Value(value),
+          dateIso: newDay == null ? const Value.absent() : Value(newDay),
+          measuredAt: measuredAt == null
+              ? const Value.absent()
+              : Value(measuredAt),
+          updatedAt: Value(now),
+        ),
+      );
+    });
     if (row.metric == 'bodyweight') {
       await _syncProfileWithLatestWeight();
     }
