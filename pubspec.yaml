@@ -127,6 +127,13 @@ flutter:
     - family: SpaceGrotesk
       fonts:
         - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+    # Simplified · Sage: Outfit for headlines, Inter for text.
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true

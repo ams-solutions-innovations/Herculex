@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/theme/page_transitions.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
 import 'package:herculex/design_system/tokens/hx_geometry.dart';
+import 'package:herculex/design_system/tokens/hx_look.dart';
 
 /// App theme, built entirely from the [HxColors] token palette.
 ///
@@ -31,13 +33,16 @@ class AppTheme {
   static ThemeData buildTheme(
     Brightness brightness, [
     AppColorTheme colorTheme = AppColorTheme.classicBlue,
-  ]) => _buildTheme(brightness, colorTheme);
+    HxDesign design = HxDesign.standard,
+  ]) => _buildTheme(brightness, colorTheme, design);
 
   static ThemeData _buildTheme(
     Brightness brightness, [
     AppColorTheme colorTheme = AppColorTheme.classicBlue,
+    HxDesign design = HxDesign.standard,
   ]) {
-    final p = HxColors.of(brightness, colorTheme);
+    final p = HxColors.of(brightness, colorTheme, design);
+    final look = HxLook.of(design);
     final isDark = p.isDark;
 
     final scheme = isDark
@@ -70,17 +75,17 @@ class AppTheme {
             error: p.danger,
           );
 
-    final textTheme = _buildTextTheme(p);
+    final textTheme = _buildTextTheme(p, look);
 
     final base = ThemeData(
       brightness: brightness,
       scaffoldBackgroundColor: Colors.transparent,
       primaryColor: p.primary,
       colorScheme: scheme,
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       splashFactory: NoSplash.splashFactory, // iOS has no ripple
       highlightColor: Colors.transparent,
-      extensions: <ThemeExtension<dynamic>>[p],
+      extensions: <ThemeExtension<dynamic>>[p, look],
     );
 
     return base.copyWith(
@@ -93,7 +98,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
-          fontFamily: fontDisplay,
+          fontFamily: look.fontDisplay,
           fontSize: 18,
           fontWeight: FontWeight.w600,
           color: p.onSurface,
@@ -263,13 +268,13 @@ class AppTheme {
         backgroundColor: p.surfaceContainer,
         shape: RoundedRectangleBorder(borderRadius: HxRadius.lgAll),
         titleTextStyle: TextStyle(
-          fontFamily: fontDisplay,
+          fontFamily: look.fontDisplay,
           fontSize: 19,
           fontWeight: FontWeight.w600,
           color: p.onSurface,
         ),
         contentTextStyle: TextStyle(
-          fontFamily: fontBody,
+          fontFamily: look.fontBody,
           fontSize: 15,
           color: p.onSurfaceVariant,
         ),
@@ -327,10 +332,10 @@ class AppTheme {
   /// running timers, where proportional digits visibly jitter.
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
-  static TextTheme _buildTextTheme(HxColors p) => TextTheme(
+  static TextTheme _buildTextTheme(HxColors p, HxLook look) => TextTheme(
     // Display + headline carry the distinctive face.
     displayLarge: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 34,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -338,7 +343,7 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     displayMedium: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 28,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -346,7 +351,7 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     displaySmall: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 24,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -354,7 +359,7 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     headlineLarge: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 32,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -362,7 +367,7 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     headlineMedium: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 28,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -370,7 +375,7 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     headlineSmall: TextStyle(
-      fontFamily: fontDisplay,
+      fontFamily: look.fontDisplay,
       fontSize: 24,
       fontWeight: FontWeight.w600,
       color: p.onSurface,
@@ -383,7 +388,7 @@ class AppTheme {
     // reach a `textTheme` supplied through copyWith, which is why the app
     // silently rendered in the platform default before this pass.
     titleLarge: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 22,
       fontWeight: FontWeight.w700,
       color: p.onSurface,
@@ -391,50 +396,50 @@ class AppTheme {
       fontFeatures: _tabular,
     ),
     titleMedium: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 17,
       fontWeight: FontWeight.w600,
       color: p.onSurface,
       letterSpacing: -0.2,
     ),
     titleSmall: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 15,
       fontWeight: FontWeight.w600,
       color: p.onSurface,
       letterSpacing: -0.1,
     ),
     bodyLarge: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 17,
       color: p.onSurface,
       letterSpacing: -0.2,
     ),
     bodyMedium: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 15,
       color: p.onSurfaceVariant,
       letterSpacing: -0.1,
     ),
     bodySmall: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 13,
       color: p.secondary,
     ),
     labelLarge: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 15,
       fontWeight: FontWeight.w600,
       color: p.onSurface,
     ),
     labelMedium: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 13,
       fontWeight: FontWeight.w500,
       color: p.secondary,
     ),
     labelSmall: TextStyle(
-      fontFamily: fontBody,
+      fontFamily: look.fontBody,
       fontSize: 12,
       fontWeight: FontWeight.w500,
       color: p.secondary,

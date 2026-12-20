@@ -35,6 +35,7 @@ abstract final class SyncedPreferenceKeys {
     'nutrition_micronutrients_visible_v1',
     UnitsNotifier.prefsKey,
     'app_color_theme',
+    AppDesignNotifier.prefsKey,
     RestTimerEnabledNotifier.prefsKey,
     DefaultRestTimerNotifier.prefsKey,
     PerformanceHintModeNotifier.prefsKey,

@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
+import 'package:herculex/design_system/tokens/hx_geometry.dart';
+
+/// The non-colour differences between designs: fonts, card radius and
+/// whether surfaces are frosted glass. Components read `context.hxLook`;
+/// they never check [HxDesign] directly.
+@immutable
+class HxLook extends ThemeExtension<HxLook> {
+  const HxLook({
+    required this.design,
+    required this.fontDisplay,
+    required this.fontBody,
+    required this.cardRadius,
+    required this.useGlass,
+  });
+
+  final HxDesign design;
+  final String fontDisplay;
+  final String fontBody;
+  final double cardRadius;
+  final bool useGlass;
+
+  static const HxLook standard = HxLook(
+    design: HxDesign.standard,
+    fontDisplay: 'SpaceGrotesk',
+    fontBody: 'Manrope',
+    cardRadius: HxRadius.xl,
+    useGlass: true,
+  );
+
+  static const HxLook sage = HxLook(
+    design: HxDesign.sage,
+    fontDisplay: 'Outfit',
+    fontBody: 'Inter',
+    cardRadius: 26,
+    useGlass: false,
+  );
+
+  static HxLook of(HxDesign design) => switch (design) {
+    HxDesign.standard => standard,
+    HxDesign.sage => sage,
+  };
+
+  /// A look is a fixed set per design, so there is nothing to override.
+  @override
+  HxLook copyWith() => this;
+
+  @override
+  HxLook lerp(covariant ThemeExtension<HxLook>? other, double t) {
+    if (other is! HxLook) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
+extension HxLookContext on BuildContext {
+  HxLook get hxLook => Theme.of(this).extension<HxLook>() ?? HxLook.standard;
+}

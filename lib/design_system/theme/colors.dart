@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
 
 /// Compatibility shim over [HxColors].
 ///
@@ -11,11 +12,12 @@ import 'package:herculex/design_system/tokens/hx_colors.dart';
 /// this class is deleted once the last call site moves over.
 class AppColors {
   /// Kept in sync from `main()` (before the first frame), `ThemeNotifier.set`,
-  /// `AppColorThemeNotifier.set`, and `HerculexApp.build` for the `system` case.
+  /// `AppColorThemeNotifier.set`, `AppDesignNotifier.set`, and `HerculexApp.build` for the `system` case.
   static Brightness brightness = Brightness.dark;
   static AppColorTheme colorTheme = AppColorTheme.classicBlue;
+  static HxDesign design = HxDesign.standard;
 
-  static HxColors get _p => HxColors.of(brightness, colorTheme);
+  static HxColors get _p => HxColors.of(brightness, colorTheme, design);
 
   // ── Light Blue Background Gradient ──
   static LinearGradient get backgroundGradient => _p.backgroundGradient;

@@ -6,6 +6,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/settings/presentation/widgets/design_toggle.dart';
 import 'package:herculex/services/platform/widget_appearance.dart';
 
 /// Light / System / Dark dropdown, shared by the app theme and the widget theme.
@@ -452,17 +453,15 @@ class AppAppearanceCard extends ConsumerWidget {
 
     return HxSettingsCard(
       children: [
+        const AppDesignTile(),
+        const HxSettingsDivider(),
         const HxSettingsTile(
           icon: Icons.dark_mode_rounded,
           label: 'Theme',
           trailing: ThemeModeToggle(),
         ),
         const HxSettingsDivider(),
-        const HxSettingsTile(
-          icon: Icons.palette_outlined,
-          label: 'App Colors',
-          trailing: AppColorThemeToggle(),
-        ),
+        const AppColorsOrStyleTile(),
         const HxSettingsDivider(),
         const HxSettingsTile(
           icon: Icons.notifications_active_outlined,

@@ -80,12 +80,14 @@ class HxNavRail extends StatelessWidget {
         _slotHeight * (tabs.length + tools.length) +
         (hasTools ? _dividerHeight : 0);
 
+    final glass = context.hxLook.useGlass;
     return SizedBox(
       width: width,
       child: HxGlass(
         borderRadius: BorderRadius.circular(width / 2),
-        fill: HxGlass.frostedFill(hx),
-        borderColor: HxGlass.frostedBorder(hx),
+        // Simplified designs: a paper card in the palette's colours.
+        fill: glass ? HxGlass.frostedFill(hx) : hx.surfaceContainer,
+        borderColor: glass ? HxGlass.frostedBorder(hx) : null,
         padding: const EdgeInsets.symmetric(
           horizontal: HxSpace.x2,
           vertical: HxSpace.x5,

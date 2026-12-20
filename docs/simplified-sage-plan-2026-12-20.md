@@ -1,0 +1,92 @@
+# Simplified design (Sage): plan
+
+Written 2026-12-20, when the founder said "plan it". The mockups are on the canvas
+"Herculex — Standard & Simplified" (claude.ai artifact `a25a4a0b-d34f-4f99-b9b7-28ccffea9c5e`).
+The canvas is the visual spec; this file is the build order.
+
+## What we are building
+
+Settings → Appearance gets a **Design** choice:
+
+- **Standard** is today's app, untouched: the glass look, all 9 colour themes, and light/dark.
+- **Simplified** starts with one style, **Sage**: a cream page with forest, clay and ink, flat paper cards
+  instead of glass, Outfit headlines with Inter text, a dark nav pill that names the page you are on,
+  hand-drawn figures, and a night side.
+
+## Decisions (founder, 2026-12-20)
+
+| # | Decision |
+| --- | --- |
+| D1 | Simplified is a **reskin**. Sleep & Recovery, Log weight (the dial) and the rambler quick add keep their layout and flow; only colours, type, cards and nav change. |
+| D2 | **Home gets a real makeover**: greeting card, "Today" tiles with drawings, a calmer stack. Other screens are decided one at a time; ask when unsure. |
+| D3 | Sage ships alone. Frost may come later as a second style. Lab and Ink are shelved. |
+| D4 | Sage has a night palette (deep forest, light ink). Light / Dark / System work as today; an "Auto at sunset or wind-down" mode comes in S6. |
+| D5 | Drawings: one kit (2.2 px ink line, paper fill, one colour blob behind). At most 20 drawings, 3 poses per figure. Ink follows the palette. |
+| D6 | Greeting copy rule: one sentence, one number, one action. It never scolds. |
+| D7 | Every insight explanation says how sure it is: under 2 weeks is a hunch and is not shown; 2–6 weeks is shown and labelled "early pattern"; 6+ weeks is shown plainly. |
+| D8 | Motion is limited to the patterns on the canvas: grow-and-fold cards, scroll depth, number roll, set tick, PR moment (PRs only), breathing ring, living figure, sunset fade. Nothing delays a log. Reduced motion turns everything into fades. |
+| D9 | The design choice follows the account (synced key `app_design`). Light/dark stays per device (`theme_mode`, unchanged). |
+
+## Phases
+
+| Phase | Scope | Depends on | Plan |
+| --- | --- | --- | --- |
+| **S1** Foundation | `HxDesign` (standard / sage); Sage palettes (day and night) behind `HxColors.of`, so all ~2,000 `AppColors.*` reads follow; `HxLook` extension (fonts, card radius, glass on/off); bundled Outfit and Inter; no blur in Sage; Sage nav pill with label; Design picker in Appearance. **Result: the whole app is reskinned with no layout change.** | — | [2026-12-20-simplified-s1-foundation.md](superpowers/plans/2026-12-20-simplified-s1-foundation.md) |
+| **S2** Drawing kit | SVG assets for the 10 drawings and 3 readiness poses, an `HxDoodle` widget that recolours ink, paper and blob from the palette, and empty-state figures. | S1 | to write when S1 is merged |
+| **S3** Home makeover | Greeting card (time of day, readiness pose, copy rule D6), Today tiles, and the dashboard order and "Adjust cards" sheet in Sage. Standard Home is unchanged. | S1, S2 | to write |
+| **S4** Loved screens, polish | Per-screen pass over Sleep, Log weight, rambler, Workouts, Nutrition and Profile: replace hard-coded colours (`Color(0x…)`, `Colors.white`) that clash with cream; sleep stage colours from the palette. Layout stays the same (D1). | S1 | to write |
+| **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2 | to write |
+| **S6** Motion & night | Container-transform open and fold, scroll depth on Home, number roll, set tick, PR moment, breathing ring on Wind down, living figure, Auto day/night at sunset or wind-down, a Calm motion switch. | S3, S5 | to write |
+
+Founder priority: Home first. S1 and S2 are the minimum needed under Home, so S3 is the first new screen.
+
+## S1 as built (2026-12-21)
+
+Built as planned, with these differences:
+
+- The nav pill's unselected items are 44 px wide; the selected item takes the
+  rest of the row and scales its label down if a long name ("Nutrition",
+  "Workouts") does not fit a narrow phone. The quick-add circle is a solid
+  clay fill with a white "+" in Sage (it was tinted glass).
+- `HxNavBar` now creates its animation controllers in `initState`: the Sage
+  pill never reads them, and a lazy controller first created in `dispose()`
+  threw.
+- `AppAppearanceCard` (unused today) got the same Design and Style rows as the
+  Appearance screen.
+- Cards in the theme (`cardTheme`, dialogs) keep their radius; only `HxGlass`
+  uses `HxLook.cardRadius` (26) in Sage, because the theme never set a card
+  radius from `HxRadius.xl`.
+- The screen pass was a code scan, not screenshots; its findings are in
+  DEBT.md under "Sage S4".
+
+## How this fits the existing plans
+
+- **Feedback batch, Wave 3** (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is being run by
+  another session on `feature/wave-3`. Its **item 3.2, "Alternative visual style (Apple Health–inspired)",
+  is replaced by this plan**: the same idea (a second style next to glass, solid cards, a Settings
+  switch), with the visual direction since chosen on the canvas. Wave 3 should skip 3.2. If 3.2 was
+  already started, its `HxVisualStyle { glass, solid }` maps onto `HxLook.useGlass` here, so merge it
+  into S1 instead of keeping two switches. This work lives on `feature/simplified-sage` (worktree
+  `../Herculex-simplified`) and merges after Wave 3.
+- **UI rework, Phase 9** (`docs/ui-rework/ROADMAP.md`) owns deleting the `AppColors` shim, the `ValueKey`
+  rebuild hack and the literal-colour sweep. S1 does **not** take that over. It adds one static
+  (`AppColors.design`) and one part of the `ValueKey`, so the shim keeps working unchanged. Whoever
+  finishes Phase 9 deletes `AppColors.design` together with the rest of the shim. S4 sweeps literal colours only on
+  the screens it touches, and records what it migrates in that roadmap's Phase 9 notes, so the work
+  is not done twice.
+- **GSD v2.0** (`.planning/ROADMAP.md`, order 26 → 28 → 27 → 22 → 23 → 29 → 24 → 25) is not affected
+  until S6: the PR moment should reuse Phase 24's PR/XP events if Phase 24 has shipped, and otherwise the existing
+  `livePrAlertPrefsKey` path. No schema change anywhere in S1–S6, so Phase 25 (sync hardening, must stay
+  last) is unaffected. `app_design` is a synced SharedPreferences key, not a table.
+- **Web** (`docs/web/ROADMAP.md`): the web gets Sage through the same theme. `HxNavRail` gets the
+  Sage colours in S1 but keeps its shape; a Sage rail is a W8-or-later item.
+- **Sleep plans** (`docs/sleep-insights-plan-2026-12-14.md`, `superpowers/plans/2026-12-08-sleep-intelligence.md`):
+  finished. S4 changes only colours in `sleep_tracking_view.dart`. Don't run S4's sleep pass while a
+  feedback-batch wave (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is editing the same file.
+- **Home-screen widgets**: they follow the app's palette today. In Sage they follow the Sage palette,
+  unless the user picked a widget colour theme.
+
+## Not in scope
+
+Frost, Lab and Ink; an onboarding question for the design; Wear OS (keeps its own look); changing any
+data, sync table or flow.

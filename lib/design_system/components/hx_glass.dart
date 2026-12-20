@@ -42,11 +42,23 @@ class HxGlass extends StatelessWidget {
   static Color frostedBorder(HxColors hx) =>
       hx.onSurface.withValues(alpha: hx.isDark ? 0.22 : 0.16);
 
+  /// The Sage card shadow: ink-tinted and soft, never coloured.
+  static const BoxShadow paperShadow = BoxShadow(
+    color: Color(0x1A1C2B22),
+    blurRadius: 20,
+    offset: Offset(0, 8),
+    spreadRadius: -14,
+  );
+
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final radius = borderRadius ?? HxRadius.xlAll;
+    final look = context.hxLook;
     final isCircle = shape == BoxShape.circle;
+    if (!look.useGlass) {
+      return _paper(hx, borderRadius ?? BorderRadius.circular(look.cardRadius));
+    }
+    final radius = borderRadius ?? HxRadius.xlAll;
 
     // Dark glass sits slightly more opaque so blurred content behind it does
     // not muddy the foreground text.
@@ -74,6 +86,29 @@ class HxGlass extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+
+  /// Simplified designs: an opaque paper card, no blur and no clip.
+  Widget _paper(HxColors hx, BorderRadius radius) {
+    final isCircle = shape == BoxShape.circle;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        // A see-through fill meant for glass is laid onto the card colour,
+        // so the paper stays opaque and the tint survives.
+        color: switch (fill) {
+          null => hx.surfaceContainer,
+          final f when f.a < 1 => Color.alphaBlend(f, hx.surfaceContainer),
+          final f => f,
+        },
+        shape: shape,
+        borderRadius: isCircle ? null : radius,
+        border: borderColor == null
+            ? null
+            : Border.all(color: borderColor!, width: 1),
+        boxShadow: const [paperShadow],
+      ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
 
+part 'hx_colors/_context.part.dart';
 part 'hx_colors/_extra_palettes.part.dart';
+part 'hx_colors/_sage_palettes.part.dart';
 
 /// The colour themes a user can pick. Each has a dark and a light palette;
 /// the name is what is stored and synced (`app_color_theme`), so never rename
@@ -518,8 +521,10 @@ class HxColors extends ThemeExtension<HxColors> {
   static HxColors of(
     Brightness brightness, [
     AppColorTheme theme = AppColorTheme.classicBlue,
+    HxDesign design = HxDesign.standard,
   ]) {
     final isDark = brightness == Brightness.dark;
+    if (design == HxDesign.sage) return isDark ? _sageNight : _sageDay;
     return switch (theme) {
       AppColorTheme.classicBlue => isDark ? classicBlueDark : classicBlueLight,
       AppColorTheme.siriousBlack =>
@@ -583,14 +588,4 @@ class HxColors extends ThemeExtension<HxColors> {
       quickAdd: c(quickAdd, other.quickAdd),
     );
   }
-}
-
-/// Resolves the palette from the widget tree: `context.hx.domainFasting`.
-///
-/// Prefer this over `AppColors.*` in all new and migrated code — it respects
-/// `Theme` overrides in subtrees, which the global static cannot.
-extension HxColorsContext on BuildContext {
-  HxColors get hx =>
-      Theme.of(this).extension<HxColors>() ??
-      HxColors.of(Theme.of(this).brightness);
 }

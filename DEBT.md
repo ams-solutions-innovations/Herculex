@@ -1,6 +1,6 @@
 # Technical Debt
 
-Last updated: 2026-08-17
+Last updated: 2026-12-21
 
 Known shortcuts, deliberate non-fixes, and cleanup owed. Not blockers — the
 app works with these in place — but worth knowing before building on top of
@@ -60,4 +60,29 @@ them.
   confirmed complete". Read the file as a design spec for a future Now Bar
   adapter, never as a description of the current build. Costs real time —
   it was mistaken for live code while planning the Workout Bubble.
+
+## Sage S4 (Simplified design polish)
+
+S1 switches every `AppColors.*` / `context.hx` read and every `HxGlass`, but
+not literal colours or hand-rolled blurs. Found by a code scan on 2026-12-21
+(not yet confirmed screen by screen on the phone); S4 fixes them per screen,
+colours only:
+
+- Hand-rolled `BackdropFilter`s that stay frosted in Sage:
+  `lib/features/measurements/presentation/weight_picker_sheet.dart:307` (Log
+  weight dial), `lib/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart:321`,
+  `lib/features/workouts/presentation/widgets/live_workout_banner.dart:95`.
+- Literal `Colors.white/black` and `Color(0x…)` per feature: workouts 195,
+  nutrition 68, profile 45, dashboard 27, sleep 26. Most per file:
+  `workouts/presentation/widgets/set_type_menu.dart` (18),
+  `workouts/presentation/views/workout_finish_view/_share.part.dart` (18),
+  `workouts/presentation/sheets/plate_calculator_sheet.dart` (17),
+  `workouts/presentation/dialogs/full_screen_rpe_picker.dart` (17),
+  `nutrition/presentation/views/nutrition_targets_view.dart` (15),
+  `workouts/presentation/views/templates_view.dart` (15). Many are white on a
+  filled accent and are fine; the ones on surfaces are not.
+- `AppTheme.fontBody` / `fontDisplay` are still the Standard faces at their
+  18 call sites outside the theme, so those texts stay Manrope / Space Grotesk
+  in Sage.
+- Sleep stage colours (`hx_sleep_stages.dart`) are not from the Sage palette.
 

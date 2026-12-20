@@ -4,8 +4,9 @@ import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
+import 'package:herculex/features/settings/presentation/widgets/design_toggle.dart';
 
-/// Theme, accent colour, notification theme, measurement system, and widget appearance.
+/// Design, theme, accent colour, notification theme, measurement system, and widget appearance.
 class AppearanceSettingsView extends ConsumerWidget {
   const AppearanceSettingsView({super.key});
 
@@ -22,17 +23,15 @@ class AppearanceSettingsView extends ConsumerWidget {
         const SizedBox(height: 10),
         const HxSettingsCard(
           children: [
+            AppDesignTile(),
+            HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.dark_mode_rounded,
               label: 'Theme',
               trailing: ThemeModeToggle(),
             ),
             HxSettingsDivider(),
-            HxSettingsTile(
-              icon: Icons.palette_outlined,
-              label: 'App Colors',
-              trailing: AppColorThemeToggle(),
-            ),
+            AppColorsOrStyleTile(),
             HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.notifications_active_outlined,

@@ -1,6 +1,18 @@
 # Herculex Context
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
+
+## Simplified S1 (Sage foundation) — 2026-12-21
+
+Settings → Appearance → Design offers Standard and Simplified · Sage. Sage
+reskins the whole app (day and night palettes behind `HxColors.of`, Outfit and
+Inter, flat paper cards instead of glass, a dark nav pill naming the current
+page, "Home" for Dashboard) with no layout change. Standard is unchanged.
+`app_design` is a synced key; `theme_mode` stays per device. Plan:
+[S1 plan](docs/superpowers/plans/2026-12-20-simplified-s1-foundation.md);
+S1 "as built" notes are in [the Sage plan](docs/simplified-sage-plan-2026-12-20.md).
+Screens with hard-coded colours that clash with cream are listed in DEBT.md
+under "Sage S4". Next: S2 (drawing kit).
 
 ## Wave 1 feedback batch — 2026-12-20
 
