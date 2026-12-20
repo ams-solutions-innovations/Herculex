@@ -170,6 +170,7 @@ void main() {
                 saved = await showReportContextSheet(
                   context,
                   const ReportContext(),
+                  showReason: true,
                 );
               },
               child: const Text('Context'),

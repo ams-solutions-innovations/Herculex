@@ -10,6 +10,7 @@ import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/training_coaching/data/workout_behavior_repository.dart';
 import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workout_report/data/workout_report_repository.dart';
+import 'package:herculex/features/workout_report/domain/effort_rating.dart';
 import 'package:herculex/features/workouts/data/exercise_history_repository.dart';
 import 'package:herculex/features/workouts/data/workout_energy_service.dart';
 import 'package:herculex/features/workouts/domain/active_workout_notification_target.dart';
@@ -799,7 +800,11 @@ class WorkoutsRepository {
     )..where((t) => t.id.equals(sessionId))).write(
       WorkoutSessionsCompanion(
         endedAt: Value(resolvedEnd),
-        sessionRpe: Value(sessionRpe),
+        // Only when given: ending again (a duration edit from history) must not
+        // wipe the effort the user rated.
+        sessionRpe: sessionRpe != null
+            ? Value(normalizeEffort(sessionRpe))
+            : const Value.absent(),
         caloriesBurned: Value(resolvedCalories),
         photoPath: photoPath != null ? Value(photoPath) : const Value.absent(),
       ),
@@ -951,6 +956,15 @@ class WorkoutsRepository {
     return (_db.select(
       _db.workoutSessions,
     )..where((t) => t.id.equals(sessionId))).watchSingle();
+  }
+
+  /// How hard the workout felt, 1–10; null takes the rating back.
+  Future<void> setSessionEffort(int sessionId, int? effort) async {
+    await (_db.update(
+      _db.workoutSessions,
+    )..where((t) => t.id.equals(sessionId))).write(
+      WorkoutSessionsCompanion(sessionRpe: Value(normalizeEffort(effort))),
+    );
   }
 
   Future<void> updateSessionName(int sessionId, String name) async {
