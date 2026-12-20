@@ -61,6 +61,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   final _torsoCtrl = TextEditingController();
   final _waistCtrl = TextEditingController();
 
+  bool _bodyStatsOpen = true;
   bool _showMore = false;
 
   Timer? _autoSaveTimer;
@@ -86,6 +87,9 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   void initState() {
     super.initState();
     _profileRepository = ref.read(localProfileRepositoryProvider);
+    final layout = ref.read(profileLayoutPrefsProvider);
+    _bodyStatsOpen = layout.bodyStatsOpen;
+    _showMore = layout.bodyStatsShowMore;
     _measurementsRepository = ref.read(measurementsRepositoryProvider);
     _targetController = ref.read(goalTargetControllerProvider);
     _weightFormat = ref.read(weightFormatProvider);
@@ -455,9 +459,9 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Body stats
-                        _SectionHeader('Body Stats'),
-                        const SizedBox(height: 14),
-                        _buildDesktopBodyStats(isMetric, latest),
+                        _bodyStatsSection(
+                          _buildDesktopBodyStats(isMetric, latest),
+                        ),
                         const SizedBox(height: 28),
 
                         // Biological Sex
@@ -521,9 +525,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         const SizedBox(height: 32),
 
         // ── Body stats ────────────────────────────────────────────────────
-        _SectionHeader('Body Stats'),
-        const SizedBox(height: 12),
-        _buildMobileBodyStats(isMetric, latest),
+        _bodyStatsSection(_buildMobileBodyStats(isMetric, latest)),
         const SizedBox(height: 28),
 
         // ── Biological sex ────────────────────────────────────────────────
@@ -567,6 +569,26 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         _SaveButton(saving: _saving, onTap: _save),
       ],
     );
+  }
+
+  /// Body Stats under a heading that opens and closes it. Both the section
+  /// and its "Show more" are remembered across visits.
+  Widget _bodyStatsSection(Widget content) {
+    return CollapsibleSection(
+      title: 'Body Stats',
+      open: _bodyStatsOpen,
+      onChanged: (open) {
+        setState(() => _bodyStatsOpen = open);
+        unawaited(ref.read(profileLayoutPrefsProvider).setBodyStatsOpen(open));
+      },
+      child: content,
+    );
+  }
+
+  void _toggleShowMore() {
+    final next = !_showMore;
+    setState(() => _showMore = next);
+    unawaited(ref.read(profileLayoutPrefsProvider).setBodyStatsShowMore(next));
   }
 
   Widget _buildDesktopBodyStats(bool isMetric, Map<String, double> latest) {
@@ -630,7 +652,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         const SizedBox(height: 8),
         Center(
           child: TextButton.icon(
-            onPressed: () => setState(() => _showMore = !_showMore),
+            onPressed: _toggleShowMore,
             icon: Icon(
               _showMore
                   ? Icons.keyboard_arrow_up_rounded
@@ -763,7 +785,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         const SizedBox(height: 8),
         Center(
           child: TextButton.icon(
-            onPressed: () => setState(() => _showMore = !_showMore),
+            onPressed: _toggleShowMore,
             icon: Icon(
               _showMore
                   ? Icons.keyboard_arrow_up_rounded

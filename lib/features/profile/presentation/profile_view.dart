@@ -28,6 +28,7 @@ import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:herculex/features/profile/domain/greek_avatar.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/features/profile/presentation/widgets/activity_level_section.dart';
+import 'package:herculex/features/profile/presentation/widgets/collapsible_section.dart';
 import 'package:herculex/features/profile/presentation/widgets/dream_physique_nutrition_direction_card.dart';
 import 'package:herculex/features/profile/presentation/widgets/dream_physique_summary_card.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
