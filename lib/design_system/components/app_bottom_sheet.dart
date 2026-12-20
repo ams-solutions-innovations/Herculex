@@ -54,7 +54,7 @@ class AppBottomSheet extends StatelessWidget {
     if (!scrollable) {
       return _shell(
         context,
-        SingleChildScrollView(padding: padding, child: child),
+        SingleChildScrollView(padding: _bodyPadding(context), child: child),
         shrinkWrap: true,
       );
     }
@@ -68,12 +68,18 @@ class AppBottomSheet extends StatelessWidget {
         context,
         SingleChildScrollView(
           controller: controller,
-          padding: padding,
+          padding: _bodyPadding(context),
           child: child,
         ),
       ),
     );
   }
+
+  /// [padding] plus the home-indicator inset, so the body scrolls to the real
+  /// bottom edge instead of stopping at a `SafeArea` line.
+  EdgeInsets _bodyPadding(BuildContext context) => padding.copyWith(
+    bottom: padding.bottom + MediaQuery.paddingOf(context).bottom,
+  );
 
   Widget _shell(BuildContext context, Widget body, {bool shrinkWrap = false}) {
     final theme = Theme.of(context);
@@ -89,6 +95,7 @@ class AppBottomSheet extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
           children: [

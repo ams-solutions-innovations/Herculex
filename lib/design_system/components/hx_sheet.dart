@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// The app's modal sheet shell: grab handle, optional title/subtitle, rounded
-/// top corners and safe-area padding.
+/// top corners and home-indicator clearance.
+///
+/// The body runs to the sheet's real bottom edge and pads for the home
+/// indicator itself. A `SafeArea` around the whole column used to stop the
+/// scroll view at the indicator line, which cut the last card off in a razor
+/// edge with an empty strip of sheet below it.
 ///
 /// Successor to `widgets/app_bottom_sheet.dart`. Sheets are the app's main
 /// navigation surface, so they get one shell rather than sixty hand-rolled
@@ -65,7 +70,7 @@ class HxSheet extends StatelessWidget {
     if (!scrollable) {
       return _shell(
         context,
-        SingleChildScrollView(padding: padding, child: child),
+        SingleChildScrollView(padding: _bodyPadding(context), child: child),
         shrinkWrap: true,
       );
     }
@@ -79,12 +84,21 @@ class HxSheet extends StatelessWidget {
         context,
         SingleChildScrollView(
           controller: controller,
-          padding: padding,
+          padding: _bodyPadding(context),
           child: child,
         ),
       ),
     );
   }
+
+  /// [padding], plus the home-indicator inset below the content, so the last
+  /// card scrolls clear of it. With a [pinnedBottom] the inset goes under
+  /// that instead.
+  EdgeInsets _bodyPadding(BuildContext context) => padding.copyWith(
+    bottom:
+        padding.bottom +
+        (pinnedBottom == null ? MediaQuery.paddingOf(context).bottom : 0),
+  );
 
   Widget _shell(BuildContext context, Widget body, {bool shrinkWrap = false}) {
     final theme = Theme.of(context);
@@ -100,8 +114,10 @@ class HxSheet extends StatelessWidget {
             top: BorderSide(color: hx.outlineVariant.withValues(alpha: 0.4)),
           ),
         ),
+        // Sides only: the body handles the bottom inset itself.
         child: SafeArea(
           top: false,
+          bottom: false,
           child: Column(
             mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
             children: [
@@ -157,11 +173,11 @@ class HxSheet extends StatelessWidget {
               if (shrinkWrap) Flexible(child: body) else Expanded(child: body),
               if (pinnedBottom != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     HxSpace.x5,
                     HxSpace.x3,
                     HxSpace.x5,
-                    HxSpace.x2,
+                    HxSpace.x2 + MediaQuery.paddingOf(context).bottom,
                   ),
                   child: pinnedBottom,
                 ),

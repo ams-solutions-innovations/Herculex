@@ -80,7 +80,11 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
     final showHeaderStart =
         canStart && (!isWide || _segment != 0 || hasSessions);
 
+    // Edge to edge at the bottom, like the other tabs: the lists scroll on
+    // under the home indicator and pad for it themselves. A bottom SafeArea
+    // here stopped every list in a hard line above it.
     return SafeArea(
+      bottom: false,
       child: NestedScrollView(
         headerSliverBuilder: (context, _) => [
           SliverToBoxAdapter(
@@ -155,10 +159,7 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
               ),
             ),
             // The calendar has a side panel, so it takes the whole tab.
-            _tabChild(
-              active: _segment == 2,
-              child: const TrainingBlocksView(),
-            ),
+            _tabChild(active: _segment == 2, child: const TrainingBlocksView()),
           ],
         ),
       ),
@@ -173,9 +174,9 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
     final labelStyle = theme.textTheme.labelMedium;
     final fontSize = labelStyle?.fontSize ?? 12;
     final lineHeight = labelStyle?.height ?? 1.33;
-    final scaledText = MediaQuery.textScalerOf(context).scale(
-      fontSize * lineHeight,
-    );
+    final scaledText = MediaQuery.textScalerOf(
+      context,
+    ).scale(fontSize * lineHeight);
     // HxTopTabs inner padding (8 + 20) + outer vertical padding (6 + 14) + safety margin.
     return 52 + scaledText.ceilToDouble();
   }
@@ -216,11 +217,7 @@ class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
       alignment: Alignment.center,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: HxTopTabs(
-          labels: labels,
-          index: index,
-          onChanged: onChanged,
-        ),
+        child: HxTopTabs(labels: labels, index: index, onChanged: onChanged),
       ),
     );
   }
@@ -308,16 +305,18 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                         ...historyMonthSlivers(
                           months: months,
                           rows: (month) => SliverPadding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
                             sliver: SliverList.builder(
                               itemCount: month.count,
                               itemBuilder: (_, i) => tile(month.items[i]),
                             ),
                           ),
                         ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 120 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                        ),
                       ],
                     );
                   }
@@ -382,7 +381,11 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                           ),
                         ),
                       ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 120 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -1337,7 +1340,12 @@ class _MobileEmptySessions extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 40, 24, 120),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        40,
+        24,
+        120 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Center(
           child: Container(

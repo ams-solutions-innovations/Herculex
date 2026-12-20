@@ -155,7 +155,9 @@ class _ContextSheetState extends State<_ContextSheet> {
         20,
         4,
         20,
-        32 + MediaQuery.viewInsetsOf(context).bottom,
+        32 +
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
