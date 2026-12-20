@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/features/workouts/presentation/views/workout_finish_view.dart';
 import 'package:herculex/features/workouts/presentation/views/workouts_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,6 +198,38 @@ void main() {
       reason: 'the workout is named on finish, not left blank',
     );
 
+    await unmount(tester);
+  });
+
+  testWidgets('the finish form scrolls above the keyboard and can resume', (
+    tester,
+  ) async {
+    final sessionId = (await tester.runAsync(seedActiveSession))!;
+    await pumpWorkouts(tester);
+    await tester.tap(find.text('Finish'));
+    await settle(tester);
+    final card = find.widgetWithText(HxCard, 'Finish Workout');
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('Save as template')),
+      findsOneWidget,
+    );
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 260 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await settle(tester);
+    await tester.ensureVisible(find.text('Resume'));
+    await settle(tester);
+    await tester.tap(find.text('Resume'));
+    await settle(tester);
+    expect(card, findsNothing);
+    final row = await tester.runAsync(
+      () => (db.select(
+        db.workoutSessions,
+      )..where((t) => t.id.equals(sessionId))).getSingle(),
+    );
+    expect(row!.endedAt, isNull);
     await unmount(tester);
   });
 

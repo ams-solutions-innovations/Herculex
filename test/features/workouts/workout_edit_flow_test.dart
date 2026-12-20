@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/workout_edit_state.dart';
@@ -168,6 +169,39 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));
     }
+
+    testWidgets(
+      'Cancel continues the workout and Keep ends it without deletion',
+      (tester) async {
+        final id = (await tester.runAsync(
+          () => insertSession(
+            startedAt: const SystemClock().now().subtract(
+              const Duration(minutes: 30),
+            ),
+          ),
+        ))!;
+        await pumpWorkouts(tester);
+        await tester.tap(find.byTooltip('Cancel workout'));
+        await settle(tester);
+        final card = find.widgetWithText(HxCard, 'Close active workout?');
+        expect(card, findsOneWidget);
+        await tester.tap(
+          find.descendant(of: card, matching: find.text('Cancel')),
+        );
+        await settle(tester);
+        expect(card, findsNothing);
+        expect((await tester.runAsync(() => sessionRow(id)))!.endedAt, isNull);
+        await tester.tap(find.byTooltip('Cancel workout'));
+        await settle(tester);
+        await tester.tap(find.text('Keep Workout'));
+        await settle(tester);
+        expect(
+          (await tester.runAsync(() => sessionRow(id)))!.endedAt,
+          isNotNull,
+        );
+        await unmount(tester);
+      },
+    );
 
     testWidgets('Discard deletes a live workout whose duration was changed', (
       tester,
