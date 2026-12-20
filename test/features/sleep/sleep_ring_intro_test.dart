@@ -139,6 +139,7 @@ void main() {
           SleepRecord.fromHours(dateIso: '2026-12-08', totalHours: 7),
         );
         await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50)); // card mounts
         await tester.pump(const Duration(milliseconds: 150));
         expect(_drawn(tester), inExclusiveRange(0, 1));
         await tester.pumpAndSettle();
@@ -191,6 +192,7 @@ void main() {
 
       await tester.drag(find.byType(SleepRing), const Offset(200, 0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50)); // card mounts
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Tuesday, Dec 8'), findsOneWidget);
       expect(_drawn(tester), inExclusiveRange(0, 1));
@@ -199,6 +201,7 @@ void main() {
 
       await tester.tap(find.text('Today'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50)); // card mounts
       await tester.pump(const Duration(milliseconds: 400));
       expect(_drawn(tester), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
