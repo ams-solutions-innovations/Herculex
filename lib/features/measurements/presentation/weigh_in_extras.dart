@@ -321,7 +321,7 @@ class _PhotoSlot extends StatelessWidget {
     final hx = context.hx;
     final picked = path;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           label,
@@ -330,42 +330,46 @@ class _PhotoSlot extends StatelessWidget {
           ).textTheme.labelMedium?.copyWith(color: hx.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
-        SizedBox(
-          height: 64,
-          child: picked == null
-              ? OutlinedButton.icon(
-                  onPressed: onPick,
-                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                  label: const Text('Add photo'),
-                )
-              : Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        File(picked),
-                        width: 64,
-                        height: 64,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 64,
-                          height: 64,
-                          color: hx.surfaceVariant,
-                          child: Icon(
-                            Icons.image_outlined,
-                            color: hx.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
+        if (picked == null)
+          OutlinedButton.icon(
+            onPressed: onPick,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+              padding: const EdgeInsets.symmetric(horizontal: HxSpace.x2),
+              alignment: Alignment.center,
+            ),
+            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+            label: const Text('Add photo', textAlign: TextAlign.center),
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(
+                  File(picked),
+                  width: 64,
+                  height: 64,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    width: 64,
+                    height: 64,
+                    color: hx.surfaceVariant,
+                    child: Icon(
+                      Icons.image_outlined,
+                      color: hx.onSurfaceVariant,
                     ),
-                    IconButton(
-                      tooltip: 'Remove $label photo',
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: onRemove,
-                    ),
-                  ],
+                  ),
                 ),
-        ),
+              ),
+              IconButton(
+                tooltip: 'Remove $label photo',
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: onRemove,
+              ),
+            ],
+          ),
         ?footer,
       ],
     );

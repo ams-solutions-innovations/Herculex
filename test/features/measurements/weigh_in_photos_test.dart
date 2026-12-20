@@ -263,6 +263,21 @@ void main() {
       return controller;
     }
 
+    testWidgets('each photo action is centred below its heading', (
+      tester,
+    ) async {
+      await pumpExtras(tester, picks: []);
+      for (final (index, label) in ['Scale', 'Body'].indexed) {
+        final heading = tester.getCenter(find.text(label));
+        final icon = tester.getRect(
+          find.byIcon(Icons.add_a_photo_outlined).at(index),
+        );
+        final text = tester.getRect(find.text('Add photo').at(index));
+        expect((icon.left + text.right) / 2, closeTo(heading.dx, 1));
+        expect(icon.center.dy, closeTo(text.center.dy, 1));
+      }
+    });
+
     testWidgets('start empty; Add photo fills a slot and its remove button '
         'clears it', (tester) async {
       final controller = await pumpExtras(
