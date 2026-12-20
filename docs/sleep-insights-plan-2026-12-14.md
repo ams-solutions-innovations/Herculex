@@ -564,7 +564,18 @@ Branch `feature/sleep-p8-alarm`. No schema change: the alarm the person set live
 - **The calendar input** (step 1, optional) is left out: the first fixed event is the first planned session of tomorrow.
 - The alarm card is a separate card under Tonight, not inside it.
 - **Not run on a device:** the AlarmKit ring on silent, Stop opening the check-in, and everything on Android and on iOS below 26. The Android insistent flag and `alarmClock` behaviour are from the plugin source and docs only.
-- The first fixed event is the earliest session of tomorrow that has a start time and is not done, skipped or moved; a session with no time counts as no event.
+- ~~The first fixed event is the earliest session of tomorrow that has a start time and is not done, skipped or moved; a session with no time counts as no event.~~ See the calendar paragraph below.
+
+### As built (2026-12-20): the calendar as the alarm's first fixed event
+
+Branch `feature/alarm-calendar-event`. No schema, plist, manifest or plugin change: `device_calendar` and the calendar keys were already there.
+
+- **Rule** (`sleep/domain/calendar_first_event.dart`, pure): the earliest timed event on tomorrow's date. Not used: all-day events, events that began earlier or run past midnight, declined and cancelled ones, Herculex's own (the workout sync's calendar or its `[herculex_` marker), one with no start, one that starts before 04:00, and one that has already started. Wall-clock fields, so a 07:30 event is 07:30 on both daylight-saving days. `earlierFirstEvent` takes the earlier of that and tomorrow's first session; a tie goes to the session.
+- **Reading** (`sleep/data/device_calendar_events_source.dart`): read-only, all calendars on the phone. A `CalendarSlot` has no title, so nothing about what an event is leaves the plugin call. It never asks: `canRead` is the plugin's own read-and-write answer, so a write-only grant (what the workout sync needs on iPhone) counts as no. A failed read is no event, logged by exception type only.
+- **On the card:** the recommender has a new anchor, `WakeAnchorKind.calendarEvent`. The why-line reads "The alarm is an hour before your first calendar event tomorrow." (no title, no time) and the late-pick warning names the calendar event. With no consent nothing changes at all.
+- **Not built:** an "also use my calendar" screen. The calendar is used only when full access was already granted elsewhere (Settings, calendar sync). Whether to add a screen in front of the system prompt is the founder's call.
+- **Tests:** `calendar_first_event_test.dart` (no events, all-day, two events in either order, declined/cancelled/own, no start, another day, past midnight, 00:30 and 03:59, already started, both DST days, session versus event, tie), `wake_alarm_calendar_test.dart` (consent false: asked once and never read; earliest event; no phone calendar; a failing read; the plugin's read-only permission call), plus the copy tests.
+
 
 ---
 
