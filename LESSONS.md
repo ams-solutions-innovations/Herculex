@@ -304,3 +304,10 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   disk.
 - **`router.dart` sits near the 600-line limit.** Give a feature's new routes
   their own file, as `insights_routes.dart` does.
+
+## 2026-12-20 — Sleep history
+
+- Exercise date changes through the page controls in widget tests so the
+  same provider container observes both nights. With an externally owned
+  container, unmount the page and pump one event turn to let Riverpod
+  dispose the last history subscription before the timer check.

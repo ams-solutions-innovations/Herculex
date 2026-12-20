@@ -1,6 +1,23 @@
 # Herculex Context
 
-Last updated: 2026-08-17
+Last updated: 2026-12-20
+
+## Wave 1 feedback batch — 2026-12-20
+
+Items 1.1–1.7 of the [feedback plan](docs/superpowers/plans/2026-12-20-todoist-feedback-batch.md)
+are on `feature/wave-1-daily-use` through `ec53c476`. Item 1.8 was already
+in `0877e451`. The branch adds fasting time corrections, editable sleep
+answers, a dated Today shortcut, sleep transitions and a ring intro per
+visit. It also centers weigh-in photo actions and updates the workout
+finish and discard dialogs.
+
+Flutter 3.44.9 on APFS passed 5,912 tests with 9 skipped. Sleep passed
+831 before and 833 after. Scoped analysis found 0 errors, 2 warnings and
+168 infos, all outside the changed files. The structure check lists 61
+untouched files over 600 lines. Android debug and iOS release built.
+The signed phone build passed the three configuration checks and installed
+on the iPhone 15. On-device interaction and notification delivery remain
+unverified.
 
 ## What Herculex is
 
