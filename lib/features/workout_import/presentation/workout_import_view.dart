@@ -10,6 +10,7 @@ import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
 import 'package:herculex/features/workout_import/presentation/hevy_routines_panel.dart';
 import 'package:herculex/features/workout_import/presentation/import_log_list.dart';
+import 'package:herculex/features/workout_import/presentation/replace_review_dialog.dart';
 import 'package:intl/intl.dart';
 
 const _csvFiles = XTypeGroup(
@@ -163,13 +164,18 @@ class _ImportPanel extends ConsumerWidget {
             ),
           if (preview.replacedSummaries > 0)
             Text(
-              '${preview.replacedSummaries} health summaries of these '
-              'workouts will be replaced by the full sets.',
+              preview.replacedSummaries == 1
+                  ? '1 health summary matches one of these workouts. '
+                        'You choose what happens to it before anything is '
+                        'imported.'
+                  : '${preview.replacedSummaries} health summaries match '
+                        'these workouts. You choose what happens to each '
+                        'before anything is imported.',
             ),
           const SizedBox(height: HxSpace.x4),
           if (preview.newWorkouts > 0)
             FilledButton(
-              onPressed: controller.confirm,
+              onPressed: () => _confirm(context, ref, preview),
               child: Text('Import ${preview.newWorkouts} workouts'),
             ),
           TextButton(onPressed: controller.reset, child: const Text('Cancel')),
@@ -208,6 +214,23 @@ class _ImportPanel extends ConsumerWidget {
         ],
       ),
     };
+  }
+
+  /// Health summaries this import would replace are reviewed first, and
+  /// closing the review leaves everything as it was.
+  Future<void> _confirm(
+    BuildContext context,
+    WidgetRef ref,
+    ImportPreview preview,
+  ) async {
+    final controller = ref.read(workoutImportControllerProvider.notifier);
+    if (preview.replacePairs.isEmpty) {
+      await controller.confirm();
+      return;
+    }
+    final choices = await showReplaceReview(context, preview.replacePairs);
+    if (choices == null) return;
+    await controller.confirm(choices: choices);
   }
 
   static String _range(DateTime first, DateTime last) {

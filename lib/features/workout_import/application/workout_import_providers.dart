@@ -7,6 +7,7 @@ import 'package:herculex/features/workout_import/domain/hevy_csv.dart';
 import 'package:herculex/features/workout_import/domain/hevy_routine.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_import/domain/replace_review.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
 final workoutImportRepositoryProvider = Provider<WorkoutImportRepository>((
@@ -96,14 +97,17 @@ class WorkoutImportController extends AutoDisposeNotifier<WorkoutImportState> {
     }
   }
 
-  Future<void> confirm() async {
+  /// Writes what [ImportReady] showed. [choices] is what the user decided
+  /// for each health summary the import describes in full, keyed by the
+  /// summary's session id; none means every summary is replaced.
+  Future<void> confirm({Map<int, ReplaceChoice> choices = const {}}) async {
     final ready = state;
     if (ready is! ImportReady) return;
     state = ImportBusy('Importing ${ready.preview.newWorkouts} workouts…');
     try {
       final outcome = await ref
           .read(workoutImportRepositoryProvider)
-          .importWorkouts(ready.source, ready.workouts);
+          .importWorkouts(ready.source, ready.workouts, choices: choices);
       final now = ref.read(clockProvider).now();
       final entry = ImportLogEntry(
         id: '${ready.source.id}-${now.microsecondsSinceEpoch}',
