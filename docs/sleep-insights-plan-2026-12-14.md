@@ -479,6 +479,8 @@ On `fix/sleep-day-cutoff`. Found on the phone: at 00:01 the Sleep page switched 
 
 Sleep opens with Last night until 18:00 local time, then puts Tonight first until the next sleep day starts at 04:00 or an earlier qualifying wake. The outlook still starts at 15:00. The header names the leading night and its date range. Both sections stay on the page. Swipe right from Tonight or tap the left arrow to bring Last night to the top without changing the wake date. The next step goes into history, where “Back to last night” returns to the current sleep day. Wind down and the wake controls on supported phones remain available with a hidden or missing outlook. The morning note explains that wake times count from now and can fall later the same day. The existing `tonight` preference controls the outlook in its own group. All other card choices stay in place, including the retrospective tags for the evening before the selected sleep.
 
+**Follow-up (2026-12-20):** the 18:00 switch used to cut to Tonight with no animation, even for someone reading last night. It now slides in like a swipe, and it does nothing once the person has chosen a section (an arrow, a swipe, "Back to last night", or a tap into history). Resuming the app after 18:00 still lands on Tonight. Tests: `sleep_day_page_test.dart`.
+
 ---
 
 ## Phase 8: The alarm (hardest, ~3–4 days plus testing on the device)

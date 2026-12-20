@@ -1,70 +1,19 @@
 # Next-session prompts: 2026-12-19
 
-The sleep, insights and coach plan (`docs/sleep-insights-plan-2026-12-14.md`) is built through Phase 8 and merged (`d11b0d18`). What is left from it is small. One prompt per chat, in this order:
+The sleep, insights and coach plan (`docs/sleep-insights-plan-2026-12-14.md`) is built through Phase 8, and the two same-day follow-ups are merged. One build prompt is left:
 
-1. **A: "Apply" on Insights' Today's call** (and the stale "one set less" wording). Unblocked, MEDIUM.
-2. **B: The calendar as the alarm's first fixed event.** Unblocked, but a consent screen on iPhone, so MEDIUM-HIGH. Do after A, it is independent.
+1. **B: The calendar as the alarm's first fixed event.** Unblocked, but a consent screen on iPhone, so MEDIUM-HIGH.
+
+**Done:** Prompt A, Apply on Insights' "Today's call" (merged `4ab650ea`). Prompt C, Last night / Tonight on the Sleep page (merged `5f6cff91`; it switches to Tonight at 18:00, not by the SleepDay phase as the prompt proposed; see "As built (2026-12-19) - Last night and Tonight" in the plan).
 
 **Founder-only, not prompts:**
 - The Phase 8 device checks on the iPhone (Todoist `6jCcffV5xh7v92rP`). If Stop does not open the check-in, that becomes its own task: say what happened.
+- Check Sleep on the phone at about 08:00 and about 19:00: the header names the night, the two parts are clear (Prompt C's own phone check).
 - **Phase 6 open question 4** (should AI rewrite the top coach item into the coach voice, or stay deterministic?) is still unanswered; Phase 6 step 7 waits for it.
 - Android and iOS below 26 were never run for the alarm.
+- Left unbuilt on purpose, each needs a decision first: Apply on the Home launcher card, and Apply on the built-up-load call ("Go lighter today", which has its own 0.5 factor).
 
-Neither prompt touches the drift schema.
-
----
-
-## Prompt A: Apply on Insights' Today's call
-
-```
-Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
-iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
-Flutter: ~/flutter-3.44/bin/flutter (never ~/flutter, it is 3.41.4)
-Branch: new, from master (d11b0d18 or later): feature/insights-apply-lighter
-Phase/plan: none (leftover of docs/sleep-insights-plan-2026-12-14.md, Phase 7 "As built 2026-12-19", "Not built")
-
-GOAL
-When Insights' "Today's call" says to go easier on training, its button does what the Sleep page's Apply does (one confirm sheet with the real before/after sets, one undoable change to today's session only), and its text no longer promises "one set less per exercise".
-
-EVIDENCE
-- 2026-12-19: Sleep got "Apply to workout" (SleepApplyToWorkout, SleepApplySheet). The founder chose the existing recovery reducer: an accessory gets floor(sets x factor) (4 sets at 0.85 become 3), a compound lift is capped at 2 sets, anything else is unchanged. That is not "one set less per exercise".
-- Insights still says "Do one set less per exercise" in two places (grep below). It also has no button for it: the only action on a training call is SwapToUpper.
-- The plan's Phase 7 "Not built" line lists this: "Apply on Insights' Today's call and on the Home launcher card".
-
-LOC (re-verify with grep -n before editing, lines drift)
-- lib/features/analytics/domain/daily_brief/brief_calls.dart:200 and :206 — the two "one set less per exercise" texts, in the training call for low legs / low upper body.
-- lib/features/analytics/domain/daily_brief/brief_models.dart:9 (sealed BriefAction) and :35 (SwapToUpper) — add a sibling action here.
-- lib/features/analytics/presentation/widgets/brief_action_button.dart:13 — renders an action; the new one goes here.
-- lib/features/analytics/presentation/widgets/brief_calls_card.dart — the card that shows the call.
-- lib/features/sleep/presentation/widgets/sleep_apply_to_workout.dart:16 and lib/features/sleep/presentation/sheets/sleep_apply_sheet.dart:10 — the Sleep version to reuse, not copy.
-- lib/features/sleep/application/sleep_apply_to_workout.dart:111 — sleepApplyControllerProvider.
-- lib/features/programs/data/weekly_adaptation_repository.dart:90 (proposeForLowRecovery) and .../_recovery_adjustment.part.dart:9 and :77 (recoveryAdjustmentState, undoRecoveryAdjustment).
-
-WHY
-The Insights call and the Sleep card give two different promises for the same adjustment. Someone who reads "one set less" and then sees 4 sets become 3 on some lifts and 2 on a squat will not trust either screen.
-
-HOW
-- Reuse the Sleep controller and sheet. If they live under features/sleep, either move what is shared to a neutral place (features/programs or features/analytics, via git mv + one search-and-replace of package: imports) or call them from analytics. core/ and design_system/ must never import features/.
-- Reword the two texts to what the reducer does, in the app's plain voice and under the wording guard tests (run them): no jargon, no claim of a measured effect. Offer the button only when the session is a planned program session that has not started (same rule as Sleep).
-- Do NOT change the reducer, the schema or the Sleep page's behaviour.
-- Do NOT build the Home launcher card version in this task; note it in the plan's "As built".
-- Time through Clock; Reduce Motion respected; context.hx tokens, no colour literals; route paths as AppRoutes constants; files under 600 lines.
-
-VERIFICATION
-- cd to an internal clone, sync, then: ~/flutter-3.44/bin/flutter test test/features/analytics test/features/sleep test/features/programs (all pass).
-- Whole suite once at the end: expect 5,840 passed + your new tests, 9 skipped. tr '\r' '\n' before grepping; git restore outputs/ afterwards.
-- ~/flutter-3.44/bin/dart analyze lib test tool scripts docs prints "171 issues found." or fewer (baseline 171).
-- dart run tool/check_structure.dart prints 62 violations (baseline) or fewer.
-- grep -rn "one set less" lib test returns nothing.
-
-RULES
-- Do ONLY this task. Stop after it is merged to master, pushed, the branch deleted on both copies, and an "As built" paragraph added to the plan doc.
-- Risk: MEDIUM. Founder approval: GIVEN 2026-12-19 for this plan's leftovers (same machinery as the already-approved Sleep Apply); ask before touching anything native or a table.
-- Format only files you touched. Conventional commits, one atomic commit per step, trailer Co-Authored-By per the session's attribution reminder.
-- On failure use superpowers:systematic-debugging; don't guess-and-patch.
-
-Report at the end: files changed, verification output, commit SHA, deviations.
-```
+Prompt B does not touch the drift schema.
 
 ---
 
@@ -74,7 +23,7 @@ Report at the end: files changed, verification output, commit SHA, deviations.
 Repo: /Volumes/PortableSSD/AMSSolutions/Herculex/Herculex (edit here)
 iOS builds: ~/AMSSolutions/Herculex-ios (APFS clone; the exFAT SSD cannot build iOS)
 Flutter: ~/flutter-3.44/bin/flutter (never ~/flutter, it is 3.41.4)
-Branch: new, from master (d11b0d18 or later): feature/alarm-calendar-event
+Branch: new, from master (4ab650ea or later): feature/alarm-calendar-event
 Phase/plan: none (leftover of docs/sleep-insights-plan-2026-12-14.md, Phase 8 step 1, "calendar input, optional")
 
 GOAL
@@ -105,7 +54,7 @@ HOW
 VERIFICATION
 - Pure function table tests first (RED then GREEN): no events, only an all-day event, two events, an event before the first session, an event after it, event at 00:30 tomorrow, DST-change day.
 - Widget/provider test: with consent false the calendar fake is never called.
-- ~/flutter-3.44/bin/flutter test test/features/sleep test/features/workouts test/permission_wording_guard_test.dart all pass; whole suite once at the end (baseline 5,840 passed, 9 skipped); analyze 171 or fewer; check_structure 62 or fewer.
+- ~/flutter-3.44/bin/flutter test test/features/sleep test/features/workouts test/permission_wording_guard_test.dart all pass; whole suite once at the end (baseline 5,856 passed, 9 skipped); analyze 171 or fewer; check_structure 62 or fewer.
 - On the phone (founder): with the calendar granted and an event at 08:00 tomorrow, Sleep's alarm card says the alarm fits that event.
 
 RULES
