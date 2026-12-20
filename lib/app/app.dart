@@ -15,6 +15,7 @@ import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/app/app_theme_key.dart';
 import 'package:herculex/design_system/components/hx_layout_scope.dart';
 import 'package:herculex/design_system/components/keyboard_dismisser.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
@@ -1385,6 +1386,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
 
     final themeMode = ref.watch(themeModeProvider);
     final colorTheme = ref.watch(appColorThemeProvider);
+    final design = ref.watch(appDesignProvider);
 
     final platformBrightness = MediaQuery.platformBrightnessOf(context);
     final effectiveBrightness = switch (themeMode) {
@@ -1395,6 +1397,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
 
     AppColors.brightness = effectiveBrightness;
     AppColors.colorTheme = colorTheme;
+    AppColors.design = design;
 
     final isDark = effectiveBrightness == Brightness.dark;
     SystemChrome.setSystemUIOverlayStyle(
@@ -1411,12 +1414,12 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
 
     return MaterialApp.router(
       key: ValueKey(
-        '${themeMode.name}_${effectiveBrightness.name}_${colorTheme.name}',
+        appThemeKey(themeMode, effectiveBrightness, colorTheme, design),
       ), // Rebuild widget tree when theme changes
       title: 'Herculex',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildTheme(Brightness.light, colorTheme),
-      darkTheme: AppTheme.buildTheme(Brightness.dark, colorTheme),
+      theme: AppTheme.buildTheme(Brightness.light, colorTheme, design),
+      darkTheme: AppTheme.buildTheme(Brightness.dark, colorTheme, design),
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
