@@ -5,19 +5,20 @@ Last updated: 2026-12-20
 ## Wave 1 feedback batch — 2026-12-20
 
 Items 1.1–1.7 of the [feedback plan](docs/superpowers/plans/2026-12-20-todoist-feedback-batch.md)
-are on `feature/wave-1-daily-use` through `ec53c476`. Item 1.8 was already
-in `0877e451`. The branch adds fasting time corrections, editable sleep
-answers, a dated Today shortcut, sleep transitions and a ring intro per
-visit. It also centers weigh-in photo actions and updates the workout
-finish and discard dialogs.
+are merged to master and pushed (`ae197a09`). Item 1.8 was already in
+`0877e451`. They add fasting time corrections, editable sleep answers, a
+dated Today shortcut, sleep transitions and the ring intro. The ring replays
+on tab re-entry, on every night switch (swipe, Today, history) and on the
+18:00 Tonight slide, but not when a sliver remounts the same card
+(`_introPlayedFor` in `sleep_tracking_view.dart`). They also center
+weigh-in photo actions and restyle the workout finish and discard dialogs.
 
-Flutter 3.44.9 on APFS passed 5,912 tests with 9 skipped. Sleep passed
-831 before and 833 after. Scoped analysis found 0 errors, 2 warnings and
-168 infos, all outside the changed files. The structure check lists 61
-untouched files over 600 lines. Android debug and iOS release built.
-The signed phone build passed the three configuration checks and installed
-on the iPhone 15. On-device interaction and notification delivery remain
-unverified.
+Verified on Flutter 3.44.9 from an APFS clone: sleep suite 835 passed;
+scoped analysis 0 errors, 2 warnings, 168 infos, none in changed files. The
+full suite last passed (5,912, 9 skipped) before the ring replay fix.
+The master iOS release build passed the define check and is installed on
+the iPhone 15. On-device interaction is unverified; the numbered list is in
+the Todoist task "Check on the phone: Wave 1 (1.1–1.7)".
 
 ## What Herculex is
 
