@@ -28,6 +28,29 @@ final fastingRepositoryProvider = Provider<FastingRepository>((ref) {
   return FastingRepository(db, clock);
 });
 
+/// Session edits only affect the goal reminder. A separate fast may be
+/// running when history is edited, so keep its goal and recurring starts.
+final refreshFastingGoalProvider = Provider<Future<void> Function()>((ref) {
+  final repo = ref.watch(fastingRepositoryProvider);
+  final scheduler = ref.watch(fastingNotificationSchedulerProvider);
+  final clock = ref.watch(clockProvider);
+  return () async {
+    final active = await repo.activeSession();
+    if (active == null || isQuickFastTarget(active.targetSeconds)) {
+      return scheduler.cancelFastingGoal();
+    }
+    final target = active.startedAt.add(
+      Duration(seconds: active.targetSeconds),
+    );
+    if (!target.isAfter(clock.now())) return scheduler.cancelFastingGoal();
+    await scheduler.scheduleFastingGoal(
+      target,
+      planName: _planLabel(active.targetSeconds) ?? 'Fasting',
+      enabled: ref.read(notificationSettingsProvider).fastingGoalReachedEnabled,
+    );
+  };
+});
+
 final fastingSchedulesProvider = StreamProvider<List<FastingScheduleData>>((
   ref,
 ) {

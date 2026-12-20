@@ -80,6 +80,59 @@ class FastingRepository {
     await (_db.delete(_db.fastingSessions)..where((t) => t.id.equals(id))).go();
   }
 
+  /// Correct an ended fast, or close the specific running fast shown by
+  /// the end dialog. A watch sync may have replaced it while the picker was
+  /// open. Read and validate inside the same transaction as the write.
+  Future<FastingSessionData> updateSessionTimes(
+    int id, {
+    DateTime? startedAt,
+    DateTime? endedAt,
+    bool finishActive = false,
+  }) => _db.transaction(() async {
+    final sessions = _db.fastingSessions;
+    final session = await (_db.select(
+      sessions,
+    )..where((s) => s.id.equals(id) & s.deletedAt.isNull())).getSingleOrNull();
+    if (session == null || (session.endedAt == null) != finishActive) {
+      throw const FormatException('This fast has changed. Open it again.');
+    }
+
+    final start = startedAt ?? session.startedAt;
+    final end = endedAt ?? session.endedAt;
+    // Drift stores these timestamps as whole seconds.
+    if (end == null ||
+        end.millisecondsSinceEpoch ~/ 1000 <=
+            start.millisecondsSinceEpoch ~/ 1000) {
+      throw const FormatException('The end must be after the start.');
+    }
+    if (end.isAfter(_clock.now())) {
+      throw const FormatException('The end cannot be in the future.');
+    }
+    // Adjacent fasts can share an endpoint. A running fast has no upper bound.
+    final conflict =
+        await (_db.select(sessions)
+              ..where(
+                (s) =>
+                    s.id.equals(id).not() &
+                    s.deletedAt.isNull() &
+                    s.startedAt.isSmallerThanValue(end) &
+                    (s.endedAt.isNull() | s.endedAt.isBiggerThanValue(start)),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (conflict != null) {
+      throw const FormatException('These times overlap another fast.');
+    }
+
+    final changes = FastingSessionsCompanion(
+      startedAt: Value(start),
+      endedAt: Value(end),
+      completed: finishActive ? const Value(true) : const Value.absent(),
+    );
+    await (_db.update(sessions)..where((s) => s.id.equals(id))).write(changes);
+    return session.copyWithCompanion(changes);
+  });
+
   Future<void> updateSessionStartTime(int id, DateTime newStartTime) async {
     await (_db.update(_db.fastingSessions)..where((t) => t.id.equals(id)))
         .write(FastingSessionsCompanion(startedAt: Value(newStartTime)));

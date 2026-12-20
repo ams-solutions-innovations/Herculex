@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
+import 'package:herculex/features/fasting/presentation/widgets/fast_time_tile.dart';
 import 'package:herculex/features/fasting/presentation/widgets/food_free_window_rows.dart';
 import 'package:intl/intl.dart';
 
@@ -186,106 +186,159 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
     BuildContext context,
     FastingSessionData session,
   ) async {
-    final day = DateFormat('yyyy-MM-dd');
-    String stamp(DateTime t) =>
-        '${day.format(t)} ${formatClockTime(context, t)}';
-    final startedStr = stamp(session.startedAt);
-    final endedStr = session.endedAt != null
-        ? stamp(session.endedAt!)
-        : 'Ongoing';
-    final duration = session.endedAt != null
-        ? session.endedAt!.difference(session.startedAt)
-        : Duration.zero;
-
-    await showModalBottomSheet(
+    String? error;
+    bool saving = false;
+    await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Fasting Session Details',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.play_arrow_outlined),
-              title: const Text('Started'),
-              subtitle: Text(startedStr),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.stop_outlined),
-              title: const Text('Ended'),
-              subtitle: Text(endedStr),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.timer_outlined),
-              title: const Text('Total Duration'),
-              subtitle: Text(
-                '${duration.inHours}h ${duration.inMinutes % 60}m',
-              ),
-            ),
-            FoodFreeWindowRows(
-              fast: (start: session.startedAt, end: session.endedAt),
-            ),
-            const SizedBox(height: 16),
-            Row(
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final duration = session.endedAt!.difference(session.startedAt);
+
+          Future<void> edit({DateTime? start, DateTime? end}) async {
+            if (saving || !mounted) return;
+            final repo = ref.read(fastingRepositoryProvider);
+            final refreshGoal = ref.read(refreshFastingGoalProvider);
+            update(() => saving = true);
+            try {
+              final saved = await repo.updateSessionTimes(
+                session.id,
+                startedAt: start,
+                endedAt: end,
+              );
+              if (ctx.mounted) {
+                update(() {
+                  session = saved;
+                  error = null;
+                });
+              }
+              try {
+                await refreshGoal();
+              } catch (e, trace) {
+                debugPrint('Could not refresh fasting reminder: $e\n$trace');
+                if (ctx.mounted) {
+                  update(
+                    () =>
+                        error = 'Times saved. Could not refresh the reminder.',
+                  );
+                }
+              }
+            } on FormatException catch (e) {
+              if (ctx.mounted) update(() => error = e.message);
+            } catch (e, trace) {
+              debugPrint('Could not update fast: $e\n$trace');
+              if (ctx.mounted) {
+                update(
+                  () => error = 'Could not update this fast. Please try again.',
+                );
+              }
+            } finally {
+              if (ctx.mounted) update(() => saving = false);
+            }
+          }
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await ref
-                          .read(fastingRepositoryProvider)
-                          .updateSessionCompletion(
-                            session.id,
-                            !session.completed,
-                          );
-                    },
-                    icon: Icon(session.completed ? Icons.close : Icons.check),
-                    label: Text(
-                      session.completed ? 'Mark Incomplete' : 'Mark Completed',
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                IconButton.filledTonal(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _confirmAndDelete(session);
-                  },
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.redAccent,
+                const SizedBox(height: 20),
+                Text(
+                  'Fasting Session Details',
+                  style: Theme.of(
+                    ctx,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                FastTimeTile(
+                  icon: Icons.play_arrow_outlined,
+                  label: 'Started',
+                  time: session.startedAt,
+                  onPicked: saving ? null : (time) => edit(start: time),
+                ),
+                FastTimeTile(
+                  icon: Icons.stop_outlined,
+                  label: 'Ended',
+                  time: session.endedAt!,
+                  onPicked: saving ? null : (time) => edit(end: time),
+                ),
+                if (error != null)
+                  Text(
+                    error!,
+                    style: TextStyle(color: Theme.of(ctx).colorScheme.error),
                   ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('Total Duration'),
+                  subtitle: Text(
+                    '${duration.inHours}h ${duration.inMinutes % 60}m',
+                  ),
+                ),
+                FoodFreeWindowRows(
+                  fast: (start: session.startedAt, end: session.endedAt),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: saving
+                            ? null
+                            : () async {
+                                Navigator.pop(ctx);
+                                await ref
+                                    .read(fastingRepositoryProvider)
+                                    .updateSessionCompletion(
+                                      session.id,
+                                      !session.completed,
+                                    );
+                              },
+                        icon: Icon(
+                          session.completed ? Icons.close : Icons.check,
+                        ),
+                        label: Text(
+                          session.completed
+                              ? 'Mark Incomplete'
+                              : 'Mark Completed',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    IconButton.filledTonal(
+                      onPressed: saving
+                          ? null
+                          : () {
+                              Navigator.pop(ctx);
+                              _confirmAndDelete(session);
+                            },
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

@@ -99,6 +99,86 @@ void main() {
       },
     );
 
+    group('updateSessionTimes', () {
+      DateTime at(int hour) => DateTime(2026, 8, 14, hour);
+
+      Future<int> insert(int from, int to) => repo.insertCompletedSession(
+        startedAt: at(from),
+        endedAt: at(to),
+        targetSeconds: 16 * 3600,
+        completed: false,
+      );
+
+      test(
+        'edits either endpoint without changing the plan or result',
+        () async {
+          final id = await insert(4, 8);
+          await repo.updateSessionTimes(id, startedAt: at(3));
+          await repo.updateSessionTimes(id, endedAt: clock.now());
+          final fast = (await repo.history()).single;
+          expect(fast.startedAt, at(3));
+          expect(fast.endedAt, clock.now());
+          expect(fast.completed, isFalse);
+          expect(fast.targetSeconds, 16 * 3600);
+        },
+      );
+
+      test('rejects empty, reversed and future intervals atomically', () async {
+        final id = await insert(4, 8);
+        for (final end in [at(5), at(3), at(13)]) {
+          await expectLater(
+            repo.updateSessionTimes(id, startedAt: at(5), endedAt: end),
+            throwsFormatException,
+          );
+        }
+        final fast = (await repo.history()).single;
+        expect(fast.startedAt, at(4));
+        expect(fast.endedAt, at(8));
+      });
+
+      test('can touch adjacent fasts but cannot overlap either one', () async {
+        await insert(1, 3);
+        final id = await insert(4, 7);
+        await insert(9, 10);
+        await expectLater(
+          repo.updateSessionTimes(id, startedAt: at(2)),
+          throwsFormatException,
+        );
+        await expectLater(
+          repo.updateSessionTimes(id, endedAt: at(10)),
+          throwsFormatException,
+        );
+        await repo.updateSessionTimes(id, startedAt: at(3), endedAt: at(9));
+      });
+
+      test('cannot overlap the running fast or end a stale session', () async {
+        final id = await insert(1, 4);
+        final active = await repo.startSession(3600, customStartTime: at(8));
+        await expectLater(
+          repo.updateSessionTimes(id, endedAt: at(9)),
+          throwsFormatException,
+        );
+        await expectLater(
+          repo.updateSessionTimes(id, endedAt: at(6), finishActive: true),
+          throwsFormatException,
+        );
+        await expectLater(
+          repo.updateSessionTimes(active, endedAt: at(7), finishActive: true),
+          throwsFormatException,
+        );
+        expect((await repo.activeSession())?.id, active);
+        await repo.updateSessionTimes(
+          active,
+          endedAt: at(10),
+          finishActive: true,
+        );
+        expect(await repo.activeSession(), isNull);
+        final fast = (await repo.history()).first;
+        expect(fast.endedAt, at(10));
+        expect(fast.completed, isTrue);
+      });
+    });
+
     test(
       'updateSessionStartTime and updateSessionTarget modify session fields',
       () async {
