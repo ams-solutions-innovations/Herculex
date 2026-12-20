@@ -94,7 +94,13 @@ class HxGlass extends StatelessWidget {
     final isCircle = shape == BoxShape.circle;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: fill ?? hx.surfaceContainer,
+        // A see-through fill meant for glass is laid onto the card colour,
+        // so the paper stays opaque and the tint survives.
+        color: switch (fill) {
+          null => hx.surfaceContainer,
+          final f when f.a < 1 => Color.alphaBlend(f, hx.surfaceContainer),
+          final f => f,
+        },
         shape: shape,
         borderRadius: isCircle ? null : radius,
         border: borderColor == null

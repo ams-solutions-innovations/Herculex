@@ -48,4 +48,19 @@ void main() {
     );
     expect(_decoratedColor(t), const Color(0xFF1F4D3A));
   });
+
+  testWidgets('sage lays a see-through fill onto the card', (t) async {
+    await t.pumpWidget(
+      _app(
+        HxDesign.sage,
+        const HxGlass(fill: Color(0x0F1C2B22), child: Text('x')),
+      ),
+    );
+    final c = _decoratedColor(t)!;
+    expect(c.a, 1.0);
+    expect(
+      c,
+      Color.alphaBlend(const Color(0x0F1C2B22), const Color(0xFFFBF7EF)),
+    );
+  });
 }

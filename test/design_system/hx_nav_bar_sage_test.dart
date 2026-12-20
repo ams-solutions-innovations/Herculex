@@ -47,7 +47,7 @@ void main() {
     await _pumpBar(t, HxDesign.sage, 3);
     expect(
       t.getSemantics(_inBar(find.bySemanticsLabel('Workouts')).first),
-      containsSemantics(label: 'Workouts', isSelected: true, isButton: true),
+      isSemantics(label: 'Workouts', isSelected: true, isButton: true),
     );
   });
 
