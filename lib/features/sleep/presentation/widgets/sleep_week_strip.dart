@@ -17,7 +17,7 @@ Color sleepHeatColor(BuildContext context, SleepHeat heat) {
   };
 }
 
-/// Seven nights, Monday first, each with a dot for how it compared with the
+/// Seven nights, starting on the user's first weekday, each with a dot for how it compared with the
 /// goal. Tap a night to open it; swipe the strip to move a week.
 class SleepWeekStrip extends StatelessWidget {
   const SleepWeekStrip({
@@ -27,6 +27,7 @@ class SleepWeekStrip extends StatelessWidget {
     required this.recordsByDay,
     required this.goalHours,
     required this.onSelect,
+    this.firstWeekday = DateTime.monday,
   });
 
   final DateTime selected;
@@ -36,6 +37,9 @@ class SleepWeekStrip extends StatelessWidget {
   final Map<String, SleepRecord> recordsByDay;
   final double goalHours;
   final ValueChanged<DateTime> onSelect;
+
+  /// The day the week starts on (1 = Monday ... 7 = Sunday).
+  final int firstWeekday;
 
   static bool _same(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -53,7 +57,7 @@ class SleepWeekStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final days = weekDaysOf(selected);
+    final days = weekDaysOf(selected, firstWeekday: firstWeekday);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onHorizontalDragEnd: _swipe,

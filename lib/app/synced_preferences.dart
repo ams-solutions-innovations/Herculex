@@ -9,10 +9,12 @@ import 'package:herculex/features/nutrition/application/meal_slots_provider.dart
 import 'package:herculex/features/nutrition/application/nutrient_settings_provider.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/workouts/application/performance_hint_mode_provider.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/data/workout_quick_action_settings.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_settings_sheet.dart';
 
@@ -20,7 +22,8 @@ import 'package:herculex/features/workouts/presentation/sheets/workout_settings_
 /// track W3). Everything else stays on the device that set it.
 ///
 /// Deliberately *not* synced: `theme_mode` (light/dark is per screen), the
-/// dashboard layout, notification and widget settings, per-device consents,
+/// dashboard layout, the workout sounds and volume (the speaker is the
+/// phone's), notification and widget settings, per-device consents,
 /// the XP ledger (to become a synced table in Phase 24), Labs data (device
 /// only by design), and `assistance_*` keys — those embed a local exercise id
 /// that means a different exercise on another device.
@@ -39,6 +42,10 @@ abstract final class SyncedPreferenceKeys {
     'supplements_config_v1',
     SleepGoalController.prefsKey,
     ClockFormatNotifier.prefsKey,
+    rpeEnabledPrefsKey,
+    supersetAutoScrollPrefsKey,
+    livePrAlertPrefsKey,
+    FirstWeekdayNotifier.prefsKey,
   };
 
   static const prefixes = <String>[
@@ -76,6 +83,10 @@ final List<ProviderOrFamily> _preferenceReaders = [
   supplementRepositoryProvider,
   sleepTargetHoursProvider,
   clockFormatProvider,
+  rpeEnabledProvider,
+  supersetAutoScrollProvider,
+  livePrAlertProvider,
+  firstWeekdayProvider,
 ];
 
 /// The [SyncedPreferencesBridge] that mirrors the account's synced keys, and

@@ -7,6 +7,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
@@ -261,7 +262,8 @@ class FullScreenRestTimerView extends ConsumerWidget {
                   child: Column(
                     children: [
                       upNext,
-                      if (lastCompletedSet != null) ...[
+                      if (lastCompletedSet != null &&
+                          ref.watch(rpeEnabledProvider)) ...[
                         const SizedBox(height: 8),
                         _LastEffortRow(
                           set: lastCompletedSet!,

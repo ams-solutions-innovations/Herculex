@@ -21,11 +21,14 @@ import 'package:herculex/features/programs/presentation/sheets/weekly_adaptation
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/finish_workout_action.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_feedback.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
+import 'package:herculex/features/workouts/domain/next_exercise.dart';
 import 'package:herculex/features/workouts/domain/set_numbering.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/set_type_meta.dart';
@@ -460,13 +463,17 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     required ExerciseCatalogData? catalogExercise,
     required List<SetEntryData> sets,
     required int setIndex,
-  }) => _promptRpe(
-    context,
-    ref,
-    targetSet: targetSet,
-    exerciseName: catalogExercise?.name ?? 'Exercise',
-    setLabel: _setLabel(sets, setIndex, withTotal: true),
-  );
+  }) async {
+    // Settings → Workouts → RPE. Off: no effort prompt, however it is reached.
+    if (!ref.read(rpeEnabledProvider)) return;
+    await _promptRpe(
+      context,
+      ref,
+      targetSet: targetSet,
+      exerciseName: catalogExercise?.name ?? 'Exercise',
+      setLabel: _setLabel(sets, setIndex, withTotal: true),
+    );
+  }
 
   /// "Complete set", or — once every set of this exercise is done —
   /// "Continue" to the next exercise / "Finish workout".
@@ -537,6 +544,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
 
     final target = await ref.read(workoutTargetsProvider(currentWe.id).future);
     final suggested = target[targetSet.id];
+    unawaited(ref.read(workoutFeedbackProvider).onSetChecked());
     await repo.updateSet(
       setId: targetSet.id,
       isCompleted: true,
@@ -559,7 +567,12 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
       open[we.id] = sets.any((s) => !s.isCompleted);
     }
     if (!mounted) return;
-    final (nextIdx, done) = _nextStep(exercises, currentWe, open);
+    final (nextIdx, done) = _nextStep(
+      exercises,
+      currentWe,
+      open,
+      supersetAutoScroll: ref.read(supersetAutoScrollProvider),
+    );
 
     if (nextIdx != null && nextIdx != _exerciseIndex) {
       _goToExercise(nextIdx, exercises);

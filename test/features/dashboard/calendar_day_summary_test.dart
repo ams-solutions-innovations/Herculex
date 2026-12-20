@@ -8,6 +8,8 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
@@ -68,9 +70,12 @@ void main() {
     late ProviderContainer container;
 
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
       db = await openTestDatabase();
       container = ProviderContainer(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           appDatabaseProvider.overrideWithValue(db),
           // Wednesday 25 November 2026: the week runs Mon 23 → Sun 29.
           clockProvider.overrideWithValue(
@@ -157,6 +162,20 @@ void main() {
       }
       throw StateError('week summary never loaded');
     }
+
+    test('the week starts on the first weekday the user chose', () async {
+      // Default: Monday. Wed 25 Nov belongs to Mon 23 → Sun 29.
+      expect((await readWeek()).first.date, DateTime(2026, 11, 23));
+
+      // Sunday: the same Wednesday belongs to Sun 22 → Sat 28, and a workout
+      // on the 22nd is now inside it.
+      await container.read(firstWeekdayProvider.notifier).set(DateTime.sunday);
+      final week = await readWeek();
+
+      expect(week.map((d) => d.date.day), [22, 23, 24, 25, 26, 27, 28]);
+      expect(week.map((d) => d.date.weekday).first, DateTime.sunday);
+      expect(week.where((d) => d.isToday).single.date.day, 25);
+    });
 
     test(
       'skipped, deleted and archived schedules never read as planned',

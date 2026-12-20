@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -16,9 +17,11 @@ import 'package:intl/intl.dart';
 const _partialColor = Color(0xFFFFCC00);
 const _doneColor = Color(0xFF34C759);
 
-/// The Monday of [date]'s week, the key the week summaries are read by.
-DateTime calendarMonday(DateTime date) =>
-    DateTime(date.year, date.month, date.day - (date.weekday - 1));
+/// The first day of [date]'s week, where weeks start on [firstWeekday]
+/// (Settings → Workouts → First day of the week). The key the week summaries
+/// are read by.
+DateTime calendarWeekStart(DateTime date, int firstWeekday) =>
+    date.weekStart(firstWeekday: firstWeekday);
 
 /// What a day's mark says aloud.
 String calendarMarkLabel(CalendarDayMark mark) => switch (mark) {

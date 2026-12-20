@@ -52,14 +52,20 @@ class StreakCalculator {
     );
   }
 
-  /// Consecutive weeks (Mon–Sun) containing at least one activity, ending this
-  /// week or last. Training is planned per week, so a rest day must not break
-  /// a workout streak the way it would break a food-logging streak.
-  static Streak weekly(Iterable<DateTime> activityDates, DateTime today) {
-    final weeks = {for (final d in activityDates) _weekStart(d)};
+  /// Consecutive weeks containing at least one activity, ending this week or
+  /// last. Weeks start on [firstWeekday] (Monday unless the user chose
+  /// otherwise). Training is planned per week, so a rest day must not break a
+  /// workout streak the way it would break a food-logging streak.
+  static Streak weekly(
+    Iterable<DateTime> activityDates,
+    DateTime today, {
+    int firstWeekday = DateTime.monday,
+  }) {
+    DateTime weekStart(DateTime d) => d.weekStart(firstWeekday: firstWeekday);
+    final weeks = {for (final d in activityDates) weekStart(d)};
     if (weeks.isEmpty) return Streak.zero;
 
-    final thisWeek = _weekStart(today);
+    final thisWeek = weekStart(today);
     final activeThisWeek = weeks.contains(thisWeek);
     final lastWeek = thisWeek.addDays(-7);
 
@@ -77,11 +83,6 @@ class StreakCalculator {
       best: _longestRun(weeks, 7),
       activeToday: activeThisWeek,
     );
-  }
-
-  static DateTime _weekStart(DateTime d) {
-    final monday = d.addDays(-(d.weekday - 1));
-    return DateTime(monday.year, monday.month, monday.day);
   }
 
   /// Longest chain of entries in [points] spaced [stepDays] calendar days

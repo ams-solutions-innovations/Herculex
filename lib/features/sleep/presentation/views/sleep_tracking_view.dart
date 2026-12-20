@@ -17,6 +17,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/presentation/health_reconnect_card.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart' show dateIso;
 import 'package:herculex/features/settings/application/clock_format_provider.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/sleep/application/night_vitals_access_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
@@ -356,6 +357,7 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         recordsByDay: night.recordsByDay,
         goalHours: ref.watch(sleepTargetHoursProvider),
         onSelect: (day) => _selectNight(night, day),
+        firstWeekday: ref.watch(firstWeekdayProvider),
       ),
       const SizedBox(height: HxSpace.x4),
       SleepCheckInCard(

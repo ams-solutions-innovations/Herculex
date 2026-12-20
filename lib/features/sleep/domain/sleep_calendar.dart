@@ -34,24 +34,31 @@ enum SleepHeat {
   };
 }
 
-/// The Monday of the week holding [day], at local midnight.
-DateTime weekStartOf(DateTime day) {
-  final midnight = DateTime(day.year, day.month, day.day);
-  return midnight.addDays(-(midnight.weekday - DateTime.monday));
-}
+/// The first day of the week holding [day], at local midnight. Monday unless
+/// the user chose another [firstWeekday] (1 = Monday ... 7 = Sunday).
+DateTime weekStartOf(DateTime day, {int firstWeekday = DateTime.monday}) =>
+    DateTime(
+      day.year,
+      day.month,
+      day.day,
+    ).weekStart(firstWeekday: firstWeekday);
 
-/// The seven days of the week holding [day], Monday first.
-List<DateTime> weekDaysOf(DateTime day) {
-  final start = weekStartOf(day);
+/// The seven days of the week holding [day], starting on [firstWeekday].
+List<DateTime> weekDaysOf(DateTime day, {int firstWeekday = DateTime.monday}) {
+  final start = weekStartOf(day, firstWeekday: firstWeekday);
   return [for (var i = 0; i < 7; i++) start.addDays(i)];
 }
 
-/// A month laid out in weeks, Monday first. Days outside the month are null.
-List<List<DateTime?>> monthGridOf(DateTime month) {
+/// A month laid out in weeks starting on [firstWeekday]. Days outside the
+/// month are null.
+List<List<DateTime?>> monthGridOf(
+  DateTime month, {
+  int firstWeekday = DateTime.monday,
+}) {
   final first = DateTime(month.year, month.month);
   final daysIn = DateTime(month.year, month.month + 1, 0).day;
   final cells = <DateTime?>[
-    for (var i = 0; i < first.weekday - DateTime.monday; i++) null,
+    for (var i = 0; i < (first.weekday - firstWeekday) % 7; i++) null,
     for (var d = 1; d <= daysIn; d++) DateTime(month.year, month.month, d),
   ];
   while (cells.length % 7 != 0) {

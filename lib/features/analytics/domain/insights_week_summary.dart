@@ -37,9 +37,9 @@ class InsightsWeekSummary {
     required CnsTrendsResult cns,
     required List<MuscleGroupRecovery> recovery,
     required DateTime now,
+    int firstWeekday = DateTime.monday,
   }) {
-    final today = DateTime(now.year, now.month, now.day);
-    final weekStart = today.addDays(-(today.weekday - 1));
+    final weekStart = now.weekStart(firstWeekday: firstWeekday);
     final lastWeekStart = weekStart.addDays(-7);
 
     final sessionIds = <int>{};

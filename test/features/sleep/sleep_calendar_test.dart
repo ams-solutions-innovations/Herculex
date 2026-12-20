@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_calendar.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
@@ -25,6 +26,32 @@ void main() {
       expect(days.first, DateTime(2026, 12, 7));
       expect(days.last, DateTime(2026, 12, 13));
       expect(weekDaysOf(DateTime(2026, 12, 13)).first, DateTime(2026, 12, 7));
+    });
+
+    test('a week can start on a Sunday instead', () {
+      final days = weekDaysOf(
+        DateTime(2026, 12, 9),
+        firstWeekday: DateTime.sunday,
+      );
+      expect(days.first, DateTime(2026, 12, 6));
+      expect(days.last, DateTime(2026, 12, 12));
+      // A Sunday is the first day of its own week.
+      expect(
+        weekDaysOf(DateTime(2026, 12, 13), firstWeekday: DateTime.sunday).first,
+        DateTime(2026, 12, 13),
+      );
+    });
+
+    test('a Sunday-first month grid has the blanks of a Sunday start', () {
+      // 1 Dec 2026 is a Tuesday: two blanks (Sun, Mon) rather than one.
+      final grid = monthGridOf(
+        DateTime(2026, 12),
+        firstWeekday: DateTime.sunday,
+      );
+      expect(grid.first.take(2), [null, null]);
+      expect(grid.first[2], DateTime(2026, 12, 1));
+      expect(grid.every((w) => w.length == 7), isTrue);
+      expect(grid.expand((w) => w).whereType<DateTime>(), hasLength(31));
     });
 
     test('a month grid is whole weeks with blanks outside the month', () {
@@ -142,6 +169,56 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sleep calendar'), findsNothing);
       expect(container.read(selectedSleepDateProvider), DateTime(2026, 12, 3));
+    });
+
+    testWidgets('Sunday weeks: the strip starts on the Sunday', (tester) async {
+      await prefs.setInt(FirstWeekdayNotifier.prefsKey, DateTime.sunday);
+      await open(tester);
+
+      final sunday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-dot-2026-12-06')),
+      );
+      final monday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-dot-2026-12-07')),
+      );
+      expect(sunday.dx, lessThan(monday.dx));
+    });
+
+    testWidgets('Monday weeks: the strip ends on the Sunday', (tester) async {
+      await open(tester);
+
+      final sunday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-dot-2026-12-13')),
+      );
+      final monday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-dot-2026-12-07')),
+      );
+      expect(sunday.dx, greaterThan(monday.dx));
+    });
+
+    testWidgets('the month calendar follows the first weekday too', (
+      tester,
+    ) async {
+      await prefs.setInt(FirstWeekdayNotifier.prefsKey, DateTime.sunday);
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey('sleep-open-calendar')));
+      await tester.pumpAndSettle();
+
+      final sunday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-calendar-2026-12-06')),
+      );
+      final monday = tester.getTopLeft(
+        find.byKey(const ValueKey('sleep-calendar-2026-12-07')),
+      );
+      expect(sunday.dx, lessThan(monday.dx));
+      // The header row starts with the Sunday S, so it sits left of the M.
+      // Look inside the sheet only: the strip behind it has letters too.
+      Finder inSheet(String letter) => find.descendant(
+        of: find.byType(SleepCalendarSheet),
+        matching: find.text(letter),
+      );
+      final leftmostS = tester.getTopLeft(inSheet('S').first).dx;
+      expect(leftmostS, lessThan(tester.getTopLeft(inSheet('M')).dx));
     });
 
     testWidgets('the calendar steps back a month but not past the newest', (

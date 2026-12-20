@@ -9,6 +9,7 @@ import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -186,4 +187,107 @@ void main() {
       );
     },
   );
+
+  group('Live PR alert setting', () {
+    /// A past 100 x 6, then a freshly checked 105 x 5 that beats it.
+    Future<int> checkedPrSet() async {
+      final exId = await insertExercise('Bench Press');
+      final past = await db
+          .into(db.workoutSessions)
+          .insert(
+            WorkoutSessionsCompanion.insert(
+              startedAt: DateTime(2026, 6, 1, 9),
+              endedAt: Value(DateTime(2026, 6, 1, 9, 45)),
+            ),
+          );
+      final pastWe = await db
+          .into(db.workoutExercises)
+          .insert(
+            WorkoutExercisesCompanion.insert(
+              sessionId: past,
+              exerciseId: exId,
+              orderIndex: 0,
+            ),
+          );
+      await db
+          .into(db.setEntries)
+          .insert(
+            SetEntriesCompanion.insert(
+              workoutExerciseId: pastWe,
+              setIndex: 0,
+              weightKg: 100,
+              reps: 6,
+              isCompleted: const Value(true),
+            ),
+          );
+      final sub = container.listen(trainingSnapshotProvider, (_, _) {});
+      addTearDown(sub.close);
+      await container.read(trainingSnapshotProvider.future);
+      final active = await db
+          .into(db.workoutSessions)
+          .insert(
+            WorkoutSessionsCompanion.insert(startedAt: DateTime(2026, 6, 8, 9)),
+          );
+      final activeWe = await db
+          .into(db.workoutExercises)
+          .insert(
+            WorkoutExercisesCompanion.insert(
+              sessionId: active,
+              exerciseId: exId,
+              orderIndex: 0,
+            ),
+          );
+      return db
+          .into(db.setEntries)
+          .insert(
+            SetEntriesCompanion.insert(
+              workoutExerciseId: activeWe,
+              setIndex: 0,
+              weightKg: 105,
+              reps: 5,
+              isCompleted: const Value(true),
+            ),
+          );
+    }
+
+    test('is on by default, so a PR set is announced', () async {
+      final setId = await checkedPrSet();
+
+      await container
+          .read(gamificationServiceProvider)
+          .onSetCompletedById(setId);
+
+      expect(
+        collectedItems().where((n) => n.type == AchievementType.weightPr),
+        hasLength(1),
+      );
+    });
+
+    test('switched off, the same PR set is not announced', () async {
+      await container.read(livePrAlertProvider.notifier).set(false);
+      final setId = await checkedPrSet();
+
+      await container
+          .read(gamificationServiceProvider)
+          .onSetCompletedById(setId);
+
+      expect(collectedItems(), isEmpty);
+    });
+
+    test('switched back on, the next PR is announced again', () async {
+      await container.read(livePrAlertProvider.notifier).set(false);
+      final setId = await checkedPrSet();
+      final service = container.read(gamificationServiceProvider);
+      await service.onSetCompletedById(setId);
+      expect(collectedItems(), isEmpty);
+
+      await container.read(livePrAlertProvider.notifier).set(true);
+      await service.onSetCompletedById(setId);
+
+      expect(
+        collectedItems().where((n) => n.type == AchievementType.weightPr),
+        hasLength(1),
+      );
+    });
+  });
 }

@@ -7,12 +7,16 @@ class _SetHeadline extends StatelessWidget {
     required this.number,
     required this.targetRpeX10,
     required this.onTap,
+    this.showRpe = true,
   });
 
   final SetEntryData set;
   final SetNumber number;
   final int? targetRpeX10;
   final VoidCallback onTap;
+
+  /// Settings → Workouts → RPE. Off hides the effort, target and logged.
+  final bool showRpe;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +28,11 @@ class _SetHeadline extends StatelessWidget {
     final kind = set.isWarmup || setType == SetType.standard
         ? null
         : setType.label.toUpperCase();
-    final rpe = set.isCompleted ? set.rpeX10 : targetRpeX10;
+    final rpe = !showRpe
+        ? null
+        : set.isCompleted
+        ? set.rpeX10
+        : targetRpeX10;
     final rpeText = rpe == null
         ? null
         : set.isCompleted
