@@ -1,0 +1,44 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+
+void main() {
+  test('HxLook.of picks the design', () {
+    expect(HxLook.of(HxDesign.standard).fontDisplay, 'SpaceGrotesk');
+    expect(HxLook.of(HxDesign.sage).fontDisplay, 'Outfit');
+    expect(HxLook.of(HxDesign.sage).fontBody, 'Inter');
+    expect(HxLook.of(HxDesign.sage).useGlass, isFalse);
+    expect(HxLook.of(HxDesign.sage).cardRadius, 26);
+  });
+
+  test('Sage font files are bundled and declared', () {
+    for (final f in [
+      'Outfit-Variable.ttf',
+      'Inter-Variable.ttf',
+      'OFL-Outfit.txt',
+      'OFL-Inter.txt',
+    ]) {
+      expect(File('assets/fonts/$f').existsSync(), isTrue, reason: f);
+    }
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('family: Outfit'));
+    expect(pubspec, contains('family: Inter'));
+  });
+
+  testWidgets('context.hxLook falls back to standard without the extension', (
+    t,
+  ) async {
+    late HxLook seen;
+    await t.pumpWidget(
+      Builder(
+        builder: (c) {
+          seen = c.hxLook;
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(seen, same(HxLook.standard));
+  });
+}
