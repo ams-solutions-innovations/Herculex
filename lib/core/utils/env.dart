@@ -26,6 +26,9 @@ abstract final class Env {
   );
 
   static const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+  /// Free api.data.gov key for USDA FoodData Central barcode fallback. Empty
+  /// means that fallback is skipped.
+  static const usdaApiKey = String.fromEnvironment('USDA_API_KEY');
   static const oneSignalAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
 
   /// Deep-link target for OAuth redirects. Must match the Android

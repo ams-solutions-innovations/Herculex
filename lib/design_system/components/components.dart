@@ -13,6 +13,7 @@ export 'hx_masonry.dart';
 export 'hx_nav_rail.dart';
 export 'hx_picker.dart';
 export 'hx_pill.dart';
+export 'hx_progress_ring.dart';
 export 'hx_quick_add_button.dart';
 export 'hx_rail_frame.dart';
 export 'hx_rail_tool.dart';

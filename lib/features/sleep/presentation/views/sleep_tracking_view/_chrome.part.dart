@@ -26,6 +26,7 @@ class _DateNavigator extends StatelessWidget {
     required this.tonightFirst,
     required this.onPrevious,
     required this.onNext,
+    required this.onOpenCalendar,
   });
 
   final DateTime date;
@@ -33,6 +34,9 @@ class _DateNavigator extends StatelessWidget {
   final bool tonightFirst;
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
+
+  /// Opens the month calendar.
+  final VoidCallback onOpenCalendar;
 
   @override
   Widget build(BuildContext context) {
@@ -53,17 +57,40 @@ class _DateNavigator extends StatelessWidget {
             onPressed: onPrevious,
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: HxMotion.scaled(context, HxMotion.base),
-              child: Text(
-                isToday
-                    ? sleepNightHeader(date, tonight: tonightFirst)
-                    : DateFormat('EEEE, MMM d').format(date),
-                key: ValueKey((date, isToday, tonightFirst)),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+            child: InkWell(
+              key: const ValueKey('sleep-open-calendar'),
+              onTap: onOpenCalendar,
+              borderRadius: HxRadius.lgAll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: AnimatedSwitcher(
+                        duration: HxMotion.scaled(context, HxMotion.base),
+                        child: Text(
+                          isToday
+                              ? sleepNightHeader(date, tonight: tonightFirst)
+                              : DateFormat('EEEE, MMM d').format(date),
+                          key: ValueKey((date, isToday, tonightFirst)),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: HxSpace.x2),
+                    Icon(
+                      Icons.calendar_month_rounded,
+                      size: 18,
+                      color: hx.onSurfaceVariant,
+                      semanticLabel: 'Open sleep calendar',
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -13,6 +13,7 @@ import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart
 import 'package:intl/intl.dart' show DateFormat;
 
 part 'weight_picker_sheet/_painter.part.dart';
+part 'weight_picker_sheet/_title.part.dart';
 
 /// Modal bottom sheet with an animated semicircular scale dial ("pol kroga tehtnice")
 /// for logging bodyweight and the time it was taken, styled to match
@@ -22,11 +23,17 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
   final double? previousKg;
   final String? title;
 
+  /// When an existing weigh-in was taken, to edit it; null starts on now.
+  final DateTime? initialMeasuredAt;
+  final bool allowPhotos; // false when correcting: no new photos to attach
+
   const WeightPickerSheet({
     super.key,
     this.initialKg,
     this.previousKg,
     this.title,
+    this.initialMeasuredAt,
+    this.allowPhotos = true,
   });
 
   /// Shows the weight picker sheet and returns the weigh-in (the weight in
@@ -36,6 +43,8 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
     double? initialKg,
     double? previousKg,
     String? title,
+    DateTime? initialMeasuredAt,
+    bool allowPhotos = true,
   }) {
     // A field left focused behind the sheet would take the keyboard back when
     // the sheet closes.
@@ -49,6 +58,8 @@ class WeightPickerSheet extends ConsumerStatefulWidget {
         initialKg: initialKg,
         previousKg: previousKg,
         title: title,
+        initialMeasuredAt: initialMeasuredAt,
+        allowPhotos: allowPhotos,
       ),
       // Swipe down and a tap outside close the sheet without a button.
     ).whenComplete(() => FocusManager.instance.primaryFocus?.unfocus());
@@ -86,7 +97,9 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
     super.initState();
     final fmt = ref.read(weightFormatProvider);
     _isMetric = fmt.isMetric;
-    _extras = WeighInExtrasController(ref.read(clockProvider).now());
+    _extras = WeighInExtrasController(
+      widget.initialMeasuredAt ?? ref.read(clockProvider).now(),
+    );
 
     final targetKg = widget.initialKg ?? 75.0;
     _currentDisplayWeight = _toDisplay(targetKg).clamp(_minWeight, _maxWeight);
@@ -283,7 +296,6 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final hx = context.hx;
     final bottomPadding = MediaQuery.of(context).padding.bottom + HxSpace.x3;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
@@ -343,24 +355,9 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.title ?? 'Log weight',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                DateFormat(
-                                  'EEEE, MMM d',
-                                ).format(DateTime.now()),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: hx.secondary,
-                                ),
-                              ),
-                            ],
+                          child: _SheetTitle(
+                            title: widget.title ?? 'Log weight',
+                            when: _extras,
                           ),
                         ),
                         InkWell(
@@ -532,6 +529,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                   WeighInExtras(
                     controller: _extras,
                     now: ref.read(clockProvider).now,
+                    showPhotos: widget.allowPhotos,
                   ),
                   const SizedBox(height: 12),
                   Padding(

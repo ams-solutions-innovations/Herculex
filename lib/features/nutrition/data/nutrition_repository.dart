@@ -5,6 +5,7 @@ import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';
+import 'package:herculex/features/nutrition/data/online_barcode_lookup.dart';
 import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -115,7 +116,26 @@ class NutritionRepository {
     } catch (_) {
       // Fall through to whatever is already local.
     }
-    return _findByBarcode(normalized.lookupCandidates);
+    return _findByBarcode(normalized.equivalentForms);
+  }
+
+  /// Saves an online hit as a food of the user's own, under the scanned
+  /// code, so the next scan of it is found locally.
+  Future<FoodData> saveOnlineFood(OnlineBarcodeHit hit) {
+    final f = hit.food;
+    return createCustomFood(
+      name: f.name,
+      brand: f.brand,
+      barcode: f.barcode,
+      kcalPer100g: f.kcalPer100g,
+      proteinPer100g: f.proteinPer100g,
+      carbsPer100g: f.carbsPer100g,
+      fatPer100g: f.fatPer100g,
+      fiberPer100g: f.fiberPer100g,
+      servingGrams: f.servingGrams,
+      servingLabel: f.servingLabel,
+      sourceMetadataJson: jsonEncode({'source': hit.source.id}),
+    );
   }
 
   Future<FoodData?> _findByBarcode(List<String> barcodes) async {

@@ -69,7 +69,11 @@ class WeighInExtras extends StatelessWidget {
     required this.controller,
     required this.now,
     this.pickPhoto = pickWeighInPhoto,
+    this.showPhotos = true,
   });
+
+  /// False when an existing weigh-in is corrected: only its day and time.
+  final bool showPhotos;
 
   final WeighInExtrasController controller;
 
@@ -88,38 +92,39 @@ class WeighInExtras extends StatelessWidget {
         child: Column(
           children: [
             _WeighedAtRow(controller: controller, now: now),
-            const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _PhotoSlot(
-                    label: 'Scale',
-                    path: controller.scalePhotoPath,
-                    onPick: () async {
-                      final picked = await pickPhoto(context);
-                      if (picked != null) controller.scalePhotoPath = picked;
-                    },
-                    onRemove: () => controller.scalePhotoPath = null,
+            if (showPhotos) const SizedBox(height: 4),
+            if (showPhotos)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _PhotoSlot(
+                      label: 'Scale',
+                      path: controller.scalePhotoPath,
+                      onPick: () async {
+                        final picked = await pickPhoto(context);
+                        if (picked != null) controller.scalePhotoPath = picked;
+                      },
+                      onRemove: () => controller.scalePhotoPath = null,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _PhotoSlot(
-                    label: 'Body',
-                    path: controller.bodyPhotoPath,
-                    onPick: () async {
-                      final picked = await pickPhoto(context);
-                      if (picked != null) controller.bodyPhotoPath = picked;
-                    },
-                    onRemove: () => controller.bodyPhotoPath = null,
-                    footer: controller.bodyPhotoPath == null
-                        ? null
-                        : _PoseChoice(controller: controller),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _PhotoSlot(
+                      label: 'Body',
+                      path: controller.bodyPhotoPath,
+                      onPick: () async {
+                        final picked = await pickPhoto(context);
+                        if (picked != null) controller.bodyPhotoPath = picked;
+                      },
+                      onRemove: () => controller.bodyPhotoPath = null,
+                      footer: controller.bodyPhotoPath == null
+                          ? null
+                          : _PoseChoice(controller: controller),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),

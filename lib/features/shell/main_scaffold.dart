@@ -65,6 +65,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   ];
 
   late final PageController _pageController;
+
+  /// The page view's fractional position, for the nav bar's lens to ride.
+  late final ValueNotifier<double> _pagePosition;
   final _quickAddMenuKey = GlobalKey<QuickAddMenuState>();
   bool _quickAddOpen = false;
   bool _migrationNoticeShown = false;
@@ -94,9 +97,10 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _pageController = PageController(
-      initialPage: ref.read(mainTabIndexProvider),
-    );
+    final initialTab = ref.read(mainTabIndexProvider);
+    _pageController = PageController(initialPage: initialTab);
+    _pagePosition = ValueNotifier(initialTab.toDouble());
+    _pageController.addListener(_onPageScrolled);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(appShortcutsServiceProvider).initialize(context, ref);
@@ -213,8 +217,17 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pageController.dispose();
+    _pageController
+      ..removeListener(_onPageScrolled)
+      ..dispose();
+    _pagePosition.dispose();
     super.dispose();
+  }
+
+  void _onPageScrolled() {
+    if (!_pageController.hasClients) return;
+    final page = _pageController.page;
+    if (page != null) _pagePosition.value = page;
   }
 
   @override
@@ -376,6 +389,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
             hiddenOffset: 120,
             child: HxNavBar(
               currentIndex: index,
+              pagePosition: _pagePosition,
               onTap: _onNavTap,
               quickAddOpen: _quickAddOpen,
               onQuickAddTap: _toggleQuickAdd,

@@ -252,6 +252,107 @@ void main() {
     });
   });
 
+  group('editing a weigh-in\'s day and time', () {
+    late AppDatabase db;
+    late MeasurementsRepository repo;
+
+    setUp(() async {
+      db = await openTestDatabase();
+      repo = MeasurementsRepository(db);
+    });
+    tearDown(() => db.close());
+
+    test(
+      'moves the entry to the new day and time, keeping its identity',
+      () async {
+        await repo.logMeasurement(
+          dateIso: '2026-12-07',
+          metric: 'bodyweight',
+          value: 82,
+          measuredAt: DateTime(2026, 12, 7, 7, 15),
+        );
+        final before = (await db.select(db.bodyMeasurements).get()).single;
+
+        await repo.updateMeasurement(
+          id: before.id,
+          value: 81.6,
+          measuredAt: DateTime(2026, 12, 5, 21, 40),
+        );
+
+        final row = (await db.select(db.bodyMeasurements).get()).single;
+        expect(row.id, before.id);
+        expect(row.syncUuid, before.syncUuid);
+        expect(row.value, 81.6);
+        expect(row.dateIso, '2026-12-05');
+        expect(row.measuredAt, DateTime(2026, 12, 5, 21, 40));
+      },
+    );
+
+    test(
+      'moving onto a day that has a weigh-in replaces it, as logging would',
+      () async {
+        await repo.logMeasurement(
+          dateIso: '2026-12-05',
+          metric: 'bodyweight',
+          value: 83,
+          measuredAt: DateTime(2026, 12, 5, 8),
+        );
+        await repo.logMeasurement(
+          dateIso: '2026-12-07',
+          metric: 'bodyweight',
+          value: 82,
+          measuredAt: DateTime(2026, 12, 7, 7),
+        );
+        final moving = (await repo.watchMetric('bodyweight').first).last;
+
+        await repo.updateMeasurement(
+          id: moving.id,
+          value: 82,
+          measuredAt: DateTime(2026, 12, 5, 22),
+        );
+
+        final active = await repo.watchMetric('bodyweight').first;
+        expect(active, hasLength(1));
+        expect(active.single.id, moving.id);
+        expect(active.single.dateIso, '2026-12-05');
+      },
+    );
+
+    test('a value-only correction still leaves day and time alone', () async {
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 82,
+        measuredAt: DateTime(2026, 12, 7, 7, 15),
+      );
+      final id = (await db.select(db.bodyMeasurements).get()).single.id;
+      await repo.updateMeasurement(id: id, value: 81);
+      final row = (await db.select(db.bodyMeasurements).get()).single;
+      expect(row.dateIso, '2026-12-07');
+      expect(row.measuredAt, DateTime(2026, 12, 7, 7, 15));
+    });
+
+    test('the profile follows the latest weigh-in after a move', () async {
+      await repo.logMeasurement(
+        dateIso: '2026-12-01',
+        metric: 'bodyweight',
+        value: 80,
+      );
+      await repo.logMeasurement(
+        dateIso: '2026-12-07',
+        metric: 'bodyweight',
+        value: 90,
+      );
+      final newest = (await repo.watchMetric('bodyweight').first).last;
+      await repo.updateMeasurement(
+        id: newest.id,
+        value: 90,
+        measuredAt: DateTime(2026, 11, 20, 8),
+      );
+      expect(await repo.latestBodyweightKg(), 80);
+    });
+  });
+
   group('the weight sheet', () {
     final now = DateTime(2026, 12, 7, 8, 30);
 
@@ -350,5 +451,58 @@ void main() {
 
       expect(results, [null]);
     });
+  });
+
+  group('the weight sheet editing an entry', () {
+    testWidgets(
+      'starts on the entry\'s own day and time, with no photo slots',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final results = <WeighInInput?>[];
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              clockProvider.overrideWithValue(
+                FakeClock(DateTime(2026, 12, 7, 8, 30)),
+              ),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ElevatedButton(
+                    onPressed: () async => results.add(
+                      await WeightPickerSheet.show(
+                        context,
+                        initialKg: 80,
+                        initialMeasuredAt: DateTime(2026, 12, 3, 21, 5),
+                        title: 'Edit weight',
+                        allowPhotos: false,
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit weight'), findsOneWidget);
+        // The header names the entry's day, not today.
+        expect(find.text('Thursday, Dec 3'), findsOneWidget);
+        expect(find.text('Thu, 3 Dec'), findsOneWidget);
+        expect(find.text('9:05 PM'), findsOneWidget);
+        expect(find.text('Scale'), findsNothing);
+        expect(find.text('Body'), findsNothing);
+
+        await tester.tap(find.text('Save 80.0 kg'));
+        await tester.pumpAndSettle();
+        expect(results.single?.measuredAt, DateTime(2026, 12, 3, 21, 5));
+      },
+    );
   });
 }
