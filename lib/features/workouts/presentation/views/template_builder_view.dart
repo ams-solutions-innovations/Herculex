@@ -6,12 +6,14 @@ import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/smart_substitution_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/set_type_menu.dart';
+import 'package:herculex/features/workouts/presentation/widgets/template_editor_bits.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 class TemplateBuilderView extends ConsumerStatefulWidget {
@@ -292,6 +294,38 @@ class _EditBodyState extends ConsumerState<_EditBody> {
   // 6): lets the user type e.g. 20 once instead of tapping "Add Set" 20x.
   int _defaultTargetSets = 3;
 
+  Future<void> _addExercises() async {
+    final template = widget.template;
+    final repo = ref.read(templatesRepositoryProvider);
+    final results = await ExercisePickerSheet.show(context);
+    if (results == null || results.isEmpty || !mounted) return;
+    final circuitIds = <int>{};
+    for (final picked in results) {
+      if (picked.circuitId != null) {
+        if (!circuitIds.contains(picked.circuitId!)) {
+          circuitIds.add(picked.circuitId!);
+          await ref
+              .read(circuitsRepositoryProvider)
+              .addCircuitToTemplate(
+                templateId: template.id,
+                circuitId: picked.circuitId!,
+              );
+        }
+        continue;
+      }
+      await repo.addExerciseToTemplate(
+        templateId: template.id,
+        exerciseId: picked.exercise.id,
+        targetSets: picked.targetSets ?? _defaultTargetSets,
+        targetRepsMin: picked.targetReps,
+        targetRepsMax: picked.targetReps,
+        equipmentVariant: picked.equipmentVariant,
+        targetWeightKg: picked.targetWeightKg,
+        targetDurationSeconds: picked.targetDurationSeconds,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final template = widget.template;
@@ -363,44 +397,10 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                 }
               },
             ),
-            TextButton.icon(
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add Exercise'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              onPressed: () async {
-                final results = await ExercisePickerSheet.show(context);
-                if (results == null || results.isEmpty || !context.mounted) {
-                  return;
-                }
-                final circuitIds = <int>{};
-                for (final picked in results) {
-                  if (picked.circuitId != null) {
-                    if (!circuitIds.contains(picked.circuitId!)) {
-                      circuitIds.add(picked.circuitId!);
-                      await ref
-                          .read(circuitsRepositoryProvider)
-                          .addCircuitToTemplate(
-                            templateId: template.id,
-                            circuitId: picked.circuitId!,
-                          );
-                    }
-                    continue;
-                  }
-                  await repo.addExerciseToTemplate(
-                    templateId: template.id,
-                    exerciseId: picked.exercise.id,
-                    targetSets: picked.targetSets ?? _defaultTargetSets,
-                    targetRepsMin: picked.targetReps,
-                    targetRepsMax: picked.targetReps,
-                    equipmentVariant: picked.equipmentVariant,
-                    targetWeightKg: picked.targetWeightKg,
-                    targetDurationSeconds: picked.targetDurationSeconds,
-                  );
-                }
-              },
-            ),
           ],
         ),
+        const SizedBox(height: 12),
+        TemplateAddExerciseButton(onTap: _addExercises),
         const SizedBox(height: 12),
         exercisesAsync.when(
           data: (rows) {
@@ -439,35 +439,26 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                 ),
               );
             }
+            final supersets = ref.read(templateSupersetsRepositoryProvider);
             return Column(
               children: [
-                for (final te in rows) ...[
-                  () {
-                    final currentExercise = catalog.firstWhere(
-                      (e) => e.id == te.exerciseId,
-                      orElse: () => _placeholder(te.exerciseId),
-                    );
-                    return _TemplateExerciseCard(
-                      key: ValueKey(te.id),
-                      te: te,
-                      exercise: currentExercise,
-                      onReplace: () async {
-                        final replacement =
-                            await SmartSubstitutionSheet.pickSubstitute(
-                              context,
-                              originalExercise: currentExercise,
-                            );
-                        if (replacement != null) {
-                          await repo.replaceTemplateExercise(
-                            te.id,
-                            replacement.id,
-                          );
-                        }
-                      },
-                      onRemove: () => repo.removeExerciseFromTemplate(te.id),
-                    );
-                  }(),
+                for (var i = 0; i < rows.length; i++) ...[
+                  _card(rows[i], catalog, repo),
+                  if (i + 1 < rows.length)
+                    TemplateSupersetLink(
+                      linked: _isLinked(rows[i], rows[i + 1]),
+                      onTap: () => _isLinked(rows[i], rows[i + 1])
+                          ? supersets.unlinkFromNextExercise(
+                              template.id,
+                              rows[i].id,
+                            )
+                          : supersets.linkWithNextExercise(
+                              template.id,
+                              rows[i].id,
+                            ),
+                    ),
                 ],
+                TemplateAddExerciseButton(onTap: _addExercises),
               ],
             );
           },
@@ -500,6 +491,35 @@ class _EditBodyState extends ConsumerState<_EditBody> {
           ),
         ),
       ],
+    );
+  }
+
+  static bool _isLinked(TemplateExerciseData a, TemplateExerciseData b) =>
+      a.supersetGroup != null && a.supersetGroup == b.supersetGroup;
+
+  Widget _card(
+    TemplateExerciseData te,
+    List<ExerciseCatalogData> catalog,
+    TemplatesRepository repo,
+  ) {
+    final currentExercise = catalog.firstWhere(
+      (e) => e.id == te.exerciseId,
+      orElse: () => _placeholder(te.exerciseId),
+    );
+    return _TemplateExerciseCard(
+      key: ValueKey(te.id),
+      te: te,
+      exercise: currentExercise,
+      onReplace: () async {
+        final replacement = await SmartSubstitutionSheet.pickSubstitute(
+          context,
+          originalExercise: currentExercise,
+        );
+        if (replacement != null) {
+          await repo.replaceTemplateExercise(te.id, replacement.id);
+        }
+      },
+      onRemove: () => repo.removeExerciseFromTemplate(te.id),
     );
   }
 
@@ -772,12 +792,16 @@ class _TemplateExerciseCard extends ConsumerWidget {
             children: [
               ExerciseArtwork(exercise: exercise, size: 48, radius: 12),
               const SizedBox(width: 12),
+              // The name owns the full row: the controls live below it, so a
+              // long name wraps instead of being squeezed by icon buttons.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       exercise.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -785,6 +809,8 @@ class _TemplateExerciseCard extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${exercise.primaryMuscle}${exercise.equipment.isNotEmpty ? ' • ${exercise.equipment}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.secondary,
                       ),
@@ -792,60 +818,48 @@ class _TemplateExerciseCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Substitute exercise',
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                        padding: const EdgeInsets.all(6),
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onReplace,
-                      ),
-                      IconButton(
-                        tooltip: 'Remove exercise',
-                        icon: Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: AppColors.secondary,
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onRemove,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  _SetsCountChip(
-                    label: 'Sets',
-                    count: te.targetSets > 0 ? te.targetSets : 3,
-                    onTap: () async {
-                      final chosen = await _pickSetCount(
-                        context,
-                        current: te.targetSets > 0 ? te.targetSets : 3,
-                        title: 'Number of Sets',
-                      );
-                      if (chosen != null && chosen > 0) {
-                        await repo.updateTemplateExercise(
-                          te.id,
-                          targetSets: chosen.clamp(1, 50),
-                        );
-                      }
-                    },
-                  ),
-                ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _SetsCountChip(
+                label: 'Sets',
+                count: te.targetSets > 0 ? te.targetSets : 3,
+                onTap: () async {
+                  final chosen = await _pickSetCount(
+                    context,
+                    current: te.targetSets > 0 ? te.targetSets : 3,
+                    title: 'Number of Sets',
+                  );
+                  if (chosen != null && chosen > 0) {
+                    await repo.updateTemplateExercise(
+                      te.id,
+                      targetSets: chosen.clamp(1, 50),
+                    );
+                  }
+                },
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Substitute exercise',
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.compact,
+                onPressed: onReplace,
+              ),
+              IconButton(
+                tooltip: 'Remove exercise',
+                icon: Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: AppColors.secondary,
+                ),
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.compact,
+                onPressed: onRemove,
               ),
             ],
           ),
@@ -869,7 +883,7 @@ class _TemplateExerciseCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 6),
                 SizedBox(
-                  width: 48,
+                  width: _typeColumnWidth,
                   child: Text(
                     'TYPE',
                     textAlign: TextAlign.center,
@@ -1006,6 +1020,16 @@ class _TemplateSetRow extends StatefulWidget {
   State<_TemplateSetRow> createState() => _TemplateSetRowState();
 }
 
+/// Wide enough for a readable name ("Normal", "Warm-up", "Drop") plus arrow.
+const double _typeColumnWidth = 76;
+
+/// What the type cell says. Plain words, not the one-letter badge.
+String _typeLabel(SetType type, bool isWarmup) {
+  if (isWarmup) return 'Warm-up';
+  if (type == SetType.standard) return 'Normal';
+  return type.label.replaceAll(RegExp(r' Set$'), '');
+}
+
 class _TemplateSetRowState extends State<_TemplateSetRow> {
   late final TextEditingController _weightCtrl;
   late final TextEditingController _repsCtrl;
@@ -1095,7 +1119,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
           const SizedBox(width: 6),
           // Set type selector button
           SizedBox(
-            width: 48,
+            width: _typeColumnWidth,
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
               onTap: () async {
@@ -1133,25 +1157,31 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                                 )),
                   ),
                 ),
-                child: Center(
-                  child: isWarmup
-                      ? const Icon(
-                          Icons.local_fire_department,
-                          size: 14,
-                          color: Colors.orange,
-                        )
-                      : Text(
-                          setType == SetType.standard
-                              ? '—'
-                              : SetTypeMenu.badge(setType),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: setType != SetType.standard
-                                ? AppColors.primary
-                                : AppColors.secondary,
-                          ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _typeLabel(setType, isWarmup),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: isWarmup
+                              ? Colors.orange
+                              : (setType != SetType.standard
+                                    ? AppColors.primary
+                                    : AppColors.secondary),
                         ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_drop_down_rounded,
+                      size: 16,
+                      color: AppColors.secondary,
+                    ),
+                  ],
                 ),
               ),
             ),

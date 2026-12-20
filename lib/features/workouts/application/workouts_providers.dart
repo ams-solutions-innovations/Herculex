@@ -16,6 +16,7 @@ import 'package:herculex/features/workouts/data/media_sync_service.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
+import 'package:herculex/features/workouts/data/template_supersets_repository.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
 import 'package:herculex/features/workouts/data/workout_energy_service.dart';
@@ -348,6 +349,11 @@ final exerciseUsageCountsProvider = FutureProvider<Map<int, int>>((ref) async {
 final templatesRepositoryProvider = Provider<TemplatesRepository>((ref) {
   return TemplatesRepository(ref.watch(appDatabaseProvider));
 });
+
+final templateSupersetsRepositoryProvider =
+    Provider<TemplateSupersetsRepository>((ref) {
+      return TemplateSupersetsRepository(ref.watch(appDatabaseProvider));
+    });
 
 final workoutFoldersProvider = StreamProvider<List<WorkoutFolderData>>((ref) {
   return ref.watch(templatesRepositoryProvider).watchFolders();
