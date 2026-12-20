@@ -18,10 +18,12 @@ import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
+import 'package:herculex/features/workouts/presentation/dialogs/save_as_template_dialog.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/health_summary_card.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_summary_chips.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
@@ -269,8 +271,8 @@ class WorkoutHistoryView extends ConsumerWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (sessionIcon != null)
-                              InkWell(
-                                borderRadius: BorderRadius.circular(8),
+                              WorkoutIconChip(
+                                icon: sessionIcon,
                                 onTap: () async {
                                   final picked =
                                       await WorkoutIconPickerSheet.show(
@@ -285,74 +287,47 @@ class WorkoutHistoryView extends ConsumerWidget {
                                         .updateSessionIcon(session.id, picked);
                                   }
                                 },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: AppColors.outlineVariant
-                                          .withValues(alpha: 0.4),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        sessionIcon,
-                                        style: const TextStyle(fontSize: 14),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Icon',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                               ),
-                            Container(
+                            HxPill(
+                              onTap: () => saveWorkoutAsTemplate(
+                                context,
+                                ref,
+                                sessionId: session.id,
+                                suggestedName: sessionTitle,
+                              ),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 10,
                                 vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.local_fire_department_rounded,
-                                    size: 13,
-                                    color: AppColors.primary,
+                                  const Icon(
+                                    Icons.bookmark_add_outlined,
+                                    size: 14,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    calories == null
-                                        ? '… kcal'
-                                        : '≈$calories kcal',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                    'Save as template',
+                                    style: theme.textTheme.labelSmall,
                                   ),
                                 ],
                               ),
                             ),
-                            InkWell(
+                            if (caloriesChipLabel(calories) case final kcal?)
+                              WorkoutSummaryChip(
+                                tinted: true,
+                                leadingIcon:
+                                    Icons.local_fire_department_rounded,
+                                label: kcal,
+                              ),
+                            WorkoutSummaryChip(
+                              tinted: true,
+                              leadingIcon: Icons.timer_outlined,
+                              label: durationStr.isNotEmpty
+                                  ? durationStr
+                                  : 'Set duration',
+                              trailingIcon: Icons.edit_outlined,
                               onTap: () async {
                                 final currentDur =
                                     session.endedAt?.difference(
@@ -377,49 +352,6 @@ class WorkoutHistoryView extends ConsumerWidget {
                                       );
                                 }
                               },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainer,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: AppColors.outlineVariant.withValues(
-                                      alpha: 0.3,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.timer_outlined,
-                                      size: 13,
-                                      color: AppColors.primary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      durationStr.isNotEmpty
-                                          ? durationStr
-                                          : 'Set duration',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.edit_outlined,
-                                      size: 11,
-                                      color: AppColors.primary,
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
                             if (!hasPhoto)
                               InkWell(

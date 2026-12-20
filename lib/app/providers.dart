@@ -22,6 +22,7 @@ import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';
 import 'package:herculex/features/nutrition/data/remote_food_catalogue_source.dart';
 import 'package:herculex/features/physique/data/physique_summary_bridge.dart';
 import 'package:herculex/features/profile/data/local_profile_repository.dart';
+import 'package:herculex/features/profile/data/profile_layout_prefs.dart';
 import 'package:herculex/features/profile/data/dream_physique_summary_repository.dart';
 import 'package:herculex/features/profile/data/dream_physique_nutrition_preference_repository.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -130,6 +131,10 @@ final localProfileRepositoryProvider = Provider<LocalProfileRepository>((ref) {
   ref.onDispose(repo.dispose);
   return repo;
 });
+
+final profileLayoutPrefsProvider = Provider<ProfileLayoutPrefs>(
+  (ref) => ProfileLayoutPrefs(ref.watch(sharedPreferencesProvider)),
+);
 
 final dreamPhysiqueSummaryRepositoryProvider =
     Provider<DreamPhysiqueSummaryRepository>((ref) {

@@ -111,25 +111,32 @@ Future<ReportReason?> showReportReasonSheet(
   },
 );
 
+/// [showReason]: only ask "Why did you change the workout?" when the workout
+/// really deviated from a plan or template the user started. Never for
+/// imported or Health workouts, which have no plan to deviate from.
 Future<ReportContext?> showReportContextSheet(
   BuildContext context,
-  ReportContext initial,
-) => showModalBottomSheet<ReportContext>(
+  ReportContext initial, {
+  required bool showReason,
+}) => showModalBottomSheet<ReportContext>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => _ContextSheet(initial: initial),
+  builder: (_) => _ContextSheet(initial: initial, showReason: showReason),
 );
 
 class _ContextSheet extends StatefulWidget {
-  const _ContextSheet({required this.initial});
+  const _ContextSheet({required this.initial, required this.showReason});
   final ReportContext initial;
+  final bool showReason;
 
   @override
   State<_ContextSheet> createState() => _ContextSheetState();
 }
 
 class _ContextSheetState extends State<_ContextSheet> {
+  // Null everywhere means "not answered": nothing is preselected.
   late ReportReason? reason = widget.initial.reason;
   late bool? ate = widget.initial.ateBefore;
   late bool? stress = widget.initial.stressed;
@@ -137,52 +144,53 @@ class _ContextSheetState extends State<_ContextSheet> {
   late bool? pain = widget.initial.pain;
   late bool? technique = widget.initial.techniqueChanged;
 
+  static const _gap = 8.0;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          4,
-          20,
-          24 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Session context',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        32 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Session context',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Optional factors that refine your workout insights.',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 13,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Optional factors that refine your workout insights.',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
 
-            // Why did you change the workout?
+          if (widget.showReason) ...[
             Text(
               'Why did you change the workout?',
               style: Theme.of(
@@ -190,105 +198,109 @@ class _ContextSheetState extends State<_ContextSheet> {
               ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final value in ReportReason.values)
-                  ChoiceChip(
-                    avatar: Icon(
-                      _reasonIcon(value),
-                      size: 16,
-                      color: reason == value
-                          ? colors.onPrimary
-                          : colors.primary,
-                    ),
-                    label: Text(_reasonText(value)),
-                    selected: reason == value,
-                    onSelected: (selected) =>
-                        setState(() => reason = selected ? value : null),
-                  ),
-              ],
+            // Two even columns, so no chip is wider than its neighbour.
+            LayoutBuilder(
+              builder: (context, box) {
+                final width = (box.maxWidth - _gap) / 2;
+                return Wrap(
+                  spacing: _gap,
+                  runSpacing: _gap,
+                  children: [
+                    for (final value in ReportReason.values)
+                      SizedBox(
+                        width: width,
+                        child: _OptionTile(
+                          icon: _reasonIcon(value),
+                          label: _reasonText(value),
+                          selected: reason == value,
+                          onTap: () => setState(
+                            () => reason = reason == value ? null : value,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
-
-            // Question items
-            _answerCard(
-              context,
-              icon: Icons.restaurant_outlined,
-              label: 'Did you eat before training?',
-              value: ate,
-              assign: (v) => ate = v,
-            ),
-            _answerCard(
-              context,
-              icon: Icons.psychology_outlined,
-              label: 'Unusual stress before training?',
-              value: stress,
-              assign: (v) => stress = v,
-            ),
-            _answerCard(
-              context,
-              icon: Icons.battery_alert_outlined,
-              label: 'Unusual fatigue before training?',
-              value: fatigue,
-              assign: (v) => fatigue = v,
-            ),
-            _answerCard(
-              context,
-              icon: Icons.healing_outlined,
-              label: 'Did a movement cause pain?',
-              value: pain,
-              assign: (v) => pain = v,
-            ),
-            _answerCard(
-              context,
-              icon: Icons.fitness_center_outlined,
-              label: 'Did technique or range of motion change?',
-              value: technique,
-              assign: (v) => technique = v,
-            ),
-
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(
-                  context,
-                  ReportContext(
-                    reason: reason,
-                    ateBefore: ate,
-                    stressed: stress,
-                    unusualFatigue: fatigue,
-                    pain: pain,
-                    techniqueChanged: technique,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Update report',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Skip'),
-              ),
-            ),
           ],
-        ),
+
+          _answerCard(
+            context,
+            icon: Icons.restaurant_outlined,
+            label: 'Did you eat before training?',
+            value: ate,
+            assign: (v) => ate = v,
+          ),
+          _answerCard(
+            context,
+            icon: Icons.psychology_outlined,
+            label: 'Unusual stress before training?',
+            value: stress,
+            assign: (v) => stress = v,
+          ),
+          _answerCard(
+            context,
+            icon: Icons.battery_alert_outlined,
+            label: 'Unusual fatigue before training?',
+            value: fatigue,
+            assign: (v) => fatigue = v,
+          ),
+          _answerCard(
+            context,
+            icon: Icons.healing_outlined,
+            label: 'Did a movement cause pain?',
+            value: pain,
+            assign: (v) => pain = v,
+          ),
+          _answerCard(
+            context,
+            icon: Icons.fitness_center_outlined,
+            label: 'Did technique or range of motion change?',
+            value: technique,
+            assign: (v) => technique = v,
+          ),
+
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 48,
+            child: FilledButton(
+              onPressed: () => Navigator.pop(
+                context,
+                ReportContext(
+                  reason: widget.showReason ? reason : widget.initial.reason,
+                  ateBefore: ate,
+                  stressed: stress,
+                  unusualFatigue: fatigue,
+                  pain: pain,
+                  techniqueChanged: technique,
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Update report',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Skip'),
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  /// A yes/no question as one full-width card with two equal halves. Tapping
+  /// the chosen half again takes the answer back.
   Widget _answerCard(
     BuildContext context, {
     required IconData icon,
@@ -326,23 +338,94 @@ class _ContextSheetState extends State<_ContextSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+          const SizedBox(height: 10),
+          Row(
             children: [
-              for (final item in <(String, bool?)>[
-                ('Unknown', null),
-                ('Yes', true),
-                ('No', false),
-              ])
-                ChoiceChip(
-                  label: Text(item.$1),
-                  selected: value == item.$2,
-                  onSelected: (_) => setState(() => assign(item.$2)),
+              for (final item in <(String, bool)>[('Yes', true), ('No', false)])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: item.$2 ? 0 : _gap),
+                    child: _OptionTile(
+                      label: item.$1,
+                      selected: value == item.$2,
+                      onTap: () => setState(
+                        () => assign(value == item.$2 ? null : item.$2),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One selectable tile, the same height everywhere in the sheet.
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = selected ? colors.onPrimaryContainer : colors.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected
+                    ? colors.primary
+                    : colors.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: foreground),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

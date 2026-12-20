@@ -4,6 +4,7 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
+import 'package:herculex/features/workout_report/presentation/workout_effort_card.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_details.dart';
 
 class WorkoutReportCard extends ConsumerWidget {
@@ -133,6 +134,8 @@ class WorkoutReportCard extends ConsumerWidget {
                         ),
                       ],
 
+                      const SizedBox(height: 14),
+                      WorkoutEffortCard(sessionId: sessionId),
                       const SizedBox(height: 8),
 
                       // Action buttons
@@ -217,7 +220,15 @@ Future<void> editReportContext(
   try {
     final initial = await repository.contextFor(sessionId);
     if (!context.mounted) return;
-    final result = await showReportContextSheet(context, initial);
+    final report = await ref.read(workoutReportProvider(sessionId).future);
+    if (!context.mounted) return;
+    // Plan-less workouts (imported, Health) never deviated from anything.
+    final deviated = report != null && report.changes.isNotEmpty;
+    final result = await showReportContextSheet(
+      context,
+      initial,
+      showReason: deviated,
+    );
     if (result != null) await repository.saveContext(sessionId, result);
   } catch (_) {
     if (context.mounted) {

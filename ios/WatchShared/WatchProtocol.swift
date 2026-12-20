@@ -65,18 +65,103 @@ enum WatchProtocol {
     }
 }
 
+// The phone-side outbox. Pure functions so a macOS script can exercise them
+// (tool/watch_outbox_selftest.sh); no WatchConnectivity in here.
+//
+// Nothing acknowledges packets while the watch app is not installed, so an
+// unbounded outbox grows forever and every disk write gets slower. Two rules
+// keep it small: a snapshot publish replaces the queued packet of the same
+// kind (latest wins), and each kind and the whole outbox are capped.
+enum WatchOutbox {
+    #if os(iOS)
+    static let maxPerKind = 40
+    static let maxTotal = 200
+    #else
+    // The watch queues user commands. Silently dropping one loses data.
+    static let maxPerKind = Int.max
+    static let maxTotal = Int.max
+    #endif
+
+    struct Result {
+        let outbox: [WatchJSON]
+        /// Ids no longer queued, so their in-flight WatchConnectivity transfers can be cancelled.
+        let dropped: [String]
+    }
+
+    static func kind(_ packet: WatchJSON) -> String { packet["kind"] as? String ?? "" }
+    static func id(_ packet: WatchJSON) -> String { packet["id"] as? String ?? "" }
+
+    /// `replacing`: the new packet supersedes every queued packet of its kind.
+    static func appending(_ packet: WatchJSON, to outbox: [WatchJSON], replacing: Bool = false,
+                          maxPerKind: Int = WatchOutbox.maxPerKind, maxTotal: Int = WatchOutbox.maxTotal) -> Result {
+        let newId = id(packet), newKind = kind(packet)
+        var next = outbox
+        var dropped: [String] = []
+        if next.contains(where: { id($0) == newId }) { return Result(outbox: next, dropped: []) }
+        if replacing {
+            dropped += next.filter { kind($0) == newKind }.map(id)
+            next.removeAll { kind($0) == newKind }
+        }
+        next.append(packet)
+        while next.filter({ kind($0) == newKind }).count > maxPerKind,
+              let oldest = next.firstIndex(where: { kind($0) == newKind }) {
+            dropped.append(id(next.remove(at: oldest)))
+        }
+        while next.count > maxTotal, next.count > 1 {
+            dropped.append(id(next.remove(at: 0)))
+        }
+        return Result(outbox: next, dropped: dropped)
+    }
+
+    /// Shrinks an outbox written by an older build: keeps only the newest packet of each replaceable
+    /// kind, then applies the caps. Run once at launch.
+    static func compacted(_ outbox: [WatchJSON], replaceableKinds: Set<String>,
+                          maxPerKind: Int = WatchOutbox.maxPerKind, maxTotal: Int = WatchOutbox.maxTotal) -> Result {
+        var next: [WatchJSON] = []
+        var dropped: [String] = []
+        var seen = Set<String>()
+        for packet in outbox.reversed() {
+            let k = kind(packet)
+            if replaceableKinds.contains(k) {
+                if seen.contains(k) { dropped.append(id(packet)); continue }
+                seen.insert(k)
+            }
+            next.insert(packet, at: 0)
+        }
+        for k in Set(next.map(kind)) {
+            while next.filter({ kind($0) == k }).count > maxPerKind,
+                  let oldest = next.firstIndex(where: { kind($0) == k }) {
+                dropped.append(id(next.remove(at: oldest)))
+            }
+        }
+        while next.count > maxTotal, next.count > 1 { dropped.append(id(next.remove(at: 0))) }
+        return Result(outbox: next, dropped: dropped)
+    }
+}
+
 // One atomically replaced file per store. NSRecursiveLock also protects callback
 // delivery from WCSession's background delegate queue.
+//
+// `asyncWrites` (the phone): `update` changes the in-memory state at once and a
+// serial utility queue writes the file, coalescing bursts into one write of the
+// newest state. The main thread never waits for the disk. Call `flush()` when
+// the app leaves the foreground. The watch keeps synchronous writes: its
+// acknowledgements promise the packet is on disk.
 final class WatchDiskStore {
     private let url: URL
     private let lock = NSRecursiveLock()
+    private let asyncWrites: Bool
+    private let writer = DispatchQueue(label: "com.ams.herculex.watch-disk", qos: .utility)
     private var state: WatchJSON
-    init(name: String, shared: Bool = false) {
+    private var dirty = false
+    init(name: String, shared: Bool = false, asyncWrites: Bool = false, directory: URL? = nil) {
         let manager = FileManager.default
-        let base = (shared ? manager.containerURL(forSecurityApplicationGroupIdentifier: WatchProtocol.group) : nil)
+        let base = directory
+            ?? (shared ? manager.containerURL(forSecurityApplicationGroupIdentifier: WatchProtocol.group) : nil)
             ?? manager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? manager.createDirectory(at: base, withIntermediateDirectories: true)
         url = base.appendingPathComponent(name + ".json")
+        self.asyncWrites = asyncWrites
         state = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? WatchJSON } ?? [:]
     }
     func read(_ key: String) -> Any? { lock.lock(); defer { lock.unlock() }; return state[key] }
@@ -84,11 +169,31 @@ final class WatchDiskStore {
         lock.lock(); defer { lock.unlock() }
         var next = state
         edit(&next)
+        guard JSONSerialization.isValidJSONObject(next) else { return false }
+        if asyncWrites {
+            state = next
+            dirty = true
+            writer.async { [weak self] in self?.writeIfDirty() }
+            return true
+        }
         do {
             let data = try JSONSerialization.data(withJSONObject: next, options: [.sortedKeys])
             try data.write(to: url, options: .atomic)
             state = next
             return true
         } catch { return false }
+    }
+    /// Blocks until every pending write has reached the disk.
+    func flush() { writer.sync { self.writeIfDirty() } }
+    private func writeIfDirty() {
+        lock.lock()
+        guard dirty else { lock.unlock(); return }
+        let snapshot = state
+        dirty = false
+        lock.unlock()
+        guard let data = try? JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]) else { return }
+        do { try data.write(to: url, options: .atomic) } catch {
+            lock.lock(); dirty = true; lock.unlock() // retried on the next update or flush
+        }
     }
 }

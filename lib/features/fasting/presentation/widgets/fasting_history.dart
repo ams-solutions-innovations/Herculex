@@ -5,6 +5,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
+import 'package:herculex/features/fasting/presentation/widgets/fast_detail_bits.dart';
 import 'package:herculex/features/fasting/presentation/widgets/fast_time_tile.dart';
 import 'package:herculex/features/fasting/presentation/widgets/food_free_window_rows.dart';
 import 'package:intl/intl.dart';
@@ -278,6 +279,10 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
                   time: session.endedAt!,
                   onPicked: saving ? null : (time) => edit(end: time),
                 ),
+                FastEatenNotice(
+                  fast: (start: session.startedAt, end: session.endedAt),
+                  onEndAtFirstMeal: saving ? null : (time) => edit(end: time),
+                ),
                 if (error != null)
                   Text(
                     error!,
@@ -321,17 +326,13 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    IconButton.filledTonal(
+                    FastDeleteButton(
                       onPressed: saving
                           ? null
                           : () {
                               Navigator.pop(ctx);
                               _confirmAndDelete(session);
                             },
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        color: Colors.redAccent,
-                      ),
                     ),
                   ],
                 ),
