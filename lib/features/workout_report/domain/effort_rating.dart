@@ -6,8 +6,7 @@ const int minEffort = 1;
 const int maxEffort = 10;
 
 /// Clamps to the scale; null stays "not rated".
-int? normalizeEffort(int? value) =>
-    value == null ? null : value.clamp(minEffort, maxEffort);
+int? normalizeEffort(int? value) => value?.clamp(minEffort, maxEffort);
 
 /// The word that goes with a rating. Bands follow the usual RPE reading:
 /// 1–3 easy, 4–6 moderate, 7–8 hard, 9–10 all out.

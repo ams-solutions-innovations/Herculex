@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/workouts/domain/history_months.dart';
 
-typedef _W = ({DateTime start, Duration? length});
+typedef Wk = ({DateTime start, Duration? length});
 
-_W w(DateTime start, {int? minutes}) =>
+Wk w(DateTime start, {int? minutes}) =>
     (start: start, length: minutes == null ? null : Duration(minutes: minutes));
 
-List<HistoryMonth<_W>> monthsOf(List<_W> items) =>
+List<HistoryMonth<Wk>> monthsOf(List<Wk> items) =>
     groupByMonth(items, startOf: (i) => i.start, lengthOf: (i) => i.length);
 
 void main() {

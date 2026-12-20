@@ -68,7 +68,7 @@ class WorkoutSummaryChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (lead != null) lead,
+                ?lead,
                 if (lead != null && label.isNotEmpty) const SizedBox(width: 6),
                 if (label.isNotEmpty)
                   Flexible(
