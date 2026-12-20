@@ -1,15 +1,20 @@
-// The ring draws once per visit, including when a retained tab becomes active.
+// Each new visit, selected night and Last night / Tonight switch draws once.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/shell/sleep_tab_view.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
+import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_ring.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_clock.dart';
 import '../../support/sleep_page_harness.dart';
 
 final _bed = DateTime(2026, 12, 8, 23);
@@ -108,6 +113,39 @@ void main() {
       expect(_drawn(tester), 1);
     });
 
+    testWidgets(
+      'a slow history read waits for the selected night before drawing',
+      (tester) async {
+        final previous = StreamController<SleepRecord?>();
+        addTearDown(previous.close);
+        await pumpSleepPage(
+          tester,
+          prefs: await _prefs(),
+          record: _record,
+          segments: _segments,
+          overrides: [
+            selectedSleepRecordProvider.overrideWith(
+              (ref) => ref.watch(selectedSleepDateProvider) == sleepPageDay
+                  ? Stream.value(_record)
+                  : previous.stream,
+            ),
+          ],
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Previous night'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SleepRing), findsNothing);
+        previous.add(
+          SleepRecord.fromHours(dateIso: '2026-12-08', totalHours: 7),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(_drawn(tester), inExclusiveRange(0, 1));
+        await tester.pumpAndSettle();
+        expect(_drawn(tester), 1);
+      },
+    );
+
     testWidgets('Reduce Motion opens complete', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
@@ -122,23 +160,77 @@ void main() {
         segments: _segments,
       );
       expect(_drawn(tester), 1);
-    });
-
-    testWidgets('stepping to another day does not draw the ring again', (
-      tester,
-    ) async {
-      final prefs = await _prefs();
-      await pumpSleepPage(
-        tester,
-        prefs: prefs,
-        record: _record,
-        segments: _segments,
-      );
+      await tester.tap(find.byTooltip('Previous night'));
       await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+      await tester.tap(find.text('Today'));
       await tester.pump();
       expect(_drawn(tester), 1);
     });
+
+    testWidgets('swiping to a night and tapping Today both replay the ring', (
+      tester,
+    ) async {
+      await pumpSleepPage(
+        tester,
+        prefs: await _prefs(),
+        record: _record,
+        segments: _segments,
+        overrides: [
+          selectedSleepRecordProvider.overrideWith((ref) {
+            final day = ref.watch(selectedSleepDateProvider);
+            return Stream.value(
+              day == sleepPageDay
+                  ? _record
+                  : SleepRecord.fromHours(dateIso: '2026-12-08', totalHours: 7),
+            );
+          }),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(_drawn(tester), 1);
+
+      await tester.drag(find.byType(SleepRing), const Offset(200, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Tuesday, Dec 8'), findsOneWidget);
+      expect(_drawn(tester), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(_drawn(tester), 1);
+
+      await tester.tap(find.text('Today'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_drawn(tester), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(_drawn(tester), 1);
+    });
+
+    testWidgets(
+      'the 18:00 slide and the return to Last night replay on the same wake date',
+      (tester) async {
+        final clock = FakeClock(DateTime(2026, 12, 9, 17, 59));
+        await pumpSleepPage(
+          tester,
+          prefs: await _prefs(),
+          record: _record,
+          segments: _segments,
+          overrides: [clockProvider.overrideWithValue(clock)],
+        );
+        await tester.pumpAndSettle();
+        expect(_drawn(tester), 1);
+        clock.advance(const Duration(minutes: 1));
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byTooltip('Last night'), findsOneWidget);
+        expect(_drawn(tester), inExclusiveRange(0, 1));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Last night'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(_drawn(tester), inExclusiveRange(0, 1));
+        await tester.pumpAndSettle();
+        expect(_drawn(tester), 1);
+      },
+    );
   });
 }

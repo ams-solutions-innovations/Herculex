@@ -109,22 +109,28 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   bool _choseSection = false;
   bool _isSyncing = false;
   int _visit = 0;
-  bool _introPlayed = false;
+  // Tonight changes the leading section without changing the wake date.
+  (String, bool)? _introPlayedFor;
 
   @override
   void didUpdateWidget(SleepTrackingView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active) {
       _visit++;
-      _introPlayed = false;
+      _introPlayedFor = null;
     }
   }
 
   // Slivers can unmount and later recreate the same card without rebuilding
-  // this list. Decide at mount time, once per active visit.
-  bool _takeIntro() {
-    if (!widget.active || _introPlayed) return false;
-    _introPlayed = true;
+  // this list. Only the first mount after a switch claims the animation.
+  bool _takeIntro((String, bool) selection) {
+    if (!widget.active || _introPlayedFor == selection) return false;
+    // An outgoing cross-fade child can remount during the transition.
+    final selected = ref.read(selectedSleepDateProvider);
+    final tonight =
+        _tonightFirst && _sameDay(selected, ref.read(sleepDayProvider).date);
+    if (selection != (dateIso(selected), tonight)) return false;
+    _introPlayedFor = selection;
     return true;
   }
 
@@ -218,6 +224,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   void _slideTo(DateTime? from, DateTime to) {
     if (from == null || _sameDay(from, to)) return;
+    // A night with no record has no card to claim its intro.
+    _introPlayedFor = null;
     _slide(forward: to.isAfter(from));
   }
 
@@ -232,6 +240,8 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
 
   void _showTonight(bool tonight, {bool byPerson = true}) {
     setState(() {
+      // The other section's ring may have stayed below the sliver cache.
+      _introPlayedFor = null;
       _tonightFirst = tonight;
       if (byPerson) _choseSection = true;
     });

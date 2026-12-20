@@ -19,7 +19,7 @@ const _pulseDuration = Duration(milliseconds: 700);
 
 /// Last night at a glance: the ring, and one line on what happened.
 ///
-/// Once per visit the ring draws the night, the score counts up and the
+/// On arrival or a night switch the ring draws, the score counts up and the
 /// verdict fades in. With Reduce Motion on the card opens complete.
 class SleepSummaryCard extends ConsumerStatefulWidget {
   const SleepSummaryCard({
@@ -50,7 +50,7 @@ class SleepSummaryCard extends ConsumerStatefulWidget {
   /// Opens the reasons; only shown where no other card offers it.
   final VoidCallback? onWhy;
 
-  /// Claims the animation for this visit when the card becomes visible.
+  /// Claims the animation for this selection when the card becomes visible.
   final bool Function() takeIntro;
 
   @override

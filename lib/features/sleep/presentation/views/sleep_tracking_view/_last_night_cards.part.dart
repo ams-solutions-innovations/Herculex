@@ -15,16 +15,18 @@ extension on _SleepTrackingViewState {
             ),
           );
         }
-        if (verdict == null) return null;
+        // A reloading stream can still hold the previous night's data.
+        if (record.dateIso != night.iso || verdict == null) return null;
         // "Why?" sits on the card below, when there is one to sit on.
         final todayShown =
             night.isToday &&
             layout
                 .visibleIn(SleepCardGroup.lastNight)
                 .contains(SleepCard.today);
+        final selection = (night.iso, night.isToday && _tonightFirst);
         return SleepSummaryCard(
-          key: ValueKey((_visit, night.iso)),
-          takeIntro: _takeIntro,
+          key: ValueKey((_visit, selection)),
+          takeIntro: () => _takeIntro(selection),
           record: record,
           picture: night.picture!,
           score: night.score,
