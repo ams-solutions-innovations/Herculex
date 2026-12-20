@@ -209,6 +209,9 @@ const maxImageBase64 = 2_600_000;
 /// preseze 150-sekundni wall-clock limit funkcije.
 const maxImages = 4;
 
+/// Photos of one meal: the package, its nutrition table and the plate.
+const maxFoodPhotos = 3;
+
 const dreamPhysiqueConsentVersion = "dream_physique_images_v1";
 const labsConsentVersion = "labs_summary_v1";
 
@@ -427,15 +430,22 @@ export async function handleRequest(req: Request): Promise<Response> {
   try {
     switch (payload.kind) {
       case "food_photo": {
-        const image = validateImage(payload.image);
-        if ("error" in image) return json({ error: image.error }, 400);
+        const rawPhotos = payload.images && payload.images.length > 0
+          ? payload.images
+          : (payload.image ? [payload.image] : []);
+        const photos = validateImages(rawPhotos, maxFoodPhotos);
+        if ("error" in photos) return json({ error: photos.error }, 400);
         const { result, modelVersion } = await generateJson({
           budget,
-          images: [image],
-          promptText: foodPhotoPrompt(payload.userNote),
+          images: photos.images,
+          promptText: foodPhotoPrompt(payload.userNote, photos.images.length),
           temperature: 0.2,
         });
-        return json({ result, provenance: { modelVersion } });
+        // Tells the app how many photos this reading is really based on.
+        return json({
+          result: { ...result, photosAnalyzed: photos.images.length },
+          provenance: { modelVersion },
+        });
       }
 
       case "nutrition_label": {
@@ -861,7 +871,13 @@ export function validateRequestImages(payload: GeminiRequest): string | null {
       }
       return check(images, maxImages);
     }
-    case "food_photo":
+    case "food_photo": {
+      // Old apps send one `image`; newer ones send `images` (and the first
+      // photo as `image` too, so a server that predates `images` still works).
+      const photos = listOrSingle(payload.images, payload.image);
+      if (photos.length === 0) return "Image is required.";
+      return check(photos, maxFoodPhotos);
+    }
     case "nutrition_label":
     case "exercise_identification":
     case "supplement_photo":

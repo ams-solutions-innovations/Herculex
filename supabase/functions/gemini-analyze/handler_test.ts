@@ -556,3 +556,92 @@ Deno.test("labs gives the model less time than the app waits", async () => {
   assertEquals(first, 25_000);
   assert(second <= 20_000 && first + second <= 45_000);
 });
+
+// ── food_photo with up to three photos ────────────────────────────────────
+
+const mealReading = () =>
+  reply(JSON.stringify({
+    name: "Chicken rice bowl",
+    estimatedServingGrams: 420,
+    portionAmount: 1,
+    portionUnit: "bowl",
+    kcalPer100g: 160,
+    proteinPer100g: 12,
+    carbsPer100g: 18,
+    fatPer100g: 4,
+    rating: 8,
+    ratingReason: "Uravnotezen obrok.",
+  }));
+
+Deno.test("food_photo takes one to three photos", () => {
+  const photos = [photo("AQID"), photo("BAUG"), photo("BwgJ")];
+  for (const count of [1, 2, 3]) {
+    assertEquals(
+      validateRequestImages({
+        kind: "food_photo",
+        images: photos.slice(0, count),
+      }),
+      null,
+    );
+  }
+});
+
+Deno.test("food_photo with a fourth photo is refused before quota", async () => {
+  const r = await send({
+    kind: "food_photo",
+    image: photo("AQID"),
+    images: [photo("AQID"), photo("BAUG"), photo("BwgJ"), photo("CgsM")],
+  });
+  assertEquals(r.status, 400);
+  assertEquals(r.body.error, "At most 3 images are allowed.");
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("food_photo with a bad photo among the three is refused before quota", async () => {
+  const r = await send({
+    kind: "food_photo",
+    images: [photo("AQID"), { mimeType: "image/gif", data: "x" }],
+  });
+  assertEquals(r.status, 400);
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("food_photo still takes the single `image` the old app sends", async () => {
+  const r = await send(
+    { kind: "food_photo", image: photo("AQID") },
+    { gemini: [mealReading()] },
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls.length, 1);
+  const [text, ...images] = r.geminiCalls[0].contents[0].parts;
+  assertEquals(images.map((p: Json) => p.inline_data.data), ["AQID"]);
+  assertEquals(text.text.includes("one meal"), false);
+  assertEquals(r.body.result.photosAnalyzed, 1);
+  assertEquals(r.body.result.name, "Chicken rice bowl");
+});
+
+Deno.test("food_photo sends all three photos in one request for one quota unit", async () => {
+  const r = await send(
+    {
+      kind: "food_photo",
+      // The new app sends the first photo as `image` too, for old servers.
+      image: photo("AQID"),
+      images: [photo("AQID"), photo("BAUG"), photo("BwgJ")],
+      userNote: "big bowl",
+    },
+    { gemini: [mealReading()] },
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls.length, 1);
+  assertEquals(r.quotaCalls[0].p_kind, "food_photo");
+  assertEquals(r.geminiCalls.length, 1);
+  const [text, ...images] = r.geminiCalls[0].contents[0].parts;
+  assertEquals(
+    images.map((p: Json) => p.inline_data.data),
+    ["AQID", "BAUG", "BwgJ"],
+  );
+  assert(text.text.includes("3 images show one meal"));
+  assert(text.text.includes("big bowl"));
+  assertEquals(r.body.result.photosAnalyzed, 3);
+  assertEquals(r.body.result.kcalPer100g, 160);
+});

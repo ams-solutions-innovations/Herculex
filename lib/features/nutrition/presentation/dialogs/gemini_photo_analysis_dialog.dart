@@ -2,13 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
+import 'package:herculex/features/nutrition/domain/food_photo_merge.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/food_photo_strip.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/gemini_photo_panels.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
+import 'package:image_picker/image_picker.dart';
 
 class GeminiPhotoAnalysisDialog extends ConsumerStatefulWidget {
   const GeminiPhotoAnalysisDialog({
@@ -18,6 +24,7 @@ class GeminiPhotoAnalysisDialog extends ConsumerStatefulWidget {
     this.mealKey,
     required this.date,
     this.recipeId,
+    this.pickPhoto,
   });
 
   final File imageFile;
@@ -25,6 +32,10 @@ class GeminiPhotoAnalysisDialog extends ConsumerStatefulWidget {
   final String? mealKey;
   final DateTime date;
   final int? recipeId;
+
+  /// Asks the user for another photo of the meal. Null uses the camera or
+  /// the gallery; tests pass their own.
+  final Future<File?> Function(BuildContext context)? pickPhoto;
 
   static Future<bool?> show(
     BuildContext context, {
@@ -56,34 +67,73 @@ class GeminiPhotoAnalysisDialog extends ConsumerStatefulWidget {
 class _GeminiPhotoAnalysisDialogState
     extends ConsumerState<GeminiPhotoAnalysisDialog> {
   final _noteCtrl = TextEditingController();
-  final _nameCtrl = TextEditingController();
-  final _portionCtrl = TextEditingController();
-  final _portionUnitCtrl = TextEditingController();
-  final _gramsCtrl = TextEditingController();
-  final _kcalCtrl = TextEditingController();
-  final _proteinCtrl = TextEditingController();
-  final _carbsCtrl = TextEditingController();
-  final _fatCtrl = TextEditingController();
-  final _fiberCtrl = TextEditingController();
+  final _fields = {
+    for (final f in FoodField.values) f: TextEditingController(),
+  };
+
+  /// Fields the user typed in. A re-analysis never overwrites these.
+  final _confirmed = <FoodField>{};
+  late final List<File> _photos = [widget.imageFile];
 
   bool _analyzing = false;
   bool _saving = false;
   String? _error;
   GeminiFoodAnalysisResult? _result;
 
+  /// How many photos the last request carried.
+  int _photosSent = 1;
+
+  TextEditingController _c(FoodField f) => _fields[f]!;
+
   @override
   void dispose() {
     _noteCtrl.dispose();
-    _nameCtrl.dispose();
-    _portionCtrl.dispose();
-    _portionUnitCtrl.dispose();
-    _gramsCtrl.dispose();
-    _kcalCtrl.dispose();
-    _proteinCtrl.dispose();
-    _carbsCtrl.dispose();
-    _fatCtrl.dispose();
-    _fiberCtrl.dispose();
+    for (final c in _fields.values) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _addPhoto() async {
+    final pick = widget.pickPhoto ?? _pickFromCameraOrGallery;
+    final file = await pick(context);
+    if (file == null || !mounted || !canAddFoodPhoto(_photos.length)) return;
+    setState(() => _photos.add(file));
+  }
+
+  Future<File?> _pickFromCameraOrGallery(BuildContext context) async {
+    final notices = AppNotice.of(context);
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return null;
+    final picked = await pickOrExplain(
+      notices,
+      () => ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      ),
+    );
+    return picked == null ? null : File(picked.path);
   }
 
   Future<void> _startAnalysis() async {
@@ -94,26 +144,26 @@ class _GeminiPhotoAnalysisDialogState
 
     try {
       final analyzer = ref.read(geminiFoodAnalyzerServiceProvider);
-      final result = await analyzer.analyzeFoodPhoto(
-        imageFile: widget.imageFile,
+      final photos = List<File>.of(_photos);
+      final result = await analyzer.analyzeFoodPhotos(
+        imageFiles: photos,
         userNote: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
       );
 
       if (!mounted) return;
+      // Whatever the user already typed stays; the reading only fills the rest.
+      final merged = mergeFoodAnalysis(
+        current: {for (final e in _fields.entries) e.key: e.value.text},
+        confirmed: _confirmed,
+        analysis: result.toFields(),
+      );
       setState(() {
         _analyzing = false;
         _result = result;
-        _nameCtrl.text = result.name;
-        _portionCtrl.text = result.portionAmount.toStringAsFixed(
-          result.portionAmount % 1 == 0 ? 0 : 1,
-        );
-        _portionUnitCtrl.text = result.portionUnit;
-        _gramsCtrl.text = result.estimatedServingGrams.toStringAsFixed(0);
-        _kcalCtrl.text = result.kcalPer100g.toStringAsFixed(0);
-        _proteinCtrl.text = result.proteinPer100g.toStringAsFixed(1);
-        _carbsCtrl.text = result.carbsPer100g.toStringAsFixed(1);
-        _fatCtrl.text = result.fatPer100g.toStringAsFixed(1);
-        _fiberCtrl.text = (result.fiberPer100g ?? 0).toStringAsFixed(1);
+        _photosSent = photos.length;
+        for (final e in merged.entries) {
+          _c(e.key).text = e.value;
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -125,18 +175,17 @@ class _GeminiPhotoAnalysisDialogState
   }
 
   Future<void> _saveAndLog() async {
-    final name = _nameCtrl.text.trim();
+    final name = _c(FoodField.name).text.trim();
     if (name.isEmpty) return;
 
-    final servingGrams = parseDecimal(_gramsCtrl.text) ?? 100;
-    final portionAmount = parseDecimal(_portionCtrl.text) ?? 1;
-    final portionUnit = _portionUnitCtrl.text.trim().isEmpty
-        ? 'serving'
-        : _portionUnitCtrl.text.trim();
-    final kcalPer100g = parseDecimal(_kcalCtrl.text) ?? 0;
-    final proteinPer100g = parseDecimal(_proteinCtrl.text) ?? 0;
-    final carbsPer100g = parseDecimal(_carbsCtrl.text) ?? 0;
-    final fatPer100g = parseDecimal(_fatCtrl.text) ?? 0;
+    final servingGrams = parseDecimal(_c(FoodField.servingGrams).text) ?? 100;
+    final portionAmount = parseDecimal(_c(FoodField.portionAmount).text) ?? 1;
+    final unitText = _c(FoodField.portionUnit).text.trim();
+    final portionUnit = unitText.isEmpty ? 'serving' : unitText;
+    final kcalPer100g = parseDecimal(_c(FoodField.kcalPer100g).text) ?? 0;
+    final proteinPer100g = parseDecimal(_c(FoodField.proteinPer100g).text) ?? 0;
+    final carbsPer100g = parseDecimal(_c(FoodField.carbsPer100g).text) ?? 0;
+    final fatPer100g = parseDecimal(_c(FoodField.fatPer100g).text) ?? 0;
 
     final proceed = await confirmEndFastOnFoodLog(context, ref);
     if (!proceed || !mounted) return;
@@ -190,6 +239,19 @@ class _GeminiPhotoAnalysisDialogState
       });
     }
   }
+
+  Widget _field(
+    FoodField field,
+    String label, {
+    String? suffix,
+    bool decimal = false,
+  }) => GeminiNumberField(
+    controller: _c(field),
+    label: label,
+    suffix: suffix,
+    decimal: decimal,
+    onEdited: () => _confirmed.add(field),
+  );
 
   Color _ratingColor(double rating) {
     if (rating >= 8.0) return Colors.green.shade600;
@@ -251,23 +313,15 @@ class _GeminiPhotoAnalysisDialogState
                 controller: controller,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      height: 180,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainer,
-                        image: DecorationImage(
-                          image: FileImage(widget.imageFile),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
+                  FoodPhotoStrip(
+                    photos: _photos,
+                    editable: !_analyzing && !_saving,
+                    onAdd: _addPhoto,
+                    onRemove: (i) => setState(() => _photos.removeAt(i)),
                   ),
                   const SizedBox(height: 16),
                   if (_error != null) ...[
-                    _ErrorPanel(error: _error!),
+                    GeminiErrorPanel(error: _error!),
                     const SizedBox(height: 16),
                   ],
                   if (_result == null && !_analyzing) ...[
@@ -327,8 +381,8 @@ class _GeminiPhotoAnalysisDialogState
                         children: [
                           const CircularProgressIndicator(),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Herculex AI is analyzing photo and ingredients...',
+                          Text(
+                            'Herculex AI is analyzing your ${_photos.length == 1 ? 'photo' : 'photos'} and ingredients...',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
@@ -344,10 +398,22 @@ class _GeminiPhotoAnalysisDialogState
                     ),
                     const SizedBox(height: 40),
                   ] else if (_result != null) ...[
-                    _RatingPanel(
+                    GeminiRatingPanel(
                       result: _result!,
                       color: _ratingColor(_result!.rating),
                     ),
+                    if (_photosSent > _result!.photosAnalyzed) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Only ${_result!.photosAnalyzed} of $_photosSent '
+                        'photos could be read. The reading may be rougher '
+                        'than with all of them.',
+                        key: const ValueKey('food-photos-partly-read'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     Text(
                       'Meal details',
@@ -356,23 +422,23 @@ class _GeminiPhotoAnalysisDialogState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _NumberField(controller: _nameCtrl, label: 'Food name'),
+                    _field(FoodField.name, 'Food name'),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
-                          child: _NumberField(
-                            controller: _portionCtrl,
-                            label: 'Serving quantity',
+                          child: _field(
+                            FoodField.portionAmount,
+                            'Serving quantity',
                             suffix: '×',
                             decimal: true,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _NumberField(
-                            controller: _portionUnitCtrl,
-                            label: 'Measure (scoop, nugget…)',
+                          child: _field(
+                            FoodField.portionUnit,
+                            'Measure (scoop, nugget…)',
                           ),
                         ),
                       ],
@@ -381,17 +447,17 @@ class _GeminiPhotoAnalysisDialogState
                     Row(
                       children: [
                         Expanded(
-                          child: _NumberField(
-                            controller: _gramsCtrl,
-                            label: 'Total weight (g)',
+                          child: _field(
+                            FoodField.servingGrams,
+                            'Total weight (g)',
                             suffix: 'g',
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _NumberField(
-                            controller: _kcalCtrl,
-                            label: 'Calories / 100g',
+                          child: _field(
+                            FoodField.kcalPer100g,
+                            'Calories / 100g',
                             suffix: 'kcal',
                           ),
                         ),
@@ -409,27 +475,27 @@ class _GeminiPhotoAnalysisDialogState
                     Row(
                       children: [
                         Expanded(
-                          child: _NumberField(
-                            controller: _proteinCtrl,
-                            label: 'Protein',
+                          child: _field(
+                            FoodField.proteinPer100g,
+                            'Protein',
                             suffix: 'g',
                             decimal: true,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: _NumberField(
-                            controller: _carbsCtrl,
-                            label: 'Carbs',
+                          child: _field(
+                            FoodField.carbsPer100g,
+                            'Carbs',
                             suffix: 'g',
                             decimal: true,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: _NumberField(
-                            controller: _fatCtrl,
-                            label: 'Fat',
+                          child: _field(
+                            FoodField.fatPer100g,
+                            'Fat',
                             suffix: 'g',
                             decimal: true,
                           ),
@@ -463,7 +529,11 @@ class _GeminiPhotoAnalysisDialogState
                       child: TextButton.icon(
                         onPressed: () => setState(() => _result = null),
                         icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('Re-analyze photo'),
+                        label: Text(
+                          _photos.length == 1
+                              ? 'Re-analyze photo'
+                              : 'Re-analyze photos',
+                        ),
                       ),
                     ),
                   ],
@@ -472,122 +542,6 @@ class _GeminiPhotoAnalysisDialogState
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorPanel extends StatelessWidget {
-  const _ErrorPanel({required this.error});
-
-  final String error;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.red.shade900.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade300),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, color: Colors.red.shade300),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              error,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.red.shade300),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RatingPanel extends StatelessWidget {
-  const _RatingPanel({required this.result, required this.color});
-
-  final GeminiFoodAnalysisResult result;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.star, size: 16, color: Colors.white),
-                const SizedBox(width: 4),
-                Text(
-                  'Food score: ${result.rating.toStringAsFixed(1)} / 10',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            result.ratingReason,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(height: 1.3),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NumberField extends StatelessWidget {
-  const _NumberField({
-    required this.controller,
-    required this.label,
-    this.suffix,
-    this.decimal = false,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String? suffix;
-  final bool decimal;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: suffix == null
-          ? TextInputType.text
-          : TextInputType.numberWithOptions(decimal: decimal),
-      decoration: InputDecoration(
-        labelText: label,
-        suffixText: suffix,
-        filled: true,
-        fillColor: AppColors.surfaceContainer,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

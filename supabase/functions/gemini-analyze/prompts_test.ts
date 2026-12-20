@@ -86,3 +86,18 @@ Deno.test("food prompts require a practical, physically grounded portion", () =>
   assert(label.includes("Do not use ml for solid foods"));
   assert(photo.includes('"brand": "Herculex AI"'));
 });
+
+Deno.test("food photo prompt is unchanged for one photo", () => {
+  assertEquals(foodPhotoPrompt("2 eggs", 1), foodPhotoPrompt("2 eggs"));
+  assertEquals(foodPhotoPrompt(null, 1).includes("one meal"), false);
+});
+
+Deno.test("food photo prompt explains several photos of one meal", () => {
+  const prompt = foodPhotoPrompt(null, 3);
+  assert(prompt.includes("3 images show one meal"));
+  // A printed nutrition table beats an estimate from the plate.
+  assert(prompt.includes("printed nutrition table"));
+  assert(prompt.includes("Do not count the same food twice"));
+  // The answer is still one JSON object in the same shape.
+  assert(prompt.includes('"portionAmount"'));
+});
