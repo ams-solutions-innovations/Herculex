@@ -8,7 +8,54 @@ Sizes: **S** ≤ ½ day · **M** 1–2 days · **L** 3+ days.
 
 ---
 
-## Wave 1: quick wins for daily use (S)
+## Status (2026-12-20)
+- **Wave 1 done:** merged and pushed (449ca7f7), installed. 1.8 had already shipped in 0877e451.
+- **Next:** Wave 1 v2 (below). After that, 2A → 2B → 2C, then Wave 3.
+
+## Wave 1 v2: the founder's phone pass, 20 Dec (S, plus one M first)
+
+### 1v2.1 Lag is back: the watch outbox · M (do first)
+- The phone is "slowly starting to lag again". This matches the open p1 task: iOS builds have shipped without the watch app since 58158c00. Nothing acknowledges the packets, so `watch-transport.json` keeps growing, and `WatchDiskStore.update` rewrites it on the main thread.
+- **Fix in Swift only, no pbxproj change:**
+  - A catalog/workouts publish replaces the queued packet of the same kind instead of appending.
+  - Cap the outbox, dropping the oldest packet of the same kind.
+  - Move disk writes off the main thread (a serial queue).
+  - Log the outbox size on launch.
+- Re-embedding the watch app (the pbxproj part) stays a separate task.
+
+### 1v2.2 Save a workout as a template · S
+- Tap a past workout → "Save as template" (name prefilled from the workout). `TemplatesRepository.saveSessionAsTemplate` already exists; only the watch uses it today. Works for imported Hevy workouts too.
+
+### 1v2.3 Template editor · S–M
+- "Add Exercise" becomes a pill button at the top, plus a second one at the bottom of the list.
+- The "EXERCISES" label row stops crowding it; the exercise name gets its room back (swap and delete icons shouldn't squeeze it).
+- Each template set can change type (normal / warm-up / drop / failure, and grouping into a superset), reusing `set_type_menu.dart` from the active workout.
+
+### 1v2.4 Session context sheet + effort · M
+`report_context_sheet.dart`:
+- "Why did you change the workout?" only when the workout really deviated from a plan/template the user started. Never for imported or Health workouts.
+- Nothing preselected; drop the "Unknown" default.
+- Chips laid out in an even grid; the last card no longer clipped at the bottom; cards inside the right edge.
+- **Effort (Todoist 6jCqXgH4QpVvV7WP):** a 1–10 effort rating in Herculex's own style, like Apple Fitness. Asked after Finish, editable from workout history, shown in the report. If it needs a column, stop and ask first: schema = five chores.
+
+### 1v2.5 Fasting details · S
+- Delete button: solid red circle with a white or black icon, based on the app theme, not a red icon on blue.
+- When "Eaten during the fast" > 0, say so in plain words next to the times, and offer "End the fast at the first meal (08:01)".
+
+### 1v2.6 Workout history month dividers · S
+- Sticky month headers ("December 2026") with the month's count and total time.
+
+### 1v2.7 Profile body stats collapsible · S
+- The body stats section collapses and expands, and inside it "Show more / less" for the detailed measurements (inseam etc.). The state is remembered.
+
+### 1v2.8 Workout summary chips · S
+- The chip row (icon · kcal · time) wraps instead of clipping. "≈0 kcal" is hidden or estimated. The type icon is legible.
+
+Not changing: Wind down "I'm done" only closes the screen, so it already works as cancel.
+
+---
+
+## Wave 1: quick wins for daily use (S): DONE
 
 ### 1.1 Fasting: edit when a fast ended · S–M
 - **Want:** after ending a fast through a template/schedule, change the real end time. Also go back later and fix it.
@@ -102,9 +149,44 @@ Sizes: **S** ≤ ½ day · **M** 1–2 days · **L** 3+ days.
 ### 2.6 Edit a logged weight's date and time (existing p2) · S–M
 - As described in the task: reuse the full weigh-in sheet for edits.
 
+### 2.7 Solid block at the bottom of the screen · S–M (with 2.1)
+- On the workout screen, "Today's training" and most of the app, the bottom area is a flat block of solid colour instead of the content running under a translucent navbar. Find the source (a Scaffold `bottomNavigationBar` container, a SafeArea with a colour, or a padding box) and fix it once in the shell, not per screen. Belongs with the navbar work.
+
+---
+
+## Wave 2C: workout settings, import review, multi-photo (M)
+
+### 2C.1 Workout settings in Settings, Hevy-inspired · M
+- A simplified grouped list (icon · title · chevron) in Settings → Workouts. It moves the in-workout sheet's options (rest timer, units, keep awake, plate calculator, performance hint) there, so they're reachable outside a workout too.
+- Adds what's missing:
+  - timer sound + volume;
+  - a sound on checking a set;
+  - a live PR alert;
+  - an RPE on/off toggle;
+  - superset auto-scroll;
+  - first weekday (check where `weekStart` is used today).
+- Heart-rate strap (Bluetooth): a separate L task, not here.
+
+### 2C.2 Import replace review · M (Todoist 6jCqgfRFJxW8FCWP)
+- When a Hevy CSV import would replace Apple Health summaries (`_replacedSummaries`), show a modal you swipe left/right through, one pair per page: the Health entry (time, type, kcal) → the replacement (workout name, exercises, sets). Per pair: Replace / Keep both / Skip. Only then import.
+
+### 2C.3 Food AI with up to 3 photos · M
+- Today the food photo flow picks one image. Allow up to 3: the front label, the nutrition table and the plate. Send them in one `gemini-analyze` request and merge the result.
+- Edge Function change: deployed by hand. Download the live source and compare first, then wait for the founder's go.
+
 ---
 
 ## Wave 3: large features (L)
+
+### 3.0 Workouts from screenshots (several images) · L, first in Wave 3
+- Raised in priority: the founder does this today by hand (Instagram routines, Hevy routines).
+- Expands the existing "Photo of a workout plan" task:
+  - pick several images at once;
+  - extract exercises/sets/reps;
+  - map names via `import_exercise_resolver`;
+  - a review screen;
+  - Save as template / Log as workout.
+- AI never writes; the user confirms. Shares the multi-image plumbing with 2C.3.
 
 ### 3.1 Lock-screen voice log widget ("food ramble") · L
 - **Want:** tap a lock-screen widget → the app opens straight into the existing ramble voice flow (`rambler_food_dialog.dart`, `speech_to_text`) → talk → confirm, or say "ok that's it" → it logs and closes.
@@ -133,7 +215,7 @@ Sizes: **S** ≤ ½ day · **M** 1–2 days · **L** 3+ days.
 ---
 
 ## Order and open questions
-- Wave 1 → Wave 2 → Wave 3. 2.2 and 3.2 overlap (colours/cards), so do 2.2 with 3.2's tokens in mind.
+- Wave 1 v2 → 2A → 2B (2.1, 2.2, 2.7) → 2C → Wave 3 (3.0 first). One at a time: several waves touch the same screens. 2.2 and 3.2 overlap (colours/cards), so do 2.2 with 3.2's tokens in mind.
 - Founder decides:
   - the wording for 1.8;
   - the stop phrase(s) for 3.1 (English only, or Slovenian too?);
