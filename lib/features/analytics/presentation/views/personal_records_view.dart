@@ -181,10 +181,11 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: HxSpace.x8),
       child: Column(
         children: [
-          Icon(
-            Icons.emoji_events_outlined,
-            size: 48,
-            color: theme.colorScheme.onSurfaceVariant,
+          HxEmptyFigure(
+            doodle: HxDoodleId.newPr,
+            icon: Icons.emoji_events_outlined,
+            iconSize: 48,
+            iconColor: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: HxSpace.x3),
           Text('No PRs yet', style: theme.textTheme.titleMedium),

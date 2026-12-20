@@ -99,9 +99,7 @@ List<WorkoutTemplateData> _applyTemplateOrder(
   List<int>? order,
 ) {
   if (order == null || order.isEmpty) return templates;
-  final indexById = {
-    for (var i = 0; i < order.length; i++) order[i]: i,
-  };
+  final indexById = {for (var i = 0; i < order.length; i++) order[i]: i};
   final sorted = List<WorkoutTemplateData>.from(templates);
   sorted.sort((a, b) {
     final ia = indexById[a.id];
@@ -463,15 +461,9 @@ class _MacOsFolderPainter extends CustomPainter {
         radius: const Radius.circular(radius),
       )
       ..lineTo(w, h - radius)
-      ..arcToPoint(
-        Offset(w - radius, h),
-        radius: const Radius.circular(radius),
-      )
+      ..arcToPoint(Offset(w - radius, h), radius: const Radius.circular(radius))
       ..lineTo(radius, h)
-      ..arcToPoint(
-        Offset(0, h - radius),
-        radius: const Radius.circular(radius),
-      )
+      ..arcToPoint(Offset(0, h - radius), radius: const Radius.circular(radius))
       ..close();
 
     // Soft ambient shadow behind the folder silhouette.
@@ -641,7 +633,7 @@ class _TemplateTile extends ConsumerWidget {
   final VoidCallback? onDragStarted;
   final VoidCallback? onDragEnded;
   final void Function(WorkoutTemplateData dragged, WorkoutTemplateData target)?
-      onHoverOver;
+  onHoverOver;
   const _TemplateTile({
     required this.template,
     this.onDragStarted,
@@ -680,9 +672,7 @@ class _TemplateTile extends ConsumerWidget {
               boxShadow: [
                 BoxShadow(
                   color: theme.colorScheme.shadow.withValues(
-                    alpha: isDragging
-                        ? 0.18
-                        : (hx.isDark ? 0.22 : 0.06),
+                    alpha: isDragging ? 0.18 : (hx.isDark ? 0.22 : 0.06),
                   ),
                   blurRadius: isDragging ? 20 : 14,
                   offset: Offset(0, isDragging ? 8 : 4),
@@ -778,16 +768,10 @@ class _TemplateTile extends ConsumerWidget {
             color: Colors.transparent,
             child: SizedBox(
               width: constraints.maxWidth,
-              child: Opacity(
-                opacity: 0.94,
-                child: buildPill(isDragging: true),
-              ),
+              child: Opacity(opacity: 0.94, child: buildPill(isDragging: true)),
             ),
           ),
-          childWhenDragging: Opacity(
-            opacity: 0.35,
-            child: buildPill(),
-          ),
+          childWhenDragging: Opacity(opacity: 0.35, child: buildPill()),
           child: buildPill(),
         );
 
@@ -875,11 +859,7 @@ class _CircuitTile extends ConsumerWidget {
                   color: hx.primaryContainer.withValues(alpha: 0.4),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.repeat_rounded,
-                  size: 22,
-                  color: hx.primary,
-                ),
+                child: Icon(Icons.repeat_rounded, size: 22, color: hx.primary),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1207,7 +1187,8 @@ class _TemplateMenuSheet extends StatelessWidget {
                 context: nav.context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (_) => _MoveTemplateSheet(template: template, ref: ref),
+                builder: (_) =>
+                    _MoveTemplateSheet(template: template, ref: ref),
               );
             },
           ),
@@ -1240,8 +1221,7 @@ class _MoveTemplateSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final folders = ref.read(workoutFoldersProvider).valueOrNull ?? const [];
     final targets = <({int? id, String emoji, String name})>[
-      if (template.folderId != null)
-        (id: null, emoji: '📂', name: 'No folder'),
+      if (template.folderId != null) (id: null, emoji: '📂', name: 'No folder'),
       for (final f in folders)
         if (f.id != template.folderId) (id: f.id, emoji: f.emoji, name: f.name),
     ];
@@ -1407,7 +1387,9 @@ class _CustomizeFolderSheet extends StatefulWidget {
 
 class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
   late String _emoji = widget.folder.emoji;
-  late int? _colorValue = widget.ref.read(_folderColorsProvider)[widget.folder.id];
+  late int? _colorValue = widget.ref.read(
+    _folderColorsProvider,
+  )[widget.folder.id];
 
   static const _emojis = [
     '📦',
@@ -1612,11 +1594,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
                       ),
                     ),
                     child: _colorValue == argb
-                        ? const Icon(
-                            Icons.check,
-                            size: 16,
-                            color: Colors.white,
-                          )
+                        ? const Icon(Icons.check, size: 16, color: Colors.white)
                         : null,
                   ),
                 ),
@@ -1824,10 +1802,11 @@ class _EmptyState extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(
-              Icons.folder_copy_outlined,
-              size: 48,
-              color: AppColors.primary,
+            HxEmptyFigure(
+              doodle: HxDoodleId.squatDay,
+              icon: Icons.folder_copy_outlined,
+              iconSize: 48,
+              iconColor: AppColors.primary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -1966,16 +1945,18 @@ class _TemplateDetailView extends ConsumerWidget {
     final theme = Theme.of(context);
     // Keep the header fresh after the user edits the template.
     final current = ref
-            .watch(templatesRepositoryProvider)
-            .watchTemplates(folderId: -1);
+        .watch(templatesRepositoryProvider)
+        .watchTemplates(folderId: -1);
     return StreamBuilder<List<WorkoutTemplateData>>(
       stream: current,
       builder: (context, snap) {
-        final t = snap.data?.where((e) => e.id == template.id).firstOrNull ??
+        final t =
+            snap.data?.where((e) => e.id == template.id).firstOrNull ??
             template;
         final exercises =
             ref.watch(templateExercisesProvider(t.id)).asData?.value ?? [];
-        final catalog = ref
+        final catalog =
+            ref
                 .watch(exerciseCatalogProvider(const ExerciseCatalogFilter()))
                 .asData
                 ?.value ??
@@ -1991,8 +1972,7 @@ class _TemplateDetailView extends ConsumerWidget {
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit template',
-                onPressed: () =>
-                    TemplateBuilderView.show(context, existing: t),
+                onPressed: () => TemplateBuilderView.show(context, existing: t),
               ),
             ],
           ),
@@ -2000,8 +1980,9 @@ class _TemplateDetailView extends ConsumerWidget {
               ? Center(
                   child: Text(
                     'No exercises yet',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.secondary),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.secondary,
+                    ),
                   ),
                 )
               : ListView(
@@ -2010,17 +1991,22 @@ class _TemplateDetailView extends ConsumerWidget {
                     if ((t.notes ?? '').trim().isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(t.notes!, style: theme.textTheme.bodyMedium),
+                        child: Text(
+                          t.notes!,
+                          style: theme.textTheme.bodyMedium,
+                        ),
                       ),
                     for (final te in exercises)
                       _TemplateDetailExercise(
                         te: te,
-                        name: catalog
+                        name:
+                            catalog
                                 .where((c) => c.id == te.exerciseId)
                                 .firstOrNull
                                 ?.name ??
                             '…',
-                        muscle: catalog
+                        muscle:
+                            catalog
                                 .where((c) => c.id == te.exerciseId)
                                 .firstOrNull
                                 ?.primaryMuscle ??
@@ -2030,17 +2016,17 @@ class _TemplateDetailView extends ConsumerWidget {
                 ),
           floatingActionButton:
               ref.read(platformCapabilitiesProvider).hasLiveWorkout
-                  ? FloatingActionButton.extended(
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        await ref
-                            .read(templatesRepositoryProvider)
-                            .startSessionFromTemplate(t.id);
-                      },
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Start Workout'),
-                    )
-                  : null,
+              ? FloatingActionButton.extended(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await ref
+                        .read(templatesRepositoryProvider)
+                        .startSessionFromTemplate(t.id);
+                  },
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Start Workout'),
+                )
+              : null,
         );
       },
     );
@@ -2061,8 +2047,8 @@ class _TemplateDetailExercise extends ConsumerWidget {
     final reps = s.targetReps != null
         ? '${s.targetReps}'
         : (s.targetRepsMin != null && s.targetRepsMax != null)
-            ? '${s.targetRepsMin}-${s.targetRepsMax}'
-            : '–';
+        ? '${s.targetRepsMin}-${s.targetRepsMax}'
+        : '–';
     final w = s.targetWeightKg;
     final weight = w == null
         ? ''
@@ -2097,18 +2083,19 @@ class _TemplateDetailExercise extends ConsumerWidget {
         children: [
           Text(
             name,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (muscle.isNotEmpty)
             Text(
               muscle,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: AppColors.secondary),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.secondary,
+              ),
             ),
           const SizedBox(height: 8),
-          for (final l in lines)
-            Text(l, style: theme.textTheme.bodyMedium),
+          for (final l in lines) Text(l, style: theme.textTheme.bodyMedium),
         ],
       ),
     );

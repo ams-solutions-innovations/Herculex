@@ -41,27 +41,44 @@ class HxDoodleColors extends ColorMapper {
   };
 
   /// Every colour a drawing may use (0xRRGGBB).
-  static final Set<int> dayKeys = {0x1C2B22, 0xFBF7EF, 0xE07A3F, 0x1F4D3A, ..._spot.keys};
+  static final Set<int> dayKeys = {
+    0x1C2B22,
+    0xFBF7EF,
+    0xE07A3F,
+    0x1F4D3A,
+    ..._spot.keys,
+  };
 
   /// Keys that are filled areas (ink must read on them).
   static const Set<int> fillKeys = {
-    0xFBF7EF, 0xCFE3C8, 0xEADFC8, 0xD6E6E4, 0xF6E1D2, 0xE4E0EE,
-    0xF2C46B, 0xBFDCD8, 0x8FC2BC, 0xE9D9C4,
+    0xFBF7EF,
+    0xCFE3C8,
+    0xEADFC8,
+    0xD6E6E4,
+    0xF6E1D2,
+    0xE4E0EE,
+    0xF2C46B,
+    0xBFDCD8,
+    0x8FC2BC,
+    0xE9D9C4,
   };
 
   /// The mapped colour for a day key.
   Color? operator [](int dayKey) => _map[dayKey];
 
   @override
-  Color substitute(String? id, String elementName, String attributeName, Color color) =>
-      _map[color.toARGB32() & 0xFFFFFF] ?? color;
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) => _map[color.toARGB32() & 0xFFFFFF] ?? color;
 
   @override
   bool operator ==(Object other) =>
       other is HxDoodleColors && mapEquals(other._map, _map);
 
   @override
-  int get hashCode => Object.hashAll(
-    _map.entries.expand((e) => [e.key, e.value]),
-  );
+  int get hashCode =>
+      Object.hashAll(_map.entries.expand((e) => [e.key, e.value]));
 }

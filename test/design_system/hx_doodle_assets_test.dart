@@ -6,12 +6,13 @@ import 'package:herculex/design_system/components/hx_doodle/hx_doodle_id.dart';
 
 void main() {
   test('ids and files match one to one', () {
-    final files = Directory('assets/doodles')
-        .listSync()
-        .whereType<File>()
-        .map((f) => f.path.split('/').last)
-        .toSet();
-    expect(HxDoodleId.values.map((i) => i.asset.split('/').last).toSet(), files);
+    final files = Directory(
+      'assets/doodles',
+    ).listSync().whereType<File>().map((f) => f.path.split('/').last).toSet();
+    expect(
+      HxDoodleId.values.map((i) => i.asset.split('/').last).toSet(),
+      files,
+    );
     expect(HxDoodleId.values.length, lessThanOrEqualTo(20)); // D5
   });
 
@@ -19,7 +20,13 @@ void main() {
     for (final id in HxDoodleId.values) {
       final s = File(id.asset).readAsStringSync();
       expect(s, contains('viewBox="0 0 120 120"'), reason: id.name);
-      for (final banned in ['<text', 'style=', 'class=', 'Gradient', 'opacity=']) {
+      for (final banned in [
+        '<text',
+        'style=',
+        'class=',
+        'Gradient',
+        'opacity=',
+      ]) {
         expect(s.contains(banned), isFalse, reason: '${id.name} has $banned');
       }
       expect(s.length, lessThan(8192), reason: id.name);
