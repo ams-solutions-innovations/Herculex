@@ -154,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(selectedSleepDateProvider), shown);
     expect(find.text(tonight), findsNothing);
-    await tester.tap(find.text('Back to last night'));
+    await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
     expectFirst(tester, tonightFirst: false);
   });
@@ -243,7 +243,7 @@ void main() {
     expect(find.text('Tuesday, Dec 8'), findsOneWidget);
     expect(find.text('Wind down'), findsNothing);
     expect(find.text('How did you sleep?'), findsNothing);
-    await tester.tap(find.text('Back to last night'));
+    await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
     expectFirst(tester, tonightFirst: false);
     await swipe(last, -180);

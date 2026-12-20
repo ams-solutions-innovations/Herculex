@@ -34,21 +34,48 @@ void main() {
   ) async {
     final container = await pumpSleepPage(tester, prefs: prefs);
     expect(find.text('Last night, Tue 8 to Wed 9 Dec'), findsOneWidget);
-    expect(find.text('Back to last night'), findsNothing);
+    expect(find.text('Today'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Tuesday, Dec 8'), findsOneWidget);
     expect(find.text('Last night'), findsNothing);
     expect(find.text('Tonight'), findsNothing);
-    expect(find.text('Back to last night'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(container.read(selectedSleepDateProvider).day, 8);
 
-    await tester.tap(find.text('Back to last night'));
+    await tester.tap(find.text('Today'));
     await tester.pumpAndSettle();
-    expect(find.text('Back to last night'), findsNothing);
+    expect(find.text('Today'), findsNothing);
     expect(find.text('Last night, Tue 8 to Wed 9 Dec'), findsOneWidget);
     expect(container.read(selectedSleepDateProvider).day, 9);
+  });
+
+  testWidgets('the dated Today shortcut stays above the navigation on scroll', (
+    tester,
+  ) async {
+    await pumpSleepPage(tester, prefs: prefs);
+    tester.view.physicalSize = const Size(360, 640);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous night'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(find.text('Last night, Tue 8 to Wed 9 Dec'), findsOneWidget);
+    expect(find.text('Tuesday, Dec 8'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Tue, Dec 8, 2026'), findsOneWidget);
+    final today = find.widgetWithText(TextButton, 'Today');
+    final before = tester.getCenter(today);
+    expect(before.dy, lessThan(540));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -360),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(today), before);
+    await tester.tap(today);
+    await tester.pumpAndSettle();
+    expect(today, findsNothing);
   });
 
   testWidgets('cards slide in from the side the day came from', (tester) async {

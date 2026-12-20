@@ -26,7 +26,6 @@ class _DateNavigator extends StatelessWidget {
     required this.tonightFirst,
     required this.onPrevious,
     required this.onNext,
-    required this.onToday,
   });
 
   final DateTime date;
@@ -34,7 +33,6 @@ class _DateNavigator extends StatelessWidget {
   final bool tonightFirst;
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
-  final VoidCallback onToday;
 
   @override
   Widget build(BuildContext context) {
@@ -46,47 +44,74 @@ class _DateNavigator extends StatelessWidget {
         borderRadius: HxRadius.lgAll,
         border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.25)),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
-                visualDensity: VisualDensity.compact,
-                tooltip: tonightFirst ? 'Last night' : 'Previous night',
-                onPressed: onPrevious,
-              ),
-              Expanded(
-                child: Text(
-                  isToday
-                      ? sleepNightHeader(date, tonight: tonightFirst)
-                      : DateFormat('EEEE, MMM d').format(date),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+          IconButton(
+            icon: const Icon(Icons.chevron_left_rounded),
+            visualDensity: VisualDensity.compact,
+            tooltip: tonightFirst ? 'Last night' : 'Previous night',
+            onPressed: onPrevious,
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: HxMotion.scaled(context, HxMotion.base),
+              child: Text(
+                isToday
+                    ? sleepNightHeader(date, tonight: tonightFirst)
+                    : DateFormat('EEEE, MMM d').format(date),
+                key: ValueKey((date, isToday, tonightFirst)),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
-                visualDensity: VisualDensity.compact,
-                tooltip: isToday ? 'Tonight' : 'Next night',
-                onPressed: onNext,
-              ),
-            ],
-          ),
-          if (!isToday)
-            TextButton.icon(
-              onPressed: onToday,
-              icon: const Icon(Icons.today_rounded, size: 18),
-              label: const Text('Back to last night'),
             ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right_rounded),
+            visualDensity: VisualDensity.compact,
+            tooltip: isToday ? 'Tonight' : 'Next night',
+            onPressed: onNext,
+          ),
         ],
       ),
     );
   }
+}
+
+class _HistoryPill extends StatelessWidget {
+  const _HistoryPill({required this.date, required this.onToday});
+
+  final DateTime date;
+  final VoidCallback onToday;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.hx.surfaceContainerLowest,
+    elevation: 6,
+    shape: StadiumBorder(side: BorderSide(color: context.hx.outlineVariant)),
+    child: Padding(
+      padding: const EdgeInsets.only(left: HxSpace.x4, right: HxSpace.x1),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              DateFormat('EEE, MMM d, y').format(date),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          const SizedBox(width: HxSpace.x2),
+          TextButton.icon(
+            onPressed: onToday,
+            icon: const Icon(Icons.today_rounded, size: 18),
+            label: const Text('Today'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// A card that slides in when the day changes.

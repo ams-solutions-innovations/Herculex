@@ -291,7 +291,6 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
         tonightFirst: tonightFirst,
         onPrevious: previous,
         onNext: tonightFirst ? null : next,
-        onToday: _backToLastNight,
       ),
       const SizedBox(height: HxSpace.x4),
       SleepCheckInCard(
@@ -357,6 +356,18 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       },
       child: HxScreenShell(
         title: 'Sleep & Recovery',
+        pinnedBottom: night.isToday
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(bottom: HxNavBar.clearanceOf(context)),
+                child: Center(
+                  heightFactor: 1,
+                  child: _HistoryPill(
+                    date: night.date,
+                    onToday: _backToLastNight,
+                  ),
+                ),
+              ),
         // A tab has nothing to go back to.
         showBack: ModalRoute.of(context)?.canPop ?? false,
         actions: [
