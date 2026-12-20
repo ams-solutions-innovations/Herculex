@@ -19,9 +19,8 @@ const _pulseDuration = Duration(milliseconds: 700);
 
 /// Last night at a glance: the ring, and one line on what happened.
 ///
-/// With [playIntro] the ring draws the night round the clock, then the score
-/// counts up and the verdict fades in. The caller says so once a day; with
-/// Reduce Motion on, or without it, the card opens complete.
+/// Once per visit the ring draws the night, the score counts up and the
+/// verdict fades in. With Reduce Motion on the card opens complete.
 class SleepSummaryCard extends ConsumerStatefulWidget {
   const SleepSummaryCard({
     super.key,
@@ -33,8 +32,7 @@ class SleepSummaryCard extends ConsumerStatefulWidget {
     required this.headline,
     required this.use24h,
     this.onWhy,
-    this.playIntro = false,
-    this.onIntroStarted,
+    required this.takeIntro,
   });
 
   final SleepRecord record;
@@ -52,11 +50,8 @@ class SleepSummaryCard extends ConsumerStatefulWidget {
   /// Opens the reasons; only shown where no other card offers it.
   final VoidCallback? onWhy;
 
-  /// Draw the night on arrival.
-  final bool playIntro;
-
-  /// Called when the intro starts, so the day can be remembered.
-  final VoidCallback? onIntroStarted;
+  /// Claims the animation for this visit when the card becomes visible.
+  final bool Function() takeIntro;
 
   @override
   ConsumerState<SleepSummaryCard> createState() => _SleepSummaryCardState();
@@ -113,9 +108,8 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (widget.playIntro && !HxMotion.isReduced(context)) {
+    if (widget.takeIntro() && !HxMotion.isReduced(context)) {
       _intro.forward();
-      widget.onIntroStarted?.call();
     } else {
       _intro.value = 1;
     }

@@ -88,7 +88,10 @@ part 'sleep_tracking_view/_affects_cards.part.dart';
 /// Last night, tonight, what the body did, the week and what affects sleep, in cards
 /// the user can reorder and hide.
 class SleepTrackingView extends ConsumerStatefulWidget {
-  const SleepTrackingView({super.key});
+  const SleepTrackingView({super.key, this.active = true});
+
+  /// PageView may build an adjacent tab before the person actually visits it.
+  final bool active;
 
   @override
   ConsumerState<SleepTrackingView> createState() => _SleepTrackingViewState();
@@ -105,6 +108,26 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
   /// switch never overrides that while the page stays open.
   bool _choseSection = false;
   bool _isSyncing = false;
+  int _visit = 0;
+  bool _introPlayed = false;
+
+  @override
+  void didUpdateWidget(SleepTrackingView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      _visit++;
+      _introPlayed = false;
+    }
+  }
+
+  // Slivers can unmount and later recreate the same card without rebuilding
+  // this list. Decide at mount time, once per active visit.
+  bool _takeIntro() {
+    if (!widget.active || _introPlayed) return false;
+    _introPlayed = true;
+    return true;
+  }
+
   double _horizontalDragDistance = 0;
 
   /// Brings the next day's cards in from the side it was swiped from.

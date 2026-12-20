@@ -1,10 +1,11 @@
-// The Sleep ring draws the night on the first open of each day, and the screen
-// opens complete after that, with Reduce Motion on, and when stepping days.
+// The ring draws once per visit, including when a retained tab becomes active.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
-import 'package:herculex/features/sleep/data/sleep_intro_store.dart';
+import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/shell/sleep_tab_view.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_ring.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,60 +60,55 @@ Future<SharedPreferences> _prefs([Map<String, Object> seed = const {}]) async {
 }
 
 void main() {
-  group('SleepIntroStore', () {
-    test('plays until the day is marked, then again the next day', () async {
-      final store = SleepIntroStore(await _prefs());
-      expect(store.shouldPlayOn('2026-12-09'), isTrue);
-
-      await store.markPlayed('2026-12-09');
-      expect(store.shouldPlayOn('2026-12-09'), isFalse);
-      expect(store.shouldPlayOn('2026-12-10'), isTrue);
-    });
-  });
-
   group('the Sleep page', () {
-    testWidgets('draws the night on the first open of the day', (tester) async {
-      final prefs = await _prefs();
-      await pumpSleepPage(
-        tester,
-        prefs: prefs,
-        record: _record,
-        segments: _segments,
-      );
-      expect(_drawn(tester), lessThan(1));
-
-      await tester.pumpAndSettle();
-      expect(_drawn(tester), 1);
-      expect(prefs.getString(SleepIntroStore.key), sleepPageIso);
-    });
-
-    testWidgets('opens complete once it has drawn today', (tester) async {
-      final prefs = await _prefs({SleepIntroStore.key: sleepPageIso});
-      await pumpSleepPage(
-        tester,
-        prefs: prefs,
-        record: _record,
-        segments: _segments,
-      );
-      expect(_drawn(tester), 1);
-    });
-
-    testWidgets('draws again the next day', (tester) async {
-      final prefs = await _prefs({SleepIntroStore.key: '2026-12-08'});
-      await pumpSleepPage(
-        tester,
-        prefs: prefs,
-        record: _record,
-        segments: _segments,
-      );
-      expect(_drawn(tester), lessThan(1));
-      await tester.pumpAndSettle();
-      expect(prefs.getString(SleepIntroStore.key), sleepPageIso);
-    });
-
-    testWidgets('Reduce Motion opens complete and keeps the day unspent', (
+    testWidgets('an inactive tab waits for each visit and ignores rebuilds', (
       tester,
     ) async {
+      final container = await pumpSleepPage(
+        tester,
+        home: const SleepTabView(),
+        prefs: await _prefs({'sleep_ring_drawn_v1': sleepPageIso}),
+        record: _record,
+        segments: _segments,
+      );
+      expect(_drawn(tester), 1);
+      final tabs = container.read(mainTabIndexProvider.notifier);
+      for (var visit = 0; visit < 2; visit++) {
+        tabs.state = MainTab.sleep.index;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(_drawn(tester), inExclusiveRange(0, 1));
+        await tester.pumpAndSettle();
+        container.invalidate(sleepLayoutProvider);
+        await tester.pump();
+        expect(_drawn(tester), 1);
+        tabs.state = MainTab.train.index;
+        await tester.pump();
+      }
+    });
+
+    testWidgets('scrolling off screen and back does not spend another intro', (
+      tester,
+    ) async {
+      await pumpSleepPage(
+        tester,
+        prefs: await _prefs(),
+        record: _record,
+        segments: _segments,
+      );
+      expect(_drawn(tester), lessThan(1));
+      tester.view.physicalSize = const Size(390, 700);
+      await tester.pumpAndSettle();
+      final scroll = find.byType(CustomScrollView).first;
+      await tester.drag(scroll, const Offset(0, -1800));
+      await tester.pumpAndSettle();
+      expect(find.byType(SleepRing), findsNothing);
+      await tester.drag(scroll, const Offset(0, 2000));
+      await tester.pump();
+      expect(_drawn(tester), 1);
+    });
+
+    testWidgets('Reduce Motion opens complete', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(reduceMotion: true);
       addTearDown(
@@ -126,7 +122,6 @@ void main() {
         segments: _segments,
       );
       expect(_drawn(tester), 1);
-      expect(prefs.getString(SleepIntroStore.key), isNull);
     });
 
     testWidgets('stepping to another day does not draw the ring again', (

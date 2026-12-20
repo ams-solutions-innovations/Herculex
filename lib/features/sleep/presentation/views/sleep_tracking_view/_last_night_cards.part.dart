@@ -22,12 +22,9 @@ extension on _SleepTrackingViewState {
             layout
                 .visibleIn(SleepCardGroup.lastNight)
                 .contains(SleepCard.today);
-        // The ring draws the night on the first open of each day only.
-        final intro = ref.read(sleepIntroStoreProvider);
-        final today = night.todayIso;
         return SleepSummaryCard(
-          playIntro: intro.shouldPlayOn(today),
-          onIntroStarted: () => unawaited(intro.markPlayed(today)),
+          key: ValueKey((_visit, night.iso)),
+          takeIntro: _takeIntro,
           record: record,
           picture: night.picture!,
           score: night.score,

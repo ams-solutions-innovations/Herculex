@@ -32,6 +32,7 @@ const sleepPageIso = '2026-12-09';
 Future<ProviderContainer> pumpSleepPage(
   WidgetTester tester, {
   required SharedPreferences prefs,
+  Widget home = const SleepTrackingView(),
   SleepRecord? record,
   List<SleepRecord> history = const [],
   List<SleepSegment> segments = const [],
@@ -88,7 +89,7 @@ Future<ProviderContainer> pumpSleepPage(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: SleepTrackingView()),
+      child: MaterialApp(home: home),
     ),
   );
   await tester.pump();
