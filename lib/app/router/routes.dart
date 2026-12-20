@@ -79,6 +79,7 @@ abstract final class AppRoutes {
 
   // Importing workouts from other apps (Hevy CSV)
   static const workoutImport = '/workout-import';
+  static const workoutScan = '/workout-scan';
 
   // The month view behind the Home calendar card
   static const workoutCalendar = '/workout-calendar';

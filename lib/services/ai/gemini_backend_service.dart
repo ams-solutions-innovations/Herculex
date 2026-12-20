@@ -40,6 +40,7 @@ class SupabaseGeminiBackend
     implements
         GeminiBackend,
         FoodPhotosBackend,
+        WorkoutPhotosBackend,
         PhysiqueCheckInBackend,
         WeeklyReportBackend,
         SleepCoachBackend {
@@ -76,6 +77,21 @@ class SupabaseGeminiBackend
       'kind': 'food_photo',
       'image': payload.first,
       'images': payload,
+      'userNote': userNote,
+    });
+    return _resultMap(data);
+  }
+
+  /// Screenshots only ever travel as a list. A function that predates the
+  /// `workout_plan_photo` kind refuses it before spending any quota.
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutPhotos({
+    required List<AiPhoto> photos,
+    String? userNote,
+  }) async {
+    final data = await _invoke({
+      'kind': 'workout_plan_photo',
+      'images': [for (final p in photos) _imagePayload(p.bytes, p.mimeType)],
       'userNote': userNote,
     });
     return _resultMap(data);

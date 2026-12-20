@@ -92,39 +92,10 @@ class WorkoutImportRepository {
       choices: choices,
     );
     final toImport = resolution.toImport;
-    final resolver = ImportExerciseResolver(await _catalog());
-
-    // Custom exercises are created first, outside the bulk transaction,
-    // through the same path the exercise editor uses.
-    final resolved = <String, MatchedExercise>{};
     final created = <String>[];
-    for (final workout in toImport) {
-      for (final exercise in workout.exercises) {
-        final key = exercise.title.trim().toLowerCase();
-        if (resolved.containsKey(key)) continue;
-        final allSets = [
-          for (final w in toImport)
-            for (final e in w.exercises)
-              if (e.title.trim().toLowerCase() == key) ...e.sets,
-        ];
-        switch (resolver.resolve(source, exercise.title, allSets)) {
-          case final MatchedExercise match:
-            resolved[key] = match;
-          case final NewCustomExercise spec:
-            final row = await _workouts.createCustomExercise(
-              name: spec.name,
-              primaryMuscles: spec.primaryMuscles,
-              equipment: spec.equipment,
-              modality: spec.modality,
-              loggingMetric: spec.loggingMetric,
-              category: spec.category,
-              movementPattern: spec.movementPattern,
-            );
-            resolved[key] = MatchedExercise(row.id);
-            created.add(spec.name);
-        }
-      }
-    }
+    final resolved = await resolveExercises(source, [
+      for (final workout in toImport) ...workout.exercises,
+    ], created);
 
     final uuids = <String>[];
     var sets = 0;
@@ -146,6 +117,44 @@ class WorkoutImportRepository {
       createdExercises: List.unmodifiable(created),
       sessionUuids: List.unmodifiable(uuids),
     );
+  }
+
+  /// Matches every exercise title in [exercises] to a catalog row, keyed by the
+  /// lower-cased title. A title with no match becomes a custom exercise,
+  /// created here through the path the exercise editor uses and named in
+  /// [created]. Called before any bulk transaction, since it writes.
+  Future<Map<String, MatchedExercise>> resolveExercises(
+    ImportSource source,
+    List<ImportedExercise> exercises,
+    List<String> created,
+  ) async {
+    final resolver = ImportExerciseResolver(await catalog());
+    final resolved = <String, MatchedExercise>{};
+    for (final exercise in exercises) {
+      final key = exercise.title.trim().toLowerCase();
+      if (resolved.containsKey(key)) continue;
+      final allSets = [
+        for (final e in exercises)
+          if (e.title.trim().toLowerCase() == key) ...e.sets,
+      ];
+      switch (resolver.resolve(source, exercise.title, allSets)) {
+        case final MatchedExercise match:
+          resolved[key] = match;
+        case final NewCustomExercise spec:
+          final row = await _workouts.createCustomExercise(
+            name: spec.name,
+            primaryMuscles: spec.primaryMuscles,
+            equipment: spec.equipment,
+            modality: spec.modality,
+            loggingMetric: spec.loggingMetric,
+            category: spec.category,
+            movementPattern: spec.movementPattern,
+          );
+          resolved[key] = MatchedExercise(row.id);
+          created.add(spec.name);
+      }
+    }
+    return resolved;
   }
 
   /// Deletes the sessions an import created. Returns how many were found;
@@ -367,7 +376,8 @@ class WorkoutImportRepository {
       session.endedAt!.difference(workout.endedAt).abs() <=
           importDuplicateTolerance;
 
-  Future<List<ResolvableExercise>> _catalog() async {
+  /// Every exercise a title can resolve to, with its aliases.
+  Future<List<ResolvableExercise>> catalog() async {
     final rows = await (_db.select(
       _db.exerciseCatalog,
     )..where((e) => e.deletedAt.isNull())).get();
