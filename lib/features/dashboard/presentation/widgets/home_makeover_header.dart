@@ -8,7 +8,6 @@ import 'package:herculex/features/dashboard/domain/home_greeting.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/home_greeting_card.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/home_today_tiles.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
-import 'package:herculex/features/shell/main_tab.dart';
 
 /// The page a target opens, or null when it is a main tab instead.
 String? homeGreetingRoute(HomeGreetingTarget target) => switch (target) {

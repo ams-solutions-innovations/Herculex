@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
-import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -16,7 +15,6 @@ import 'package:herculex/features/dashboard/presentation/widgets/home_greeting_c
 import 'package:herculex/features/dashboard/presentation/widgets/home_makeover_header.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/home_today_tiles.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
-import 'package:herculex/features/shell/main_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
