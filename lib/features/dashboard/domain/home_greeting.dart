@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 enum HomeBand { morning, midday, evening, night }
 
 /// Where the card's action leads.
-enum HomeGreetingTarget { workouts, nutrition, recovery, sleep }
+enum HomeGreetingTarget { workouts, nutrition, recovery, sleep, steps }
 
 /// Plain values the card is written from. Everything optional may be unknown.
 class HomeGreetingInput {
@@ -86,7 +86,8 @@ const _weekdays = [
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-String _sleepFigure(int minutes) {
+/// `7h 30`, or `7h` on the hour.
+String homeSleepFigure(int minutes) {
   final h = minutes ~/ 60;
   final m = minutes % 60;
   return m == 0 ? '${h}h' : '${h}h ${_two(m)}';
@@ -145,7 +146,7 @@ HomeGreeting composeHomeGreeting(HomeGreetingInput input) {
       final pose = readiness == null
           ? null
           : HxReadinessPose.fromScore(readiness);
-      final slept = sleep == null ? null : _sleepFigure(sleep);
+      final slept = sleep == null ? null : homeSleepFigure(sleep);
       final chip = readiness == null ? null : 'Readiness $readiness';
       final greeting = name.isEmpty ? 'Good morning.' : 'Good morning, $name.';
       switch (pose) {
