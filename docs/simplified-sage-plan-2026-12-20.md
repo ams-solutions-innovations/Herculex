@@ -33,7 +33,7 @@ Settings → Appearance gets a **Design** choice:
 | --- | --- | --- | --- |
 | **S1** Foundation | `HxDesign` (standard / sage); Sage palettes (day and night) behind `HxColors.of`, so all ~2,000 `AppColors.*` reads follow; `HxLook` extension (fonts, card radius, glass on/off); bundled Outfit and Inter; no blur in Sage; Sage nav pill with label; Design picker in Appearance. **Result: the whole app is reskinned with no layout change.** | — | [2026-12-20-simplified-s1-foundation.md](superpowers/plans/2026-12-20-simplified-s1-foundation.md) |
 | **S2** Drawing kit | SVG assets for the 10 drawings and 3 readiness poses, an `HxDoodle` widget that recolours ink, paper and blob from the palette, and empty-state figures. | S1 | [2026-12-21-simplified-s2-drawing-kit.md](superpowers/plans/2026-12-21-simplified-s2-drawing-kit.md) |
-| **S3** Home makeover | Greeting card (time of day, readiness pose, copy rule D6), Today tiles, and the dashboard order and "Adjust cards" sheet in Sage. Standard Home is unchanged. | S1, S2 | [2026-12-21-simplified-s3-home-makeover.md](superpowers/plans/2026-12-21-simplified-s3-home-makeover.md) |
+| **S3** Home makeover | Greeting card (time of day, readiness pose, copy rule D6), Today tiles, and the dashboard order and "Adjust cards" sheet in Sage. Standard Home is unchanged. | S1, S2 | [2026-12-21-simplified-s3-home-makeover.md](superpowers/plans/2026-12-21-simplified-s3-home-makeover.md) (built, see "S3 as built") |
 | **S4** Loved screens, polish | Per-screen pass over Sleep, Log weight, rambler, Workouts, Nutrition and Profile: replace hard-coded colours (`Color(0x…)`, `Colors.white`) that clash with cream; sleep stage colours from the palette. Layout stays the same (D1). | S1 | to write |
 | **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2 | to write |
 | **S6** Motion & night | Container-transform open and fold, scroll depth on Home, number roll, set tick, PR moment, breathing ring on Wind down, living figure, Auto day/night at sunset or wind-down, a Calm motion switch. | S3, S5 | to write |
@@ -78,6 +78,42 @@ Built as planned, with these differences and limits:
   icon today): sleep and steps chart empties, weekly reports, supplements.
 - Not done: the other 7 drawings are not on any screen yet; S3 (Home) and S5
   (Insights) place them.
+
+## S3 as built (2026-12-21)
+
+Built as planned (branch `feature/simplified-s3`), with these differences and limits:
+
+- **Copy is one real sentence.** The plan's okay and rough morning lines were
+  two sentences; they are now one each (`Slept 6h 40, so keep the plan and
+  skip the extra set.`). The figure test treats a clock time (`23:30`) as one
+  figure.
+- **Rest day wins.** Morning or midday with nothing planned (or the workout
+  already done) is the rest-day card, whatever the readiness; so the
+  "ready for the day" line in the plan can never show and was dropped.
+  Midday "Lunch time" therefore shows only on a training day.
+- **Readiness is hidden for a new account.** With no training load at all the
+  Recovery page reads 100%; the card treats that as "unknown" (no chip, no
+  pose) instead of good news. Pose bands stay 75 / 50.
+- **Tiles:** Sleep, Training, Food, Steps (no Water: no data source). Extra
+  states the plan left open: Training reads `Done` after a finished workout,
+  Food reads `Goal met` at or over the goal and `Not logged` with nothing
+  eaten, Steps reads `Not synced`. A fifth target, `steps`, was added.
+- **Routing:** Workouts and Nutrition are main tabs, so those targets switch
+  the Train / Food tab; Recovery, Sleep and Steps push their page.
+- **Fresh Sage dashboard** hides Sleep, Steps, Calories Remaining and Today's
+  Plan and keeps `defaults` order for everything else (the plan's note about
+  moving Labs / Supplements / Quick Scan contradicted its own "do not reorder"
+  line; the test and that line won). A saved layout is never touched.
+- `dashboard_view.dart` gained 8 logic lines (`dart format` re-indents the
+  header column, so the raw diff is larger).
+- Not done: story bubbles, the Insights feed and the daily story (S5); the
+  greeting stays English like the rest of the dashboard; the dark-mode look of
+  the new widgets and the button text were checked only on the phone, not in
+  tests (the test font for buttons is a stand-in).
+- Also in this branch, unrelated to S3: the AI food logger (Rambler) showed
+  grams with the piece label (`124 kos` for 2 tortillas) and its +/- wrote
+  grams into the piece count. It now shows `2 kos`, steps one piece at a time
+  and scales the grams.
 
 ## How this fits the existing plans
 
