@@ -52,12 +52,13 @@ const cns86 = CnsTrendsResult(
 );
 
 ProviderContainer container({
-  required DateTime now,
+  DateTime? now,
+  FakeClock? clock,
   List<Override> overrides = const [],
 }) {
   final c = ProviderContainer(
     overrides: [
-      clockProvider.overrideWithValue(FakeClock(now)),
+      clockProvider.overrideWithValue(clock ?? FakeClock(now!)),
       // Nutrition reads the database; default it to "nothing logged".
       remainingCaloriesProvider.overrideWith((ref) => null),
       effectiveTargetsProvider.overrideWith((ref, date) async => null),

@@ -7,6 +7,7 @@ import 'package:herculex/features/analytics/application/analytics_providers.dart
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/application/home_greeting_providers.dart';
+import 'package:herculex/features/dashboard/domain/home_greeting.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
@@ -16,6 +17,7 @@ import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 
+import '../../support/fake_clock.dart';
 import '../../support/home_fixtures.dart';
 
 Future<void> settle(ProviderContainer c) async {
@@ -131,5 +133,22 @@ void main() {
       await settle(c);
       expect(c.read(homeGreetingProvider).chip, isNull);
     });
+  });
+
+  testWidgets('the card moves on with the clock', (t) async {
+    final clock = FakeClock(DateTime(2026, 12, 19, 11, 59, 30));
+    final c = container(clock: clock);
+    c.listen(homeGreetingProvider, (_, _) {});
+    // Let the stream sources deliver, so only the clock can change the card.
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(c.read(homeGreetingProvider).band, HomeBand.morning);
+
+    clock.advance(const Duration(seconds: 45));
+    await t.pump(const Duration(seconds: 60));
+    expect(c.read(homeGreetingProvider).band, HomeBand.midday);
+    expect(c.read(homeGreetingProvider).kicker, 'Saturday · 12:00');
+    // The minute timer lives until its provider goes.
+    c.dispose();
   });
 }

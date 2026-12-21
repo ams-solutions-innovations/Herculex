@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,14 @@ final homeGreetingInputProvider = Provider.autoDispose<HomeGreetingInput>((
 ) {
   final now = ref.watch(clockProvider).now();
   final today = DateTime(now.year, now.month, now.day);
+
+  // Home stays open all day: read again at the top of every minute, so the
+  // time of day, the band and the drawing never go stale.
+  final tick = Timer(
+    Duration(seconds: 60 - now.second, milliseconds: -now.millisecond),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(tick.cancel);
 
   final name = ref.watch(profileProvider).valueOrNull?.name?.trim() ?? '';
   final firstName = name.isEmpty ? '' : name.split(RegExp(r'\s+')).first;
