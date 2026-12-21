@@ -14,6 +14,7 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.cardRadius,
     required this.useGlass,
     required this.showsDoodles,
+    required this.calmHome,
   });
 
   final HxDesign design;
@@ -25,6 +26,9 @@ class HxLook extends ThemeExtension<HxLook> {
   /// Whether the hand-drawn figures (`HxDoodle`) replace plain icons.
   final bool showsDoodles;
 
+  /// Whether Home opens with the morning card and Today tiles.
+  final bool calmHome;
+
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
     fontDisplay: 'SpaceGrotesk',
@@ -32,6 +36,7 @@ class HxLook extends ThemeExtension<HxLook> {
     cardRadius: HxRadius.xl,
     useGlass: true,
     showsDoodles: false,
+    calmHome: false,
   );
 
   static const HxLook sage = HxLook(
@@ -41,6 +46,7 @@ class HxLook extends ThemeExtension<HxLook> {
     cardRadius: 26,
     useGlass: false,
     showsDoodles: true,
+    calmHome: true,
   );
 
   static HxLook of(HxDesign design) => switch (design) {
