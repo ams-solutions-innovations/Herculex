@@ -5,6 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 void main() {
+  test('only simplified looks show doodles', () {
+    expect(HxLook.standard.showsDoodles, isFalse);
+    expect(HxLook.sage.showsDoodles, isTrue);
+    expect(HxLook.of(HxDesign.standard).showsDoodles, isFalse);
+    expect(HxLook.of(HxDesign.sage).showsDoodles, isTrue);
+  });
+
   test('HxLook.of picks the design', () {
     expect(HxLook.of(HxDesign.standard).fontDisplay, 'SpaceGrotesk');
     expect(HxLook.of(HxDesign.sage).fontDisplay, 'Outfit');

@@ -132,10 +132,11 @@ class CustomRecipesView extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.menu_book_rounded,
-                        size: 48,
-                        color: hx.secondary.withValues(alpha: 0.5),
+                      HxEmptyFigure(
+                        doodle: HxDoodleId.meals,
+                        icon: Icons.menu_book_rounded,
+                        iconSize: 48,
+                        iconColor: hx.secondary.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(
