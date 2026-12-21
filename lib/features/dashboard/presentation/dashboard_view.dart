@@ -21,6 +21,7 @@ import 'package:herculex/features/dashboard/application/dashboard_providers.dart
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_draggable_tile.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/home_makeover_header.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/presentation/end_fast_dialog.dart';
@@ -176,6 +177,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final isFemale = profile?.sex == BiologicalSex.female;
     final config = ref.watch(dashboardConfigProvider);
     final editMode = ref.watch(dashboardEditModeProvider);
+    final calmHome = context.hxLook.calmHome && !editMode;
 
     // The grid has its own controller (for drag auto-scroll), so the shell's
     // "tap the current tab" cannot reach it through the primary one.
@@ -235,26 +237,28 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppColors.secondary,
-                            letterSpacing: 1.4,
-                            fontWeight: FontWeight.w600,
+                    child: calmHome
+                        ? const SizedBox.shrink()
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _greeting(),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.secondary,
+                                  letterSpacing: 1.4,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                name.isEmpty ? "Herculex" : name,
+                                style: theme.textTheme.headlineMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          name.isEmpty ? "Herculex" : name,
-                          style: theme.textTheme.headlineMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
                   ),
                   if (!editMode) ...[
                     IconButton(
@@ -270,7 +274,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   ],
                 ],
               ),
-              const SizedBox(height: 24),
+              if (calmHome)
+                const HomeMakeoverHeader()
+              else
+                const SizedBox(height: 24),
               if (!editMode)
                 SleepCheckInCard(
                   night: dateIso(ref.watch(localDayProvider)),
