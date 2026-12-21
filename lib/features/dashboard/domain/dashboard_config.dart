@@ -350,10 +350,34 @@ class DashboardConfig {
       })
       .join(',');
 
+  /// What a fresh Sage dashboard starts with: [defaults] in the same order,
+  /// with the cards the Home tiles already say (Sleep, Steps, Calories
+  /// Remaining, Today's Plan) hidden. Nothing is removed; they are one tap
+  /// away in Adjust cards.
+  static final DashboardConfig calmDefaults = DashboardConfig([
+    for (final w in defaults.widgets)
+      !w.isStack && _calmHidden.contains(w.type)
+          ? w.copyWith(visible: false)
+          : w,
+  ]);
+
+  static const _calmHidden = {
+    DashboardWidgetType.sleep,
+    DashboardWidgetType.steps,
+    DashboardWidgetType.remainingCalories,
+    DashboardWidgetType.todaysPlan,
+  };
+
   /// Parses [encode]'s output. Drops unknown ids; appends any widget types
   /// that weren't stored (as hidden) so the set stays complete and ordered.
-  static DashboardConfig decode(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return defaults;
+  ///
+  /// [fallback] is what an empty or unreadable [raw] gives; the Sage look
+  /// passes [calmDefaults].
+  static DashboardConfig decode(
+    String? raw, {
+    DashboardConfig fallback = defaults,
+  }) {
+    if (raw == null || raw.trim().isEmpty) return fallback;
     final parsed = <DashboardWidgetConfig>[];
     final seen = <DashboardWidgetType>{};
     for (final token in raw.split(',')) {
@@ -392,7 +416,7 @@ class DashboardConfig {
       );
     }
 
-    if (parsed.isEmpty) return defaults;
+    if (parsed.isEmpty) return fallback;
 
     // Append any newly-introduced widget types (hidden) in default order.
     for (final d in defaults.widgets) {

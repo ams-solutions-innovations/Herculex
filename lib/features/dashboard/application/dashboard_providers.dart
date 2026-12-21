@@ -4,6 +4,8 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/data/dashboard_config_repository.dart';
 import 'package:herculex/features/dashboard/domain/calendar_day_summary.dart';
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
@@ -28,7 +30,9 @@ final dashboardConfigRepositoryProvider = Provider<DashboardConfigRepository>((
 class DashboardConfigNotifier extends Notifier<DashboardConfig> {
   @override
   DashboardConfig build() {
-    return ref.watch(dashboardConfigRepositoryProvider).load();
+    // Switching design with nothing saved re-reads, so the order follows it.
+    final calm = HxLook.of(ref.watch(appDesignProvider)).calmHome;
+    return ref.watch(dashboardConfigRepositoryProvider).load(calm: calm);
   }
 
   void toggleSlot(int index, bool visible) {
