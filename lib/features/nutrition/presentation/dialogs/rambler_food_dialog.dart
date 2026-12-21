@@ -790,20 +790,14 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
               _GramAdjustButton(
                 icon: Icons.remove,
                 onTap: () {
-                  if (item.servingGrams > 10) {
-                    Haptics.selection();
-                    setState(() {
-                      item.servingGrams -= 25;
-                      if (item.servingGrams < 10) item.servingGrams = 10;
-                      item.portionAmount = item.servingGrams;
-                    });
-                  }
+                  Haptics.selection();
+                  setState(() => item.stepPortion(-1));
                 },
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  '${item.servingGrams.toStringAsFixed(0)} ${item.portionUnit}',
+                  item.portionText,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -814,10 +808,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 icon: Icons.add,
                 onTap: () {
                   Haptics.selection();
-                  setState(() {
-                    item.servingGrams += 25;
-                    item.portionAmount = item.servingGrams;
-                  });
+                  setState(() => item.stepPortion(1));
                 },
               ),
             ],

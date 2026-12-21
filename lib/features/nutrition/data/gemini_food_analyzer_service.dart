@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/nutrition/domain/food_photo_merge.dart';
+import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/nutrition_label.dart';
 import 'package:herculex/services/ai/gemini_backend_service.dart';
 
@@ -173,6 +174,36 @@ class RamblerFoodItem {
     this.fiberPer100g,
     this.confidence = 0.9,
   });
+
+  static const _measuredUnits = {
+    'g',
+    'gram',
+    'grams',
+    'ml',
+    'millilitre',
+    'millilitres',
+  };
+
+  /// The amount as a person says it: `2 kos`, `125 g`. [servingGrams] is the
+  /// total mass of that amount, so it is not what the label shows.
+  String get portionText =>
+      '${FoodPortion.formatAmount(portionAmount)} ${portionUnit.trim()}'.trim();
+
+  /// One tap of the amount buttons: a piece at a time for counted units, 25
+  /// for grams and millilitres. The grams follow the amount. Never below one
+  /// piece (10 for grams), and a tap down at the floor changes nothing.
+  void stepPortion(int direction) {
+    final measured = _measuredUnits.contains(portionUnit.trim().toLowerCase());
+    final step = measured ? 25.0 : 1.0;
+    final floor = measured ? 10.0 : 1.0;
+    final gramsPerUnit = portionAmount > 0 ? servingGrams / portionAmount : 1.0;
+    var next = portionAmount + direction * step;
+    if (direction < 0 && next < floor) {
+      next = portionAmount > floor ? floor : portionAmount;
+    }
+    portionAmount = next;
+    servingGrams = gramsPerUnit * next;
+  }
 
   double get totalKcal => (kcalPer100g * servingGrams / 100);
   double get totalProtein => (proteinPer100g * servingGrams / 100);

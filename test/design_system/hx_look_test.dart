@@ -12,6 +12,13 @@ void main() {
     expect(HxLook.of(HxDesign.sage).showsDoodles, isTrue);
   });
 
+  test('only simplified looks use the calm home', () {
+    expect(HxLook.standard.calmHome, isFalse);
+    expect(HxLook.sage.calmHome, isTrue);
+    expect(HxLook.of(HxDesign.standard).calmHome, isFalse);
+    expect(HxLook.of(HxDesign.sage).calmHome, isTrue);
+  });
+
   test('HxLook.of picks the design', () {
     expect(HxLook.of(HxDesign.standard).fontDisplay, 'SpaceGrotesk');
     expect(HxLook.of(HxDesign.sage).fontDisplay, 'Outfit');

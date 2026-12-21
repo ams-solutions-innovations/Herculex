@@ -16,9 +16,14 @@ class DashboardConfigRepository {
 
   DashboardConfigRepository(this._prefs);
 
-  DashboardConfig load() {
+  /// [calm] is the Sage look: with nothing usable saved it starts from
+  /// [DashboardConfig.calmDefaults]. A saved layout is returned as it is.
+  DashboardConfig load({bool calm = false}) {
     final stored = _prefs.getString(_key);
-    final config = DashboardConfig.decode(stored);
+    final config = DashboardConfig.decode(
+      stored,
+      fallback: calm ? DashboardConfig.calmDefaults : DashboardConfig.defaults,
+    );
     if (_prefs.getBool(_labsPromotedKey) ?? false) return config;
     // Both writes reach the in-memory cache before the next read.
     unawaited(_prefs.setBool(_labsPromotedKey, true));

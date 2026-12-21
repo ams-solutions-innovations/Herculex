@@ -65,7 +65,7 @@ class DashboardCustomizeSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Customize Dashboard',
+              context.hxLook.calmHome ? 'Adjust cards' : 'Customize Dashboard',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
