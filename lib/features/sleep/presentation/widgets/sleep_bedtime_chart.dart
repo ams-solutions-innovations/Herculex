@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_ring.dart';
@@ -64,35 +65,41 @@ class SleepBedtimeChart extends StatelessWidget {
               ),
             )
           else ...[
-            SizedBox(
-              height: 170,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _BedtimePainter(
-                  nights: nights,
-                  usualBedtimeMinute: usualBedtimeMinute,
-                  use24h: use24h,
-                  weekend: hx.warning.withValues(alpha: 0.10),
-                  plain: hx.domainRecovery,
-                  line: hx.onSurfaceVariant,
-                  labelStyle: muted ?? const TextStyle(fontSize: 10),
-                  stages: HxSleepStages.of(context),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(left: _BedtimePainter.axis),
-              child: Row(
+            HxPlate(
+              child: Column(
                 children: [
-                  for (final n in nights)
-                    Expanded(
-                      child: Text(
-                        DateFormat('E').format(n.day).substring(0, 2),
-                        textAlign: TextAlign.center,
-                        style: muted,
+                  SizedBox(
+                    height: 170,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _BedtimePainter(
+                        nights: nights,
+                        usualBedtimeMinute: usualBedtimeMinute,
+                        use24h: use24h,
+                        weekend: hx.warning.withValues(alpha: 0.10),
+                        plain: hx.domainRecovery,
+                        line: hx.onSurfaceVariant,
+                        labelStyle: muted ?? const TextStyle(fontSize: 10),
+                        stages: HxSleepStages.of(context),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(left: _BedtimePainter.axis),
+                    child: Row(
+                      children: [
+                        for (final n in nights)
+                          Expanded(
+                            child: Text(
+                              DateFormat('E').format(n.day).substring(0, 2),
+                              textAlign: TextAlign.center,
+                              style: muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

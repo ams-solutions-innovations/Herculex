@@ -159,6 +159,32 @@ void main() {
     }
   });
 
+  testWidgets('at 390 px the score pill does not touch the ring', (t) async {
+    await pumpSageSleep(t);
+
+    final centre = t.getCenter(find.byType(SleepRing));
+    final inner =
+        t.getSize(find.byType(SleepRing)).width / 2 -
+        SleepRingPainter.plateRim -
+        SleepRingPainter.stroke;
+    final pill = t.getRect(
+      _inRing(
+        find.ancestor(
+          of: find.textContaining('Score'),
+          matching: find.byType(Container),
+        ),
+      ),
+    );
+    // A pill's furthest points lie on the round ends.
+    final end = pill.height / 2;
+    for (final x in [pill.left + end, pill.right - end]) {
+      expect(
+        (Offset(x, pill.center.dy) - centre).distance + end,
+        lessThanOrEqualTo(inner),
+      );
+    }
+  });
+
   testWidgets('with large text the figure shrinks and nothing overflows', (
     t,
   ) async {

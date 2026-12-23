@@ -243,7 +243,14 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
               ),
             ),
             plate: context.hxPlate,
-            child: middle,
+            // With the figure on top, the column sits a little high so the
+            // pill clears the ring.
+            child: context.hxLook.showsDoodles
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: middle,
+                  )
+                : middle,
           ),
         ),
         if (times case (final from, final to))

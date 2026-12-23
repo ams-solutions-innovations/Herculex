@@ -43,7 +43,10 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
                   Text(
                     'Sleep hours (X) vs. Session RPE (Y)',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.tertiary,
+                      color: context.hxSwap(
+                        AppColors.tertiary,
+                        (hx) => hx.onSurfaceVariant,
+                      ),
                       fontSize: 11,
                     ),
                   ),

@@ -3,8 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
+import 'package:herculex/features/sleep/domain/night_heart_series.dart';
 import 'package:herculex/features/sleep/domain/sleep_card_layout.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_bedtime_chart.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_card_block.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_chip.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_metric_bars_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
@@ -165,6 +169,144 @@ void main() {
     expect(block, findsNothing);
     expect(strip, findsOneWidget);
   });
+
+  final plate = find.byKey(const ValueKey('hx-plate'));
+  Finder plated(Finder inside) => find.ancestor(of: inside, matching: plate);
+  final scrubArea = find.byKey(const ValueKey('sleep-timeline-scrub'));
+  Finder paintIn(Type card) => find.descendant(
+    of: find.byType(card),
+    matching: find.byType(CustomPaint),
+  );
+
+  for (final b in Brightness.values) {
+    testWidgets('both charts sit on inset plates, $b', (t) async {
+      await t.runAsync(loadAppFonts);
+      await pumpSageSleep(
+        t,
+        brightness: b,
+        size: const Size(360, 9000),
+        overrides: [
+          nightHeartRateProvider((
+            from: sageRecord.bedtime!,
+            to: sageRecord.wakeTime!,
+          )).overrideWith((ref) async => NightHeartSeries(const [])),
+        ],
+      );
+      expect(t.takeException(), isNull);
+      final context = t.element(find.byType(SleepTimelineCard));
+
+      // The lanes with their times, and the bars with their days.
+      expect(plated(scrubArea), findsOneWidget);
+      expect(plated(find.text('23:00')), findsWidgets);
+      expect(plated(paintIn(SleepBedtimeChart)), findsOneWidget);
+      expect(plated(find.text('Tu')), findsWidgets);
+      final decoration =
+          t.widget<Container>(plate.first).decoration! as BoxDecoration;
+      expect(decoration.color, context.hxPlate);
+      expect(decoration.borderRadius, BorderRadius.circular(18));
+      expect(
+        t.widget<Container>(plate.first).padding,
+        const EdgeInsets.all(12),
+      );
+
+      // Scrubbing still reads the stretch under the finger: 105 minutes in.
+      final box = t.getRect(scrubArea);
+      final finger = await t.startGesture(
+        Offset(box.left + 44 + (box.width - 44) * 105 / 480, box.center.dy),
+      );
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('00:45 · Deep'), findsOneWidget);
+      await finger.up();
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('no coloured text washes out on a tile, $b', (t) async {
+      await t.runAsync(loadAppFonts);
+      await pumpSageSleep(t, brightness: b, size: const Size(360, 9000));
+      final tiles = find.byType(GlassContainer);
+      final count = tiles.evaluate().length;
+      expect(count, greaterThan(5));
+      for (var i = 0; i < count; i++) {
+        final tile = tiles.at(i);
+        final fill =
+            (t
+                        .widget<DecoratedBox>(
+                          find
+                              .descendant(
+                                of: tile,
+                                matching: find.byType(DecoratedBox),
+                              )
+                              .first,
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color!;
+        // The note numbers sit on their own ink dot, not on the tile.
+        expect(
+          dimTexts(t, tile, fill, skip: {'1', '2', '3'}),
+          isEmpty,
+          reason: 'tile $i',
+        );
+      }
+      for (var i = 0; i < plate.evaluate().length; i++) {
+        final box = t.widget<Container>(plate.at(i));
+        expect(
+          dimTexts(t, plate.at(i), (box.decoration! as BoxDecoration).color!),
+          isEmpty,
+          reason: 'plate $i',
+        );
+      }
+    });
+  }
+
+  testWidgets('standard draws no plate', (t) async {
+    await pumpSageSleep(t, design: HxDesign.standard);
+    expect(scrubArea, findsOneWidget);
+    expect(plate, findsNothing);
+  });
+
+  testWidgets('a week with no bedtimes keeps its sentence off a plate', (
+    t,
+  ) async {
+    await pumpCard(
+      t,
+      SleepBedtimeChart(
+        nights: [
+          for (var i = 0; i < 7; i++)
+            (
+              day: DateTime(2026, 12, 3 + i),
+              bedtime: null,
+              wake: null,
+              segments: const [],
+            ),
+        ],
+        use24h: true,
+      ),
+    );
+    expect(find.text('No bedtimes were recorded this week.'), findsOneWidget);
+    expect(plate, findsNothing);
+  });
+
+  for (final design in HxDesign.values) {
+    testWidgets('an unpicked evening chip is outlined, ${design.name}', (
+      t,
+    ) async {
+      await pumpSageSleep(t, design: design);
+      final chip = find.widgetWithText(SleepChip, 'Alcohol');
+      final box = t.widget<Container>(
+        find.descendant(of: chip, matching: find.byType(Container)),
+      );
+      final side = ((box.decoration! as BoxDecoration).border! as Border).top;
+      final context = t.element(chip);
+      // The hairline is lost on a tile, so Sage uses the track there.
+      expect(
+        side.color,
+        design == HxDesign.sage
+            ? context.hxTrack
+            : context.hx.outlineVariant.withValues(alpha: 0.6),
+      );
+    });
+  }
 
   testWidgets('sage keeps every card in its place', (t) async {
     await pumpSageSleep(t, design: HxDesign.standard);

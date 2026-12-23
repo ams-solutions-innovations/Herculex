@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -112,6 +113,7 @@ Future<void> pumpSageSleep(
   double textScale = 1,
   bool noNight = false,
   Widget? home,
+  List<Override> overrides = const [],
 }) async {
   // A second call in one test starts from an empty tree, not the old state.
   await t.pumpWidget(const SizedBox.shrink());
@@ -128,6 +130,7 @@ Future<void> pumpSageSleep(
     t,
     prefs: await SharedPreferences.getInstance(),
     home: home ?? const SleepTrackingView(),
+    overrides: overrides,
     theme: AppTheme.buildTheme(brightness, AppColorTheme.classicBlue, design),
     size: size,
     textScale: textScale,

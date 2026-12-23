@@ -44,6 +44,29 @@ class HxTint extends StatelessWidget {
   }
 }
 
+/// An inset plate for a chart on a tinted tile, so bars and labels read on a
+/// plain ground. The child alone in a design without tints.
+class HxPlate extends StatelessWidget {
+  const HxPlate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = context.hxPlate;
+    if (fill == null) return child;
+    return Container(
+      key: const ValueKey('hx-plate'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _TintScope extends InheritedWidget {
   const _TintScope({required this.fill, required super.child});
 
