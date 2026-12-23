@@ -197,6 +197,9 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                           horizontal: HxSpace.x4,
                         ),
+                        side: context.hxTrack == null
+                            ? null
+                            : BorderSide(color: context.hxTrack!),
                       ),
                       onPressed: () => context.push(
                         AppPaths.plannedWorkoutPreview(workout.schedule.id),

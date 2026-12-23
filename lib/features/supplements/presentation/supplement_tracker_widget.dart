@@ -203,7 +203,8 @@ class SupplementTrackerWidget extends ConsumerWidget {
                   builder: (_, value, child) => LinearProgressIndicator(
                     value: value,
                     minHeight: 5,
-                    backgroundColor: AppColors.surfaceVariant,
+                    backgroundColor:
+                        context.hxTrack ?? AppColors.surfaceVariant,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       value >= 1.0 ? done : accent,
                     ),

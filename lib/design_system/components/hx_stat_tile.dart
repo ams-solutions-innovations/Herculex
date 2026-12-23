@@ -134,7 +134,9 @@ class HxStatTile extends StatelessWidget {
                 const SizedBox(height: HxSpace.x2),
                 LinearProgressIndicator(
                   value: progress!.clamp(0.0, 1.0),
-                  backgroundColor: hx.surfaceVariant,
+                  backgroundColor:
+                      (fill == null ? null : context.hxTrack) ??
+                      hx.surfaceVariant,
                   valueColor: AlwaysStoppedAnimation<Color>(accent),
                   borderRadius: BorderRadius.circular(4),
                   minHeight: 4,

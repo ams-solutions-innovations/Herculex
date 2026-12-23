@@ -127,7 +127,8 @@ class FastingTimerWidget extends ConsumerWidget {
                         child: CircularProgressIndicator(
                           value: progress,
                           strokeWidth: 8,
-                          backgroundColor: AppColors.surfaceVariant,
+                          backgroundColor:
+                              context.hxTrack ?? AppColors.surfaceVariant,
                           valueColor: AlwaysStoppedAnimation<Color>(accent),
                         ),
                       ),

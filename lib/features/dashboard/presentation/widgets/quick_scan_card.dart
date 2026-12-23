@@ -124,6 +124,9 @@ class QuickScanWidget extends ConsumerWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.onSurfaceVariant,
+                    side: context.hxTrack == null
+                        ? null
+                        : BorderSide(color: context.hxTrack!),
                     padding: const EdgeInsets.symmetric(
                       vertical: 13,
                       horizontal: 8,

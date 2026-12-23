@@ -72,4 +72,42 @@ void main() {
     expect(night[HxBlock.sleep], const Color(0xFF33246E));
     expect(night[HxBlock.hero], const Color(0xFFFFD84D));
   });
+
+  testWidgets('track and plate: sage only', (t) async {
+    for (final b in Brightness.values) {
+      for (final design in HxDesign.values) {
+        late Color? track, plate;
+        await t.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            theme: AppTheme.buildTheme(b, AppColorTheme.classicBlue, design),
+            themeAnimationDuration: Duration.zero,
+            home: Builder(
+              builder: (context) {
+                track = context.hxTrack;
+                plate = context.hxPlate;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+        if (design == HxDesign.standard) {
+          expect((track, plate), (null, null), reason: '$b');
+        } else {
+          final ink = HxColors.of(
+            b,
+            AppColorTheme.classicBlue,
+            design,
+          ).onSurface;
+          expect(track, ink.withValues(alpha: 0.12), reason: '$b');
+          expect(
+            plate,
+            b == Brightness.dark
+                ? const Color(0xFF140F2E)
+                : const Color(0xFFFFFFFF),
+          );
+        }
+      }
+    }
+  });
 }

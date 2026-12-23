@@ -156,7 +156,7 @@ class BlockFigure extends StatelessWidget {
         value: progress.clamp(0.0, 1.0),
         minHeight: 6,
         borderRadius: BorderRadius.circular(99),
-        backgroundColor: hx.onSurface.withValues(alpha: 0.12),
+        backgroundColor: context.hxTrack,
         color: progressColor ?? hx.primary,
       ),
     );
