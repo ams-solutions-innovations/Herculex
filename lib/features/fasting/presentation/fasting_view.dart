@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -86,8 +88,7 @@ class _FastingViewState extends ConsumerState<FastingView> {
                       onPlanSelected: (p) => setState(() => _selectedPlan = p),
                       onCustomHoursChanged: (h) =>
                           setState(() => _customTargetHours = h),
-                      onCustomStartTimeChanged: (t) =>
-                          setState(() => _customStartTime = t),
+                      onCustomStartTimeChanged: _setCustomStart,
                     ),
               loading: () => const Padding(
                 padding: EdgeInsets.all(32),
@@ -106,6 +107,19 @@ class _FastingViewState extends ConsumerState<FastingView> {
     );
   }
 
+  Future<void> _setCustomStart(DateTime? start) async {
+    if (start != null) {
+      final notices = AppNotice.of(context);
+      try {
+        await ref.read(fastingRepositoryProvider).checkStartTime(start);
+      } on FormatException catch (e) {
+        notices.show(e.message, kind: AppNoticeKind.error);
+        return;
+      }
+    }
+    if (mounted) setState(() => _customStartTime = start);
+  }
+
   Future<void> _startFast() async {
     final targetSec = _selectedPlan == FastingPlan.custom
         ? _customTargetHours * 3600
@@ -118,7 +132,7 @@ class _FastingViewState extends ConsumerState<FastingView> {
     // notification for.
     if (_selectedPlan == FastingPlan.quickFast) return;
 
-    final started = _customStartTime ?? DateTime.now();
+    final started = _customStartTime ?? ref.read(clockProvider).now();
     final targetTime = started.add(Duration(seconds: targetSec));
     final planName = _selectedPlan == FastingPlan.custom
         ? '$_customTargetHours-Hour'

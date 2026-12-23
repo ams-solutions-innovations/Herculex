@@ -133,10 +133,46 @@ class FastingRepository {
     return session.copyWithCompanion(changes);
   });
 
-  Future<void> updateSessionStartTime(int id, DateTime newStartTime) async {
-    await (_db.update(_db.fastingSessions)..where((t) => t.id.equals(id)))
-        .write(FastingSessionsCompanion(startedAt: Value(newStartTime)));
+  /// Throws a [FormatException] saying why a fast that is still running cannot
+  /// have started at [start]. [id] is that fast; null for one not started yet.
+  Future<void> checkStartTime(DateTime start, {int? id}) async {
+    if (start.isAfter(_clock.now())) {
+      throw const FormatException('The start cannot be in the future.');
+    }
+    // A running fast has no end yet, so any fast ending later overlaps it.
+    final conflict =
+        await (_db.select(_db.fastingSessions)
+              ..where(
+                (s) =>
+                    (id == null
+                        ? const Constant(true)
+                        : s.id.equals(id).not()) &
+                    s.deletedAt.isNull() &
+                    (s.endedAt.isNull() | s.endedAt.isBiggerThanValue(start)),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (conflict != null) {
+      throw const FormatException('These times overlap another fast.');
+    }
   }
+
+  /// Moves the start of the running fast [id].
+  Future<void> updateSessionStartTime(int id, DateTime newStartTime) =>
+      _db.transaction(() async {
+        final sessions = _db.fastingSessions;
+        final session =
+            await (_db.select(sessions)
+                  ..where((s) => s.id.equals(id) & s.deletedAt.isNull()))
+                .getSingleOrNull();
+        if (session == null || session.endedAt != null) {
+          throw const FormatException('This fast has changed. Open it again.');
+        }
+        await checkStartTime(newStartTime, id: id);
+        await (_db.update(sessions)..where((s) => s.id.equals(id))).write(
+          FastingSessionsCompanion(startedAt: Value(newStartTime)),
+        );
+      });
 
   Future<void> updateSessionTarget(int id, int targetSeconds) async {
     await (_db.update(_db.fastingSessions)..where((t) => t.id.equals(id)))
