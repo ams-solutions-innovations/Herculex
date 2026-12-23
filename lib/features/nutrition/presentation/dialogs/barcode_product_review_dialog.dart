@@ -483,16 +483,23 @@ class _BarcodeProductReviewDialogState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Verify the data before saving — '
-                      'product will be added to the shared database for all users.',
+                      'Check the values before saving.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.secondary,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
+                    Text(
+                      'Other Herculex users will see this product. Your photo '
+                      'and your name are not shared.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 50,
+                      ),
                       child: FilledButton(
                         onPressed: _saving ? null : _saveAndPublish,
                         style: FilledButton.styleFrom(
