@@ -185,7 +185,7 @@ const List<String> swept = [
   'lib/features/analytics/presentation/widgets/trend_detail.dart',
   'lib/features/analytics/presentation/widgets/trend_chart.dart',
   'lib/features/analytics/presentation/widgets/insight_note_card.dart',
-  'lib/features/analytics/presentation/widgets/insight_explain_sheet.dart',
+  'lib/features/analytics/presentation/sheets/insight_explain_sheet.dart',
   'lib/features/analytics/presentation/widgets/insight_sections.dart',
   'lib/features/analytics/presentation/widgets/insight_floor.dart',
   // Review fixes

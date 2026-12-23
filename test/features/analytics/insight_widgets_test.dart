@@ -6,7 +6,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/insights/confidence.dart';
 import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
-import 'package:herculex/features/analytics/presentation/widgets/insight_explain_sheet.dart';
+import 'package:herculex/features/analytics/presentation/sheets/insight_explain_sheet.dart';
 import 'package:herculex/features/analytics/presentation/widgets/insight_note_card.dart';
 
 import '../../support/card_harness.dart';

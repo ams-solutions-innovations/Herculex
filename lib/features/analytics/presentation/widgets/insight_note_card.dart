@@ -3,7 +3,7 @@ import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
-import 'package:herculex/features/analytics/presentation/widgets/insight_explain_sheet.dart';
+import 'package:herculex/features/analytics/presentation/sheets/insight_explain_sheet.dart';
 
 /// The tile an area's notes wear.
 HxBlock insightBlock(InsightArea area) => switch (area) {

@@ -7,7 +7,7 @@ import 'package:herculex/features/analytics/domain/daily_brief/brief_trends.dart
 import 'package:herculex/features/analytics/domain/insights/confidence.dart';
 import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_trend_rows.dart';
-import 'package:herculex/features/analytics/presentation/widgets/insight_explain_sheet.dart';
+import 'package:herculex/features/analytics/presentation/sheets/insight_explain_sheet.dart';
 import 'package:herculex/features/analytics/presentation/widgets/insight_note_card.dart';
 
 Widget _heading(BuildContext context, String text) => Text(
