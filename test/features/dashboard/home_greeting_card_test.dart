@@ -137,4 +137,35 @@ void main() {
     expect(find.bySemanticsLabel('Wake up'), findsNothing);
     handle.dispose();
   });
+
+  testWidgets('the button row starts under the figure', (t) async {
+    for (final g in [
+      _greeting,
+      const HomeGreeting(
+        band: HomeBand.night,
+        doodle: HxDoodleId.breathe,
+        kicker: 'Saturday · 22:00',
+        headline: 'Time to slow down.',
+        sentence: 'An early night is the best thing you can add.',
+        actionLabel: 'Wind down',
+        target: HomeGreetingTarget.sleep,
+      ),
+    ]) {
+      await pumpCard(t, g, onAction: (_) {}, width: 312);
+      final figure = t.getRect(find.byType(HxDoodle));
+      final first = g.chip == null
+          ? find.byType(FilledButton)
+          : find.byKey(const ValueKey('home-greeting-chip'));
+      expect(t.getRect(first).left, figure.left, reason: g.headline);
+      expect(t.getRect(first).top, greaterThanOrEqualTo(figure.bottom));
+    }
+  });
+
+  testWidgets('fits a 360 px phone at text scale 2', (t) async {
+    t.view.physicalSize = const Size(360, 780);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await pumpCard(t, _greeting, onAction: (_) {}, width: 312, textScale: 2);
+    expect(t.takeException(), isNull);
+  });
 }

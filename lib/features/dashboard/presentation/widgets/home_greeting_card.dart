@@ -26,16 +26,19 @@ class HomeGreetingCard extends StatelessWidget {
 
     return HxCard(
       fill: context.hxBlock(HxBlock.hero),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          HxDoodle(greeting.doodle, size: big ? 72 : 96, onBrightFill: true),
-          const SizedBox(width: HxSpace.x4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
+          Row(
+            children: [
+              HxDoodle(
+                greeting.doodle,
+                size: big ? 72 : 96,
+                onBrightFill: true,
+              ),
+              const SizedBox(width: HxSpace.x4),
+              Expanded(
+                child: Semantics(
                   container: true,
                   label: '${greeting.headline} ${greeting.sentence}',
                   child: ExcludeSemantics(
@@ -67,44 +70,42 @@ class HomeGreetingCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: HxSpace.x3),
-                Wrap(
-                  spacing: HxSpace.x2,
-                  runSpacing: HxSpace.x2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (chip != null)
-                      Container(
-                        key: const ValueKey('home-greeting-chip'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: HxSpace.x3,
-                          vertical: HxSpace.x1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ink.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          chip,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: ink,
-                          ),
-                        ),
-                      ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: ink,
-                        // fixed-colour: white on the dark hero button
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 44),
-                      ),
-                      onPressed: () => onAction(greeting.target),
-                      child: Text(greeting.actionLabel),
-                    ),
-                  ],
+              ),
+            ],
+          ),
+          const SizedBox(height: HxSpace.x3),
+          Wrap(
+            spacing: HxSpace.x2,
+            runSpacing: HxSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (chip != null)
+                Container(
+                  key: const ValueKey('home-greeting-chip'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: HxSpace.x3,
+                    vertical: HxSpace.x1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ink.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    chip,
+                    style: theme.textTheme.labelMedium?.copyWith(color: ink),
+                  ),
                 ),
-              ],
-            ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ink,
+                  // fixed-colour: white on the dark hero button
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 44),
+                ),
+                onPressed: () => onAction(greeting.target),
+                child: Text(greeting.actionLabel),
+              ),
+            ],
           ),
         ],
       ),
