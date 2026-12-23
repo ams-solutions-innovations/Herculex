@@ -102,3 +102,9 @@ From the final review, Sage only, not fixed:
   not against the chip it sits on.
 - The cycle card's title row overflows from text scale 1.15, a few pixels more
   than Standard.
+
+Seen on the founder's phone (2026-12-23), not picked for S5:
+
+- The Calories tile cuts off its target ("1200 / 2200 ...").
+- Rows inside Mini Workouts are dark on the tile.
+- Labs card text is cut off.
