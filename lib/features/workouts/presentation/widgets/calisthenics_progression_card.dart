@@ -79,24 +79,37 @@ class CalisthenicsProgressionCard extends ConsumerWidget {
               final recommendation = ref
                   .watch(calisthenicsRecommendationsProvider)
                   .valueOrNull?[path.id];
+              final levelPlan = recommendation?.planFor(level);
               final matches = recommendation?.current.key == level.key;
               final rows =
                   ref
                       .watch(setsForWorkoutExerciseProvider(workoutExercise.id))
                       .valueOrNull ??
                   <SetEntryData>[];
+              final heading = level.isWeighted && levelPlan != null
+                  ? '${level.label} · ${levelPlan.targetSets} × ${levelPlan.repsMin ?? level.min}–${levelPlan.repsMax ?? level.max} reps · Double progression'
+                  : '${level.label} · ${level.prescription}';
+              final explanation =
+                  levelPlan?.reason ??
+                  (matches ? recommendation!.reason : null);
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${level.label} · ${level.prescription}',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  if (matches) ...[
+                  Text(heading, style: Theme.of(context).textTheme.titleSmall),
+                  if (explanation != null) ...[
                     const SizedBox(height: 8),
-                    Text(recommendation!.reason),
+                    Text(explanation),
+                  ],
+                  if (level.isAmrap &&
+                      levelPlan != null &&
+                      levelPlan.hasHistory) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Last bodyweight session: ${levelPlan.lastRepsSummary} reps',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                   if (matches &&
                       level.seconds &&

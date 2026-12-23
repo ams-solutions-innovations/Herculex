@@ -8,6 +8,7 @@ class _SetHeadline extends StatelessWidget {
     required this.targetRpeX10,
     required this.onTap,
     this.showRpe = true,
+    this.isAmrap = false,
   });
 
   final SetEntryData set;
@@ -17,6 +18,7 @@ class _SetHeadline extends StatelessWidget {
 
   /// Settings → Workouts → RPE. Off hides the effort, target and logged.
   final bool showRpe;
+  final bool isAmrap;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +68,25 @@ class _SetHeadline extends StatelessWidget {
           ),
           if (set.isCompleted)
             Icon(Icons.check_circle_rounded, size: 15, color: hx.primaryText),
+          if (isAmrap && !set.isWarmup) ...[
+            Container(
+              width: 3,
+              height: 3,
+              decoration: BoxDecoration(
+                color: hx.tertiary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            Text(
+              'AMRAP',
+              style: workoutKicker(
+                context,
+                color: hx.primaryText,
+                size: 12,
+                spacing: 0.8,
+              ),
+            ),
+          ],
           if (rpeText != null) ...[
             Container(
               width: 3,

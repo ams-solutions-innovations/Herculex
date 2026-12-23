@@ -54,7 +54,7 @@ void main() {
     expect(tapped, 4);
   });
 
-  testWidgets('the selection is the recovery colour on Sleep only', (
+  testWidgets('the selection uses the primary colour on every tab including Sleep', (
     tester,
   ) async {
     Color bubble() {
@@ -66,7 +66,7 @@ void main() {
 
     await tester.pumpWidget(harness(currentIndex: 2));
     final hx = tester.element(find.byType(HxNavBar)).hx;
-    expect(bubble(), hx.domainRecovery);
+    expect(bubble(), hx.primary);
 
     await tester.pumpWidget(harness(currentIndex: 1));
     await tester.pumpAndSettle();

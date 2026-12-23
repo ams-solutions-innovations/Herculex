@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/exercise_progress.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_detail_chrome.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_progress_format.dart';
@@ -17,6 +18,7 @@ class ExerciseHistorySessionCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onOpenWorkout,
+    this.showVariant = false,
   });
 
   final ExerciseSessionEntry entry;
@@ -24,6 +26,7 @@ class ExerciseHistorySessionCard extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onOpenWorkout;
+  final bool showVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +43,12 @@ class ExerciseHistorySessionCard extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(22),
               onTap: onToggle,
-              child: _Summary(entry: entry, format: format, expanded: expanded),
+              child: _Summary(
+                entry: entry,
+                format: format,
+                expanded: expanded,
+                showVariant: showVariant,
+              ),
             ),
           ),
           AnimatedSize(
@@ -68,11 +76,13 @@ class _Summary extends StatelessWidget {
     required this.entry,
     required this.format,
     required this.expanded,
+    required this.showVariant,
   });
 
   final ExerciseSessionEntry entry;
   final ExerciseProgressFormat format;
   final bool expanded;
+  final bool showVariant;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +146,32 @@ class _Summary extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (showVariant) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: entry.equipmentVariant == 'weighted'
+                              ? hx.primaryContainer
+                              : hx.surfaceVariant,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          equipmentVariantLabel(entry.equipmentVariant),
+                          style: exerciseTextStyle(
+                            context,
+                            10,
+                            weight: FontWeight.w800,
+                            color: entry.equipmentVariant == 'weighted'
+                                ? hx.primaryText
+                                : hx.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (entry.isRecord) ...[
                       const SizedBox(width: 6),
                       Container(

@@ -22,9 +22,11 @@ import 'package:herculex/features/nutrition/domain/food_insights.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal_slots.dart';
 import 'package:herculex/features/nutrition/domain/meal_time.dart';
+import 'package:herculex/features/nutrition/presentation/dialogs/rambler_recipe_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/custom_food_form_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/eaten_at_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart';
+import 'package:herculex/features/nutrition/presentation/views/recipe_builder_view.dart';
 import 'package:intl/intl.dart';
 
 /// Final step before logging/editing: choose grams (food) or servings (recipe), pick meal, or delete.
@@ -147,6 +149,8 @@ const Map<String, double> _kUnitToGrams = {
 
 class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   late FoodData? _food = widget.food;
+  late RecipeData? _recipe = widget.recipe;
+  int _recipeRevision = 0;
   late String _mealKey = widget.initialMealKey;
   late final TextEditingController _quantity;
   late String _selectedUnit;
@@ -173,6 +177,15 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             .foodById(entry!.foodId!);
         if (mounted && loaded != null) {
           setState(() => _food = loaded);
+        }
+      });
+    } else if (_recipe == null && entry?.recipeId != null) {
+      Future.microtask(() async {
+        final loaded = await ref
+            .read(nutritionRepositoryProvider)
+            .recipeById(entry!.recipeId!);
+        if (mounted && loaded != null) {
+          setState(() => _recipe = loaded);
         }
       });
     }
@@ -220,7 +233,9 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   /// Keeps the measure saved on the food (e.g. scoop/nugget) instead of
   /// guessing grams from the nutrition reference basis.
   String get _defaultUnit {
-    if (widget.recipe != null) return 'servings';
+    if (_recipe != null || widget.existingEntry?.recipeId != null) {
+      return 'servings';
+    }
     final food = _food;
     if (food == null) return 'g';
     return FoodPortion.defaultUnit(food);
@@ -266,6 +281,129 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
         'Original food "${updated.name}" updated',
         kind: AppNoticeKind.success,
       );
+    }
+  }
+
+  Future<RecipeData?> _loadTargetRecipe() async {
+    var targetRecipe = _recipe;
+    if (targetRecipe == null && widget.existingEntry?.recipeId != null) {
+      targetRecipe = await ref
+          .read(nutritionRepositoryProvider)
+          .recipeById(widget.existingEntry!.recipeId!);
+    }
+    return targetRecipe;
+  }
+
+  Future<void> _reloadRecipeAfterEdit(
+    int recipeId, {
+    required bool refreshSnapshot,
+    String? notice,
+  }) async {
+    final repo = ref.read(nutritionRepositoryProvider);
+    final updated = await repo.recipeById(recipeId);
+    if (refreshSnapshot && widget.existingEntry != null && updated != null) {
+      await repo.refreshEntrySnapshotFromRecipe(
+        widget.existingEntry!.id,
+        updated.id,
+      );
+    }
+    ref.invalidate(recipeByIdProvider(recipeId));
+    ref.invalidate(recipesProvider);
+    ref.invalidate(recipeIngredientsProvider(recipeId));
+    ref.invalidate(entriesForDateProvider(widget.date));
+    ref.invalidate(dailyTotalsProvider(widget.date));
+    if (!mounted) return;
+    setState(() {
+      if (updated != null) {
+        _recipe = updated;
+      }
+      _recipeRevision++;
+    });
+    if (notice != null) {
+      AppNotice.show(context, notice, kind: AppNoticeKind.success);
+    }
+  }
+
+  Future<void> _editRecipe() async {
+    final targetRecipe = await _loadTargetRecipe();
+    if (targetRecipe == null || !mounted) return;
+    final saved = await Navigator.of(context).push<RecipeData>(
+      MaterialPageRoute(
+        builder: (_) => RecipeBuilderView(existingRecipe: targetRecipe),
+      ),
+    );
+    if (!mounted) return;
+    await _reloadRecipeAfterEdit(
+      targetRecipe.id,
+      refreshSnapshot: saved != null,
+      notice: saved != null ? 'Recipe "${saved.name}" updated' : null,
+    );
+  }
+
+  Future<void> _editRecipeWithRambler() async {
+    final targetRecipe = await _loadTargetRecipe();
+    if (targetRecipe == null || !mounted) return;
+    final result = await RamblerRecipeDialog.show(
+      context,
+      existingRecipeId: targetRecipe.id,
+      initialRecipeName: targetRecipe.name,
+      initialServings: targetRecipe.servings,
+      initialNotes: targetRecipe.notes,
+    );
+    if (result == null || !mounted) return;
+    await _reloadRecipeAfterEdit(
+      targetRecipe.id,
+      refreshSnapshot: true,
+      notice: 'Recipe "${result.recipeName}" updated',
+    );
+  }
+
+  Future<void> _deleteRecipe() async {
+    final targetRecipe = await _loadTargetRecipe();
+    if (targetRecipe == null || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Delete "${targetRecipe.name}"?'),
+        content: const Text(
+          'This hides it from your recipe list. Any logged history keeps its recorded nutrition and stays unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    Haptics.heavy();
+    setState(() => _saving = true);
+    await ref.read(nutritionRepositoryProvider).deleteRecipe(targetRecipe.id);
+    ref.invalidate(recipesProvider);
+    ref.invalidate(recipeByIdProvider(targetRecipe.id));
+    if (!mounted) return;
+    AppNotice.show(context, 'Deleted ${targetRecipe.name}');
+    if (widget.existingEntry != null) {
+      final refreshed = await ref
+          .read(nutritionRepositoryProvider)
+          .recipeById(targetRecipe.id);
+      if (!mounted) return;
+      setState(() {
+        _recipe = refreshed;
+        _saving = false;
+      });
+    } else {
+      Navigator.of(context).pop(false);
     }
   }
 
@@ -354,11 +492,11 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             portionUnit: _selectedUnit,
             eatenAt: _eatenAtOn(date),
           );
-        } else if (widget.recipe != null) {
+        } else if (_recipe != null) {
           await repo.logRecipe(
             date: date,
             mealKey: _mealKey,
-            recipeId: widget.recipe!.id,
+            recipeId: _recipe!.id,
             servings: total,
             eatenAt: _eatenAtOn(date),
           );
@@ -608,7 +746,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     Haptics.selection();
     final foodTitle =
         _food?.name ??
-        widget.recipe?.name ??
+        _recipe?.name ??
         widget.existingEntry?.snapshotName;
     await ServingSizePickerSheet.show(
       context,
@@ -667,6 +805,13 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     final isFood =
         _food != null ||
         (widget.existingEntry != null && widget.existingEntry!.foodId != null);
+    final isRecipe =
+        !isFood &&
+        (_recipe != null ||
+            (widget.existingEntry != null &&
+                widget.existingEntry!.recipeId != null));
+    final canEditRecipe =
+        isRecipe && _recipe != null && _recipe!.deletedAt == null;
     final isEditing = widget.isIngredient
         ? (widget.existingIngredient != null)
         : (widget.existingEntry != null);
@@ -676,19 +821,19 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
       pageTitle = isEditing ? 'Edit Ingredient' : 'Add Ingredient';
     } else if (isEditing) {
       pageTitle = 'Edit Food';
-    } else if (widget.recipe != null) {
+    } else if (_recipe != null) {
       pageTitle = 'Log Recipe';
     } else {
       pageTitle = 'Add Food';
     }
 
-    final title = _food?.name ?? widget.recipe?.name ?? 'Logged Item';
+    final title = _food?.name ?? _recipe?.name ?? 'Logged Item';
     final subtitle = isFood
         ? (_food != null
               ? '${FoodPortion.label(_food!)} · ${(_food!.kcalPer100g * FoodPortion.nutritionFactor(_food!, FoodPortion.defaultAmount(_food!), FoodPortion.defaultUnit(_food!))).toStringAsFixed(0)} kcal'
               : 'Food item entry')
-        : (widget.recipe != null
-              ? '${widget.recipe!.servings} servings per recipe'
+        : (_recipe != null
+              ? '${_recipe!.servings} servings per recipe'
               : 'Recipe entry');
     final baseAvailableUnits = _food == null
         ? const ['servings']
@@ -757,6 +902,12 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                   _editOriginalFood();
                 case _LogEntryAction.scanNutritionAi:
                   _editOriginalFood(autoStartAiScan: true);
+                case _LogEntryAction.editRecipe:
+                  _editRecipe();
+                case _LogEntryAction.addRecipeIngredientsAi:
+                  _editRecipeWithRambler();
+                case _LogEntryAction.deleteRecipe:
+                  _deleteRecipe();
                 case _LogEntryAction.delete:
                   _delete();
               }
@@ -788,6 +939,51 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                     dense: true,
                     leading: Icon(Icons.document_scanner_outlined, size: 20),
                     title: Text('Scan nutrition values (AI)'),
+                  ),
+                ),
+              ],
+              if (canEditRecipe) ...[
+                const PopupMenuItem(
+                  value: _LogEntryAction.changeMeasure,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(Icons.straighten_outlined, size: 20),
+                    title: Text('Edit servings'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: _LogEntryAction.editRecipe,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(Icons.edit_outlined, size: 20),
+                    title: Text('Edit recipe'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: _LogEntryAction.addRecipeIngredientsAi,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(Icons.mic_rounded, size: 20),
+                    title: Text('Add ingredients (AI)'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: _LogEntryAction.deleteRecipe,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: Colors.redAccent,
+                    ),
+                    title: Text(
+                      'Delete recipe',
+                      style: TextStyle(color: Colors.redAccent),
+                    ),
                   ),
                 ),
               ],
@@ -928,7 +1124,8 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             builder: (context, _, _) {
               return _NutritionPreview(
                 food: _food,
-                recipe: widget.recipe,
+                recipe: _recipe,
+                recipeRevision: _recipeRevision,
                 amount: _totalAmount,
                 unit: isFood ? _selectedUnit : 'servings',
                 date: widget.date,
@@ -953,6 +1150,9 @@ enum _LogEntryAction {
   changeMeasure,
   editOriginalFood,
   scanNutritionAi,
+  editRecipe,
+  addRecipeIngredientsAi,
+  deleteRecipe,
   delete,
 }
 
@@ -1248,6 +1448,7 @@ class _MultiDayPicker extends StatelessWidget {
 class _NutritionPreview extends ConsumerStatefulWidget {
   final FoodData? food;
   final RecipeData? recipe;
+  final int recipeRevision;
   final double amount;
   final String unit;
   final DateTime date;
@@ -1255,6 +1456,7 @@ class _NutritionPreview extends ConsumerStatefulWidget {
   const _NutritionPreview({
     required this.food,
     required this.recipe,
+    this.recipeRevision = 0,
     required this.amount,
     required this.unit,
     required this.date,
@@ -1275,7 +1477,7 @@ class _NutritionPreviewState extends ConsumerState<_NutritionPreview> {
         ? 'null'
         : '${f.id}:${f.kcalPer100g}:${f.proteinPer100g}:${f.carbsPer100g}:${f.fatPer100g}:${f.fiberPer100g}:${f.servingGrams}:${f.servingAmount}:${f.servingUnit}:${f.referenceBasis}:${f.sourceMetadataJson}';
     final key =
-        '$foodStamp|${widget.recipe?.id}|${widget.amount}|${widget.unit}';
+        '$foodStamp|${widget.recipe?.id}:${widget.recipe?.servings}:${widget.recipeRevision}|${widget.amount}|${widget.unit}';
     if (_futureKey != key || _future == null) {
       _futureKey = key;
       _future = _resolve();

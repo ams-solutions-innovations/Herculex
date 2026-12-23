@@ -955,6 +955,35 @@ class NutritionRepository {
     );
   }
 
+  /// Refreshes a single logged recipe entry's nutrition snapshot from an updated
+  /// recipe when the user explicitly edits that recipe from the entry.
+  Future<void> refreshEntrySnapshotFromRecipe(
+    int entryId,
+    int recipeId,
+  ) async {
+    final recipe = await recipeById(recipeId);
+    if (recipe == null) return;
+    final per = await recipeMacrosPerServing(recipeId);
+    await (_db.update(
+      _db.foodEntries,
+    )..where((t) => t.id.equals(entryId))).write(
+      FoodEntriesCompanion(
+        snapshotBasis: const Value('recipe serving'),
+        snapshotName: Value(recipe.name),
+        snapshotBrand: const Value(null),
+        snapshotKcal: Value(per.kcal),
+        snapshotProteinG: Value(per.proteinG),
+        snapshotCarbsG: Value(per.carbsG),
+        snapshotFatG: Value(per.fatG),
+        snapshotFiberG: Value(per.fiberG),
+        snapshotSodiumMg: Value(per.sodiumMg),
+        snapshotPotassiumMg: Value(per.potassiumMg),
+        snapshotCholesterolMg: Value(per.cholesterolMg),
+        snapshotMicrosJson: Value(_encodeMicrosOrNull(per.micros)),
+      ),
+    );
+  }
+
   /// Resolves an entry's macro contribution, handling both food and recipe.
   ///
   /// RB-05: snapshot-first. A non-null `snapshotBasis` means the entry froze

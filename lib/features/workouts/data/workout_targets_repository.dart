@@ -28,6 +28,25 @@ class AssistanceSettings {
   }
 }
 
+/// Per-exercise weighted calisthenics load increment (e.g. 1.25 / 2.5 / 5 kg).
+/// Stored in SharedPreferences so no database/schema migration is needed.
+class WeightedProgressionSettings {
+  const WeightedProgressionSettings({required this.stepKg});
+  final double stepKg;
+
+  static double? readStepKg(SharedPreferences prefs, int exerciseId) =>
+      prefs.getDouble('weighted_step_$exerciseId');
+
+  static Future<void> saveStepKg(
+    SharedPreferences prefs,
+    int exerciseId,
+    double stepKg,
+  ) => prefs.setDouble('weighted_step_$exerciseId', stepKg);
+
+  static Future<void> clear(SharedPreferences prefs, int exerciseId) =>
+      prefs.remove('weighted_step_$exerciseId');
+}
+
 extension SetValuePresence on SetEntryData {
   bool get hasEnteredWeight {
     if (weightKg != 0) return true;
@@ -68,6 +87,7 @@ WorkoutTargetSet targetSetFromRow(SetEntryData row, {String assistance = ''}) {
     assistance: assistance,
     automaticWarmup: automatic,
     relativeToTopSet: relative,
+    intent: row.plannedIntent,
   );
 }
 
@@ -167,18 +187,26 @@ class WorkoutTargetsRepository {
       goal: goal,
     );
     final first = targets[plan.targetRows.first.id];
-    if (first == null || first.reps == null) return null;
+    if (first == null || (!first.isAmrap && first.reps == null)) return null;
+    final isWeightedCalisthenics =
+        variant == 'weighted' &&
+        (exercise.supportsWeightedBodyweight ||
+            calisthenicsLevelFor(exercise.slug, variant) != null);
     return NextSessionPreview(
       sets: count,
-      basis: switch (custom?.progressionModel) {
-        null => goal.label,
-        'double' => 'Double progression',
-        'linear' => 'Linear progression',
-        _ => 'Your progression',
-      },
+      basis: first.isAmrap
+          ? 'AMRAP'
+          : switch (custom?.progressionModel) {
+              null =>
+                isWeightedCalisthenics ? 'Double progression' : goal.label,
+              'double' => 'Double progression',
+              'linear' => 'Linear progression',
+              _ => 'Your progression',
+            },
       weightKg: first.weightKg,
       reps: first.reps,
       isAssistance: first.isAssistance,
+      isAmrap: first.isAmrap,
     );
   }
 
@@ -225,7 +253,23 @@ class WorkoutTargetsRepository {
     final assisted = isMachineAssistedPullup(exercise.slug);
     final path = exercise.isCustom ? null : calisthenicsPathFor(exercise.slug);
     final level = calisthenicsLevelFor(exercise.slug, variant);
+    final isAmrap = isBodyweightAmrapVariant(
+      exercise: exercise,
+      equipmentVariant: variant,
+    );
+    final isWeightedCalisthenics =
+        variant == 'weighted' &&
+        !assisted &&
+        (level != null || exercise.supportsWeightedBodyweight);
     final config = AssistanceSettings.read(_prefs, exercise.id);
+    final customWeightedStep = WeightedProgressionSettings.readStepKg(
+      _prefs,
+      exercise.id,
+    );
+    final weightedStep =
+        customWeightedStep ??
+        path?.weightedLoadStepKg ??
+        ProgressionEngine.barbellStepKg;
     final settings = WorkoutTargetSettings(
       goal: enabled
           ? ProgressionGoal.values.firstWhere(
@@ -233,18 +277,42 @@ class WorkoutTargetsRepository {
               orElse: () => goal,
             )
           : goal,
-      model: enabled ? override.progressionModel : 'linear',
-      weeklyPct: enabled ? override.weeklyIncreasePct : null,
-      targetSets: enabled
+      model: isAmrap
+          ? 'linear'
+          : enabled
+          ? override.progressionModel
+          : (isWeightedCalisthenics ? 'double' : 'linear'),
+      weeklyPct: isAmrap
+          ? null
+          : enabled
+          ? override.weeklyIncreasePct
+          : (isWeightedCalisthenics ? 0.0 : null),
+      targetSets: isAmrap
+          ? null
+          : enabled
           ? override.targetSets
           : level == null
           ? null
-          : 3,
-      repsMin: enabled ? override.targetRepsMin : level?.min,
-      repsMax: enabled ? override.targetRepsMax : level?.max,
-      stepKg: assisted ? config.stepKg : null,
+          : CalisthenicsProgression.requiredSets,
+      repsMin: isAmrap
+          ? null
+          : enabled
+          ? override.targetRepsMin
+          : level?.min,
+      repsMax: isAmrap
+          ? null
+          : enabled
+          ? override.targetRepsMax
+          : level?.max,
+      stepKg: assisted
+          ? config.stepKg
+          : (isWeightedCalisthenics ? weightedStep : null),
+      startingLoadKg: isWeightedCalisthenics
+          ? (path?.weightedStartingLoadKg ?? ProgressionEngine.barbellStepKg)
+          : null,
       assisted: assisted,
       repOnly: !metric.has(SetField.weight),
+      amrap: isAmrap,
       method: workoutExercise.plannedTrainingMethod,
       nextMode: nextMode,
       repBased: metric.isRepBased,
@@ -262,16 +330,20 @@ class WorkoutTargetsRepository {
     final result = {
       for (var i = 0; i < sets.length; i++) sets[i].id: resolved[i],
     };
-    // Skill paths own numeric progression on bodyweight variations, too.
-    if (path != null && !assisted && nextMode) {
+    // Band-assisted calisthenics needs exact band-signature matching.
+    // Bodyweight AMRAP and Weighted double progression are already resolved
+    // directly above from their own variant-isolated history.
+    if (path != null &&
+        !assisted &&
+        nextMode &&
+        level != null &&
+        level.variant == 'band' &&
+        !level.seconds) {
       final rec = (await CalisthenicsProgressionRepository(
         _db,
         _clock,
       ).recommendations())[path.id];
-      if (rec != null &&
-          level != null &&
-          rec.current.key == level.key &&
-          !level.seconds) {
+      if (rec != null && rec.current.key == level.key) {
         final ordinals = <String, int>{};
         for (final set in sets.where(
           (s) => !s.isWarmup && s.setType == 'standard',
@@ -280,9 +352,10 @@ class WorkoutTargetsRepository {
           final ordinal = ordinals[assistance] ?? 0;
           ordinals[assistance] = ordinal + 1;
           if (set.plannedRepsMin != null ||
-              result[set.id]?.source == WorkoutTargetSource.adaptation)
+              result[set.id]?.source == WorkoutTargetSource.adaptation) {
             continue;
-          if (level.variant == 'band' && signature(set.id) != rec.assistance) {
+          }
+          if (signature(set.id) != rec.assistance) {
             result[set.id] = WorkoutTarget(
               reps: level.min,
               source: WorkoutTargetSource.prescription,
@@ -292,8 +365,6 @@ class WorkoutTargetsRepository {
             continue;
           }
           var reps = rec.currentValue;
-          // A skill threshold must not erase a stronger comparable set. Reset
-          // reps only when the actual target load increases.
           final comparable = history
               .where(
                 (s) =>
@@ -307,14 +378,10 @@ class WorkoutTargetsRepository {
               : comparable[ordinal < comparable.length
                     ? ordinal
                     : comparable.length - 1];
-          final load = variant == 'weighted' ? rec.load : 0.0;
-          if (previous != null &&
-              load == previous.weightKg &&
-              previous.reps > reps) {
+          if (previous != null && previous.reps > reps) {
             reps = previous.reps;
           }
           result[set.id] = WorkoutTarget(
-            weightKg: variant == 'weighted' ? rec.load : null,
             reps: reps,
             source: WorkoutTargetSource.progression,
             reason: rec.reason,

@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 
 bool isMachineAssistedPullup(String? slug) =>
@@ -64,10 +65,15 @@ List<String> equipmentVariantsFor(ExerciseCatalogData exercise) {
         list.add('weighted');
       }
     }
-    if ((list.contains('bodyweight') || base == 'bodyweight') &&
+    if (base == 'bodyweight' &&
         LoggingMetric.fromId(exercise.loggingMetric).isRepBased &&
         !list.contains('band')) {
-      list.add('band');
+      final insertAfter = list.indexOf('weighted');
+      if (insertAfter != -1) {
+        list.insert(insertAfter + 1, 'band');
+      } else {
+        list.insert(1, 'band');
+      }
     }
     return list;
   }
@@ -109,6 +115,31 @@ LoggingMetric effectiveLoggingMetric({
     return base;
   }
   return LoggingMetric.fromId(exercise.loggingMetric);
+}
+
+/// True when performing [exercise] with [equipmentVariant] is an unassisted,
+/// rep-based bodyweight movement that naturally progresses via AMRAP sets
+/// rather than fixed weighted rep targets.
+bool isBodyweightAmrapVariant({
+  required ExerciseCatalogData exercise,
+  String? equipmentVariant,
+}) {
+  if (isMachineAssistedPullup(exercise.slug)) return false;
+  final variant = equipmentVariant ?? exercise.modality;
+  if (variant != 'bodyweight') return false;
+  final metric = effectiveLoggingMetric(
+    exercise: exercise,
+    equipmentVariant: variant,
+  );
+  if (metric != LoggingMetric.reps) return false;
+  final level = exercise.isCustom
+      ? null
+      : calisthenicsLevelFor(exercise.slug, variant);
+  if (level != null) return level.isAmrap;
+  if (exercise.category == 'mobility' || exercise.category == 'cardio') {
+    return false;
+  }
+  return true;
 }
 
 /// Parses the `allowedEquipment` JSON blob, dropping anything that isn't a

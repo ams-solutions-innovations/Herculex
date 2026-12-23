@@ -83,9 +83,22 @@ void main() {
       await settle(tester);
 
       expect(find.text('December 2026'), findsOneWidget);
-      expect(find.text('2 workouts · 1 h 45 min'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('history-month-December 2026')),
+          matching: find.text('2 workouts · 1 h 45 min'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('November 2026'), findsOneWidget);
-      expect(find.text('1 workout · 1 h 10 min'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('history-month-November 2026')),
+          matching: find.text('1 workout · 1 h 10 min'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Import workouts'), findsNothing);
 
       // Both months are in view, December above November.
       expect(

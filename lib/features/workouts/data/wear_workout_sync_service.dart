@@ -1308,6 +1308,7 @@ class WearWorkoutSyncService {
               await _workoutsRepository.setEquipmentVariant(
                 workoutExerciseId: workoutExerciseId,
                 equipmentVariant: equipmentVariant,
+                resetUncompletedTargets: false,
               );
             }
           } else {

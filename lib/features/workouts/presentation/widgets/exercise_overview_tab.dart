@@ -24,12 +24,22 @@ class ExerciseOverviewTab extends ConsumerWidget {
     required this.metric,
     required this.progress,
     required this.format,
+    this.allVariants = const [],
+    this.selectedVariant,
+    this.onSelectVariant,
+    this.selectedAccessory,
+    this.onSelectAccessory,
   });
 
   final ExerciseCatalogData exercise;
   final LoggingMetric metric;
   final ExerciseProgress progress;
   final ExerciseProgressFormat format;
+  final List<ExerciseVariantSummary> allVariants;
+  final String? selectedVariant;
+  final ValueChanged<String?>? onSelectVariant;
+  final String? selectedAccessory;
+  final ValueChanged<String?>? onSelectAccessory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,10 +53,20 @@ class ExerciseOverviewTab extends ConsumerWidget {
         const <PerformanceRecord>[];
 
     final sections = <Widget>[
+      ExerciseHeadlineTiles(progress: progress, format: format, now: now),
       ExerciseProgressChartCard(progress: progress, format: format, now: now),
+      if (allVariants.length > 1)
+        _VariationSummaryCard(
+          variants: allVariants,
+          selectedVariant: selectedVariant,
+          format: format,
+          onSelectVariant: onSelectVariant,
+        ),
       if (next != null)
         _NextSessionCard(exercise: exercise, next: next, format: format),
       _RecordsCard(progress: progress, format: format),
+      if (progress.specialitySets.isNotEmpty)
+        _SpecialitySetsCard(progress: progress, format: format),
       if (progress.isLoadScored) ...[
         if (byEquipment.any((r) => r.bestE1RmKg != null))
           _VariantBars(
@@ -62,6 +82,8 @@ class ExerciseOverviewTab extends ConsumerWidget {
             records: byAccessory,
             format: format,
             labelOf: (record) => record.label,
+            selectedLabel: selectedAccessory,
+            onSelectLabel: onSelectAccessory,
           ),
         ResistanceProfileCard(exerciseId: exercise.id, metric: metric),
       ],
@@ -261,8 +283,10 @@ class _NextSessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hx = context.hx;
     final load = next.weightKg;
-    final target = load != null && load > 0
-        ? '${next.isAssistance ? 'Assist ' : ''}'
+    final target = next.isAmrap
+        ? (next.reps != null && next.reps! > 0 ? '${next.reps}+ reps' : 'AMRAP')
+        : load != null && load > 0
+        ? '${next.isAssistance ? 'Assist ' : (exercise.supportsWeightedBodyweight ? '+' : '')}'
               '${format.weight.format(load)} × ${next.reps}'
         : '${next.reps} reps';
     return Semantics(
@@ -428,6 +452,259 @@ class _RecordsCard extends StatelessWidget {
   }
 }
 
+/// Compares all logged loading/equipment variations (e.g. Bodyweight vs
+/// Weighted, Barbell vs Dumbbell) and lets the user tap one to filter.
+class _VariationSummaryCard extends StatelessWidget {
+  const _VariationSummaryCard({
+    required this.variants,
+    required this.selectedVariant,
+    required this.format,
+    this.onSelectVariant,
+  });
+
+  final List<ExerciseVariantSummary> variants;
+  final String? selectedVariant;
+  final ExerciseProgressFormat format;
+  final ValueChanged<String?>? onSelectVariant;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    return ExercisePanel(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: ExercisePanelTitle('By variation')),
+              if (selectedVariant != null && onSelectVariant != null)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelectVariant!(null),
+                  child: Text(
+                    'Show all',
+                    style: exerciseTextStyle(
+                      context,
+                      12,
+                      weight: FontWeight.w800,
+                      color: hx.primaryText,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < variants.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _variationRow(context, variants[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _variationRow(BuildContext context, ExerciseVariantSummary summary) {
+    final hx = context.hx;
+    final isSelected = selectedVariant == summary.variant;
+    final label = equipmentVariantLabel(summary.variant);
+    final sessionsText =
+        '${summary.sessionCount} '
+        '${summary.sessionCount == 1 ? 'session' : 'sessions'}';
+    final bestText = format.set(summary.bestSet);
+    final e1rmText = summary.bestE1rmKg == null
+        ? null
+        : 'e1RM ${format.weight.format(summary.bestE1rmKg!, decimals: 0)}';
+
+    return Semantics(
+      button: onSelectVariant != null,
+      selected: isSelected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onSelectVariant == null
+            ? null
+            : () => onSelectVariant!(isSelected ? null : summary.variant),
+        child: AnimatedContainer(
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : HxMotion.fast,
+          curve: HxMotion.emphasized,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? hx.primaryContainer
+                : hx.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? hx.primaryText : hx.outlineVariant,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: summary.variant == 'weighted' || isSelected
+                      ? hx.primary
+                      : hx.secondary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: exerciseTextStyle(
+                        context,
+                        14,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      sessionsText,
+                      style: exerciseTextStyle(
+                        context,
+                        12,
+                        weight: FontWeight.w600,
+                        color: hx.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(bestText, style: exerciseDisplayStyle(context, 16)),
+                  if (e1rmText != null)
+                    Text(
+                      e1rmText,
+                      style: exerciseTextStyle(
+                        context,
+                        11,
+                        weight: FontWeight.w600,
+                        color: hx.secondary,
+                      ),
+                    ),
+                ],
+              ),
+              if (onSelectVariant != null) ...[
+                const SizedBox(width: 6),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 18,
+                  color: isSelected ? hx.primaryText : hx.secondary,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Breakdown of non-standard working sets (drop sets, pause reps, myo reps, …).
+class _SpecialitySetsCard extends StatelessWidget {
+  const _SpecialitySetsCard({required this.progress, required this.format});
+
+  final ExerciseProgress progress;
+  final ExerciseProgressFormat format;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final totalWorking = progress.workingSets;
+    final specialityTotal = progress.specialitySetCount;
+    final sharePct = totalWorking == 0
+        ? 0
+        : (specialityTotal / totalWorking * 100).round();
+
+    return ExercisePanel(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              const Expanded(child: ExercisePanelTitle('Speciality sets')),
+              Text(
+                '$specialityTotal of $totalWorking sets ($sharePct%)',
+                style: exerciseTextStyle(context, 12, color: hx.secondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (var i = 0; i < progress.specialitySets.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: hx.outlineVariant),
+            _row(context, progress.specialitySets[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, SpecialitySetSummary summary) {
+    final hx = context.hx;
+    final setsLabel =
+        '${summary.setCount} ${summary.setCount == 1 ? 'set' : 'sets'}';
+    final sessionsLabel =
+        '${summary.sessionCount} ${summary.sessionCount == 1 ? 'session' : 'sessions'}';
+    final e1rmText = summary.bestE1rmKg == null
+        ? null
+        : 'e1RM ${format.weight.format(summary.bestE1rmKg!, decimals: 0)}';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  summary.type.label,
+                  style: exerciseTextStyle(
+                    context,
+                    14,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '$setsLabel · $sessionsLabel',
+                  style: exerciseTextStyle(context, 12, color: hx.secondary),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                format.set(summary.bestSet),
+                style: exerciseDisplayStyle(context, 15),
+              ),
+              if (e1rmText != null)
+                Text(
+                  e1rmText,
+                  style: exerciseTextStyle(context, 11, color: hx.secondary),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Best estimated 1RM per equipment or accessory variant, as bars.
 class _VariantBars extends StatelessWidget {
   const _VariantBars({
@@ -435,12 +712,16 @@ class _VariantBars extends StatelessWidget {
     required this.records,
     required this.format,
     required this.labelOf,
+    this.selectedLabel,
+    this.onSelectLabel,
   });
 
   final String title;
   final List<PerformanceRecord> records;
   final ExerciseProgressFormat format;
   final String Function(PerformanceRecord) labelOf;
+  final String? selectedLabel;
+  final ValueChanged<String?>? onSelectLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -462,44 +743,93 @@ class _VariantBars extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(child: ExercisePanelTitle(title)),
-              Text(
-                'best e1RM',
-                style: exerciseTextStyle(context, 12, color: hx.secondary),
-              ),
+              if (selectedLabel != null && onSelectLabel != null)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelectLabel!(null),
+                  child: Text(
+                    'Show all',
+                    style: exerciseTextStyle(
+                      context,
+                      12,
+                      weight: FontWeight.w800,
+                      color: hx.primaryText,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'best e1RM',
+                  style: exerciseTextStyle(context, 12, color: hx.secondary),
+                ),
             ],
           ),
           for (var i = 0; i < scored.length; i++) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    labelOf(scored[i]),
-                    style: exerciseTextStyle(context, 14),
-                  ),
-                ),
-                Text(
-                  format.weight.format(scored[i].bestE1RmKg!, decimals: 0),
+            const SizedBox(height: 10),
+            _barRow(context, scored[i], i, peak),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _barRow(
+    BuildContext context,
+    PerformanceRecord record,
+    int index,
+    double peak,
+  ) {
+    final hx = context.hx;
+    final isSelected = selectedLabel == record.label;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  labelOf(record),
                   style: exerciseTextStyle(
                     context,
                     14,
-                    color: hx.onSurfaceVariant,
+                    weight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    color: isSelected ? hx.primaryText : hx.onSurface,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: peak == 0 ? 0 : scored[i].bestE1RmKg! / peak,
-                minHeight: 8,
-                backgroundColor: hx.surfaceVariant,
-                color: i == 0 ? hx.primary : hx.primaryText,
               ),
+              Text(
+                format.weight.format(record.bestE1RmKg!, decimals: 0),
+                style: exerciseTextStyle(
+                  context,
+                  14,
+                  weight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? hx.primaryText : hx.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: peak == 0 ? 0 : record.bestE1RmKg! / peak,
+              minHeight: 8,
+              backgroundColor: hx.surfaceVariant,
+              color: isSelected || index == 0 ? hx.primary : hx.primaryText,
             ),
-          ],
+          ),
         ],
+      ),
+    );
+    if (onSelectLabel == null) return content;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => onSelectLabel!(isSelected ? null : record.label),
+        child: content,
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// One calendar month of the workout history list.
 class HistoryMonth<T> {
   const HistoryMonth({
@@ -15,6 +17,30 @@ class HistoryMonth<T> {
 
   int get count => items.length;
 }
+
+/// One Monday–Sunday week inside a month of the workout history list.
+class HistoryWeek<T> {
+  const HistoryWeek({
+    required this.weekStart,
+    required this.items,
+    required this.totalTime,
+  });
+
+  /// The Monday that starts this week, local date at 00:00.
+  final DateTime weekStart;
+  final List<T> items;
+  final Duration totalTime;
+
+  int get count => items.length;
+
+  /// The Sunday that ends this week, local date at 00:00.
+  DateTime get weekEnd =>
+      DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
+}
+
+/// Returns the local Monday (00:00) of the week containing [date].
+DateTime weekStartMonday(DateTime date) =>
+    DateTime(date.year, date.month, date.day - (date.weekday - DateTime.monday));
 
 /// Splits [items] (newest first) into calendar months, keeping their order.
 /// [startOf] says when an item began; [lengthOf] how long it lasted, or null
@@ -46,6 +72,49 @@ List<HistoryMonth<T>> groupByMonth<T>(
     }
   }
   return months;
+}
+
+/// Splits [items] (newest first) into Monday–Sunday weeks, keeping their order.
+List<HistoryWeek<T>> groupByWeek<T>(
+  List<T> items, {
+  required DateTime Function(T) startOf,
+  required Duration? Function(T) lengthOf,
+}) {
+  final weeks = <HistoryWeek<T>>[];
+  for (final item in items) {
+    final start = startOf(item);
+    final week = weekStartMonday(start);
+    final length = lengthOf(item) ?? Duration.zero;
+    if (weeks.isNotEmpty && weeks.last.weekStart == week) {
+      final last = weeks.removeLast();
+      weeks.add(
+        HistoryWeek(
+          weekStart: week,
+          items: [...last.items, item],
+          totalTime: last.totalTime + length,
+        ),
+      );
+    } else {
+      weeks.add(HistoryWeek(weekStart: week, items: [item], totalTime: length));
+    }
+  }
+  return weeks;
+}
+
+/// Formats just the date span of a week, e.g. "Dec 21–27" or "Nov 30–Dec 6".
+String formatWeekDateSpan(DateTime weekStart) {
+  final end = DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
+  final monthDay = DateFormat('MMM d');
+  return weekStart.month == end.month
+      ? '${monthDay.format(weekStart)}–${end.day}'
+      : '${monthDay.format(weekStart)}–${monthDay.format(end)}';
+}
+
+/// Formats a week header like "This week · Dec 21–27", "Dec 14–20", or
+/// "Nov 30–Dec 6".
+String formatWeekRange(DateTime weekStart, {required DateTime now}) {
+  final range = formatWeekDateSpan(weekStart);
+  return weekStart == weekStartMonday(now) ? 'This week · $range' : range;
 }
 
 /// "45 min", "4 h" or "4 h 12 min".

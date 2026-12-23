@@ -179,7 +179,7 @@ enum ExerciseDetailTab {
   final String label;
 }
 
-/// The Overview / History / Setup switch.
+/// The Overview / History / Setup switch with a sliding pill indicator.
 class ExerciseDetailTabs extends StatelessWidget {
   const ExerciseDetailTabs({
     super.key,
@@ -193,6 +193,13 @@ class ExerciseDetailTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final tabs = ExerciseDetailTab.values;
+    final index = tabs.indexOf(selected);
+    final duration = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : HxMotion.base;
+    final alignX = tabs.length <= 1 ? 0.0 : -1.0 + (2.0 * index) / (tabs.length - 1);
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -200,47 +207,142 @@ class ExerciseDetailTabs extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: hx.outlineVariant),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (final tab in ExerciseDetailTab.values)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: tab == selected,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    if (tab == selected) return;
-                    Haptics.selection();
-                    onSelected(tab);
-                  },
-                  child: AnimatedContainer(
-                    duration: HxMotion.base,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tab == selected
-                          ? hx.primary
-                          : hx.primary.withValues(alpha: 0),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Text(
-                      tab.label,
-                      style: exerciseTextStyle(
-                        context,
-                        14,
-                        weight: tab == selected
-                            ? FontWeight.w800
-                            : FontWeight.w700,
-                        color: tab == selected
-                            ? hx.onPrimary
-                            : hx.onSurfaceVariant,
-                      ),
-                    ),
+          Positioned.fill(
+            child: AnimatedAlign(
+              alignment: Alignment(alignX, 0),
+              duration: duration,
+              curve: HxMotion.emphasized,
+              child: FractionallySizedBox(
+                widthFactor: 1 / tabs.length,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: hx.primary,
+                    borderRadius: BorderRadius.circular(22),
                   ),
                 ),
               ),
             ),
+          ),
+          Row(
+            children: [
+              for (final tab in tabs)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: tab == selected,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (tab == selected) return;
+                        Haptics.selection();
+                        onSelected(tab);
+                      },
+                      child: SizedBox(
+                        height: 44,
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: duration,
+                            curve: HxMotion.emphasized,
+                            style: exerciseTextStyle(
+                              context,
+                              14,
+                              weight: tab == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w700,
+                              color: tab == selected
+                                  ? hx.onPrimary
+                                  : hx.onSurfaceVariant,
+                            ),
+                            child: Text(tab.label),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Horizontal filter chips for exercises with multiple logged variations.
+class ExerciseVariantFilterBar extends StatelessWidget {
+  const ExerciseVariantFilterBar({
+    super.key,
+    required this.variants,
+    required this.selected,
+    required this.onSelected,
+    required this.labelOf,
+    this.allLabel = 'All variations',
+  });
+
+  final List<String> variants;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+  final String Function(String) labelOf;
+  final String allLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    final duration = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : HxMotion.fast;
+
+    Widget chip(String? value, String label) {
+      final isSelected = selected == value;
+      return Semantics(
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (isSelected) return;
+            Haptics.selection();
+            onSelected(value);
+          },
+          child: AnimatedContainer(
+            duration: duration,
+            curve: HxMotion.emphasized,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? hx.primaryContainer
+                  : hx.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isSelected ? hx.primaryText : hx.outlineVariant,
+              ),
+            ),
+            child: Text(
+              label,
+              style: exerciseTextStyle(
+                context,
+                13,
+                weight: FontWeight.w800,
+                color: isSelected ? hx.onSurface : hx.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          chip(null, allLabel),
+          for (final variant in variants) ...[
+            const SizedBox(width: 6),
+            chip(variant, labelOf(variant)),
+          ],
         ],
       ),
     );

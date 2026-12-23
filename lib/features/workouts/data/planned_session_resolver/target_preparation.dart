@@ -105,10 +105,12 @@ extension _TargetPreparation on PlannedSessionResolver {
           recommendations[calisthenicsPathFor(catalog.slug)?.id];
       if (exercise.programExerciseSlotId != null &&
           activeLevel != null &&
-          (activeRecommendation?.current.key == activeLevel.key ||
-              (activeRecommendation?.ready == true &&
-                  activeRecommendation?.target.key == activeLevel.key))) {
-        exercise = _withCalisthenicsTargets(exercise, activeRecommendation!);
+          activeRecommendation != null) {
+        exercise = _withCalisthenicsTargets(
+          exercise,
+          activeLevel,
+          activeRecommendation,
+        );
       }
       final resolved = await targets.resolve(
         exercise: catalog,
@@ -146,12 +148,12 @@ extension _TargetPreparation on PlannedSessionResolver {
   ) => PlannedSetSnapshot(
     index: s.index,
     repsMin: s.isWarmup ? s.repsMin : minReps,
-    repsMax: s.isWarmup ? s.repsMax : minReps,
+    repsMax: s.isWarmup ? s.repsMax : null,
     isWarmup: s.isWarmup,
     setType: s.setType,
-    intent: s.intent,
+    intent: s.isWarmup ? s.intent : Intent.amrap.id,
     rpeX10: s.rpeX10,
-    rir: s.rir,
+    rir: s.isWarmup ? s.rir : Intent.amrap.rir,
     setTypeMetaJson: jsonEncode({
       ..._setMeta(s.setTypeMetaJson),
       if (_setMeta(s.setTypeMetaJson).containsKey('calisthenicsPlan'))
@@ -174,6 +176,7 @@ extension _TargetPreparation on PlannedSessionResolver {
 
   PlannedExerciseSnapshot _withCalisthenicsTargets(
     PlannedExerciseSnapshot exercise,
+    CalisthenicsLevel activeLevel,
     CalisthenicsRecommendation recommendation,
   ) {
     final working = exercise.sets
@@ -181,25 +184,67 @@ extension _TargetPreparation on PlannedSessionResolver {
         .toList();
     if (working.isEmpty) return exercise;
 
+    final levelPlan = recommendation.planFor(activeLevel);
     // Keep warm-up and advanced-technique rows intact. Only the generic
     // working prescription is replaced with the authored progression dose.
-    var remaining = CalisthenicsProgression.requiredSets;
-    final activeLevel = calisthenicsLevelFor(
-      recommendation.current.slug,
-      exercise.equipmentVariant,
-    );
-    final reps = activeLevel?.key == recommendation.current.key
-        ? recommendation.currentValue
-        : recommendation.value;
+    var remaining =
+        levelPlan?.targetSets ?? CalisthenicsProgression.requiredSets;
     final sets = <PlannedSetSnapshot>[];
     for (final set in exercise.sets) {
       final isWorking = !set.isWarmup && set.setType == 'standard';
       if (isWorking && remaining-- <= 0) continue;
-      sets.add(
-        isWorking
-            ? set.copyWith(repsMin: reps, repsMax: reps, rpeX10: 80, rir: 2)
-            : set,
-      );
+      if (!isWorking) {
+        sets.add(set);
+        continue;
+      }
+      if (activeLevel.isAmrap) {
+        // Bodyweight AMRAP: open-ended reps, using prior bodyweight reps as a
+        // floor when history exists and never imposing a weighted rep ceiling.
+        final floor = (levelPlan != null && levelPlan.lastReps.isNotEmpty)
+            ? levelPlan.lastReps.reduce((a, b) => a < b ? a : b)
+            : null;
+        sets.add(
+          PlannedSetSnapshot(
+            index: set.index,
+            repsMin: floor,
+            repsMax: null,
+            weightKg: null,
+            isWarmup: false,
+            setType: set.setType,
+            intent: Intent.amrap.id,
+            rpeX10: null,
+            rir: Intent.amrap.rir,
+            percentOf1Rm: null,
+            setTypeMetaJson: set.setTypeMetaJson,
+          ),
+        );
+      } else if (activeLevel.isWeighted) {
+        // Weighted calisthenics: rep range for classic double progression,
+        // leaving target weight dynamic so WorkoutTargetsRepository progresses
+        // it from weighted history.
+        sets.add(
+          PlannedSetSnapshot(
+            index: set.index,
+            repsMin: levelPlan?.repsMin ?? activeLevel.min,
+            repsMax: levelPlan?.repsMax ?? activeLevel.max,
+            weightKg: null,
+            isWarmup: false,
+            setType: set.setType,
+            intent: Intent.rir2.id,
+            rpeX10: 80,
+            rir: 2,
+            percentOf1Rm: null,
+            setTypeMetaJson: set.setTypeMetaJson,
+          ),
+        );
+      } else {
+        final reps = activeLevel.key == recommendation.current.key
+            ? recommendation.currentValue
+            : recommendation.value;
+        sets.add(
+          set.copyWith(repsMin: reps, repsMax: reps, rpeX10: 80, rir: 2),
+        );
+      }
     }
     return _copyExercise(exercise, sets: sets);
   }

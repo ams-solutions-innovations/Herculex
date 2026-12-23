@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/application/calisthenics_providers.dart';
@@ -7,11 +8,24 @@ import 'package:herculex/features/workouts/domain/calisthenics_progression.dart'
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 
 class CalisthenicsPick {
-  const CalisthenicsPick(this.exercise, this.level, this.value, this.load);
+  const CalisthenicsPick(
+    this.exercise,
+    this.level,
+    this.value,
+    this.load, {
+    this.targetSets = CalisthenicsProgression.requiredSets,
+    this.repsMin,
+    this.repsMax,
+    this.plannedIntent,
+  });
   final ExerciseCatalogData exercise;
   final CalisthenicsLevel level;
-  final int value;
-  final double load;
+  final int? value;
+  final double? load;
+  final int targetSets;
+  final int? repsMin;
+  final int? repsMax;
+  final String? plannedIntent;
 }
 
 class CalisthenicsLevelSheet extends ConsumerWidget {
@@ -42,8 +56,16 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
     required CalisthenicsLevel level,
     required ExerciseCatalogData exercise,
     required CalisthenicsRecommendation? recommendation,
+    required WeightFormat weightFmt,
   }) {
     final isRecommended = recommendation?.target.key == level.key;
+    final levelPlan = recommendation?.planFor(level);
+    final subtitle = _subtitleFor(
+      level: level,
+      levelPlan: levelPlan,
+      isRecommended: isRecommended,
+      weightFmt: weightFmt,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -70,7 +92,7 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
           ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          '${level.prescription}${isRecommended ? ' · Recommended' : ''}',
+          subtitle,
           style: Theme.of(
             context,
           ).textTheme.bodySmall?.copyWith(color: AppColors.secondary),
@@ -80,7 +102,8 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
             : Icon(Icons.add, color: AppColors.primary),
         onTap: () async {
           if (recommendation?.ready == true &&
-              recommendation!.target.key == level.key) {
+              recommendation!.target.key == level.key &&
+              levelPlan?.hasHistory != true) {
             final confirmed = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
@@ -103,17 +126,60 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
             if (confirmed != true || !context.mounted) return;
           }
           final suggested = recommendation?.target.key == level.key;
+          if (level.isAmrap) {
+            Navigator.pop(
+              context,
+              CalisthenicsPick(
+                exercise,
+                level,
+                null,
+                null,
+                targetSets:
+                    levelPlan?.targetSets ??
+                    CalisthenicsProgression.requiredSets,
+                plannedIntent: 'amrap',
+              ),
+            );
+            return;
+          }
+          if (level.isWeighted) {
+            final minReps = levelPlan?.repsMin ?? level.min;
+            final maxReps = levelPlan?.repsMax ?? level.max;
+            final targetValue =
+                levelPlan?.targetReps ??
+                (suggested ? recommendation!.value : minReps);
+            final targetLoad =
+                levelPlan?.load ??
+                (suggested
+                    ? recommendation!.load
+                    : path.weightedStartingLoadKg);
+            Navigator.pop(
+              context,
+              CalisthenicsPick(
+                exercise,
+                level,
+                targetValue,
+                targetLoad,
+                targetSets:
+                    levelPlan?.targetSets ??
+                    CalisthenicsProgression.requiredSets,
+                repsMin: minReps,
+                repsMax: maxReps,
+              ),
+            );
+            return;
+          }
           Navigator.pop(
             context,
             CalisthenicsPick(
               exercise,
               level,
-              suggested ? recommendation!.value : level.min,
               suggested
-                  ? recommendation!.load
-                  : level.variant == 'weighted'
-                  ? path.weightedStartingLoadKg
-                  : 0,
+                  ? recommendation!.value
+                  : (levelPlan?.targetReps ?? level.min),
+              suggested ? recommendation!.load : (levelPlan?.load ?? 0),
+              targetSets:
+                  levelPlan?.targetSets ?? CalisthenicsProgression.requiredSets,
             ),
           );
         },
@@ -121,10 +187,55 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
     );
   }
 
+  String _formatLoad(double kg, WeightFormat weightFmt) {
+    final display = weightFmt.toDisplay(kg);
+    final numText = display == display.roundToDouble()
+        ? display.toInt().toString()
+        : (display * 10 == (display * 10).roundToDouble()
+              ? display.toStringAsFixed(1)
+              : display.toStringAsFixed(2));
+    return '+$numText ${weightFmt.suffix}';
+  }
+
+  String _subtitleFor({
+    required CalisthenicsLevel level,
+    required CalisthenicsLevelPlan? levelPlan,
+    required bool isRecommended,
+    required WeightFormat weightFmt,
+  }) {
+    final recSuffix = isRecommended ? ' · Recommended' : '';
+    if (level.isAmrap) {
+      if (levelPlan != null && levelPlan.hasHistory) {
+        return '${level.prescription} · Last: ${levelPlan.lastRepsSummary}$recSuffix';
+      }
+      return '${level.prescription} · Max controlled reps$recSuffix';
+    }
+    if (level.isWeighted) {
+      final sets =
+          levelPlan?.targetSets ?? CalisthenicsProgression.requiredSets;
+      final minReps = levelPlan?.repsMin ?? level.min;
+      final maxReps = levelPlan?.repsMax ?? level.max;
+      final load = levelPlan?.load ?? path.weightedStartingLoadKg;
+      final loadText = _formatLoad(load, weightFmt);
+      if (levelPlan != null && levelPlan.hasHistory) {
+        final nextReps = levelPlan.targetReps ?? minReps;
+        return '$sets × $minReps–$maxReps · Double progression · Next: $loadText × $nextReps$recSuffix';
+      }
+      return '$sets × $minReps–$maxReps · Double progression · Start: $loadText$recSuffix';
+    }
+    return '${level.prescription}$recSuffix';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(calisthenicsRecommendationsProvider);
     final recommendation = state.valueOrNull?[path.id];
+    WeightFormat weightFmt;
+    try {
+      weightFmt = ref.watch(weightFormatProvider);
+    } catch (_) {
+      weightFmt = const WeightFormat(MeasurementUnit.metric);
+    }
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -158,6 +269,7 @@ class CalisthenicsLevelSheet extends ConsumerWidget {
                   level: level,
                   exercise: catalog.firstWhere((e) => e.slug == level.slug),
                   recommendation: recommendation,
+                  weightFmt: weightFmt,
                 ),
             for (final slug in path.parallelSlugs)
               for (final exercise in catalog.where((e) => e.slug == slug))

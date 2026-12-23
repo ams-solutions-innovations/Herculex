@@ -255,4 +255,196 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     },
   );
+
+  testWidgets(
+    'bodyweight AMRAP card renders AMRAP / N+ hints without weighted reps and adopts integer reps on check',
+    (tester) async {
+      final setup = await tester.runAsync(() async {
+        final pullUpId = await db
+            .into(db.exerciseCatalog)
+            .insert(
+              ExerciseCatalogCompanion.insert(
+                name: 'Pull-Up AMRAP Test',
+                slug: const Value('pull-up'),
+                primaryMuscle: 'Back',
+                equipment: 'Bodyweight',
+                mechanics: 'compound',
+                force: 'pull',
+                plane: 'vertical',
+                category: const Value('calisthenics'),
+                modality: const Value('bodyweight'),
+                loggingMetric: const Value('reps'),
+                supportsWeightedBodyweight: const Value(true),
+              ),
+            );
+        final pullUp = await (db.select(
+          db.exerciseCatalog,
+        )..where((t) => t.id.equals(pullUpId))).getSingle();
+
+        // Seed a completed Bodyweight session (14, 12) and a newer Weighted session (+20 kg × 5).
+        final bwPastSession = await db
+            .into(db.workoutSessions)
+            .insert(
+              WorkoutSessionsCompanion.insert(
+                startedAt: DateTime(2026, 10, 10, 10),
+                endedAt: Value(DateTime(2026, 10, 10, 11)),
+              ),
+            );
+        final bwPastWe = await db
+            .into(db.workoutExercises)
+            .insert(
+              WorkoutExercisesCompanion.insert(
+                sessionId: bwPastSession,
+                exerciseId: pullUpId,
+                orderIndex: 0,
+                equipmentVariant: const Value('bodyweight'),
+              ),
+            );
+        await repo.addSet(
+          workoutExerciseId: bwPastWe,
+          weightKg: 0,
+          reps: 14,
+          isCompleted: true,
+        );
+        await repo.addSet(
+          workoutExerciseId: bwPastWe,
+          weightKg: 0,
+          reps: 12,
+          isCompleted: true,
+        );
+
+        final weightedPastSession = await db
+            .into(db.workoutSessions)
+            .insert(
+              WorkoutSessionsCompanion.insert(
+                startedAt: DateTime(2026, 10, 12, 10),
+                endedAt: Value(DateTime(2026, 10, 12, 11)),
+              ),
+            );
+        final weightedPastWe = await db
+            .into(db.workoutExercises)
+            .insert(
+              WorkoutExercisesCompanion.insert(
+                sessionId: weightedPastSession,
+                exerciseId: pullUpId,
+                orderIndex: 0,
+                equipmentVariant: const Value('weighted'),
+              ),
+            );
+        await repo.addSet(
+          workoutExerciseId: weightedPastWe,
+          weightKg: 20,
+          reps: 5,
+          isCompleted: true,
+        );
+
+        final activeSession = await repo.startSession();
+        final activeWeId = await repo.addExerciseToSession(
+          sessionId: activeSession,
+          exerciseId: pullUpId,
+          equipmentVariant: 'bodyweight',
+          targetSets: 2,
+          plannedIntent: 'amrap',
+        );
+        final activeWe =
+            (await repo.watchSessionExercises(activeSession).first).single;
+        final activeRows = await repo
+            .watchSetsForWorkoutExercise(activeWeId)
+            .first;
+        final amrapResolved =
+            await WorkoutTargetsRepository(
+              db,
+              const SystemClock(),
+              prefs,
+            ).resolve(
+              exercise: pullUp,
+              workoutExercise: activeWe,
+              sets: activeRows,
+            );
+        return (
+          pullUp: pullUp,
+          activeWeId: activeWeId,
+          activeWe: activeWe,
+          amrapResolved: amrapResolved,
+        );
+      });
+      final pullUp = setup!.pullUp;
+      final activeWeId = setup.activeWeId;
+      final activeWe = setup.activeWe;
+      final amrapResolved = setup.amrapResolved;
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          workoutProgressionGoalProvider.overrideWithValue(
+            ProgressionGoal.muscleGain,
+          ),
+          workoutTargetsProvider(
+            activeWeId,
+          ).overrideWith((ref) => Stream.value(amrapResolved)),
+          accessoriesProvider.overrideWith((ref) => Stream.value([])),
+          bandsProvider.overrideWith((ref) => Stream.value([])),
+          setAccessoriesProvider.overrideWith((ref, id) => Stream.value([])),
+          setBandsProvider.overrideWith((ref, id) => Stream.value([])),
+        ],
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(() async {
+          container.dispose();
+          await db.close();
+        });
+      });
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            builder: (context, child) => InAppNotificationHost(child: child!),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ActiveExerciseCard(
+                  workoutExercise: activeWe,
+                  exercise: pullUp,
+                  onRemove: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 15; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      await settle();
+
+      // Shows AMRAP banner referencing bodyweight 14 reps, never weighted 5 reps.
+      expect(find.textContaining('AMRAP · Beat 14 reps'), findsOneWidget);
+      final fields = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .toList();
+      expect(fields.any((f) => f.decoration?.hintText == '14+'), true);
+      expect(fields.any((f) => f.decoration?.hintText == '12+'), true);
+      expect(fields.any((f) => f.decoration?.hintText == '5'), false);
+
+      // Checking off the untyped AMRAP row adopts clean integer 14 (not "14+").
+      await tester.tap(find.byIcon(Icons.check).first);
+      await settle();
+      final saved = await tester.runAsync(
+        () => repo.watchSetsForWorkoutExercise(activeWeId).first,
+      );
+      expect(saved!.first.isCompleted, true);
+      expect(saved.first.reps, 14);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
 }

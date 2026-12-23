@@ -71,7 +71,7 @@ class _DataLibrarySettingsViewState
             HxSettingsTile(
               icon: Icons.move_to_inbox_rounded,
               label: 'Import workouts',
-              subtitle: 'From other apps, and your import history',
+              subtitle: 'From Hevy or health apps, and your import history',
               chevron: true,
               onTap: () => context.push(AppRoutes.workoutImport),
             ),

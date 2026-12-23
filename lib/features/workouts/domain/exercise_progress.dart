@@ -3,6 +3,7 @@ import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/one_rep_max.dart';
 import 'package:herculex/features/workouts/domain/set_numbering.dart';
+import 'package:herculex/features/workouts/domain/set_type.dart';
 
 /// The number an exercise's progress is judged by.
 enum ExerciseMeasure {
@@ -80,6 +81,7 @@ class ExerciseSessionEntry {
     required this.sessionId,
     required this.date,
     required this.workoutName,
+    required this.equipmentVariant,
     required this.sets,
     required this.topSet,
     required this.workingSets,
@@ -95,6 +97,7 @@ class ExerciseSessionEntry {
   final int sessionId;
   final DateTime date;
   final String workoutName;
+  final String equipmentVariant;
 
   /// In the order they were logged, warmups included.
   final List<ExerciseSetLine> sets;
@@ -144,12 +147,30 @@ double shownLoadKg(ResolvedSet set) =>
     ? set.set.weightKg
     : set.effectiveKg;
 
+double? _estimateE1rmKg(ResolvedSet set) {
+  final isWeightedBw =
+      set.exercise.supportsWeightedBodyweight ||
+      set.equipmentVariant == 'weighted';
+  final bw = set.set.bodyweightKg;
+  if (isWeightedBw) {
+    if (bw != null && bw > 0) {
+      final totalE1rm = OneRepMax.estimate(
+        weightKg: set.effectiveKg,
+        reps: set.set.reps,
+      );
+      if (totalE1rm == null) return null;
+      return totalE1rm - bw;
+    }
+    // Missing bodyweight snapshot: fall back to logged external load so we
+    // never compare an external-only point against a BW+external point.
+    return OneRepMax.estimate(weightKg: set.set.weightKg, reps: set.set.reps);
+  }
+  return OneRepMax.estimate(weightKg: set.effectiveKg, reps: set.set.reps);
+}
+
 double? measureOf(ResolvedSet set, ExerciseMeasure measure) {
   final value = switch (measure) {
-    ExerciseMeasure.e1rm => OneRepMax.estimate(
-      weightKg: set.effectiveKg,
-      reps: set.set.reps,
-    ),
+    ExerciseMeasure.e1rm => _estimateE1rmKg(set),
     ExerciseMeasure.reps => set.countedReps.toDouble(),
     ExerciseMeasure.duration => set.set.durationSeconds?.toDouble(),
     ExerciseMeasure.distance => set.set.distanceM,
@@ -158,12 +179,51 @@ double? measureOf(ResolvedSet set, ExerciseMeasure measure) {
   return value == null || value <= 0 ? null : value;
 }
 
+/// Summary of one logged equipment/loading variation of an exercise.
+class ExerciseVariantSummary {
+  const ExerciseVariantSummary({
+    required this.variant,
+    required this.sessionCount,
+    required this.bestSet,
+    required this.measure,
+    this.bestE1rmKg,
+  });
+
+  final String variant;
+  final int sessionCount;
+  final ResolvedSet bestSet;
+  final ExerciseMeasure measure;
+  final double? bestE1rmKg;
+}
+
+/// Summary of one non-standard [SetType] logged on an exercise.
+class SpecialitySetSummary {
+  const SpecialitySetSummary({
+    required this.type,
+    required this.setCount,
+    required this.sessionCount,
+    required this.bestSet,
+    required this.total,
+    this.bestE1rmKg,
+  });
+
+  final SetType type;
+  final int setCount;
+  final int sessionCount;
+  final ResolvedSet bestSet;
+  final double total;
+  final double? bestE1rmKg;
+}
+
 /// The whole history of one exercise, worked out once for both the overview
 /// and the history tab.
 class ExerciseProgress {
   const ExerciseProgress._({
     required this.measure,
     required this.sessions,
+    this.variants = const [],
+    this.accessoryCombos = const [],
+    this.specialitySets = const [],
     this.bestMeasure,
     this.heaviest,
     this.mostReps,
@@ -177,6 +237,20 @@ class ExerciseProgress {
 
   /// Newest first. Only finished workouts with at least one working set.
   final List<ExerciseSessionEntry> sessions;
+
+  /// Distinct variations present in this history, ordered by most recent use.
+  final List<ExerciseVariantSummary> variants;
+
+  /// Distinct accessory combinations logged on this exercise (within the
+  /// active variant filter, if any). `'Raw'` is ordered first when present.
+  final List<String> accessoryCombos;
+
+  /// Breakdown of non-standard working sets in [sessions], most frequent first.
+  final List<SpecialitySetSummary> specialitySets;
+
+  /// Total non-standard working sets in [sessions].
+  int get specialitySetCount =>
+      specialitySets.fold(0, (sum, s) => sum + s.setCount);
 
   /// Best estimated 1RM, or most reps, longest hold, … in a single set.
   final ExerciseRecord? bestMeasure;
@@ -197,22 +271,46 @@ class ExerciseProgress {
 
   /// [sets] may hold other exercises' sets; they are ignored. Warmups are
   /// listed in a session but count towards nothing.
+  ///
+  /// When [variant] is provided, only sets logged with that equipment variant
+  /// are included. When [accessoryCombo] is provided, only sets matching that
+  /// accessory combination (`'Raw'`, `'Belt'`, …) are included.
   static ExerciseProgress from(
     Iterable<ResolvedSet> sets, {
     required int exerciseId,
     required LoggingMetric metric,
     bool assisted = false,
+    String? variant,
+    String? accessoryCombo,
   }) {
     final measure = ExerciseMeasure.of(metric, assisted: assisted);
     final loadScored = measure == ExerciseMeasure.e1rm;
 
+    final accessoryCounts = <String, int>{};
     final bySession = <int, List<ResolvedSet>>{};
     for (final set in sets) {
       if (set.exercise.id != exerciseId || set.session.endedAt == null) {
         continue;
       }
+      if (variant != null && set.equipmentVariant != variant) {
+        continue;
+      }
+      if (!set.set.isWarmup) {
+        accessoryCounts[set.accessoryCombo] =
+            (accessoryCounts[set.accessoryCombo] ?? 0) + 1;
+      }
+      if (accessoryCombo != null && set.accessoryCombo != accessoryCombo) {
+        continue;
+      }
       bySession.putIfAbsent(set.session.id, () => []).add(set);
     }
+    final accessoryCombos = accessoryCounts.keys.toList()
+      ..sort((a, b) {
+        if (a == 'Raw') return -1;
+        if (b == 'Raw') return 1;
+        final byCount = accessoryCounts[b]!.compareTo(accessoryCounts[a]!);
+        return byCount != 0 ? byCount : a.compareTo(b);
+      });
     final ordered =
         bySession.values
             .where((rows) => rows.any((s) => !s.set.isWarmup))
@@ -230,7 +328,15 @@ class ExerciseProgress {
     ExerciseRecord? heaviest;
     ExerciseRecord? mostReps;
     ExerciseRecord? bestTotal;
-    ExerciseSessionEntry? previous;
+    final previousByVariant = <String, ExerciseSessionEntry>{};
+    final variantSessions = <String, int>{};
+    final variantBestSet = <String, ResolvedSet>{};
+    final variantBestE1rm = <String, double>{};
+    final specialitySetCounts = <SetType, int>{};
+    final specialitySessionIds = <SetType, Set<int>>{};
+    final specialityBestSet = <SetType, ResolvedSet>{};
+    final specialityBestE1rm = <SetType, double>{};
+    final specialityTotals = <SetType, double>{};
     final entries = <ExerciseSessionEntry>[];
 
     for (final rows in ordered) {
@@ -249,6 +355,49 @@ class ExerciseProgress {
       final topSet = working.reduce(
         (a, b) => _ranksAbove(b, a, measure) ? b : a,
       );
+      final sessionVariant = topSet.equipmentVariant;
+      final sessionMeasure = ExerciseMeasure.of(
+        topSet.metric,
+        assisted: assisted,
+      );
+      variantSessions[sessionVariant] =
+          (variantSessions[sessionVariant] ?? 0) + 1;
+      for (final set in working) {
+        final currentBest = variantBestSet[sessionVariant];
+        if (currentBest == null ||
+            _ranksAbove(set, currentBest, sessionMeasure)) {
+          variantBestSet[sessionVariant] = set;
+        }
+        if (sessionMeasure == ExerciseMeasure.e1rm) {
+          final est = measureOf(set, ExerciseMeasure.e1rm);
+          if (est != null &&
+              (variantBestE1rm[sessionVariant] == null ||
+                  est > variantBestE1rm[sessionVariant]!)) {
+            variantBestE1rm[sessionVariant] = est;
+          }
+        }
+        if (set.setType != SetType.standard) {
+          final type = set.setType;
+          specialitySetCounts[type] = (specialitySetCounts[type] ?? 0) + 1;
+          specialitySessionIds.putIfAbsent(type, () => {}).add(session.id);
+          specialityTotals[type] =
+              (specialityTotals[type] ?? 0) +
+              (loadScored ? set.tonnageKg : measureOf(set, measure) ?? 0);
+          final currentSpecialityBest = specialityBestSet[type];
+          if (currentSpecialityBest == null ||
+              _ranksAbove(set, currentSpecialityBest, measure)) {
+            specialityBestSet[type] = set;
+          }
+          if (loadScored) {
+            final est = measureOf(set, ExerciseMeasure.e1rm);
+            if (est != null &&
+                (specialityBestE1rm[type] == null ||
+                    est > specialityBestE1rm[type]!)) {
+              specialityBestE1rm[type] = est;
+            }
+          }
+        }
+      }
       ResolvedSet? bestSet;
       double? best;
       for (final set in working) {
@@ -314,12 +463,14 @@ class ExerciseProgress {
       }
 
       final numbers = numberSetFlags([for (final s in rows) s.set.isWarmup]);
+      final previous = previousByVariant[sessionVariant];
       final entry = ExerciseSessionEntry(
         sessionId: session.id,
         date: date,
         workoutName: (session.name?.trim().isNotEmpty ?? false)
             ? session.name!.trim()
             : 'Workout',
+        equipmentVariant: sessionVariant,
         sets: [
           for (var i = 0; i < rows.length; i++)
             ExerciseSetLine(
@@ -342,15 +493,47 @@ class ExerciseProgress {
         previous: previous,
         change: previous == null
             ? null
-            : _change(topSet, previous.topSet, measure),
+            : _change(topSet, previous.topSet, sessionMeasure),
       );
       entries.add(entry);
-      previous = entry;
+      previousByVariant[sessionVariant] = entry;
     }
+
+    final reversed = entries.reversed.toList();
+    final seenVariants = <String>{};
+    final variants = <ExerciseVariantSummary>[];
+    for (final entry in reversed) {
+      if (!seenVariants.add(entry.equipmentVariant)) continue;
+      final bestSet = variantBestSet[entry.equipmentVariant]!;
+      variants.add(
+        ExerciseVariantSummary(
+          variant: entry.equipmentVariant,
+          sessionCount: variantSessions[entry.equipmentVariant] ?? 0,
+          bestSet: bestSet,
+          measure: ExerciseMeasure.of(bestSet.metric, assisted: assisted),
+          bestE1rmKg: variantBestE1rm[entry.equipmentVariant],
+        ),
+      );
+    }
+
+    final specialitySets = [
+      for (final type in specialitySetCounts.keys)
+        SpecialitySetSummary(
+          type: type,
+          setCount: specialitySetCounts[type]!,
+          sessionCount: specialitySessionIds[type]!.length,
+          bestSet: specialityBestSet[type]!,
+          total: specialityTotals[type] ?? 0,
+          bestE1rmKg: specialityBestE1rm[type],
+        ),
+    ]..sort((a, b) => b.setCount.compareTo(a.setCount));
 
     return ExerciseProgress._(
       measure: measure,
-      sessions: entries.reversed.toList(),
+      sessions: reversed,
+      variants: variants,
+      accessoryCombos: accessoryCombos,
+      specialitySets: specialitySets,
       bestMeasure: bestMeasure,
       heaviest: heaviest,
       mostReps: mostReps,

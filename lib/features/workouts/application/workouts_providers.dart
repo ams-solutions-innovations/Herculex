@@ -113,9 +113,7 @@ final recentSessionsProvider = StreamProvider<List<WorkoutSessionData>>((ref) {
   return ref.watch(workoutsRepositoryProvider).watchRecentSessions();
 });
 
-final historySessionsProvider = StreamProvider<List<WorkoutSessionData>>((
-  ref,
-) {
+final historySessionsProvider = StreamProvider<List<WorkoutSessionData>>((ref) {
   return ref.watch(workoutsRepositoryProvider).watchHistorySessions();
 });
 
@@ -342,6 +340,25 @@ final lastPerformanceProvider =
       return ref
           .watch(workoutsRepositoryProvider)
           .lastPerformanceSnapshotFor(exerciseId);
+    });
+
+/// Key for looking up last performance scoped strictly to one equipment variant
+/// (e.g. `bodyweight` vs `weighted`), so weighted sets never bleed into
+/// bodyweight AMRAP history or vice versa.
+typedef ExerciseVariantKey = ({int exerciseId, String? equipmentVariant});
+
+final lastPerformanceForVariantProvider =
+    FutureProvider.family<LastPerformanceSnapshot?, ExerciseVariantKey>((
+      ref,
+      key,
+    ) async {
+      ref.watch(recentSessionsProvider);
+      return ref
+          .watch(workoutsRepositoryProvider)
+          .lastPerformanceSnapshotFor(
+            key.exerciseId,
+            equipmentVariant: key.equipmentVariant,
+          );
     });
 
 final recentExerciseIdsProvider = FutureProvider<Set<int>>((ref) async {

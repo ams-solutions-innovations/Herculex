@@ -341,4 +341,75 @@ void main() {
     expect(target.reps, 3);
     expect(target.weightKg, greaterThan(100));
   });
+
+  test(
+    'rep-range double progression builds reps inside min..max then bumps weight',
+    () {
+      final sets = [
+        for (var i = 1; i <= 3; i++) work(i, planned: null, min: 5, max: 8),
+      ];
+      final building = resolve(
+        sets,
+        history: [
+          work(11, weight: 15, reps: 8, done: true),
+          work(12, weight: 15, reps: 7, done: true),
+          work(13, weight: 15, reps: 6, done: true),
+        ],
+        settings: const WorkoutTargetSettings(
+          model: 'double',
+          stepKg: 2.5,
+          weeklyPct: 0,
+        ),
+      );
+      expect(building.map((t) => t.weightKg), [15, 15, 15]);
+      expect(building.map((t) => t.reps), [8, 8, 7]);
+
+      final progressed = resolve(
+        sets,
+        history: [
+          work(11, weight: 15, reps: 8, done: true),
+          work(12, weight: 15, reps: 8, done: true),
+          work(13, weight: 15, reps: 8, done: true),
+        ],
+        settings: const WorkoutTargetSettings(
+          model: 'double',
+          stepKg: 2.5,
+          weeklyPct: 0,
+        ),
+      );
+      expect(progressed.map((t) => t.weightKg), [17.5, 17.5, 17.5]);
+      expect(progressed.map((t) => t.reps), [5, 5, 5]);
+    },
+  );
+
+  test('AMRAP sets stay uncapped with prior reps or null', () {
+    final open = WorkoutTargetResolver.resolve(
+      sets: [
+        const WorkoutTargetSet(id: 1, intent: 'amrap'),
+        const WorkoutTargetSet(id: 2, intent: 'amrap'),
+      ],
+      history: const [],
+      equipment: 'bodyweight',
+      settings: const WorkoutTargetSettings(repOnly: true, amrap: true),
+    );
+    expect(open.map((t) => t.isAmrap), [true, true]);
+    expect(open.map((t) => t.reps), [isNull, isNull]);
+    expect(open.map((t) => t.weightKg), [isNull, isNull]);
+
+    final withPrior = WorkoutTargetResolver.resolve(
+      sets: [
+        const WorkoutTargetSet(id: 1, intent: 'amrap'),
+        const WorkoutTargetSet(id: 2, intent: 'amrap'),
+      ],
+      history: const [
+        WorkoutTargetSet(id: 10, reps: 16, completed: true),
+        WorkoutTargetSet(id: 11, reps: 13, completed: true),
+      ],
+      equipment: 'bodyweight',
+      settings: const WorkoutTargetSettings(repOnly: true, amrap: true),
+    );
+    expect(withPrior.map((t) => t.isAmrap), [true, true]);
+    expect(withPrior.map((t) => t.reps), [16, 13]);
+    expect(withPrior.map((t) => t.weightKg), [isNull, isNull]);
+  });
 }

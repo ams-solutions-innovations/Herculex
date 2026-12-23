@@ -68,8 +68,9 @@ try {
         }
         $slug = $slug.Trim('-')
         $outputFile = Join-Path $OutputDirectory "$slug.png"
+        $shippedWebp = Join-Path (Split-Path -Parent (Split-Path -Parent $CatalogPath)) "images\exercises\$slug.webp"
 
-        if (Test-Path -LiteralPath $outputFile) {
+        if ((Test-Path -LiteralPath $outputFile) -or (Test-Path -LiteralPath $shippedWebp)) {
             continue
         }
         if ($MaxImages -gt 0 -and $generated -ge $MaxImages) {

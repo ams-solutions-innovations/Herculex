@@ -20,26 +20,48 @@ final _historySnapshotProvider = FutureProvider.autoDispose<TrainingSnapshot>((
   );
 });
 
-/// Records, trend and session history of one exercise.
-final exerciseProgressProvider = FutureProvider.autoDispose
-    .family<ExerciseProgress, int>((ref, exerciseId) async {
+/// Records, trend and session history of one exercise, optionally scoped to
+/// a single equipment/loading [variant] and/or [accessoryCombo].
+final exerciseProgressForVariantProvider = FutureProvider.autoDispose
+    .family<
+      ExerciseProgress,
+      ({int exerciseId, String? variant, String? accessoryCombo})
+    >((ref, args) async {
       final snapshot = await ref.watch(_historySnapshotProvider.future);
       final catalog = await ref.watch(exerciseCatalogSnapshotProvider.future);
-      final exercise = catalog.find(exerciseId);
+      final exercise = catalog.find(args.exerciseId);
       if (exercise == null) {
         return ExerciseProgress.from(
           const [],
-          exerciseId: exerciseId,
+          exerciseId: args.exerciseId,
           metric: LoggingMetric.weightReps,
         );
       }
+      final metric = effectiveLoggingMetric(
+        exercise: exercise,
+        equipmentVariant: args.variant,
+      );
       return ExerciseProgress.from(
         snapshot.sets,
-        exerciseId: exerciseId,
-        metric: LoggingMetric.fromId(exercise.loggingMetric),
+        exerciseId: args.exerciseId,
+        metric: metric,
         assisted: isMachineAssistedPullup(exercise.slug),
+        variant: args.variant,
+        accessoryCombo: args.accessoryCombo,
       );
     });
+
+/// Records, trend and session history of one exercise across all variants.
+final exerciseProgressProvider = FutureProvider.autoDispose
+    .family<ExerciseProgress, int>(
+      (ref, exerciseId) => ref.watch(
+        exerciseProgressForVariantProvider((
+          exerciseId: exerciseId,
+          variant: null,
+          accessoryCombo: null,
+        )).future,
+      ),
+    );
 
 /// The next workout's target, for the equipment used last time.
 final nextSessionPreviewProvider = FutureProvider.autoDispose

@@ -3,20 +3,28 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/presentation/widgets/equipment_icon.dart';
+import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 
-/// Hevy-style equipment prompt (§26): immediately after picking an exercise,
-/// large tappable buttons ask which equipment it will be performed with. The
-/// choice is stored per log entry as `workout_exercises.equipment_variant`.
+/// Pill-shaped equipment & style selector shown when adding an exercise with
+/// multiple equipment choices or tapping "Change equipment" on an active card.
+/// The choice is stored per log entry as `workout_exercises.equipment_variant`.
 class EquipmentVariantSheet extends StatelessWidget {
   final ExerciseCatalogData exercise;
-  const EquipmentVariantSheet({super.key, required this.exercise});
+  final String? currentVariant;
+
+  const EquipmentVariantSheet({
+    super.key,
+    required this.exercise,
+    this.currentVariant,
+  });
 
   /// Returns the chosen variant id, or null if dismissed. Skips the prompt
   /// (returning the catalog modality) when only one option makes sense.
   static Future<String?> show(
     BuildContext context,
-    ExerciseCatalogData exercise,
-  ) {
+    ExerciseCatalogData exercise, {
+    String? currentVariant,
+  }) {
     final options = optionsFor(exercise);
     if (options.length <= 1) {
       return Future.value(exercise.modality);
@@ -24,7 +32,10 @@ class EquipmentVariantSheet extends StatelessWidget {
     return showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => EquipmentVariantSheet(exercise: exercise),
+      builder: (_) => EquipmentVariantSheet(
+        exercise: exercise,
+        currentVariant: currentVariant,
+      ),
     );
   }
 
@@ -57,12 +68,6 @@ class EquipmentVariantSheet extends StatelessWidget {
   static String labelFor(String variant) => equipmentVariantLabel(variant);
 
   /// Plausible equipment options per exercise, catalog default first.
-  ///
-  /// Only swaps the exercise can physically be performed with are offered. A
-  /// Seated Leg Curl exists on exactly one machine, so it gets no prompt at
-  /// all — [show] skips the sheet when there is a single option. The rule
-  /// itself lives in `domain/equipment_variants.dart`; the Wear OS catalog
-  /// push needs the same answer.
   static List<String> optionsFor(ExerciseCatalogData exercise) =>
       equipmentVariantsFor(exercise);
 
@@ -70,53 +75,81 @@ class EquipmentVariantSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final options = optionsFor(exercise);
+    final activeVariant = currentVariant ?? exercise.modality;
 
     return Container(
       decoration: BoxDecoration(
         color:
             theme.bottomSheetTheme.backgroundColor ??
             AppColors.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Container(
-                  width: 40,
+                  width: 36,
                   height: 4,
                   decoration: BoxDecoration(
                     color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                exercise.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  ExerciseArtwork(
+                    exercise: exercise,
+                    size: 40,
+                    radius: 12,
+                    equipmentVariant: activeVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exercise.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          currentVariant != null
+                              ? 'Switch equipment or style'
+                              : 'Choose equipment or style',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text('Which equipment?', style: theme.textTheme.bodyMedium),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Flexible(
                 child: SingleChildScrollView(
                   child: Wrap(
-                    spacing: 10,
+                    spacing: 8,
                     runSpacing: 10,
                     children: [
-                      for (final (i, option) in options.indexed)
-                        _VariantButton(
+                      for (final option in options)
+                        EquipmentPill(
                           label: labelFor(option),
                           variant: option,
-                          isDefault: i == 0,
+                          selected: option == activeVariant,
                           onTap: () => Navigator.of(context).pop(option),
                         ),
                     ],
@@ -131,68 +164,110 @@ class EquipmentVariantSheet extends StatelessWidget {
   }
 }
 
-class _VariantButton extends StatelessWidget {
+/// Reusable stadium pill button representing a single equipment or style option
+/// (e.g. Bodyweight, Weighted, Band, Kettlebell, Dumbbell, High-Bar, Low-Bar).
+class EquipmentPill extends StatelessWidget {
   final String label;
-  final String variant;
-  final bool isDefault;
+  final String? variant;
+  final ExerciseCatalogData? thumbnailExercise;
+  final bool selected;
+  final String? badge;
   final VoidCallback onTap;
 
-  const _VariantButton({
+  const EquipmentPill({
+    super.key,
     required this.label,
-    required this.variant,
-    required this.isDefault,
     required this.onTap,
+    this.variant,
+    this.thumbnailExercise,
+    this.selected = false,
+    this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        // Large touch targets per §26.
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDefault
-              ? AppColors.primaryContainer.withValues(alpha: 0.4)
-              : AppColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDefault
-                ? AppColors.primary
-                : AppColors.outlineVariant.withValues(alpha: 0.4),
-            width: isDefault ? 1.5 : 1,
+    final isDark = theme.brightness == Brightness.dark;
+    final fillColor = selected
+        ? AppColors.primary
+        : (isDark ? AppColors.surfaceVariant : AppColors.surfaceContainer);
+    final borderColor = selected
+        ? AppColors.primary
+        : AppColors.outlineVariant.withValues(alpha: 0.45);
+    final fgColor = selected
+        ? Colors.white
+        : (theme.textTheme.titleSmall?.color ?? AppColors.onSurface);
+    final iconColor = selected ? Colors.white : AppColors.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          constraints: const BoxConstraints(minHeight: 42),
+          padding: EdgeInsets.fromLTRB(
+            thumbnailExercise != null ? 6 : 14,
+            8,
+            14,
+            8,
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: isDefault
-                    ? AppColors.primary.withValues(alpha: 0.15)
-                    : AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(8),
+          decoration: BoxDecoration(
+            color: fillColor,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (thumbnailExercise != null) ...[
+                ExerciseArtwork(
+                  exercise: thumbnailExercise!,
+                  size: 28,
+                  radius: 999,
+                  equipmentVariant: variant,
+                ),
+                const SizedBox(width: 8),
+              ] else if (variant != null) ...[
+                EquipmentGlyph(variant: variant!, size: 18, color: iconColor),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: fgColor,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
               ),
-              alignment: Alignment.center,
-              child: EquipmentGlyph(
-                variant: variant,
-                size: 20,
-                color: isDefault ? AppColors.primary : AppColors.secondary,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              label,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: isDefault ? FontWeight.bold : FontWeight.w500,
-              ),
-            ),
-          ],
+              if (badge != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : AppColors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badge!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: selected ? Colors.white : AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ] else if (selected) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+              ],
+            ],
+          ),
         ),
       ),
     );

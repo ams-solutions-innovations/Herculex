@@ -311,3 +311,21 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
   same provider container observes both nights. With an externally owned
   container, unmount the page and pump one event turn to let Riverpod
   dispose the last history subscription before the timer check.
+
+## 2026-12-23 — Exercise artwork tools
+
+- **`tool/generate_exercise_artwork.ps1` must check shipped `.webp` files, not
+  only intermediate `.png` outputs.** Otherwise exercises whose artwork is
+  already committed under `assets/images/exercises/<slug>.webp` get
+  regenerated whenever the staging folder is empty.
+- **Keep `tool/import_exercise_artwork.py`'s `MANIFEST` path in sync when files
+  move.** After moving `exercise_artwork_manifest.dart` into
+  `lib/features/workouts/presentation/widgets/`, the importer still pointed at
+  `presentation/exercise_artwork_manifest.dart`.
+- **Large domain/repository files (`calisthenics_progression.dart`,
+  `templates_repository.dart`) stay under the 600-line limit via `.part.dart`
+  splits** (`calisthenics_progression/paths.part.dart`,
+  `templates_repository/session_export.part.dart`).
+- **Windows generated plugin registrants** (`linux/`, `macos/`, `windows/`)
+  can show up as modified solely from LF/CRLF normalization; check
+  `git diff --ignore-cr-at-eol --stat` before assuming plugin changes.

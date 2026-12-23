@@ -266,6 +266,11 @@ void main() {
     await _tap(tester, 'Next');
 
     expect(find.text(_summaryCta), findsOneWidget);
+    expect(find.text('Import from Hevy'), findsOneWidget);
+    expect(
+      find.textContaining('Settings → Data & Library → Import workouts'),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text(_activityTitle), findsOneWidget);

@@ -40,9 +40,21 @@ class _ExercisePage extends ConsumerWidget {
         : LoggingMetric.weightReps;
     final active = activeSet;
     final rpeOn = ref.watch(rpeEnabledProvider);
+    final variant = we.equipmentVariant ?? exercise?.modality;
     final target = active == null
         ? null
         : ref.watch(workoutTargetsProvider(we.id)).valueOrNull?[active.id];
+    final isAmrap =
+        active != null &&
+        !active.isWarmup &&
+        active.setType == 'standard' &&
+        ((target?.isAmrap ?? false) ||
+            active.plannedIntent == 'amrap' ||
+            (exercise != null &&
+                isBodyweightAmrapVariant(
+                  exercise: exercise,
+                  equipmentVariant: variant,
+                )));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -121,6 +133,7 @@ class _ExercisePage extends ConsumerWidget {
                         number: numberSets(sets)[activeSetIndex],
                         showRpe: rpeOn,
                         targetRpeX10: active.plannedRpeX10 ?? target?.rpeX10,
+                        isAmrap: isAmrap,
                         onTap: () => onOpenRpe(active, activeSetIndex),
                       ),
                     ],
@@ -142,6 +155,7 @@ class _ExercisePage extends ConsumerWidget {
                         target: target,
                         metric: metric,
                         assistance: isMachineAssistedPullup(exercise?.slug),
+                        isAmrap: isAmrap,
                       ),
                       const SizedBox(height: 2),
                       Row(
@@ -168,6 +182,7 @@ class _ExercisePage extends ConsumerWidget {
                       if (exercise != null)
                         _LastTimePill(
                           exerciseId: exercise.id,
+                          equipmentVariant: variant,
                           setIndex: activeSetIndex,
                         ),
                     ],
@@ -277,12 +292,14 @@ class _Metrics extends ConsumerWidget {
     required this.target,
     required this.metric,
     required this.assistance,
+    this.isAmrap = false,
   });
 
   final SetEntryData set;
   final WorkoutTarget? target;
   final LoggingMetric metric;
   final bool assistance;
+  final bool isAmrap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -315,7 +332,7 @@ class _Metrics extends ConsumerWidget {
       if (hasReps)
         _FlickNumberPicker(
           key: ValueKey('r_${set.id}_${set.reps}'),
-          label: 'REPS',
+          label: isAmrap ? 'REPS · AMRAP' : 'REPS',
           value: (set.reps > 0 ? set.reps : target?.reps ?? 0).toDouble(),
           step: 1.0,
           min: 1.0,
@@ -367,24 +384,40 @@ class _Metrics extends ConsumerWidget {
   }
 }
 
-/// `Last time 77.5 kg × 8` — the same set from the previous session.
+/// `Last time 77.5 kg × 8` — the same set from the previous session on the
+/// same equipment variant.
 class _LastTimePill extends ConsumerWidget {
-  const _LastTimePill({required this.exerciseId, required this.setIndex});
+  const _LastTimePill({
+    required this.exerciseId,
+    required this.equipmentVariant,
+    required this.setIndex,
+  });
 
   final int exerciseId;
+  final String? equipmentVariant;
   final int setIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hx = context.hx;
     final weightFmt = ref.watch(weightFormatProvider);
-    final last = ref.watch(lastPerformanceProvider(exerciseId)).valueOrNull;
+    final last = ref
+        .watch(
+          lastPerformanceForVariantProvider((
+            exerciseId: exerciseId,
+            equipmentVariant: equipmentVariant,
+          )),
+        )
+        .valueOrNull;
     final sets = last?.sets ?? const <SetEntryData>[];
     final set = sets.elementAtOrNull(setIndex) ?? sets.lastOrNull;
     if (set == null) return const SizedBox(height: 14);
+    final isWeightedBw = equipmentVariant == 'weighted';
     final value = [
-      if (set.weightKg > 0) weightFmt.format(set.weightKg),
-      if (set.reps > 0) '${set.reps}',
+      if (set.weightKg > 0 && equipmentVariant != 'bodyweight')
+        '${isWeightedBw ? '+' : ''}${weightFmt.format(set.weightKg)}',
+      if (set.reps > 0)
+        (equipmentVariant == 'bodyweight' ? '${set.reps} reps' : '${set.reps}'),
       if (set.weightKg <= 0 && set.reps <= 0 && set.durationSeconds != null)
         '${set.durationSeconds} s',
     ].join(' × ');
