@@ -28,7 +28,7 @@ class _FloatyButtonState extends State<_FloatyButton> {
         ? AppColors.primary
         : AppColors.surfaceContainer;
     final textColor = widget.isPrimary
-        ? Colors.white
+        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
         : theme.colorScheme.onSurface;
     final borderColor = widget.isPrimary
         ? Colors.transparent
@@ -57,6 +57,7 @@ class _FloatyButtonState extends State<_FloatyButton> {
               border: Border.all(color: borderColor),
               boxShadow: [
                 BoxShadow(
+                  // fixed-colour: shadow
                   color: Colors.black.withValues(alpha: 0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
@@ -223,7 +224,7 @@ class _ActiveWorkoutStatsBar extends StatelessWidget {
           Expanded(
             child: _StatColumn(
               icon: Icons.format_list_numbered_rounded,
-              iconColor: const Color(0xFFFF9800),
+              iconColor: context.hxInk(const Color(0xFFFF9800)),
               label: 'SETS',
               value: setsText,
             ),
@@ -237,7 +238,7 @@ class _ActiveWorkoutStatsBar extends StatelessWidget {
           Expanded(
             child: _StatColumn(
               icon: Icons.fitness_center_rounded,
-              iconColor: const Color(0xFF26C6DA),
+              iconColor: context.hxInk(const Color(0xFF26C6DA)),
               label: 'VOLUME',
               value: tonnageText,
             ),

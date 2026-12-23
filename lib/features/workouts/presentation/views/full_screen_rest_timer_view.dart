@@ -286,7 +286,10 @@ class FullScreenRestTimerView extends ConsumerWidget {
                           label: 'Finish workout',
                           trailingIcon: Icons.emoji_events_rounded,
                           color: hx.success,
-                          foreground: successInk,
+                          foreground: context.hxSwap(
+                            successInk,
+                            (hx) => hx.onPrimary,
+                          ),
                           onPressed: () {
                             Haptics.medium();
                             ref.read(restTimerProvider.notifier).cancel();

@@ -89,6 +89,7 @@ class _ExerciseGroupTile extends ConsumerWidget {
       children: [
         for (var j = 0; j < members.length; j++)
           _buildMember(
+            context: context,
             member: members[j],
             memberIndex: j,
             isLinked: isLinked,
@@ -104,6 +105,7 @@ class _ExerciseGroupTile extends ConsumerWidget {
   }
 
   Widget _buildMember({
+    required BuildContext context,
     required WorkoutExerciseData member,
     required int memberIndex,
     required bool isLinked,
@@ -144,8 +146,8 @@ class _ExerciseGroupTile extends ConsumerWidget {
                 ),
                 child: Text(
                   '${memberIndex + 1}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),

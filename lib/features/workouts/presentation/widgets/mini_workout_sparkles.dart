@@ -115,6 +115,7 @@ class _MiniWorkoutCheckButtonState extends State<MiniWorkoutCheckButton>
   void _spawnSparkles() {
     _sparkles.clear();
     const count = 16;
+    // fixed-colour-start: celebration particles
     final colors = [
       const Color(0xFF10B981), // Emerald
       const Color(0xFF38BDF8), // Cyan
@@ -122,6 +123,7 @@ class _MiniWorkoutCheckButtonState extends State<MiniWorkoutCheckButton>
       const Color(0xFF6366F1), // Indigo
       const Color(0xFF34D399), // Mint
     ];
+    // fixed-colour-end
 
     for (int i = 0; i < count; i++) {
       final angle =
@@ -147,7 +149,10 @@ class _MiniWorkoutCheckButtonState extends State<MiniWorkoutCheckButton>
   Widget build(BuildContext context) {
     final hx = context.hx;
     final primaryColor = hx.domainTraining;
-    final successColor = const Color(0xFF10B981);
+    final successColor = context.hxSwap(
+      const Color(0xFF10B981),
+      (hx) => hx.success,
+    );
 
     return SizedBox(
       width: widget.size + 30,
@@ -274,7 +279,10 @@ class MiniWorkoutSegmentedProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final hx = context.hx;
     final primaryColor = hx.domainTraining;
-    final successColor = const Color(0xFF10B981);
+    final successColor = context.hxSwap(
+      const Color(0xFF10B981),
+      (hx) => hx.success,
+    );
     final count = total.clamp(1, 12);
 
     return Row(
@@ -283,6 +291,7 @@ class MiniWorkoutSegmentedProgress extends StatelessWidget {
         for (int i = 0; i < count; i++) ...[
           if (i > 0) SizedBox(width: spacing),
           _buildDot(
+            context: context,
             isDone: i < completed,
             isCurrent: i == completed,
             primaryColor: primaryColor,
@@ -296,6 +305,7 @@ class MiniWorkoutSegmentedProgress extends StatelessWidget {
   }
 
   Widget _buildDot({
+    required BuildContext context,
     required bool isDone,
     required bool isCurrent,
     required Color primaryColor,
@@ -336,7 +346,13 @@ class MiniWorkoutSegmentedProgress extends StatelessWidget {
             : null,
       ),
       child: isDone && dotSize >= 12
-          ? const Center(child: Icon(Icons.check, size: 9, color: Colors.white))
+          ? Center(
+              child: Icon(
+                Icons.check,
+                size: 9,
+                color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+              ),
+            )
           : null,
     );
   }
@@ -380,7 +396,10 @@ class _MiniWorkoutAllDoneBannerState extends State<MiniWorkoutAllDoneBanner>
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final successColor = const Color(0xFF10B981);
+    final successColor = context.hxSwap(
+      const Color(0xFF10B981),
+      (hx) => hx.success,
+    );
 
     return AnimatedBuilder(
       animation: _glowCtrl,
@@ -426,10 +445,10 @@ class _MiniWorkoutAllDoneBannerState extends State<MiniWorkoutAllDoneBanner>
                     width: 1.5,
                   ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
                     Icons.emoji_events_rounded,
-                    color: Color(0xFFFBBF24),
+                    color: context.hxInk(const Color(0xFFFBBF24)),
                     size: 26,
                   ),
                 ),
@@ -470,10 +489,13 @@ class _MiniWorkoutAllDoneBannerState extends State<MiniWorkoutAllDoneBanner>
                     width: 1,
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   '100%',
                   style: TextStyle(
-                    color: Color(0xFF10B981),
+                    color: context.hxSwap(
+                      const Color(0xFF10B981),
+                      (hx) => hx.success,
+                    ),
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),

@@ -16,6 +16,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
@@ -2151,10 +2152,13 @@ class _SetRowState extends ConsumerState<_SetRow> {
                         ),
                       ),
                       child: isCompleted
-                          ? const Icon(
+                          ? Icon(
                               Icons.check,
                               size: 18,
-                              color: Colors.white,
+                              color: context.hxSwap(
+                                Colors.white,
+                                (hx) => hx.onPrimary,
+                              ),
                             )
                           : Icon(
                               Icons.check,
@@ -2209,7 +2213,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
                       metaKey = 'extraReps';
                       buttonLabel = 'Forced';
                       chipSuffix = 'forced';
-                      accentColor = const Color(0xFFE53935);
+                      accentColor = context.hxInk(const Color(0xFFE53935));
                       final raw = meta['extraReps'] ?? meta['forcedReps'];
                       extraItems = raw is List
                           ? raw.cast<int>()
@@ -2219,7 +2223,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
                       metaKey = 'extraReps';
                       buttonLabel = 'Cheat';
                       chipSuffix = 'cheat';
-                      accentColor = const Color(0xFFFF7043);
+                      accentColor = context.hxInk(const Color(0xFFFF7043));
                       final raw = meta['extraReps'] ?? meta['cheatReps'];
                       extraItems = raw is List
                           ? raw.cast<int>()
@@ -2293,15 +2297,21 @@ class _SetRowState extends ConsumerState<_SetRow> {
                                         : '+${extraItems[i]} $chipSuffix',
                                     style: theme.textTheme.labelMedium
                                         ?.copyWith(
-                                          color: Colors.white,
+                                          color: context.hxSwap(
+                                            Colors.white,
+                                            (hx) => hx.onPrimary,
+                                          ),
                                           fontWeight: FontWeight.bold,
                                         ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(
+                                  Icon(
                                     Icons.close,
                                     size: 12,
-                                    color: Colors.white70,
+                                    color: context.hxSwap(
+                                      Colors.white70,
+                                      (hx) => hx.onPrimary,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -2441,6 +2451,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
           child: _numberField(
             _weight,
             decimal: true,
+            // fixed-colour: set type tint
             fillColor: Colors.blue.withValues(alpha: 0.12),
             focusNode: _weightFocusNode,
             fieldKey: _weightFieldKey,
@@ -2450,6 +2461,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
       case SetField.reps:
         return _numberField(
           _reps,
+          // fixed-colour: set type tint
           fillColor: Colors.orange.withValues(alpha: 0.12),
           focusNode: _repsFocusNode,
           fieldKey: _repsFieldKey,
@@ -2477,6 +2489,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
             child: _numberField(
               _duration,
               allowColon: true,
+              // fixed-colour: set type tint
               fillColor: Colors.teal.withValues(alpha: 0.12),
               fieldKey: _durationFieldKey,
               hintText: _hintFor(field),
@@ -2487,6 +2500,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
         return _numberField(
           _distance,
           decimal: true,
+          // fixed-colour: set type tint
           fillColor: Colors.purple.withValues(alpha: 0.12),
           fieldKey: _distanceFieldKey,
           hintText: _hintFor(field),
@@ -2494,6 +2508,7 @@ class _SetRowState extends ConsumerState<_SetRow> {
       case SetField.calories:
         return _numberField(
           _calories,
+          // fixed-colour: set type tint
           fillColor: Colors.red.withValues(alpha: 0.12),
           fieldKey: _caloriesFieldKey,
           hintText: _hintFor(field),
@@ -2585,7 +2600,9 @@ class _SetRowState extends ConsumerState<_SetRow> {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.purple.withValues(alpha: 0.15),
+          color: context
+              .hxSwap(Colors.purple, (hx) => hx.domainRecovery)
+              .withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
@@ -2601,9 +2618,11 @@ class _SetRowState extends ConsumerState<_SetRow> {
                 ? FontWeight.bold
                 : FontWeight.normal,
             color: val != null
-                ? Colors.purple
+                ? context.hxSwap(Colors.purple, (hx) => hx.domainRecovery)
                 : (plannedX10 != null
-                      ? Colors.purple.withValues(alpha: 0.7)
+                      ? context
+                            .hxSwap(Colors.purple, (hx) => hx.domainRecovery)
+                            .withValues(alpha: 0.7)
                       : AppColors.secondary),
           ),
         ),
@@ -2637,10 +2656,13 @@ class _SetRowState extends ConsumerState<_SetRow> {
                     const SizedBox(height: 16),
                     Text(
                       selected.toStringAsFixed(1),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 32,
-                        color: Colors.purple,
+                        color: context.hxSwap(
+                          Colors.purple,
+                          (hx) => hx.domainRecovery,
+                        ),
                       ),
                     ),
                     Slider(

@@ -44,6 +44,25 @@ const List<String> swept = [
   'lib/features/nutrition/presentation/widgets/food_nutrition_gradient.dart',
   'lib/features/nutrition/presentation/widgets/gemini_photo_panels.dart',
   'lib/features/nutrition/presentation/widgets/macro_chart.dart',
+  // Workouts, while logging
+  'lib/features/workouts/presentation/dialogs/full_screen_rpe_picker.dart',
+  'lib/features/workouts/presentation/sheets/duration_wheel_sheet.dart',
+  'lib/features/workouts/presentation/sheets/media_controls_sheet.dart',
+  'lib/features/workouts/presentation/sheets/plate_calculator_sheet.dart',
+  'lib/features/workouts/presentation/views/active_workout_view/_controls.part.dart',
+  'lib/features/workouts/presentation/views/active_workout_view/_exercise_group.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_exercise_page.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_set_extras.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_set_headline.part.dart',
+  'lib/features/workouts/presentation/views/full_screen_rest_timer_view/_pieces.part.dart',
+  'lib/features/workouts/presentation/widgets/active_exercise_card.dart',
+  'lib/features/workouts/presentation/widgets/fullscreen_workout_kit.dart',
+  'lib/features/workouts/presentation/widgets/mini_workout_sparkles.dart',
+  'lib/features/workouts/presentation/widgets/rest_timer_banner.dart',
+  'lib/features/workouts/presentation/widgets/set_type_menu.dart',
+  // Split out of the pickers
+  'lib/features/workouts/presentation/dialogs/full_screen_rpe_picker/_scale.part.dart',
+  'lib/features/workouts/presentation/sheets/duration_wheel_sheet/_dial_painter.part.dart',
 ];
 
 final _literal = RegExp(
@@ -127,5 +146,26 @@ void main() {
     for (final path in swept) {
       expect(unswept(File(path).readAsStringSync()), isEmpty, reason: path);
     }
+  });
+
+  // Dark ink on a success fill reads in Standard, not on Sage's forest green.
+  // It is a named constant, so the literal scan above cannot see it.
+  test('the finish button ink is swapped in sage', () {
+    final found = <String>[];
+    for (final file in Directory('lib/features').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final lines = file.readAsStringSync().split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i].trimLeft();
+        if (!line.contains('successInk')) continue;
+        if (line.startsWith('//') || line.startsWith('const successInk')) {
+          continue;
+        }
+        final window = lines.sublist(i < 3 ? 0 : i - 3, i + 1);
+        if (window.any((l) => l.contains('hxSwap('))) continue;
+        found.add('${file.path}:${i + 1}');
+      }
+    }
+    expect(found, isEmpty);
   });
 }
