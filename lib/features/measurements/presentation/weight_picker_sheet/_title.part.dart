@@ -33,3 +33,19 @@ class _SheetTitle extends StatelessWidget {
     );
   }
 }
+
+/// The grab bar at the top of the sheet.
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 12, bottom: 6),
+    width: 42,
+    height: 4,
+    decoration: BoxDecoration(
+      color: context.hx.outlineVariant.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
+}

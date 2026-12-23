@@ -331,15 +331,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 12, bottom: 6),
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: hx.outlineVariant.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  const _SheetHandle(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
                     child: Row(
