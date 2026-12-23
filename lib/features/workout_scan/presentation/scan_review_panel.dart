@@ -96,9 +96,8 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
               ? 'Nothing left to save.'
               : '${_plural(draft.exercises.length, 'exercise')} · '
                     '${_plural(draft.setCount, 'set')}. Check it against your '
-                    '${fromText ? 'text' : 'screenshots: Herculex AI can '
-                              'misread a number'}. Nothing is saved until you '
-                    'choose below.',
+                    '${_source(fromText, draft.readByAi)} Nothing is saved '
+                    'until you choose below.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: HxSpace.x4),
@@ -185,6 +184,12 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
           ),
       ],
     );
+  }
+
+  /// What to check the draft against, and whether the AI may have slipped.
+  static String _source(bool fromText, bool readByAi) {
+    if (!fromText) return 'screenshots: Herculex AI can misread a number.';
+    return readByAi ? 'text: Herculex AI can misread a number.' : 'text.';
   }
 
   static String _plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';

@@ -56,8 +56,9 @@ class _ScanTextPanelState extends ConsumerState<ScanTextPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'A workout you copied from Hevy or were sent. You check it before '
-          'anything is saved.',
+          'A workout you copied from Hevy or were sent. Hevy text is read on '
+          'your phone; anything else is read by Herculex AI. You check it '
+          'before anything is saved.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: HxSpace.x4),

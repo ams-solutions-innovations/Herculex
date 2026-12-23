@@ -24,6 +24,7 @@ import 'package:herculex/features/workout_scan/presentation/workout_scan_view.da
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
     show ResolvableExercise;
+import 'package:herculex/services/ai/gemini_backend_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -53,6 +54,14 @@ const _noText =
 final _start = DateTime(2026, 12, 23, 17, 55);
 final _end = DateTime(2026, 12, 23, 19);
 
+/// The AI finds no workout in anything the phone could not read.
+class _NothingToRead extends UnconfiguredGeminiBackend {
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutText(String text) async => const {
+    'exercises': <Object>[],
+  };
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -76,6 +85,7 @@ void main() {
   tearDown(() => db.close());
 
   List<Override> overrides() => [
+    geminiBackendProvider.overrideWithValue(_NothingToRead()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     appDatabaseProvider.overrideWithValue(db),
     clockProvider.overrideWithValue(clock),

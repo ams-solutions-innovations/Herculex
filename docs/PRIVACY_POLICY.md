@@ -85,6 +85,8 @@ Under GDPR Article 9, data concerning health requires explicit consent and heigh
    * If you choose to analyze a Dream Physique goal or a weekly check-in, the photos are transmitted ephemerally, only after your explicit consent, to the API for physique assessment and are not stored by Herculex or used to train public AI models. Only photo metadata syncs to your account; the image files stay on your device.
 8. **AI Weekly Report (Herculex AI, powered by Google Gemini via Supabase Edge Functions)**:
    * Only if you have turned on the opt-in Weekly report, a minimised numeric summary of your week is sent to Herculex AI (powered by Google Gemini) through our Supabase edge function to write a short summary. No raw health samples, photos, notes or identifiers are sent; food names are included but sanitised. The existing daily AI quota applies. The summary is stored in your `weekly_reports` row; the transmitted data is not stored by Herculex or used to train public AI models.
+9. **AI Workout Reading (Google Gemini via Supabase Edge Functions)**:
+   * If you ask Herculex AI to read workout screenshots, or a pasted workout that your phone could not read by itself, those images or that text are transmitted ephemerally to the API to pick out exercises and sets. They are not stored by Herculex or used to train public AI models. Text copied from Hevy is read on your phone and is not sent.
 
 ---
 

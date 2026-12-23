@@ -70,10 +70,16 @@ class UnconfiguredGeminiBackend
     implements
         GeminiBackend,
         WorkoutPhotosBackend,
+        WorkoutTextBackend,
         PhysiqueCheckInBackend,
         WeeklyReportBackend,
         SleepCoachBackend {
   const UnconfiguredGeminiBackend();
+
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutText(String text) async {
+    throw _notConfigured();
+  }
 
   @override
   Future<Map<String, dynamic>> analyzeWorkoutPhotos({

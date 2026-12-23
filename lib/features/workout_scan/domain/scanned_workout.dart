@@ -90,11 +90,15 @@ class ScannedWorkout {
   /// When the workout began, if the text it was read from says so.
   final DateTime? startedAt;
 
+  /// Whether Herculex AI read it, and so may have misread a number.
+  final bool readByAi;
+
   const ScannedWorkout({
     this.title,
     this.exercises = const [],
     this.photosAnalyzed = 0,
     this.startedAt,
+    this.readByAi = false,
   });
 
   /// Reads the `workout_plan_photo` result. Lenient on purpose: the function
@@ -129,6 +133,7 @@ class ScannedWorkout {
       title: _text(result['title']),
       exercises: List.unmodifiable(exercises),
       photosAnalyzed: _int(result['photosAnalyzed']) ?? 0,
+      readByAi: true,
     );
   }
 
@@ -150,6 +155,7 @@ class ScannedWorkout {
     exercises: exercises ?? this.exercises,
     photosAnalyzed: photosAnalyzed,
     startedAt: startedAt,
+    readByAi: readByAi,
   );
 
   ScannedWorkout withoutExercise(int index) => copyWith(

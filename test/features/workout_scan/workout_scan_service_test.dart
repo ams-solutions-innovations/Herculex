@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,21 @@ class _Backend extends UnconfiguredGeminiBackend
     note = userNote;
     if (failure != null) throw failure!;
     return reply;
+  }
+}
+
+class _TextBackend extends UnconfiguredGeminiBackend
+    implements WorkoutTextBackend {
+  _TextBackend({this.failure});
+
+  final Object? failure;
+  final texts = <String>[];
+
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutText(String text) async {
+    texts.add(text);
+    if (failure != null) throw failure!;
+    return _reading;
   }
 }
 
@@ -171,6 +187,61 @@ void main() {
       await expectLater(
         WorkoutScanService(backend).read(images: [_image('a.jpg', 1)]),
         throwsA(same(quota)),
+      );
+    });
+  });
+
+  group('WorkoutScanService.readText', () {
+    final hevy = File(
+      'test/fixtures/hevy_text/kettlebell_circuit.txt',
+    ).readAsStringSync();
+
+    test('the AI is asked only about text the phone cannot read', () async {
+      final backend = _TextBackend();
+      final service = WorkoutScanService(backend);
+
+      final local = await service.readText(hevy);
+      expect(backend.texts, isEmpty);
+      expect((local.exercises.length, local.readByAi), (11, false));
+
+      final read = await service.readText('bench 3x5 at 80, then rows 3x10');
+      expect(backend.texts, ['bench 3x5 at 80, then rows 3x10']);
+      expect(read.exercises.single.name, 'Lat Pulldown');
+      expect(read.readByAi, isTrue);
+    });
+
+    test('a server without the reader is explained', () async {
+      final service = WorkoutScanService(
+        _TextBackend(
+          failure: const AiBackendException(
+            AiFailureKind.invalidInput,
+            'Unsupported Herculex AI analysis kind.',
+          ),
+        ),
+      );
+      await expectLater(
+        service.readText('bench 3x5'),
+        throwsA(
+          isA<WorkoutScanException>().having(
+            (e) => e.message,
+            'message',
+            'Reading free text is not available yet. Text copied from Hevy '
+                'works.',
+          ),
+        ),
+      );
+    });
+
+    test('any other failure keeps its own message', () async {
+      const failure = AiBackendException(
+        AiFailureKind.quota,
+        'Today’s readings are used up.',
+      );
+      await expectLater(
+        WorkoutScanService(
+          _TextBackend(failure: failure),
+        ).readText('bench 3x5'),
+        throwsA(failure),
       );
     });
   });

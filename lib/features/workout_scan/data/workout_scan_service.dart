@@ -28,10 +28,32 @@ class WorkoutScanService {
 
   final GeminiBackend _backend;
 
-  /// Reads a pasted workout. Text copied from Hevy is read on the phone; an
-  /// empty draft means nothing was understood.
-  Future<ScannedWorkout> readText(String text) async =>
-      parseHevyText(text) ?? const ScannedWorkout();
+  /// Reads a pasted workout. Text copied from Hevy is read on the phone, free
+  /// and offline; anything else goes to the AI. An empty draft means nothing
+  /// was understood.
+  Future<ScannedWorkout> readText(String text) async {
+    final local = parseHevyText(text);
+    if (local != null) return local;
+    final backend = _backend;
+    const unavailable = WorkoutScanException(
+      'Reading free text is not available yet. Text copied from Hevy works.',
+    );
+    if (backend is! WorkoutTextBackend) throw unavailable;
+    try {
+      final result = await (backend as WorkoutTextBackend).analyzeWorkoutText(
+        text,
+      );
+      return ScannedWorkout.fromResult(result);
+    } on AiBackendException catch (e) {
+      // The Edge Function is deployed by hand, so an app can be ahead of it.
+      if (_isUnknownKind(e)) throw unavailable;
+      rethrow;
+    }
+  }
+
+  static bool _isUnknownKind(AiBackendException e) =>
+      e.kind == AiFailureKind.invalidInput &&
+      e.message.contains('Unsupported Herculex AI analysis kind');
 
   Future<ScannedWorkout> read({
     required List<XFile> images,
@@ -56,8 +78,7 @@ class WorkoutScanService {
       return ScannedWorkout.fromResult(result);
     } on AiBackendException catch (e) {
       // The Edge Function is deployed by hand, so an app can be ahead of it.
-      if (e.kind == AiFailureKind.invalidInput &&
-          e.message.contains('Unsupported Herculex AI analysis kind')) {
+      if (_isUnknownKind(e)) {
         throw const WorkoutScanException(
           'Reading workout photos is not available yet. It needs an update '
           'to Herculex AI on the server. Nothing was used up; try again '
