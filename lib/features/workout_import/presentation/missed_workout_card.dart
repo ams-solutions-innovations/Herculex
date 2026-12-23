@@ -25,65 +25,70 @@ class MissedWorkoutCard extends ConsumerWidget {
     final source = ref.watch(healthImportSourceProvider);
     final theme = Theme.of(context);
     final single = workouts.length == 1;
+    final tile = context.hxBlock(HxBlock.training);
     return Padding(
       padding: const EdgeInsets.only(bottom: HxSpace.x6),
-      child: HxCard(
-        accent: context.hx.primary,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    single
-                        ? 'Workout found in ${source.label}'
-                        : '${workouts.length} workouts found in '
-                              '${source.label}',
-                    style: theme.textTheme.labelLarge,
+      child: HxTint(
+        block: HxBlock.training,
+        child: HxCard(
+          accent: tile == null ? context.hx.primary : null,
+          fill: tile,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      single
+                          ? 'Workout found in ${source.label}'
+                          : '${workouts.length} workouts found in '
+                                '${source.label}',
+                      style: theme.textTheme.labelLarge,
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Dismiss',
-                  icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: () => _dismiss(context, ref, workouts),
-                ),
-              ],
-            ),
-            for (final workout in workouts.take(_listed)) ...[
-              Text(workout.activity, style: theme.textTheme.titleMedium),
-              Text(
-                healthWorkoutSummary(context, workout.toImported()),
-                style: theme.textTheme.bodyMedium,
+                  IconButton(
+                    tooltip: 'Dismiss',
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () => _dismiss(context, ref, workouts),
+                  ),
+                ],
               ),
-              if (single && workout.appName.isNotEmpty)
+              for (final workout in workouts.take(_listed)) ...[
+                Text(workout.activity, style: theme.textTheme.titleMedium),
                 Text(
-                  'Recorded by ${workout.appName}',
+                  healthWorkoutSummary(context, workout.toImported()),
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (single && workout.appName.isNotEmpty)
+                  Text(
+                    'Recorded by ${workout.appName}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                const SizedBox(height: HxSpace.x2),
+              ],
+              if (workouts.length > _listed)
+                Text(
+                  '+${workouts.length - _listed} more',
                   style: theme.textTheme.bodySmall,
                 ),
               const SizedBox(height: HxSpace.x2),
-            ],
-            if (workouts.length > _listed)
-              Text(
-                '+${workouts.length - _listed} more',
-                style: theme.textTheme.bodySmall,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: HxSpace.x2,
+                children: [
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.workoutImport),
+                    child: const Text('See all'),
+                  ),
+                  FilledButton(
+                    onPressed: () => _add(context, ref, workouts),
+                    child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
+                  ),
+                ],
               ),
-            const SizedBox(height: HxSpace.x2),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: HxSpace.x2,
-              children: [
-                TextButton(
-                  onPressed: () => context.push(AppRoutes.workoutImport),
-                  child: const Text('See all'),
-                ),
-                FilledButton(
-                  onPressed: () => _add(context, ref, workouts),
-                  child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

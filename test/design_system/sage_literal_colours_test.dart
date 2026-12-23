@@ -119,6 +119,15 @@ const List<String> swept = [
   'lib/features/dashboard/presentation/widgets/workout_calendar_card.dart',
   'lib/features/labs/presentation/labs_view.dart',
   'lib/features/supplements/presentation/supplement_tracker_widget.dart',
+  // Banner cards above the Home grid
+  'lib/design_system/components/hx_tint.dart',
+  'lib/features/analytics/presentation/widgets/insights_entry_card.dart',
+  'lib/features/coach/presentation/widgets/coach_line_card.dart',
+  'lib/features/coach/presentation/widgets/coach_look.dart',
+  'lib/features/sleep/presentation/widgets/sleep_check_in_card.dart',
+  'lib/features/training_coaching/presentation/widgets/training_coaching_panel.dart',
+  'lib/features/weekly_report/presentation/widgets/weekly_report_ready_card.dart',
+  'lib/features/workout_import/presentation/missed_workout_card.dart',
   // Review fixes
   'lib/design_system/components/premium_button.dart',
 ];

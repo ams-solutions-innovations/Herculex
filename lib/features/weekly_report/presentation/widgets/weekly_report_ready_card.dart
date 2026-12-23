@@ -21,17 +21,20 @@ class WeeklyReportReadyCard extends ConsumerWidget {
     final week = ref.watch(weeklyReportReadyProvider);
     if (week == null) return const SizedBox.shrink();
     final hx = context.hx;
+    final tile = context.hxBlock(HxBlock.sand);
+    final link = context.hxInk(hx.primaryText, on: tile);
     return Padding(
       padding: const EdgeInsets.only(bottom: HxSpace.x6),
       child: HxCard(
-        accent: hx.primary,
+        accent: tile == null ? hx.primary : null,
+        fill: tile,
         onTap: () =>
             context.push(AppPaths.weeklyReport(week.isoYear, week.isoWeek)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              Icon(Icons.insights, size: 24, color: hx.primaryText),
+              Icon(Icons.insights, size: 24, color: link),
               const SizedBox(width: HxSpace.x3),
               Expanded(
                 child: Column(
@@ -45,9 +48,7 @@ class WeeklyReportReadyCard extends ConsumerWidget {
                     ),
                     Text(
                       'Tap to open',
-                      style: ReportText.label(
-                        context,
-                      ).copyWith(color: hx.primaryText),
+                      style: ReportText.label(context).copyWith(color: link),
                     ),
                   ],
                 ),

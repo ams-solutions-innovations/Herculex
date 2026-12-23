@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
@@ -37,13 +38,16 @@ class SleepCheckInCard extends ConsumerWidget {
     if (answer != null && showAnswer) {
       return Padding(
         padding: EdgeInsets.only(bottom: gapBelow),
-        child: GlassContainer(
-          padding: const EdgeInsets.all(HxSpace.x4),
-          child: SleepCheckInSummary(
-            answer: answer,
-            score: score,
-            onEdit: () =>
-                SleepCheckInSheet.show(context, night: night, editing: true),
+        child: HxTint(
+          block: HxBlock.sand,
+          child: GlassContainer(
+            padding: const EdgeInsets.all(HxSpace.x4),
+            child: SleepCheckInSummary(
+              answer: answer,
+              score: score,
+              onEdit: () =>
+                  SleepCheckInSheet.show(context, night: night, editing: true),
+            ),
           ),
         ),
       );
@@ -61,40 +65,43 @@ class SleepCheckInCard extends ConsumerWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => SleepCheckInSheet.show(context, night: night),
-          child: GlassContainer(
-            padding: const EdgeInsets.all(HxSpace.x4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'How did you sleep?',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+          child: HxTint(
+            block: HxBlock.sand,
+            child: GlassContainer(
+              padding: const EdgeInsets.all(HxSpace.x4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'How did you sleep?',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Tap to rate',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: hx.onSurfaceVariant,
+                        Text(
+                          'Tap to rate',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hx.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                for (final mood in const [
-                  SleepMood.poor,
-                  SleepMood.okay,
-                  SleepMood.great,
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(left: HxSpace.x1),
-                    child: SleepMoodFace(mood: mood, size: 26),
-                  ),
-              ],
+                  for (final mood in const [
+                    SleepMood.poor,
+                    SleepMood.okay,
+                    SleepMood.great,
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(left: HxSpace.x1),
+                      child: SleepMoodFace(mood: mood, size: 26),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
