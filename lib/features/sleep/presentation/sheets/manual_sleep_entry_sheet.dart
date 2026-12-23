@@ -142,7 +142,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
                   '${_hours.toStringAsFixed(1)} hrs',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF6366F1),
+                    color: context.hxSwap(
+                      const Color(0xFF6366F1),
+                      (hx) => hx.domainRecovery,
+                    ),
                   ),
                 ),
               ],
@@ -152,7 +155,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               min: 3.0,
               max: 12.0,
               divisions: 36, // 0.25h increments
-              activeColor: const Color(0xFF6366F1),
+              activeColor: context.hxSwap(
+                const Color(0xFF6366F1),
+                (hx) => hx.domainRecovery,
+              ),
               onChanged: (v) => setState(() => _hours = v),
             ),
             const SizedBox(height: 16),
@@ -172,7 +178,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
                   '${_deepHours.toStringAsFixed(1)} hrs',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF818CF8),
+                    color: context.hxSwap(
+                      const Color(0xFF818CF8),
+                      (hx) => hx.domainFasting,
+                    ),
                   ),
                 ),
               ],
@@ -182,7 +191,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               min: 0.0,
               max: _hours,
               divisions: 20,
-              activeColor: const Color(0xFF818CF8),
+              activeColor: context.hxSwap(
+                const Color(0xFF818CF8),
+                (hx) => hx.domainFasting,
+              ),
               onChanged: (v) => setState(() => _deepHours = v),
             ),
             const SizedBox(height: 16),
@@ -202,7 +214,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
                   '${_remHours.toStringAsFixed(1)} hrs',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFA855F7),
+                    color: context.hxSwap(
+                      const Color(0xFFA855F7),
+                      (hx) => hx.macroFatText,
+                    ),
                   ),
                 ),
               ],
@@ -212,7 +227,10 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               min: 0.0,
               max: _hours,
               divisions: 20,
-              activeColor: const Color(0xFFA855F7),
+              activeColor: context.hxSwap(
+                const Color(0xFFA855F7),
+                (hx) => hx.macroFatText,
+              ),
               onChanged: (v) => setState(() => _remHours = v),
             ),
             const SizedBox(height: 24),
@@ -223,20 +241,29 @@ class _ManualSleepEntrySheetState extends ConsumerState<ManualSleepEntrySheet> {
               child: ElevatedButton.icon(
                 onPressed: _saving ? null : _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.hxSwap(
+                    const Color(0xFF6366F1),
+                    (hx) => hx.domainRecovery,
+                  ),
+                  foregroundColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.onPrimary,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 icon: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
                         ),
                       )
                     : const Icon(Icons.check_rounded, size: 20),

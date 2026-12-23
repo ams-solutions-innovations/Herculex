@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 const List<String> swept = [
   'lib/design_system/components/hx_frost.dart',
   'lib/features/workouts/presentation/widgets/live_workout_banner.dart',
+  // Sleep
+  'lib/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart',
+  'lib/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart',
+  'lib/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart',
 ];
 
 final _literal = RegExp(

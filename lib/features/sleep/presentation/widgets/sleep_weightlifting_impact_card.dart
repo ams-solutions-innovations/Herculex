@@ -12,16 +12,19 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
 
   const SleepWeightliftingImpactCard({super.key, required this.impact});
 
-  Color _badgeColor(LiftingReadinessLevel level) {
+  Color _badgeColor(BuildContext context, LiftingReadinessLevel level) {
     switch (level) {
       case LiftingReadinessLevel.peak:
-        return const Color(0xFF10B981); // Emerald
+        return context.hxSwap(const Color(0xFF10B981), (hx) => hx.success);
       case LiftingReadinessLevel.normal:
-        return const Color(0xFF6366F1); // Indigo
+        return context.hxSwap(
+          const Color(0xFF6366F1),
+          (hx) => hx.domainRecovery,
+        );
       case LiftingReadinessLevel.cautious:
-        return const Color(0xFFF59E0B); // Amber
+        return context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning);
       case LiftingReadinessLevel.compromised:
-        return const Color(0xFFEF4444); // Red
+        return context.hxSwap(const Color(0xFFEF4444), (hx) => hx.danger);
     }
   }
 
@@ -41,7 +44,7 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accentColor = _badgeColor(impact.readinessLevel);
+    final accentColor = _badgeColor(context, impact.readinessLevel);
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
@@ -126,7 +129,10 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   label: 'STRENGTH',
                   value: '${impact.strengthCapacityPercent}%',
                   subtitle: 'Estimate',
-                  color: const Color(0xFF06B6D4),
+                  color: context.hxSwap(
+                    const Color(0xFF06B6D4),
+                    (hx) => hx.domainFasting,
+                  ),
                   theme: theme,
                 ),
                 Container(
@@ -138,7 +144,10 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   label: 'TARGET RPE',
                   value: '≤ ${impact.maxRecommendedRpe.toStringAsFixed(1)}',
                   subtitle: 'Exertion cap',
-                  color: const Color(0xFFF59E0B),
+                  color: context.hxSwap(
+                    const Color(0xFFF59E0B),
+                    (hx) => hx.warning,
+                  ),
                   theme: theme,
                 ),
               ],
@@ -161,7 +170,10 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
             title: 'Alertness and coordination',
             description: impact.alertnessExplanation,
             icon: Icons.psychology_rounded,
-            color: const Color(0xFF8B5CF6),
+            color: context.hxSwap(
+              const Color(0xFF8B5CF6),
+              (hx) => hx.domainRecovery,
+            ),
             theme: theme,
           ),
           const SizedBox(height: 10),
@@ -169,7 +181,7 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
             title: 'Recovery',
             description: impact.muscleRepairExplanation,
             icon: Icons.healing_rounded,
-            color: const Color(0xFF10B981),
+            color: context.hxSwap(const Color(0xFF10B981), (hx) => hx.success),
             theme: theme,
           ),
           const SizedBox(height: 20),

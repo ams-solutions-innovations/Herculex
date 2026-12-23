@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 
 /// Scatter chart showing empirical correlation between sleep duration and perceived exertion (RPE).
@@ -54,16 +55,25 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                  color: context.hxSwap(
+                    const Color(0xFF6366F1).withValues(alpha: 0.15),
+                    (hx) => hx.domainRecovery.withValues(alpha: 0.15),
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                    color: context.hxSwap(
+                      const Color(0xFF6366F1).withValues(alpha: 0.35),
+                      (hx) => hx.domainRecovery.withValues(alpha: 0.35),
+                    ),
                   ),
                 ),
                 child: Text(
                   'R² FIT: ${correlation.r2Rpe.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: Color(0xFF818CF8),
+                  style: TextStyle(
+                    color: context.hxSwap(
+                      const Color(0xFF818CF8),
+                      (hx) => hx.domainRecovery,
+                    ),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
@@ -90,7 +100,7 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
                       ),
                     ),
                   )
-                : _buildScatter(points),
+                : _buildScatter(context, points),
           ),
           const SizedBox(height: 16),
 
@@ -101,16 +111,22 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
               color: AppColors.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.2),
+                color: context.hxSwap(
+                  const Color(0xFF6366F1).withValues(alpha: 0.2),
+                  (hx) => hx.domainRecovery.withValues(alpha: 0.2),
+                ),
               ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.auto_awesome_rounded,
                   size: 16,
-                  color: Color(0xFF818CF8),
+                  color: context.hxSwap(
+                    const Color(0xFF818CF8),
+                    (hx) => hx.domainRecovery,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -131,7 +147,7 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
     );
   }
 
-  Widget _buildScatter(List<CorrelationPoint> points) {
+  Widget _buildScatter(BuildContext context, List<CorrelationPoint> points) {
     final minXVal = points.map((p) => p.x).reduce(math.min);
     final maxXVal = points.map((p) => p.x).reduce(math.max);
     final minYVal = points.map((p) => p.y).reduce(math.min);
@@ -158,9 +174,15 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
                 p.y,
                 dotPainter: FlDotCirclePainter(
                   radius: 5.5,
-                  color: const Color(0xFF6366F1),
+                  color: context.hxSwap(
+                    const Color(0xFF6366F1),
+                    (hx) => hx.domainRecovery,
+                  ),
                   strokeWidth: 2,
-                  strokeColor: Colors.white,
+                  strokeColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.surfaceContainer,
+                  ),
                 ),
               ),
             )
@@ -170,12 +192,18 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
           horizontalInterval: 2.0,
           verticalInterval: 2.0,
           getDrawingHorizontalLine: (_) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: context.hxSwap(
+              Colors.white.withValues(alpha: 0.05),
+              (hx) => hx.outlineVariant,
+            ),
             strokeWidth: 1,
             dashArray: [4, 4],
           ),
           getDrawingVerticalLine: (_) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: context.hxSwap(
+              Colors.white.withValues(alpha: 0.05),
+              (hx) => hx.outlineVariant,
+            ),
             strokeWidth: 1,
             dashArray: [4, 4],
           ),
