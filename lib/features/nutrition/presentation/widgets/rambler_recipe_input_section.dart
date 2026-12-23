@@ -141,25 +141,35 @@ class RamblerRecipeInputSection extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.redAccent.withValues(alpha: 0.15),
+                            color: context
+                                .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                                .withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: Colors.redAccent.withValues(alpha: 0.5),
+                              color: context
+                                  .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                                  .withValues(alpha: 0.5),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.fiber_manual_record,
-                                color: Colors.redAccent,
+                                color: context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                ),
                                 size: 9,
                               ),
                               SizedBox(width: 5),
                               Text(
                                 'Listening...',
                                 style: TextStyle(
-                                  color: Colors.redAccent,
+                                  color: context.hxSwap(
+                                    Colors.redAccent,
+                                    (hx) => hx.danger,
+                                  ),
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -186,11 +196,18 @@ class RamblerRecipeInputSection extends StatelessWidget {
                   height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isListening ? Colors.redAccent : hx.primary,
+                    color: isListening
+                        ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+                        : hx.primary,
                     boxShadow: [
                       BoxShadow(
                         color:
-                            (isListening ? Colors.redAccent : hx.primary)
+                            (isListening
+                                    ? context.hxSwap(
+                                        Colors.redAccent,
+                                        (hx) => hx.danger,
+                                      )
+                                    : hx.primary)
                                 .withValues(alpha: 0.35),
                         blurRadius: isListening ? 20 : 12,
                         spreadRadius: isListening ? 4 : 1,
@@ -199,7 +216,7 @@ class RamblerRecipeInputSection extends StatelessWidget {
                   ),
                   child: Icon(
                     isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     size: 34,
                   ),
                 ),
@@ -209,7 +226,9 @@ class RamblerRecipeInputSection extends StatelessWidget {
                 isListening ? 'Tap to stop' : 'Tap to speak (Voice AI)',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isListening ? Colors.redAccent : hx.secondary,
+                  color: isListening
+                      ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+                      : hx.secondary,
                 ),
               ),
             ],

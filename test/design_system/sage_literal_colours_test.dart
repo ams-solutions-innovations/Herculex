@@ -19,6 +19,13 @@ const List<String> swept = [
   'lib/features/measurements/presentation/metric_detail_view.dart',
   'lib/features/measurements/presentation/weigh_in_extras.dart',
   'lib/features/measurements/presentation/weight_picker_sheet/_painter.part.dart',
+  // Rambler
+  'lib/features/nutrition/presentation/dialogs/rambler_food_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/rambler_recipe_dialog.dart',
+  'lib/features/nutrition/presentation/widgets/rambler_recipe_input_section.dart',
+  'lib/features/nutrition/presentation/widgets/rambler_recipe_item_card.dart',
+  // Rambler (split out of the recipe dialog)
+  'lib/features/nutrition/presentation/dialogs/rambler_recipe_dialog/_bottom_bar.part.dart',
 ];
 
 final _literal = RegExp(

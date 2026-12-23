@@ -17,6 +17,8 @@ import 'package:herculex/features/nutrition/presentation/widgets/rambler_recipe_
 export 'package:herculex/features/nutrition/domain/recipe_text_parser.dart'
     show RamblerRecipeResult;
 
+part 'rambler_recipe_dialog/_bottom_bar.part.dart';
+
 /// Bottom sheet dialog for describing a recipe using Rambler AI (voice or text),
 /// automatically parsing individual food items, setting servings & serving size,
 /// and allowing manual adjustments before saving.
@@ -89,8 +91,10 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
       vsync: this,
       duration: const Duration(milliseconds: 1000),
     )..repeat(reverse: true);
-    _pulseAnim = Tween<double>(begin: 1.0, end: 1.25)
-        .animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
+    _pulseAnim = Tween<double>(
+      begin: 1.0,
+      end: 1.25,
+    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -127,8 +131,9 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
           if (!mounted) return;
           setState(() {
             _textCtrl.text = text;
-            _textCtrl.selection =
-                TextSelection.fromPosition(TextPosition(offset: text.length));
+            _textCtrl.selection = TextSelection.fromPosition(
+              TextPosition(offset: text.length),
+            );
           });
         },
       );
@@ -241,8 +246,9 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
       final recipeName = _nameCtrl.text.trim().isEmpty
           ? 'Rambler Recipe'
           : _nameCtrl.text.trim();
-      final instructions =
-          _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim();
+      final instructions = _notesCtrl.text.trim().isEmpty
+          ? null
+          : _notesCtrl.text.trim();
       final servings = _servings > 0 ? _servings : 1;
 
       final targetRecipeId = await repo.saveRamblerRecipe(
@@ -348,18 +354,30 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
                       color: hx.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.auto_awesome_rounded, color: hx.primary, size: 22),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: hx.primary,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Rambler AI Recipe Builder',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold, color: hx.onSurface)),
-                        Text('Say or type ingredients & servings',
-                            style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary)),
+                        Text(
+                          'Rambler AI Recipe Builder',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: hx.onSurface,
+                          ),
+                        ),
+                        Text(
+                          'Say or type ingredients & servings',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hx.secondary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -399,18 +417,39 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade900.withValues(alpha: 0.2),
+                        color: context.hxSwap(
+                          Colors.red.shade900.withValues(alpha: 0.2),
+                          (hx) => hx.danger.withValues(alpha: 0.10),
+                        ),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.red.shade700),
+                        border: Border.all(
+                          color: context.hxSwap(
+                            Colors.red.shade700,
+                            (hx) => hx.danger,
+                          ),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.error_outline, color: Colors.red.shade300, size: 20),
+                          Icon(
+                            Icons.error_outline,
+                            color: context.hxSwap(
+                              Colors.red.shade300,
+                              (hx) => hx.danger,
+                            ),
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _error!,
-                              style: TextStyle(color: Colors.red.shade200, fontSize: 13),
+                              style: TextStyle(
+                                color: context.hxSwap(
+                                  Colors.red.shade200,
+                                  (hx) => hx.danger,
+                                ),
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -441,16 +480,23 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
         const SizedBox(height: 6),
         TextField(
           controller: _nameCtrl,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
           decoration: InputDecoration(
             hintText: 'e.g. Chicken Rice Bowl',
             filled: true,
             fillColor: hx.surfaceContainer,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: hx.outlineVariant.withValues(alpha: 0.35)),
+              borderSide: BorderSide(
+                color: hx.outlineVariant.withValues(alpha: 0.35),
+              ),
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -463,8 +509,12 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Ingredients (${_editableItems.length})',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+            Text(
+              'Ingredients (${_editableItems.length})',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             TextButton.icon(
               icon: const Icon(Icons.add, size: 16),
               label: const Text('Add Item'),
@@ -499,7 +549,9 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
             fillColor: hx.surfaceContainer,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: hx.outlineVariant.withValues(alpha: 0.35)),
+              borderSide: BorderSide(
+                color: hx.outlineVariant.withValues(alpha: 0.35),
+              ),
             ),
             contentPadding: const EdgeInsets.all(12),
           ),
@@ -517,61 +569,6 @@ class _RamblerRecipeDialogState extends ConsumerState<RamblerRecipeDialog>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBottomBar(HxColors hx) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: _editableItems.isEmpty && _result == null
-              ? FilledButton.icon(
-                  icon: _isAnalyzing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Colors.white),
-                        )
-                      : const Icon(Icons.auto_awesome),
-                  label: Text(
-                    _isAnalyzing ? 'Analyzing Recipe with AI…' : 'Analyze Recipe with Rambler AI',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: hx.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-                  ),
-                  onPressed: _isAnalyzing ? null : _analyzeRecipe,
-                )
-              : FilledButton.icon(
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Colors.white),
-                        )
-                      : const Icon(Icons.check),
-                  label: Text(
-                    _isSaving
-                        ? 'Saving Recipe…'
-                        : (widget.existingRecipeId != null
-                            ? 'Add ${_editableItems.length} Ingredients to Recipe'
-                            : 'Create Recipe (${_editableItems.length} items)'),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-                  ),
-                  onPressed: _isSaving || _editableItems.isEmpty ? null : _saveAndApply,
-                ),
-        ),
-      ),
     );
   }
 }

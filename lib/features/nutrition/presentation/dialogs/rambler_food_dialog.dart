@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
-import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -333,15 +333,26 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade900.withValues(alpha: 0.2),
+                        color: context.hxSwap(
+                          Colors.red.shade900.withValues(alpha: 0.2),
+                          (hx) => hx.danger.withValues(alpha: 0.10),
+                        ),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.red.shade700),
+                        border: Border.all(
+                          color: context.hxSwap(
+                            Colors.red.shade700,
+                            (hx) => hx.danger,
+                          ),
+                        ),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.error_outline,
-                            color: Colors.red.shade300,
+                            color: context.hxSwap(
+                              Colors.red.shade300,
+                              (hx) => hx.danger,
+                            ),
                             size: 20,
                           ),
                           const SizedBox(width: 8),
@@ -349,7 +360,10 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                             child: Text(
                               _error!,
                               style: TextStyle(
-                                color: Colors.red.shade200,
+                                color: context.hxSwap(
+                                  Colors.red.shade200,
+                                  (hx) => hx.danger,
+                                ),
                                 fontSize: 13,
                               ),
                             ),
@@ -389,7 +403,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 selectedColor: AppColors.primary,
                 labelStyle: TextStyle(
                   color: _selectedMealKey == slot.key
-                      ? Colors.white
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
                       : AppColors.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
@@ -419,7 +433,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: stt.isListening
-                  ? Colors.redAccent
+                  ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
                   : _focusNode.hasFocus
                   ? hx.primary
                   : hx.outlineVariant.withValues(alpha: 0.5),
@@ -428,8 +442,14 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
             boxShadow: [
               if (isActive)
                 BoxShadow(
-                  color: (stt.isListening ? Colors.redAccent : hx.primary)
-                      .withValues(alpha: 0.12),
+                  color:
+                      (stt.isListening
+                              ? context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                )
+                              : hx.primary)
+                          .withValues(alpha: 0.12),
                   blurRadius: 10,
                   spreadRadius: 1,
                 ),
@@ -519,25 +539,35 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.redAccent.withValues(alpha: 0.15),
+                            color: context
+                                .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                                .withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: Colors.redAccent.withValues(alpha: 0.5),
+                              color: context
+                                  .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                                  .withValues(alpha: 0.5),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.fiber_manual_record,
-                                color: Colors.redAccent,
+                                color: context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                ),
                                 size: 9,
                               ),
                               SizedBox(width: 5),
                               Text(
                                 'Listening...',
                                 style: TextStyle(
-                                  color: Colors.redAccent,
+                                  color: context.hxSwap(
+                                    Colors.redAccent,
+                                    (hx) => hx.danger,
+                                  ),
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -564,11 +594,19 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: stt.isListening ? Colors.redAccent : hx.primary,
+                    color: stt.isListening
+                        ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+                        : hx.primary,
                     boxShadow: [
                       BoxShadow(
-                        color: (stt.isListening ? Colors.redAccent : hx.primary)
-                            .withValues(alpha: 0.35),
+                        color:
+                            (stt.isListening
+                                    ? context.hxSwap(
+                                        Colors.redAccent,
+                                        (hx) => hx.danger,
+                                      )
+                                    : hx.primary)
+                                .withValues(alpha: 0.35),
                         blurRadius: stt.isListening ? 20 : 12,
                         spreadRadius: stt.isListening ? 4 : 1,
                       ),
@@ -576,7 +614,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   ),
                   child: Icon(
                     stt.isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     size: 34,
                   ),
                 ),
@@ -586,7 +624,9 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 stt.isListening ? 'Tap to stop' : 'Tap to speak (Voice AI)',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: stt.isListening ? Colors.redAccent : hx.secondary,
+                  color: stt.isListening
+                      ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+                      : hx.secondary,
                 ),
               ),
             ],
@@ -767,7 +807,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18),
-                color: Colors.red.shade300,
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   Haptics.selection();
@@ -867,12 +907,15 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
           child: _result == null
               ? FilledButton.icon(
                   icon: _isAnalyzing
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                           ),
                         )
                       : const Icon(Icons.auto_awesome),
@@ -895,12 +938,15 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 )
               : FilledButton.icon(
                   icon: _isSaving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                           ),
                         )
                       : const Icon(Icons.check),
@@ -914,7 +960,10 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                     ),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
+                    backgroundColor: context.hxSwap(
+                      Colors.green.shade600,
+                      (hx) => hx.success,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),
