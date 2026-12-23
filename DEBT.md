@@ -80,3 +80,14 @@ Still using Standard colours or hard to read in Sage:
 - The literal guard accepts any `fixed-colour` reason and lists few shared
   `design_system` components; only `SleepRingPainter` has a repaint test.
 - Sage `secondary` on the page is 4.02:1 (an S1 palette value).
+
+## Sage S4b leftovers (colour blocks)
+
+Seen while rebuilding the Home cards (2026-12-23). The Standard ones were there
+before and were left alone, because Standard must not change:
+
+- Standard: Labs at half width overflows a 184 px stack by about 70 px, and the
+  workout launcher by 3 px.
+- Standard: the number cards overflow at text scale 2.0.
+- The fasting card ignores the card-shape setting (its radius is fixed at 28).
+- `dashboard_customize_sheet.dart` is 698 lines.

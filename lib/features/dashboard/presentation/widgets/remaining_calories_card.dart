@@ -77,6 +77,10 @@ class RemainingCaloriesCard extends ConsumerWidget {
         final barColor = r.isOver
             ? color
             : context.hxSwap(color, (hx) => hx.primary);
+        final trackColor = context.hxSwap(
+          AppColors.surfaceVariant.withValues(alpha: 0.5),
+          (hx) => hx.primaryContainer,
+        );
 
         if (isCompact) {
           return dashboardCard(
@@ -154,10 +158,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: r.consumedFraction.clamp(0.0, 1.0),
-                    minHeight: 4,
-                    backgroundColor: AppColors.surfaceVariant.withValues(
-                      alpha: 0.5,
-                    ),
+                    minHeight: white ? 6 : 4,
+                    backgroundColor: trackColor,
                     valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   ),
                 ),
@@ -218,10 +220,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: r.consumedFraction.clamp(0.0, 1.0),
-                  minHeight: 6,
-                  backgroundColor: AppColors.surfaceVariant.withValues(
-                    alpha: 0.5,
-                  ),
+                  minHeight: white ? 10 : 6,
+                  backgroundColor: trackColor,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
                 ),
               ),

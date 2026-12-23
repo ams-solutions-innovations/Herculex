@@ -115,6 +115,9 @@ void main() {
           find.byType(LinearProgressIndicator),
         );
         expect(bar.valueColor!.value, hx.primary);
+        // The canvas: a solid green track, not a grey hairline.
+        expect(bar.backgroundColor, hx.primaryContainer);
+        expect(bar.minHeight, width == halfCardWidth ? 6 : 10);
       }
       expect(_textColour(t, '150'), hx.success);
 

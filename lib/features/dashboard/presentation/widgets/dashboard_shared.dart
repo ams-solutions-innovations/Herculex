@@ -201,6 +201,7 @@ class StackedEdgeFadeMask extends StatelessWidget {
           }
         }
 
+        // fixed-colour-start: mask alpha, never seen as a colour
         return ShaderMask(
           shaderCallback: (rect) {
             if (rect.width <= 0 || rect.height <= 0 || fadeFactor <= 0.001) {
@@ -228,6 +229,7 @@ class StackedEdgeFadeMask extends StatelessWidget {
           blendMode: BlendMode.dstIn,
           child: child,
         );
+        // fixed-colour-end
       },
       child: child,
     );
