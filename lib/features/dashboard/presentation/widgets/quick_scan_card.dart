@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/quick_scan_food.dart';
@@ -21,22 +23,27 @@ class QuickScanWidget extends ConsumerWidget {
 
     return dashboardCard(
       accent: accent,
+      block: HxBlock.food,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.qr_code_scanner,
-                  color: AppColors.primary,
-                  size: 22,
+              cardMark(
+                context,
+                HxDoodleId.meals,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.qr_code_scanner,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -83,7 +90,10 @@ class QuickScanWidget extends ConsumerWidget {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.hxSwap(
+                      Colors.white,
+                      (hx) => hx.onPrimary,
+                    ),
                     padding: const EdgeInsets.symmetric(
                       vertical: 13,
                       horizontal: 12,

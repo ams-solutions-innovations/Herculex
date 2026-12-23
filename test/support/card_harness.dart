@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
@@ -13,6 +17,21 @@ const double halfCardWidth = (360 - 48 - 16) / 2;
 /// The palette [pumpCard] builds [design] with.
 HxColors paletteOf(HxDesign design, Brightness brightness) =>
     HxColors.of(brightness, AppColorTheme.classicBlue, design);
+
+bool _fontsLoaded = false;
+
+/// The app's own fonts. The test font draws every letter as a full square, so
+/// with it a card overflows long before it does on a phone.
+Future<void> loadAppFonts() async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  for (final family in ['Manrope', 'SpaceGrotesk', 'Outfit', 'Inter']) {
+    final bytes = File('assets/fonts/$family-Variable.ttf').readAsBytesSync();
+    await (FontLoader(
+      family,
+    )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+  }
+}
 
 /// Pumps one dashboard card. Give [width] for a half-width slot and [height]
 /// for a stack, which has a fixed height; without it the card sizes itself.
@@ -31,6 +50,7 @@ Future<void> pumpCard(
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+  await t.runAsync(loadAppFonts);
   SharedPreferences.setMockInitialValues(prefs);
   final store = await SharedPreferences.getInstance();
 
@@ -102,3 +122,28 @@ bool wears(WidgetTester t, Finder scope, Color fill) {
   final d = box.decoration as BoxDecoration;
   return d.color == fill && d.gradient == null;
 }
+
+/// WCAG contrast of two opaque colours.
+double contrastOf(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// Every text inside [scope] with an explicit colour that falls under 4.5:1
+/// on [paper], as `"text": ratio`. Text on its own darker surface (a filled
+/// button) must be left out by naming it in [skip].
+List<String> dimTexts(
+  WidgetTester t,
+  Finder scope,
+  Color paper, {
+  Set<String> skip = const {},
+}) => [
+  for (final text in t.widgetList<Text>(
+    find.descendant(of: scope, matching: find.byType(Text)),
+  ))
+    if (text.data != null && !skip.contains(text.data))
+      if (text.style?.color case final color?)
+        if (contrastOf(Color.alphaBlend(color, paper), paper) < 4.5)
+          '"${text.data}": '
+              '${contrastOf(Color.alphaBlend(color, paper), paper).toStringAsFixed(2)}',
+];
