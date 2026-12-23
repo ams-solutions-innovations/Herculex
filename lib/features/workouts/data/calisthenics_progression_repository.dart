@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
-import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +19,7 @@ class CalisthenicsProgressionRepository {
           _db.setEntries,
           _db.setBands,
           _db.exerciseCatalog,
+          _db.exerciseProgressions,
         },
       )
       .watch()
@@ -57,9 +58,6 @@ class CalisthenicsProgressionRepository {
           _db.setEntries.isCompleted.equals(true) &
           _db.setEntries.isWarmup.equals(false) &
           _db.workoutSessions.endedAt.isNotNull() &
-          _db.workoutSessions.startedAt.isBiggerOrEqualValue(
-            now.addDays(-CalisthenicsProgression.historyDays),
-          ) &
           (excludingSessionId == null
               ? const Constant(true)
               : _db.workoutSessions.id.equals(excludingSessionId).not()),
@@ -116,9 +114,48 @@ class CalisthenicsProgressionRepository {
       final exercise = row.readTable(_db.exerciseCatalog);
       if (exercise.slug?.startsWith('assisted-pull-up-machine-') ?? false) {
         final path = calisthenicsPathFor(exercise.slug);
-        if (path != null)
+        if (path != null) {
           thresholdByPath[path.id] =
               prefs.getDouble('assistance_transition_${exercise.id}') ?? 6;
+        }
+      }
+    }
+    final weightedSlugs = {
+      for (final path in calisthenicsPaths)
+        for (final level in path.levels)
+          if (level.isWeighted) level.slug,
+    };
+    final weightedCatalog = weightedSlugs.isEmpty
+        ? const <ExerciseCatalogData>[]
+        : await (_db.select(_db.exerciseCatalog)..where(
+                (t) => t.slug.isIn(weightedSlugs) & t.deletedAt.isNull(),
+              ))
+              .get();
+    final weightedIds = [for (final e in weightedCatalog) e.id];
+    final overrides = weightedIds.isEmpty
+        ? const <ExerciseProgressionData>[]
+        : await (_db.select(
+            _db.exerciseProgressions,
+          )..where((t) => t.exerciseId.isIn(weightedIds))).get();
+    final overrideByExerciseId = {for (final o in overrides) o.exerciseId: o};
+    final weightedConfigByPath = <String, CalisthenicsWeightedConfig>{};
+    for (final exercise in weightedCatalog) {
+      final path = calisthenicsPathFor(exercise.slug);
+      if (path == null) continue;
+      final override = overrideByExerciseId[exercise.id];
+      final enabled = override != null && override.enabled;
+      final customStep = WeightedProgressionSettings.readStepKg(
+        prefs,
+        exercise.id,
+      );
+      if (enabled || customStep != null) {
+        weightedConfigByPath[path.id] = CalisthenicsWeightedConfig(
+          targetSets: enabled ? override.targetSets : null,
+          repsMin: enabled ? override.targetRepsMin : null,
+          repsMax: enabled ? override.targetRepsMax : null,
+          loadStepKg: customStep,
+          weeklyIncreasePct: enabled ? override.weeklyIncreasePct : null,
+        );
       }
     }
     return {
@@ -128,6 +165,7 @@ class CalisthenicsProgressionRepository {
           history,
           now,
           machineTransitionKg: thresholdByPath[path.id] ?? 6,
+          weightedConfig: weightedConfigByPath[path.id],
         ),
     };
   }

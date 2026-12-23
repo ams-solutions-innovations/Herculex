@@ -400,6 +400,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         profile: _draftProfile(),
         onPickProgram: _complete,
         onSetPhysique: () => _complete(then: AppRoutes.dreamPhysique),
+        onImportHevy: () => _complete(then: AppRoutes.workoutImport),
       ),
     };
 

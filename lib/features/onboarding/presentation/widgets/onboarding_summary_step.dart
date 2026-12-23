@@ -10,12 +10,14 @@ class OnboardingSummaryStep extends StatelessWidget {
     required this.profile,
     required this.onPickProgram,
     required this.onSetPhysique,
+    required this.onImportHevy,
   });
 
   /// The profile as it would be saved right now (defaults already applied).
   final Profile profile;
   final VoidCallback onPickProgram;
   final VoidCallback onSetPhysique;
+  final VoidCallback onImportHevy;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +145,26 @@ class OnboardingSummaryStep extends StatelessWidget {
                 label: 'Set your dream physique',
                 onTap: onSetPhysique,
               ),
+              Divider(height: 1, color: hx.outlineVariant),
+              _TodoRow(
+                icon: Icons.move_to_inbox_rounded,
+                color: hx.primaryText,
+                label: 'Import from Hevy',
+                subtitle: 'Bring in your workout history and routines',
+                onTap: onImportHevy,
+              ),
             ],
+          ),
+        ),
+        const SizedBox(height: HxSpace.x2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Want to import from Hevy later? Go to Settings → Data & Library → Import workouts.',
+            style: text.bodySmall?.copyWith(
+              color: hx.onSurfaceVariant,
+              height: 1.4,
+            ),
           ),
         ),
       ],
@@ -308,16 +329,19 @@ class _TodoRow extends StatelessWidget {
     required this.color,
     required this.label,
     required this.onTap,
+    this.subtitle,
   });
 
   final IconData icon;
   final Color color;
   final String label;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final text = Theme.of(context).textTheme;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -327,12 +351,26 @@ class _TodoRow extends StatelessWidget {
             Icon(icon, size: 22, color: color),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: hx.onSurface,
-                  fontWeight: FontWeight.w500,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: text.bodyLarge?.copyWith(
+                      color: hx.onSurface,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: text.bodySmall?.copyWith(
+                        color: hx.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             Icon(Icons.chevron_right_rounded, color: hx.outline),

@@ -39,8 +39,10 @@ class BuddyChoreographySender {
     required int exerciseId,
     int? targetSets,
     int? targetReps,
+    int? targetRepsMax,
     double? targetWeightKg,
     int? targetDurationSeconds,
+    String? plannedIntent,
     required BuddyScope scope,
     String? equipmentVariant,
     String? afterSlotId,
@@ -72,8 +74,10 @@ class BuddyChoreographySender {
       equipmentVariant: equipmentVariant,
       targetSets: targetSets,
       targetReps: targetReps,
+      targetRepsMax: targetRepsMax,
       targetWeightKg: targetWeightKg,
       targetDurationSeconds: targetDurationSeconds,
+      plannedIntent: plannedIntent,
     );
 
     final slot = BuddySlot(

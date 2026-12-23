@@ -121,4 +121,89 @@ void main() {
     expect(find.textContaining('Recommended'), findsOneWidget);
     expect(tester.takeException(), null);
   });
+
+  testWidgets(
+    'selecting bodyweight returns AMRAP pick and weighted keeps its own double progression',
+    (tester) async {
+      final path = calisthenicsPathFor('pull-up')!;
+      final now = DateTime(2026, 10, 14, 12);
+      final recommendation = CalisthenicsProgression.recommend(path, [
+        CalisthenicsPerformance(
+          sessionId: 1,
+          at: now.subtract(const Duration(days: 3)),
+          levelKey: 'pull-up:weighted',
+          sets: const [
+            CalisthenicsSet(value: 7, load: 15),
+            CalisthenicsSet(value: 6, load: 15),
+            CalisthenicsSet(value: 6, load: 15),
+          ],
+        ),
+        CalisthenicsPerformance(
+          sessionId: 2,
+          at: now.subtract(const Duration(days: 1)),
+          levelKey: 'pull-up:bodyweight',
+          sets: const [
+            CalisthenicsSet(value: 14),
+            CalisthenicsSet(value: 12),
+            CalisthenicsSet(value: 10),
+          ],
+        ),
+      ], now);
+      CalisthenicsPick? result;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            calisthenicsRecommendationsProvider.overrideWith(
+              (ref) => Stream.value({'pull-up': recommendation}),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    result = await CalisthenicsLevelSheet.show(context, path, [
+                      _exercise('pull-up'),
+                    ]);
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Pick Bodyweight: shows AMRAP + bodyweight history, returns null reps + amrap intent.
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('3 × AMRAP · Last: 14, 12, 10'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Double progression · Next: +15 kg × 7'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Level II · Strict'));
+      await tester.pumpAndSettle();
+      expect(result!.level.variant, 'bodyweight');
+      expect(result!.value, isNull);
+      expect(result!.load, isNull);
+      expect(result!.plannedIntent, 'amrap');
+
+      // Pick Weighted: no re-unlock confirmation dialog, returns weighted load + rep range.
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Level III · Weighted'));
+      await tester.pumpAndSettle();
+      expect(find.text('Try the next level?'), findsNothing);
+      expect(result!.level.variant, 'weighted');
+      expect(result!.load, 15);
+      expect(result!.value, 7);
+      expect(result!.repsMin, 5);
+      expect(result!.repsMax, 8);
+      expect(result!.plannedIntent, isNull);
+    },
+  );
 }

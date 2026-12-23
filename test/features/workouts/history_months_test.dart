@@ -72,4 +72,35 @@ void main() {
     );
     expect(formatTrainedTime(Duration.zero), '0 min');
   });
+
+  group('groupByWeek', () {
+    test('groups Monday–Sunday weeks newest first and sums trained time', () {
+      // Dec 21 is Monday, Dec 20 is Sunday, Dec 14 is Monday.
+      final weeks = groupByWeek(
+        [
+          w(DateTime(2026, 12, 21, 15), minutes: 67),
+          w(DateTime(2026, 12, 20, 10), minutes: 50),
+          w(DateTime(2026, 12, 19, 11), minutes: 71),
+          w(DateTime(2026, 12, 14, 20), minutes: 65),
+        ],
+        startOf: (i) => i.start,
+        lengthOf: (i) => i.length,
+      );
+
+      expect(
+        [for (final wk in weeks) wk.weekStart],
+        [DateTime(2026, 12, 21), DateTime(2026, 12, 14)],
+      );
+      expect([for (final wk in weeks) wk.count], [1, 3]);
+      expect(weeks[0].totalTime, const Duration(minutes: 67));
+      expect(weeks[1].totalTime, const Duration(minutes: 186));
+    });
+
+    test('formatWeekRange labels active week and cross-month spans', () {
+      final now = DateTime(2026, 12, 22);
+      expect(formatWeekRange(DateTime(2026, 12, 21), now: now), 'This week · Dec 21–27');
+      expect(formatWeekRange(DateTime(2026, 12, 14), now: now), 'Dec 14–20');
+      expect(formatWeekRange(DateTime(2026, 11, 30), now: now), 'Nov 30–Dec 6');
+    });
+  });
 }

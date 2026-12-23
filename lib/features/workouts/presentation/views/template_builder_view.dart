@@ -7,6 +7,8 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
+import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
@@ -318,10 +320,11 @@ class _EditBodyState extends ConsumerState<_EditBody> {
         exerciseId: picked.exercise.id,
         targetSets: picked.targetSets ?? _defaultTargetSets,
         targetRepsMin: picked.targetReps,
-        targetRepsMax: picked.targetReps,
+        targetRepsMax: picked.targetRepsMax ?? picked.targetReps,
         equipmentVariant: picked.equipmentVariant,
         targetWeightKg: picked.targetWeightKg,
         targetDurationSeconds: picked.targetDurationSeconds,
+        plannedIntent: picked.plannedIntent,
       );
     }
   }
@@ -1084,6 +1087,13 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
     final theme = Theme.of(context);
     final setType = SetType.fromId(widget.set.setType);
     final isWarmup = widget.set.isWarmup;
+    final calPlan = CalisthenicsSetPlan.decode(widget.set.setTypeMetaJson);
+    final prescribed = SetPrescriptionMetadata.decode(
+      widget.set.setTypeMetaJson,
+    );
+    final variant =
+        calPlan?.variant ?? prescribed['equipmentVariant'] as String?;
+    final isAmrap = !isWarmup && prescribed['intent'] == 'amrap';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1200,7 +1210,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                 fontSize: 13,
               ),
               decoration: InputDecoration(
-                hintText: 'kg',
+                hintText: variant == 'bodyweight' ? 'BW' : 'kg',
                 filled: true,
                 fillColor: AppColors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(
@@ -1231,7 +1241,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                 fontSize: 13,
               ),
               decoration: InputDecoration(
-                hintText: 'reps',
+                hintText: isAmrap ? 'AMRAP' : 'reps',
                 filled: true,
                 fillColor: AppColors.surfaceContainer,
                 contentPadding: const EdgeInsets.symmetric(

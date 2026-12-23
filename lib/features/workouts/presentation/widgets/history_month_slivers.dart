@@ -62,11 +62,13 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
-          color: hx.background.withValues(alpha: 0.96),
+          color: overlapsContent
+              ? hx.background.withValues(alpha: 0.92)
+              : Colors.transparent,
           border: overlapsContent
               ? Border(
                   bottom: BorderSide(
-                    color: hx.outlineVariant.withValues(alpha: 0.4),
+                    color: hx.outlineVariant.withValues(alpha: 0.35),
                   ),
                 )
               : null,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
@@ -17,7 +18,6 @@ import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/day_detail_sheet.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
-import 'package:herculex/features/workout_import/presentation/import_workouts_button.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/history_months.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
@@ -245,11 +245,252 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
   /// anywhere outside a row disarms it again.
   bool _deleteMode = false;
 
+  /// Weeks expanded in the history list, keyed by `(month, weekStart)` so a
+  /// week split across two months expands independently inside each month.
+  final Set<(DateTime, DateTime)> _expandedWeeks = {};
+  bool _weeksInitialized = false;
+
+  void _ensureActiveWeekExpanded(DateTime now) {
+    if (_weeksInitialized) return;
+    _weeksInitialized = true;
+    final activeWeek = weekStartMonday(now);
+    final activeMonth = DateTime(now.year, now.month);
+    _expandedWeeks.add((activeMonth, activeWeek));
+  }
+
+  void _toggleWeek(DateTime month, DateTime weekStart) {
+    setState(() {
+      final key = (month, weekStart);
+      if (!_expandedWeeks.add(key)) {
+        _expandedWeeks.remove(key);
+      }
+    });
+  }
+
+  Widget _buildWeekSection(
+    BuildContext context, {
+    required DateTime month,
+    required HistoryWeek<WorkoutSessionData> week,
+    required DateTime now,
+    required Widget Function(WorkoutSessionData) tile,
+    required bool isWide,
+    required int crossAxisCount,
+  }) {
+    final hx = context.hx;
+    final theme = Theme.of(context);
+    final isExpanded = _expandedWeeks.contains((month, week.weekStart));
+    final isCurrentWeek = week.weekStart == weekStartMonday(now);
+    final dateSpan = formatWeekDateSpan(week.weekStart);
+    final summary =
+        '${week.count} ${week.count == 1 ? 'workout' : 'workouts'}'
+        ' · ${formatTrainedTime(week.totalTime)}';
+    final animDuration = HxMotion.scaled(context, HxMotion.base);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AnimatedContainer(
+        duration: animDuration,
+        curve: HxMotion.emphasized,
+        decoration: BoxDecoration(
+          color: isExpanded
+              ? hx.surfaceContainerLowest
+              : hx.surfaceContainerLowest.withValues(
+                  alpha: hx.isDark ? 0.68 : 0.85,
+                ),
+          borderRadius: HxRadius.lgAll,
+          border: Border.all(
+            width: isExpanded ? 1.15 : 1,
+            color: isExpanded
+                ? hx.primary.withValues(alpha: hx.isDark ? 0.38 : 0.28)
+                : hx.outlineVariant.withValues(alpha: hx.isDark ? 0.32 : 0.55),
+          ),
+          boxShadow: isExpanded
+              ? [
+                  BoxShadow(
+                    color: theme.colorScheme.shadow.withValues(
+                      alpha: hx.isDark ? 0.24 : 0.06,
+                    ),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const [],
+        ),
+        child: ClipRRect(
+          borderRadius: HxRadius.lgAll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => _toggleWeek(month, week.weekStart),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      dateSpan,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: hx.onSurface,
+                                            letterSpacing: -0.1,
+                                          ),
+                                    ),
+                                  ),
+                                  if (isCurrentWeek) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: hx.primaryContainer,
+                                        borderRadius: HxRadius.pillAll,
+                                      ),
+                                      child: Text(
+                                        'This week',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: hx.primaryText,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                summary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isExpanded
+                                      ? hx.onSurfaceVariant
+                                      : hx.secondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        AnimatedContainer(
+                          duration: animDuration,
+                          curve: HxMotion.emphasized,
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: isExpanded
+                                ? hx.primaryContainer
+                                : hx.surfaceVariant.withValues(
+                                    alpha: hx.isDark ? 0.55 : 0.7,
+                                  ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: AnimatedRotation(
+                            turns: isExpanded ? 0.5 : 0.0,
+                            duration: animDuration,
+                            curve: HxMotion.emphasized,
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 20,
+                              color: isExpanded
+                                  ? hx.primaryText
+                                  : hx.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedCrossFade(
+                duration: animDuration,
+                sizeCurve: HxMotion.emphasized,
+                firstCurve: Curves.easeOut,
+                secondCurve: Curves.easeIn,
+                crossFadeState: isExpanded
+                    ? CrossFadeState.showSecond
+                    : CrossFadeState.showFirst,
+                firstChild: const SizedBox.shrink(),
+                secondChild: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: hx.outlineVariant.withValues(
+                        alpha: hx.isDark ? 0.25 : 0.45,
+                      ),
+                    ),
+                    if (!isWide)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < week.items.length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  indent: 70,
+                                  endIndent: 16,
+                                  color: hx.outlineVariant.withValues(
+                                    alpha: hx.isDark ? 0.2 : 0.35,
+                                  ),
+                                ),
+                              tile(week.items[i]),
+                            ],
+                          ],
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: week.count,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 12,
+                                mainAxisExtent: 82,
+                              ),
+                          itemBuilder: (_, i) => tile(week.items[i]),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final recent = ref.watch(historySessionsProvider);
     final canStart = ref.watch(platformCapabilitiesProvider).hasLiveWorkout;
+    final now = ref.watch(clockProvider).now();
+    _ensureActiveWeekExpanded(now);
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -293,24 +534,31 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                   if (!isWide) {
                     return CustomScrollView(
                       slivers: [
-                        const SliverPadding(
-                          padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
-                          sliver: SliverToBoxAdapter(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: ImportWorkoutsButton(),
-                            ),
-                          ),
-                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 8)),
                         ...historyMonthSlivers(
                           months: months,
-                          rows: (month) => SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            sliver: SliverList.builder(
-                              itemCount: month.count,
-                              itemBuilder: (_, i) => tile(month.items[i]),
-                            ),
-                          ),
+                          rows: (month) {
+                            final weeks = groupByWeek(
+                              month.items,
+                              startOf: (s) => s.startedAt,
+                              lengthOf: (s) => s.endedAt?.difference(s.startedAt),
+                            );
+                            return SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              sliver: SliverList.builder(
+                                itemCount: weeks.length,
+                                itemBuilder: (_, i) => _buildWeekSection(
+                                  context,
+                                  month: month.month,
+                                  week: weeks[i],
+                                  now: now,
+                                  tile: tile,
+                                  isWide: false,
+                                  crossAxisCount: 1,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         SliverToBoxAdapter(
                           child: SizedBox(
@@ -337,8 +585,6 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                 ),
                               ),
                               const Spacer(),
-                              const ImportWorkoutsButton(),
-                              const SizedBox(width: 8),
                               if (canStart)
                                 FilledButton.tonalIcon(
                                   onPressed: () =>
@@ -364,22 +610,28 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                       ),
                       ...historyMonthSlivers(
                         months: months,
-                        rows: (month) => SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-                          sliver: SliverGrid(
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 16,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: 84,
-                                ),
-                            delegate: SliverChildBuilderDelegate(
-                              (_, i) => tile(month.items[i]),
-                              childCount: month.count,
+                        rows: (month) {
+                          final weeks = groupByWeek(
+                            month.items,
+                            startOf: (s) => s.startedAt,
+                            lengthOf: (s) => s.endedAt?.difference(s.startedAt),
+                          );
+                          return SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                            sliver: SliverList.builder(
+                              itemCount: weeks.length,
+                              itemBuilder: (_, i) => _buildWeekSection(
+                                context,
+                                month: month.month,
+                                week: weeks[i],
+                                now: now,
+                                tile: tile,
+                                isWide: true,
+                                crossAxisCount: crossAxisCount,
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
                       SliverToBoxAdapter(
                         child: SizedBox(
@@ -1409,8 +1661,6 @@ class _MobileEmptySessions extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        const Center(child: ImportWorkoutsButton()),
       ],
     );
   }
@@ -1480,86 +1730,90 @@ class _SessionTile extends ConsumerWidget {
       exercises: sessionCatalogs,
     );
 
+    final listTile = ListTile(
+      contentPadding: EdgeInsets.fromLTRB(
+        isGrid ? 12 : 16,
+        isGrid ? 4 : 6,
+        isGrid ? 14 : 14,
+        isGrid ? 4 : 6,
+      ),
+      onTap: deleteMode
+          ? onDelete
+          : () => context.push(AppPaths.workoutHistory(session.id)),
+      onLongPress: onLongPress,
+      leading: WorkoutIconBadge(
+        icon: sessionIcon,
+        size: isGrid ? 42 : 44,
+        circular: true,
+        tooltip: deleteMode ? null : 'Change icon',
+        onTap: deleteMode
+            ? null
+            : () async {
+                final picked = await WorkoutIconPickerSheet.show(
+                  context,
+                  currentIcon: sessionIcon,
+                  title: 'Workout Icon',
+                  subtitle: displayName,
+                );
+                if (picked != null) {
+                  await ref
+                      .read(workoutsRepositoryProvider)
+                      .updateSessionIcon(session.id, picked);
+                }
+              },
+      ),
+      title: Text(
+        displayName,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: hx.onSurface,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        [
+          DateFormat('EEE, MMM d').format(session.startedAt),
+          formatClockTime(context, session.startedAt),
+          if (durationStr.isNotEmpty) durationStr,
+        ].join(' • '),
+        style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: deleteMode
+          ? IconButton(
+              icon: const Icon(Icons.close, color: Colors.redAccent),
+              tooltip: 'Delete workout',
+              onPressed: onDelete,
+            )
+          : Icon(Icons.chevron_right_rounded, size: 20, color: hx.outline),
+    );
+
+    if (!isGrid) {
+      return Material(
+        color: deleteMode
+            ? Colors.redAccent.withValues(alpha: 0.08)
+            : Colors.transparent,
+        child: listTile,
+      );
+    }
+
     return Container(
-      margin: EdgeInsets.only(bottom: isGrid ? 0 : 10),
       decoration: BoxDecoration(
-        color: hx.surfaceContainerLowest,
-        borderRadius: HxRadius.pillAll,
+        color: hx.surfaceContainer.withValues(alpha: hx.isDark ? 0.55 : 0.7),
+        borderRadius: HxRadius.mdAll,
         border: Border.all(
-          width: 1.25,
           color: deleteMode
               ? Colors.redAccent.withValues(alpha: 0.65)
-              : hx.primary.withValues(alpha: hx.isDark ? 0.28 : 0.18),
+              : hx.outlineVariant.withValues(alpha: hx.isDark ? 0.35 : 0.5),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(
-              alpha: hx.isDark ? 0.22 : 0.06,
-            ),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Material(
         type: MaterialType.transparency,
-        borderRadius: HxRadius.pillAll,
+        borderRadius: HxRadius.mdAll,
         clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(12, 4, 20, 4),
-          onTap: deleteMode
-              ? onDelete
-              : () => context.push(AppPaths.workoutHistory(session.id)),
-          onLongPress: onLongPress,
-          leading: WorkoutIconBadge(
-            icon: sessionIcon,
-            size: 44,
-            circular: true,
-            tooltip: deleteMode ? null : 'Change icon',
-            onTap: deleteMode
-                ? null
-                : () async {
-                    final picked = await WorkoutIconPickerSheet.show(
-                      context,
-                      currentIcon: sessionIcon,
-                      title: 'Workout Icon',
-                      subtitle: displayName,
-                    );
-                    if (picked != null) {
-                      await ref
-                          .read(workoutsRepositoryProvider)
-                          .updateSessionIcon(session.id, picked);
-                    }
-                  },
-          ),
-          title: Text(
-            displayName,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text(
-            [
-              DateFormat('EEE, MMM d').format(session.startedAt),
-              formatClockTime(context, session.startedAt),
-              if (durationStr.isNotEmpty) durationStr,
-            ].join(' • '),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.secondary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: deleteMode
-              ? IconButton(
-                  icon: const Icon(Icons.close, color: Colors.redAccent),
-                  tooltip: 'Delete workout',
-                  onPressed: onDelete,
-                )
-              : null,
-        ),
+        child: listTile,
       ),
     );
   }

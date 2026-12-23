@@ -2015,6 +2015,334 @@
       "scalingOrder": 1,
       "competitionAnchor": null,
       "specializationTags": []
+    },
+    "bodyweight-squat": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic",
+        "crossfit"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": "squat",
+      "scalingOrder": 0,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "hanging-knee-raise": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic",
+        "hypertrophy"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": "hanging-leg-raise",
+      "scalingOrder": 1,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "crunch": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "basic",
+        "hypertrophy",
+        "calisthenics"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "sit-up": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "basic",
+        "calisthenics",
+        "crossfit"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "lying-leg-raise": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "basic",
+        "calisthenics",
+        "hypertrophy"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "mountain-climber": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "crossfit",
+        "basic"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "bodyweight-lunge": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic",
+        "crossfit"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "bodyweight-reverse-lunge": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "bodyweight-walking-lunge": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic",
+        "crossfit"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "knee-push-up": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "calisthenics",
+        "basic"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "calisthenics",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "dumbbell-goblet-squat": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic",
+        "hypertrophy"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": "squat",
+      "scalingOrder": 1,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "kettlebell-front-squat": {
+      "difficulty": "intermediate",
+      "commonness": "common",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic",
+        "crossfit"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "kettlebell-deadlift": {
+      "difficulty": "novice",
+      "commonness": "basic",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "kettlebell-romanian-deadlift": {
+      "difficulty": "novice",
+      "commonness": "common",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic",
+        "hypertrophy"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "kettlebell-overhead-press": {
+      "difficulty": "novice",
+      "commonness": "common",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "kettlebell-row": {
+      "difficulty": "novice",
+      "commonness": "common",
+      "allowedTrainingStyles": [
+        "weightlifting",
+        "basic",
+        "hypertrophy"
+      ],
+      "technicalEligibility": "automatic",
+      "disciplines": [
+        "weights",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
+    },
+    "turkish-get-up": {
+      "difficulty": "intermediate",
+      "commonness": "common",
+      "allowedTrainingStyles": [
+        "basic",
+        "crossfit"
+      ],
+      "technicalEligibility": "technical_review",
+      "disciplines": [
+        "weights",
+        "crossfit",
+        "gpp"
+      ],
+      "prerequisiteSlugs": [],
+      "scalingGroup": null,
+      "scalingOrder": null,
+      "competitionAnchor": null,
+      "specializationTags": []
     }
   }
 }

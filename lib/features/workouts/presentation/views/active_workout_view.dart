@@ -376,9 +376,11 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                               scope: BuddyScope.both,
                               targetSets: result.targetSets,
                               targetReps: result.targetReps,
+                              targetRepsMax: result.targetRepsMax,
                               targetWeightKg: result.targetWeightKg,
                               targetDurationSeconds:
                                   result.targetDurationSeconds,
+                              plannedIntent: result.plannedIntent,
                             );
                           } else {
                             await repo.addExerciseToSession(
@@ -387,9 +389,11 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                               equipmentVariant: variant,
                               targetSets: result.targetSets,
                               targetReps: result.targetReps,
+                              targetRepsMax: result.targetRepsMax,
                               targetWeightKg: result.targetWeightKg,
                               targetDurationSeconds:
                                   result.targetDurationSeconds,
+                              plannedIntent: result.plannedIntent,
                             );
                           }
                         }

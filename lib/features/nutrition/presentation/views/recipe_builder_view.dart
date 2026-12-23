@@ -39,7 +39,6 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
   late final TextEditingController _notes;
   int? _recipeId;
   bool _saving = false;
-  String _shareSetting = 'Public';
 
   @override
   void initState() {
@@ -271,6 +270,98 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
     Navigator.of(context).pop<RecipeData>(created);
   }
 
+  Future<void> _deleteRecipe() async {
+    final recipeId = _recipeId;
+    if (recipeId == null) return;
+    final displayName = _name.text.trim().isEmpty
+        ? (widget.isMeal ? 'this meal' : 'this recipe')
+        : '"${_name.text.trim()}"';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Delete $displayName?'),
+        content: const Text(
+          'This hides it from your recipe list. Any logged history keeps its recorded nutrition and stays unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    Haptics.heavy();
+    setState(() => _saving = true);
+    await ref.read(nutritionRepositoryProvider).deleteRecipe(recipeId);
+    ref.invalidate(recipesProvider);
+    ref.invalidate(recipeByIdProvider(recipeId));
+    if (!mounted) return;
+    AppNotice.show(
+      context,
+      _name.text.trim().isEmpty ? 'Deleted recipe' : 'Deleted ${_name.text.trim()}',
+    );
+    Navigator.of(context).pop<RecipeData>(null);
+  }
+
+  Widget _buildQuickActionTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool primary = false,
+  }) {
+    final theme = Theme.of(context);
+    final fg = primary ? theme.colorScheme.onPrimary : AppColors.onSurface;
+    final bg = primary ? theme.colorScheme.primary : AppColors.surfaceVariant;
+    final borderColor = primary
+        ? theme.colorScheme.primary
+        : AppColors.outlineVariant.withValues(alpha: 0.45);
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: primary ? fg : AppColors.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -282,30 +373,31 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
         ? null
         : ref.watch(_recipeMacrosProvider(_recipeId!));
     final targets = ref.watch(baselineTargetsProvider);
+    final ingredientCount = ingredients.asData?.value.length ?? 0;
 
     return HxScreenShell(
       title: isEditing
           ? (widget.isMeal ? 'Edit Meal' : 'Edit Recipe')
           : (widget.isMeal ? 'Create a Meal' : 'Create a Recipe'),
       actions: [
-        IconButton(
-          tooltip: 'Rambler AI',
-          icon: const Icon(Icons.mic_rounded),
-          onPressed: _openRamblerRecipe,
-        ),
-        IconButton(
-          tooltip: 'Scan Barcode',
-          icon: const Icon(Icons.qr_code_scanner_rounded),
-          onPressed: _scanBarcode,
-        ),
-        IconButton(
-          tooltip: 'Add Ingredient',
-          icon: const Icon(Icons.add_rounded),
-          onPressed: _addIngredient,
-        ),
+        if (isEditing && _recipeId != null)
+          IconButton(
+            tooltip: widget.isMeal ? 'Delete meal' : 'Delete recipe',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: _saving ? null : _deleteRecipe,
+          ),
       ],
-      pinnedBottom: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      pinnedBottom: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: PremiumButton(
           text: _saving
               ? 'Saving…'
@@ -314,9 +406,9 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
         ),
       ),
       children: [
-        // ── Hero Photo Header Box (Matching Screenshot 1) ─────────────────
+        // ── Hero Photo Header Box ─────────────────────────────────────────
         Container(
-          height: 140,
+          height: 112,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -529,41 +621,6 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-
-        // ── Share Setting Row ──────────────────────────────────────────────
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Share with',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: AppColors.onSurface,
-              ),
-            ),
-            DropdownButton<String>(
-              value: _shareSetting,
-              underline: const SizedBox.shrink(),
-              style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-              items: const [
-                DropdownMenuItem(value: 'Public', child: Text('Public')),
-                DropdownMenuItem(value: 'Private', child: Text('Private')),
-              ],
-              onChanged: (val) {
-                if (val != null) setState(() => _shareSetting = val);
-              },
-            ),
-          ],
-        ),
-        Divider(
-          height: 1,
-          color: AppColors.outlineVariant.withValues(alpha: 0.3),
-        ),
         const SizedBox(height: 20),
 
         // ── Live Macro Donut Chart & Daily Goal Breakdown ──────────────────
@@ -580,7 +637,6 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
 
         // ── Ingredients Section ────────────────────────────────────────────
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               widget.isMeal ? 'Meal Items' : 'Ingredients',
@@ -588,66 +644,31 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FilledButton.tonalIcon(
-                  icon: const Icon(Icons.mic_rounded, size: 15),
-                  label: const Text('Rambler'),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: _openRamblerRecipe,
+            if (ingredientCount > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                const SizedBox(width: 6),
-                FilledButton.tonalIcon(
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 15),
-                  label: const Text('Scan'),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                child: Text(
+                  '$ingredientCount',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
                   ),
-                  onPressed: _scanBarcode,
                 ),
-                const SizedBox(width: 6),
-                FilledButton.icon(
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Add'),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: _addIngredient,
-                ),
-              ],
-            ),
+              ),
+            ],
           ],
         ),
+        const SizedBox(height: 12),
         ingredients.when(
           data: (list) {
             if (list.isEmpty) {
               return Container(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainer,
                   borderRadius: BorderRadius.circular(20),
@@ -657,12 +678,20 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
                 ),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.restaurant_menu_rounded,
-                      size: 32,
-                      color: AppColors.primary,
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.restaurant_menu_rounded,
+                        size: 24,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text(
                       widget.isMeal
                           ? 'No Items in Meal Yet'
@@ -673,55 +702,40 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Add ingredients by speaking with Rambler AI, scanning a barcode, or searching the catalogue.',
+                      'Search the catalogue, scan a barcode, or describe ingredients with Rambler AI.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.secondary,
+                        height: 1.35,
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: _buildQuickActionTile(
+                        icon: Icons.add_rounded,
+                        label: 'Add Food',
+                        primary: true,
+                        onTap: _addIngredient,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
                       children: [
-                        FilledButton.icon(
-                          icon: const Icon(Icons.mic_rounded, size: 16),
-                          label: const Text('Rambler AI'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF64B5F6),
-                            foregroundColor: Colors.black87,
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
+                        Expanded(
+                          child: _buildQuickActionTile(
+                            icon: Icons.mic_rounded,
+                            label: 'Rambler AI',
+                            onTap: _openRamblerRecipe,
                           ),
-                          onPressed: _openRamblerRecipe,
                         ),
-                        FilledButton.tonalIcon(
-                          icon: const Icon(
-                            Icons.qr_code_scanner_rounded,
-                            size: 16,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildQuickActionTile(
+                            icon: Icons.qr_code_scanner_rounded,
+                            label: 'Scan Code',
+                            onTap: _scanBarcode,
                           ),
-                          label: const Text('Scan Code'),
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          onPressed: _scanBarcode,
-                        ),
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Add Food'),
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          onPressed: _addIngredient,
                         ),
                       ],
                     ),
@@ -730,54 +744,88 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
               );
             }
             return Column(
-              children: list
-                  .map(
-                    (ing) =>
-                        _IngredientTile(ingredient: ing, recipeId: _recipeId!),
-                  )
-                  .toList(),
+              children: [
+                for (final ing in list)
+                  _IngredientTile(ingredient: ing, recipeId: _recipeId!),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildQuickActionTile(
+                        icon: Icons.add_rounded,
+                        label: 'Add',
+                        primary: true,
+                        onTap: _addIngredient,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildQuickActionTile(
+                        icon: Icons.qr_code_scanner_rounded,
+                        label: 'Scan',
+                        onTap: _scanBarcode,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildQuickActionTile(
+                        icon: Icons.mic_rounded,
+                        label: 'Rambler',
+                        onTap: _openRamblerRecipe,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
           loading: () => const SizedBox.shrink(),
           error: (e, _) => HxLoadError(e),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
 
         // ── Directions / Instructions Section ─────────────────────────────
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Directions',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+        Text(
+          'Directions',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         TextField(
           controller: _notes,
-          maxLines: 3,
+          minLines: 3,
+          maxLines: 6,
           onChanged: (_) => _updateRecipeMetadata(),
           decoration: InputDecoration(
-            hintText: 'Add instructions for making this meal…',
+            hintText: widget.isMeal
+                ? 'Add instructions for making this meal…'
+                : 'Add instructions for making this recipe…',
             hintStyle: theme.textTheme.bodyMedium?.copyWith(
               color: AppColors.secondary,
             ),
+            contentPadding: const EdgeInsets.all(14),
             filled: true,
-            fillColor: AppColors.surfaceVariant,
+            fillColor: AppColors.surfaceContainer,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.outlineVariant),
+              borderSide: BorderSide(
+                color: AppColors.outlineVariant.withValues(alpha: 0.4),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.outlineVariant),
+              borderSide: BorderSide(
+                color: AppColors.outlineVariant.withValues(alpha: 0.4),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -845,14 +893,14 @@ class _MacroBreakdownCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          per.kcal <= 0 ? '-' : '${per.kcal.round()}',
+                          per.kcal <= 0 ? '0' : '${per.kcal.round()}',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             height: 1.1,
                           ),
                         ),
                         Text(
-                          'Cal',
+                          'kcal',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.secondary,
                             fontSize: 10,
@@ -866,28 +914,35 @@ class _MacroBreakdownCard extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _macroColumn(
-                      theme,
-                      share: split.carbsShare,
-                      grams: per.carbsG,
-                      label: 'Net Carbs',
-                      color: AppColors.macroCarbs,
+                    Expanded(
+                      child: _macroColumn(
+                        theme,
+                        share: split.carbsShare,
+                        grams: per.carbsG,
+                        label: 'Carbs',
+                        color: AppColors.macroCarbs,
+                      ),
                     ),
-                    _macroColumn(
-                      theme,
-                      share: split.fatShare,
-                      grams: per.fatG,
-                      label: 'Fat',
-                      color: AppColors.macroFat,
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _macroColumn(
+                        theme,
+                        share: split.fatShare,
+                        grams: per.fatG,
+                        label: 'Fat',
+                        color: AppColors.macroFat,
+                      ),
                     ),
-                    _macroColumn(
-                      theme,
-                      share: split.proteinShare,
-                      grams: per.proteinG,
-                      label: 'Protein',
-                      color: AppColors.macroProtein,
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _macroColumn(
+                        theme,
+                        share: split.proteinShare,
+                        grams: per.proteinG,
+                        label: 'Protein',
+                        color: AppColors.macroProtein,
+                      ),
                     ),
                   ],
                 ),
@@ -895,11 +950,23 @@ class _MacroBreakdownCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Text(
-            'Percent of Your Daily Goals',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Percent of Your Daily Goals',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                'per serving',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.secondary,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
@@ -914,7 +981,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   isKcal: true,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               Expanded(
                 child: _goalBarCell(
                   theme,
@@ -924,7 +991,11 @@ class _MacroBreakdownCard extends StatelessWidget {
                   color: AppColors.macroCarbs,
                 ),
               ),
-              const SizedBox(width: 8),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
               Expanded(
                 child: _goalBarCell(
                   theme,
@@ -934,7 +1005,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   color: AppColors.macroFat,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               Expanded(
                 child: _goalBarCell(
                   theme,
@@ -960,26 +1031,36 @@ class _MacroBreakdownCard extends StatelessWidget {
   }) {
     final pct = grams <= 0 ? 0 : (share * 100).round();
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           '$pct%',
+          maxLines: 1,
           style: theme.textTheme.bodySmall?.copyWith(
             color: color,
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          '${grams.round()}g',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '${grams.round()}g',
+            maxLines: 1,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: AppColors.secondary,
-            fontSize: 10,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: AppColors.secondary,
+              fontSize: 10,
+            ),
           ),
         ),
       ],
@@ -1002,53 +1083,56 @@ class _MacroBreakdownCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: AppColors.secondary,
-            fontSize: 10,
-          ),
-        ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: Container(
-            height: 5,
-            color: AppColors.outlineVariant.withValues(alpha: 0.3),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: pct > 0 ? pct : 0.01,
-                child: Container(color: color),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: AppColors.secondary,
+                  fontSize: 11,
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
             Text(
               '$pctInt%',
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                fontSize: 10,
-              ),
-            ),
-            Text(
-              target != null && target > 0
-                  ? isKcal
-                        ? '${target.round()}'
-                        : '${target.round()}g'
-                  : '--',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: AppColors.secondary,
-                fontSize: 9,
+                fontSize: 11,
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 6,
+            color: AppColors.outlineVariant.withValues(alpha: 0.3),
+            child: pct <= 0
+                ? const SizedBox.expand()
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: pct,
+                      child: Container(color: color),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          target != null && target > 0
+              ? isKcal
+                    ? 'of ${target.round()} kcal'
+                    : 'of ${target.round()}g'
+              : 'No target set',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: AppColors.secondary,
+            fontSize: 10,
+          ),
         ),
       ],
     );
@@ -1234,7 +1318,9 @@ class _IngredientTile extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -1256,19 +1342,16 @@ class _IngredientTile extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
                           _MacroPill(
                             label: 'P',
                             value: '${protein}g',
                             color: AppColors.macroProtein,
                           ),
-                          const SizedBox(width: 6),
                           _MacroPill(
                             label: 'C',
                             value: '${carbs}g',
                             color: AppColors.macroCarbs,
                           ),
-                          const SizedBox(width: 6),
                           _MacroPill(
                             label: 'F',
                             value: '${fat}g',

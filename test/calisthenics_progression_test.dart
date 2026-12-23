@@ -178,22 +178,23 @@ void main() {
       );
     },
   );
-  test('weighted progress compares matching load across sessions', () {
+  test('weighted double progression advances load after one full session', () {
     final first = performance(1, key: 'pull-up:weighted', load: 10, daysAgo: 2);
-    final result = recommend([
+    // One full 3×8 session at 10 kg immediately progresses to 12.5 kg × 5.
+    final progressed = recommend([first]);
+    expect(progressed.load, 12.5);
+    expect(progressed.value, 5);
+    expect(progressed.ready, false);
+    expect(progressed.planFor(pull.levels[2])!.progressedLoad, true);
+
+    // Incomplete reps at 12 kg hold the load and push reps upward.
+    final building = recommend([
       first,
-      performance(2, key: 'pull-up:weighted', load: 10),
+      performance(2, key: 'pull-up:weighted', load: 12, value: 6),
     ]);
-    expect(result.load, 12.5);
-    expect(result.value, 5);
-    expect(result.ready, false);
-    expect(
-      recommend([
-        first,
-        performance(2, key: 'pull-up:weighted', load: 12),
-      ]).load,
-      12,
-    );
+    expect(building.load, 12);
+    expect(building.value, 7);
+    expect(building.planFor(pull.levels[2])!.progressedLoad, false);
   });
 
   test('all pull-up paths start at 5 kg and progress by 2.5 kg', () {
@@ -210,22 +211,119 @@ void main() {
       expect(ready.load, 5, reason: path.id);
       for (final load in [5.0, 7.5]) {
         final next = recommend([
-          performance(1, key: weighted.key, load: load, daysAgo: 2),
-          performance(2, key: weighted.key, load: load),
+          performance(1, key: weighted.key, load: load),
         ], path);
         expect(next.load, load + 2.5, reason: path.id);
         expect(next.value, weighted.min);
         expect(next.reason, contains('add 2.5 kg'));
-        final pending = recommend([
-          performance(1, key: weighted.key, load: load),
+        final building = recommend([
+          performance(1, key: weighted.key, load: load, value: 7),
         ], path);
         expect(
-          pending.load,
+          building.load,
           load,
-          reason: 'One success keeps the current load',
+          reason: 'Sub-top-range reps hold load and push reps',
         );
+        expect(building.value, 8);
       }
     }
+  });
+
+  test('bodyweight rep levels are AMRAP while weighted and holds are not', () {
+    for (final path in calisthenicsPaths) {
+      for (final level in path.levels) {
+        if (level.variant == 'bodyweight' && !level.seconds) {
+          expect(level.isAmrap, true, reason: level.key);
+          expect(level.prescription, '3 × AMRAP', reason: level.key);
+        } else {
+          expect(level.isAmrap, false, reason: level.key);
+        }
+      }
+    }
+  });
+
+  test('weighted and bodyweight history stay strictly isolated', () {
+    final strict = pull.levels.firstWhere((l) => l.variant == 'bodyweight');
+    final weighted = pull.levels.firstWhere((l) => l.variant == 'weighted');
+
+    // User trained Weighted (+15 kg × 8, 8, 8) and then did Bodyweight AMRAP (14, 12, 10).
+    final bwSession = CalisthenicsPerformance(
+      sessionId: 2,
+      at: now.subtract(const Duration(days: 1)),
+      levelKey: strict.key,
+      sets: const [
+        CalisthenicsSet(value: 14),
+        CalisthenicsSet(value: 12),
+        CalisthenicsSet(value: 10),
+      ],
+    );
+    final result = recommend([
+      performance(1, key: weighted.key, load: 15, value: 8, daysAgo: 4),
+      bwSession,
+    ]);
+
+    // Weighted plan remembers +15 kg × 3×8 and advances to +17.5 kg × 5.
+    final weightedPlan = result.planFor(weighted)!;
+    expect(weightedPlan.isAmrap, false);
+    expect(weightedPlan.hasHistory, true);
+    expect(weightedPlan.load, 17.5);
+    expect(weightedPlan.targetReps, 5);
+    expect(weightedPlan.progressedLoad, true);
+
+    // Bodyweight plan stays AMRAP with its own per-set history.
+    final bwPlan = result.planFor(strict)!;
+    expect(bwPlan.isAmrap, true);
+    expect(bwPlan.targetReps, isNull);
+    expect(bwPlan.lastReps, [14, 12, 10]);
+
+    // Already training weighted must not re-trigger weighted unlock readiness.
+    expect(result.ready, false);
+
+    // Only weighted history: bodyweight plan stays clean AMRAP without weighted reps.
+    final onlyWeighted = recommend([
+      performance(1, key: weighted.key, load: 20, value: 6, daysAgo: 2),
+    ]);
+    final bwWithoutHistory = onlyWeighted.planFor(strict)!;
+    expect(bwWithoutHistory.isAmrap, true);
+    expect(bwWithoutHistory.hasHistory, false);
+    expect(bwWithoutHistory.targetReps, isNull);
+    expect(bwWithoutHistory.lastReps, isEmpty);
+  });
+
+  test('weightedConfig customizes weighted double progression only', () {
+    final strict = pull.levels.firstWhere((l) => l.variant == 'bodyweight');
+    final weighted = pull.levels.firstWhere((l) => l.variant == 'weighted');
+    final result = CalisthenicsProgression.recommend(
+      pull,
+      [
+        performance(
+          1,
+          key: weighted.key,
+          load: 15,
+          value: 10,
+          count: 4,
+          daysAgo: 2,
+        ),
+      ],
+      now,
+      weightedConfig: const CalisthenicsWeightedConfig(
+        targetSets: 4,
+        repsMin: 6,
+        repsMax: 10,
+        loadStepKg: 1.25,
+      ),
+    );
+    final wPlan = result.planFor(weighted)!;
+    expect(wPlan.load, 16.25);
+    expect(wPlan.targetReps, 6);
+    expect(wPlan.repsMin, 6);
+    expect(wPlan.repsMax, 10);
+    expect(wPlan.targetSets, 4);
+
+    final bwPlan = result.planFor(strict)!;
+    expect(bwPlan.isAmrap, true);
+    expect(bwPlan.targetReps, isNull);
+    expect(bwPlan.repsMin, isNull);
   });
   test('kipping and rings never unlock bar strict levels', () {
     final path = calisthenicsPathFor('strict-muscle-up')!;

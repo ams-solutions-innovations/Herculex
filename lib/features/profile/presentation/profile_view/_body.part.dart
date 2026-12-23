@@ -179,15 +179,20 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   void _onFieldChanged([String? _]) {
     setState(() {});
     _autoSaveTimer?.cancel();
-    _autoSaveTimer = Timer(const Duration(milliseconds: 600), () {
-      if (mounted) {
-        final draft = _draft();
-        ref.read(localProfileRepositoryProvider).save(draft);
-        // Without a roadmap the typed weight is the target, so it is stored
-        // as the member types. With one, it waits for the field to lose focus.
-        if (!ref.read(goalTargetProvider).fromRoadmap) _commitTarget();
-        _saveWaist();
-      }
+    _autoSaveTimer = Timer(const Duration(milliseconds: 600), () async {
+      if (!mounted) return;
+      final draft = _draft();
+      await ref.read(localProfileRepositoryProvider).save(draft);
+      // Without a roadmap the typed weight is the target, so it is stored
+      // as the member types. With one, it waits for the field to lose focus.
+      if (!ref.read(goalTargetProvider).fromRoadmap) await _commitTarget();
+      await _saveWaist();
+      if (!mounted) return;
+      AppNotice.showWith(
+        ref,
+        'Profile saved',
+        title: 'Stats and targets are up to date',
+      );
     });
   }
 

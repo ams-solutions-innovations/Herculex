@@ -46,7 +46,8 @@
     "allowedEquipment": [
       "barbell",
       "dumbbell",
-      "bodyweight"
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "bulgarian-split-squat"
   },
@@ -67,6 +68,24 @@
     "canonicalExerciseSlug": "chin-up-supinated"
   },
   {
+    "slug": "close-grip-press-horizontal-push",
+    "label": "Close Grip Press",
+    "allowedEquipment": [
+      "barbell",
+      "smith"
+    ],
+    "canonicalExerciseSlug": "close-grip-bench-press"
+  },
+  {
+    "slug": "crunch-core",
+    "label": "Crunch",
+    "allowedEquipment": [
+      "cable",
+      "bodyweight"
+    ],
+    "canonicalExerciseSlug": "crunch"
+  },
+  {
     "slug": "curl-isolation",
     "label": "Curl",
     "allowedEquipment": [
@@ -81,7 +100,8 @@
     "slug": "deadlift-hinge",
     "label": "Deadlift",
     "allowedEquipment": [
-      "barbell"
+      "barbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "conventional-deadlift"
   },
@@ -115,7 +135,8 @@
     "label": "Farmers Walk",
     "allowedEquipment": [
       "other",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "farmers-walk"
   },
@@ -124,7 +145,8 @@
     "label": "Floor Press",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "floor-press"
   },
@@ -161,7 +183,8 @@
     "label": "Front Squat",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "front-squat"
   },
@@ -184,6 +207,15 @@
     "canonicalExerciseSlug": "cable-glute-kickback"
   },
   {
+    "slug": "goblet-squat-squat",
+    "label": "Goblet Squat",
+    "allowedEquipment": [
+      "kettlebell",
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "goblet-squat"
+  },
+  {
     "slug": "good-morning-hinge",
     "label": "Good Morning",
     "allowedEquipment": [
@@ -191,6 +223,14 @@
       "dumbbell"
     ],
     "canonicalExerciseSlug": "good-morning"
+  },
+  {
+    "slug": "hanging-knee-raise-core",
+    "label": "Hanging Knee Raise",
+    "allowedEquipment": [
+      "bodyweight"
+    ],
+    "canonicalExerciseSlug": "hanging-knee-raise"
   },
   {
     "slug": "hanging-leg-raise-core",
@@ -219,6 +259,7 @@
     "label": "Incline Press",
     "allowedEquipment": [
       "barbell",
+      "smith",
       "dumbbell",
       "machine_selectorized"
     ],
@@ -237,7 +278,8 @@
     "slug": "jm-press-isolation",
     "label": "JM Press",
     "allowedEquipment": [
-      "barbell"
+      "barbell",
+      "smith"
     ],
     "canonicalExerciseSlug": "jm-press"
   },
@@ -267,6 +309,23 @@
       "machine_selectorized"
     ],
     "canonicalExerciseSlug": "dumbbell-lateral-raise"
+  },
+  {
+    "slug": "lunge-lunge",
+    "label": "Lunge",
+    "allowedEquipment": [
+      "dumbbell",
+      "bodyweight"
+    ],
+    "canonicalExerciseSlug": "dumbbell-lunge"
+  },
+  {
+    "slug": "mountain-climber-core",
+    "label": "Mountain Climber",
+    "allowedEquipment": [
+      "bodyweight"
+    ],
+    "canonicalExerciseSlug": "mountain-climber"
   },
   {
     "slug": "neck-curl-core",
@@ -302,7 +361,8 @@
     "allowedEquipment": [
       "barbell",
       "dumbbell",
-      "smith"
+      "smith",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "overhead-press"
   },
@@ -354,7 +414,8 @@
     "slug": "pull-up-vertical-pull",
     "label": "Pull Up",
     "allowedEquipment": [
-      "bodyweight"
+      "bodyweight",
+      "machine_selectorized"
     ],
     "canonicalExerciseSlug": "pull-up"
   },
@@ -373,7 +434,8 @@
     "label": "Push Press",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "push-press"
   },
@@ -407,7 +469,8 @@
     "label": "Reverse Curl",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "machine_plate"
     ],
     "canonicalExerciseSlug": "reverse-barbell-curl"
   },
@@ -416,7 +479,9 @@
     "label": "Reverse Lunge",
     "allowedEquipment": [
       "dumbbell",
-      "barbell"
+      "barbell",
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-reverse-lunge"
   },
@@ -425,7 +490,8 @@
     "label": "Reverse Wrist Curl",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "cable"
     ],
     "canonicalExerciseSlug": "reverse-wrist-curl"
   },
@@ -434,7 +500,8 @@
     "label": "Romanian Deadlift",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "romanian-deadlift"
   },
@@ -443,9 +510,20 @@
     "label": "Row",
     "allowedEquipment": [
       "barbell",
-      "bodyweight"
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-row"
+  },
+  {
+    "slug": "russian-twist-core",
+    "label": "Russian Twist",
+    "allowedEquipment": [
+      "dumbbell",
+      "bodyweight",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "russian-twist"
   },
   {
     "slug": "seal-row-horizontal-pull",
@@ -473,6 +551,15 @@
     "canonicalExerciseSlug": "barbell-shrug"
   },
   {
+    "slug": "single-leg-romanian-deadlift-hinge",
+    "label": "Single Leg Romanian Deadlift",
+    "allowedEquipment": [
+      "dumbbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "single-leg-dumbbell-rdl"
+  },
+  {
     "slug": "skullcrusher-isolation",
     "label": "Skullcrusher",
     "allowedEquipment": [
@@ -482,13 +569,23 @@
     "canonicalExerciseSlug": "skullcrusher"
   },
   {
+    "slug": "snatch-hinge",
+    "label": "Snatch",
+    "allowedEquipment": [
+      "dumbbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "dumbbell-snatch"
+  },
+  {
     "slug": "squat-squat",
     "label": "Squat",
     "allowedEquipment": [
       "barbell",
       "machine_plate",
       "smith",
-      "dumbbell"
+      "dumbbell",
+      "bodyweight"
     ],
     "canonicalExerciseSlug": "barbell-back-squat"
   },
@@ -497,9 +594,28 @@
     "label": "Step Up",
     "allowedEquipment": [
       "dumbbell",
-      "barbell"
+      "barbell",
+      "bodyweight"
     ],
     "canonicalExerciseSlug": "barbell-step-up"
+  },
+  {
+    "slug": "suitcase-carry-carry",
+    "label": "Suitcase Carry",
+    "allowedEquipment": [
+      "dumbbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "suitcase-carry"
+  },
+  {
+    "slug": "thruster-vertical-push",
+    "label": "Thruster",
+    "allowedEquipment": [
+      "barbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "thruster"
   },
   {
     "slug": "tricep-kickback-isolation",
@@ -542,7 +658,9 @@
     "label": "Walking Lunge",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-walking-lunge"
   },
@@ -551,25 +669,10 @@
     "label": "Wrist Curl",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "cable"
     ],
     "canonicalExerciseSlug": "wrist-curl-barbell"
-  },
-  {
-    "slug": "board-press-horizontal-push",
-    "label": "Board Press",
-    "allowedEquipment": [
-      "barbell"
-    ],
-    "canonicalExerciseSlug": "board-press"
-  },
-  {
-    "slug": "cambered-bar-squat-squat",
-    "label": "Cambered Bar Squat",
-    "allowedEquipment": [
-      "barbell"
-    ],
-    "canonicalExerciseSlug": "cambered-bar-squat"
   },
   {
     "slug": "chest-supported-row-horizontal-pull",
@@ -581,20 +684,36 @@
     "canonicalExerciseSlug": "dumbbell-incline-row"
   },
   {
+    "slug": "board-press-horizontal-push",
+    "label": "Board Press",
+    "allowedEquipment": [
+      "barbell"
+    ],
+    "canonicalExerciseSlug": "board-press"
+  },
+  {
+    "slug": "y-raise-isolation",
+    "label": "Y-Raise",
+    "allowedEquipment": [
+      "cable"
+    ],
+    "canonicalExerciseSlug": "cable-y-raise"
+  },
+  {
+    "slug": "cambered-bar-squat-squat",
+    "label": "Cambered Bar Squat",
+    "allowedEquipment": [
+      "barbell"
+    ],
+    "canonicalExerciseSlug": "cambered-bar-squat"
+  },
+  {
     "slug": "hatfield-squat-squat",
     "label": "Hatfield Squat",
     "allowedEquipment": [
       "barbell"
     ],
     "canonicalExerciseSlug": "hatfield-squat"
-  },
-  {
-    "slug": "high-bar-back-squat-squat",
-    "label": "High-Bar Back Squat",
-    "allowedEquipment": [
-      "barbell"
-    ],
-    "canonicalExerciseSlug": "high-bar-back-squat"
   },
   {
     "slug": "incline-y-raise-isolation",
@@ -619,14 +738,6 @@
       "barbell"
     ],
     "canonicalExerciseSlug": "larsen-press"
-  },
-  {
-    "slug": "low-bar-back-squat-squat",
-    "label": "Low-Bar Back Squat",
-    "allowedEquipment": [
-      "barbell"
-    ],
-    "canonicalExerciseSlug": "low-bar-back-squat"
   },
   {
     "slug": "paused-bench-press-horizontal-push",
@@ -691,13 +802,5 @@
       "barbell"
     ],
     "canonicalExerciseSlug": "tempo-squat"
-  },
-  {
-    "slug": "y-raise-isolation",
-    "label": "Y-Raise",
-    "allowedEquipment": [
-      "cable"
-    ],
-    "canonicalExerciseSlug": "cable-y-raise"
   }
 ]

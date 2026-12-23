@@ -85,8 +85,14 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
     final workoutExercise = widget.workoutExercise;
     final exercise = widget.exercise;
     final theme = Theme.of(context);
+    final variant = workoutExercise.equipmentVariant ?? exercise.modality;
     final sets = ref.watch(setsForWorkoutExerciseProvider(workoutExercise.id));
-    final lastPerformance = ref.watch(lastPerformanceProvider(exercise.id));
+    final lastPerformance = ref.watch(
+      lastPerformanceForVariantProvider((
+        exerciseId: exercise.id,
+        equipmentVariant: variant,
+      )),
+    );
     final repo = ref.watch(workoutsRepositoryProvider);
     final weightFmt = ref.watch(weightFormatProvider);
     final distanceFmt = ref.watch(distanceFormatProvider);
@@ -94,7 +100,6 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
     // What this exercise is measured in. Everything the card renders for a set
     // — the column headers, the inputs, the last-time hint — is derived from
     // this one value (EXR-05).
-    final variant = workoutExercise.equipmentVariant ?? exercise.modality;
     final metric = effectiveLoggingMetric(
       exercise: exercise,
       equipmentVariant: workoutExercise.equipmentVariant,
@@ -103,6 +108,10 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
         variant == 'weighted' ||
         (exercise.supportsWeightedBodyweight && variant == 'weighted');
     final isBodyweight = variant == 'bodyweight' || variant == 'band';
+    final isAmrapExercise = isBodyweightAmrapVariant(
+      exercise: exercise,
+      equipmentVariant: variant,
+    );
     final totalReps = isBodyweight
         ? (sets.asData?.value ?? const <SetEntryData>[])
               .where((r) => r.isCompleted)
@@ -183,19 +192,25 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
               final isNextMode = hintMode == PerformanceHintMode.next;
 
               if (isNextMode) {
-                // The ghost values in the set rows already carry weight and
-                // reps, so the line above them only has to say how hard.
+                final amrapHint = _formatAmrapHint(
+                  ref,
+                  currentRows,
+                  isAmrapExercise,
+                );
                 final rpeText = _formatTargetRpe(ref, currentRows, metric);
-                if (rpeText == null) {
+                final bannerText = amrapHint ?? rpeText;
+                if (bannerText == null) {
                   return const SizedBox.shrink();
                 }
                 final nextLabel = _nextLabel(snapshot, currentRows);
                 return Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 8),
                   child: Text(
-                    '$nextLabel: $rpeText',
+                    '$nextLabel: $bannerText',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondary,
+                      color: amrapHint != null
+                          ? AppColors.primary
+                          : AppColors.secondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -311,6 +326,10 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                         allLastSets,
                         metric,
                       ),
+                      isAmrap:
+                          !rows[i].isWarmup &&
+                          rows[i].setType == 'standard' &&
+                          (rows[i].plannedIntent == 'amrap' || isAmrapExercise),
                       microLabelText: _microLabelFor(
                         ref,
                         rows,
@@ -573,6 +592,20 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                     nextReps = priorFirst.reps;
                   }
 
+                  final nextIsWarmup = prev?.isWarmup ?? false;
+                  final nextSetType = prev?.setType ?? 'standard';
+                  final nextIsAmrap =
+                      !nextIsWarmup &&
+                      nextSetType == 'standard' &&
+                      (prev?.plannedIntent == 'amrap' || isAmrapExercise);
+
+                  if (!metric.has(SetField.weight)) {
+                    nextWeight = 0.0;
+                  }
+                  if (nextIsAmrap) {
+                    nextReps = 0;
+                  }
+
                   // Weighted bodyweight (§9): snapshot current BW so total load
                   // (added weight + body) feeds volume/1RM correctly.
                   double? bodyweight = prev?.bodyweightKg;
@@ -592,8 +625,8 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                     weightKg: nextWeight,
                     reps: nextReps,
                     rpeX10: null,
-                    isWarmup: prev?.isWarmup ?? false,
-                    setType: prev?.setType ?? 'standard',
+                    isWarmup: nextIsWarmup,
+                    setType: nextSetType,
                     setTypeMetaJson: prev?.setTypeMetaJson,
                     bodyweightKg: bodyweight,
                     chainsKg: prev?.chainsKg,
@@ -606,6 +639,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                     calories: metric.has(SetField.calories)
                         ? seed?.calories
                         : null,
+                    plannedIntent: nextIsAmrap ? 'amrap' : null,
                   );
                   // Carry the accessory selection forward (§26) so belt/sleeves
                   // don't need re-tapping every set.
@@ -790,9 +824,10 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
       set.plannedRepsMin != null ||
       set.plannedWeightKg != null ||
       set.plannedPercentOf1Rm != null ||
-      set.plannedRpeX10 != null;
+      set.plannedRpeX10 != null ||
+      set.plannedIntent == 'amrap';
 
-  ({double? weightKg, int? reps, int? rpeX10})? _planTargetFor(
+  ({double? weightKg, int? reps, int? rpeX10, bool isAmrap})? _planTargetFor(
     WidgetRef ref,
     int index,
     List<SetEntryData> rows,
@@ -817,7 +852,34 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
       weightKg: target.weightKg,
       reps: target.reps,
       rpeX10: target.rpeX10,
+      isAmrap: target.isAmrap,
     );
+  }
+
+  /// "AMRAP · Beat 14 reps" or "AMRAP · Max controlled reps" for bodyweight
+  /// AMRAP sets, so they are clearly distinguished from weighted rep ranges.
+  String? _formatAmrapHint(
+    WidgetRef ref,
+    List<SetEntryData> currentRows,
+    bool isAmrapExercise,
+  ) {
+    final active = currentRows.where((s) => !s.isCompleted).firstOrNull;
+    if (active == null || active.isWarmup || active.setType != 'standard') {
+      return null;
+    }
+    final target = ref
+        .watch(workoutTargetsProvider(widget.workoutExercise.id))
+        .valueOrNull?[active.id];
+    final isAmrap =
+        (target?.isAmrap ?? false) ||
+        active.plannedIntent == 'amrap' ||
+        isAmrapExercise;
+    if (!isAmrap) return null;
+    final priorReps = target?.reps;
+    if (priorReps != null && priorReps > 0) {
+      return 'AMRAP · Beat $priorReps reps';
+    }
+    return 'AMRAP · Max controlled reps';
   }
 
   /// "@7 RPE" for the set the user is about to log, or null when the target
@@ -1086,6 +1148,9 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                   final variant = await EquipmentVariantSheet.show(
                     context,
                     widget.exercise,
+                    currentVariant:
+                        widget.workoutExercise.equipmentVariant ??
+                        widget.exercise.modality,
                   );
                   if (variant != null) {
                     await ref
@@ -1117,12 +1182,20 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                   },
                 ),
               if (widget.exercise.isCustom ||
-                  calisthenicsPathFor(widget.exercise.slug) == null)
+                  calisthenicsPathFor(widget.exercise.slug) == null ||
+                  (widget.workoutExercise.equipmentVariant ??
+                          widget.exercise.modality) ==
+                      'weighted' ||
+                  isMachineAssistedPullup(widget.exercise.slug))
                 ListTile(
                   leading: const Icon(Icons.trending_up),
                   title: const Text('Set progression goal'),
-                  subtitle: const Text(
-                    'Override rep range & weekly load increase',
+                  subtitle: Text(
+                    (widget.workoutExercise.equipmentVariant ??
+                                widget.exercise.modality) ==
+                            'weighted'
+                        ? 'Double progression · rep range & load step'
+                        : 'Override rep range & weekly load increase',
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -1130,6 +1203,9 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                       context,
                       exerciseId: widget.exercise.id,
                       exerciseName: widget.exercise.name,
+                      equipmentVariant:
+                          widget.workoutExercise.equipmentVariant ??
+                          widget.exercise.modality,
                     );
                   },
                 ),
@@ -1416,7 +1492,8 @@ class _SetRow extends ConsumerStatefulWidget {
 
   /// Resolved target when this set came from a program/template; drives the
   /// grey hints so they match the card's "Next" line.
-  final ({double? weightKg, int? reps, int? rpeX10})? planTarget;
+  final ({double? weightKg, int? reps, int? rpeX10, bool isAmrap})? planTarget;
+  final bool isAmrap;
   final String? microLabelText;
   final FocusNode? weightFocusNode;
   final bool autofocusWeight;
@@ -1436,6 +1513,7 @@ class _SetRow extends ConsumerStatefulWidget {
     this.isAssistance = false,
     this.priorSet,
     this.planTarget,
+    this.isAmrap = false,
     this.microLabelText,
     this.weightFocusNode,
     this.autofocusWeight = false,
@@ -1684,8 +1762,29 @@ class _SetRowState extends ConsumerState<_SetRow> {
     SetField.calories => _calories,
   };
 
-  /// The previous set's value for one field, shown as a ghost hint and copied
-  /// in when the user completes a set without typing anything.
+  bool get _isAmrapSet =>
+      !widget.set.isWarmup &&
+      widget.set.setType == 'standard' &&
+      (widget.isAmrap || (widget.planTarget?.isAmrap ?? false));
+
+  int? get _numericRepsHint {
+    final prior = widget.priorSet;
+    final plan = widget.planTarget;
+    if (plan != null) {
+      return (plan.reps ?? 0) > 0 ? plan.reps : null;
+    }
+    if (widget.set.plannedRepsMin != null && widget.set.plannedRepsMin! > 0) {
+      return widget.set.plannedRepsMin;
+    }
+    if (prior != null && prior.reps > 0) {
+      return prior.reps;
+    }
+    return null;
+  }
+
+  /// Display ghost hint for one field. AMRAP bodyweight sets render `14+`
+  /// (when prior bodyweight reps exist) or `AMRAP`, never a fixed weighted
+  /// target.
   String _hintFor(SetField field) {
     final prior = widget.priorSet;
     final plan = widget.planTarget;
@@ -1701,15 +1800,9 @@ class _SetRowState extends ConsumerState<_SetRow> {
             ? ''
             : _fmtWeight(prior.weightKg),
       SetField.reps =>
-        plan != null
-            ? (plan.reps ?? 0) == 0
-                  ? ''
-                  : plan.reps.toString()
-            : widget.set.plannedRepsMin != null
-            ? widget.set.plannedRepsMin.toString()
-            : prior == null || prior.reps == 0
-            ? ''
-            : prior.reps.toString(),
+        _isAmrapSet
+            ? (_numericRepsHint != null ? '${_numericRepsHint!}+' : 'AMRAP')
+            : (_numericRepsHint?.toString() ?? ''),
       SetField.duration => SetMetricFormat.durationFieldText(
         prior?.durationSeconds,
       ),
@@ -1717,6 +1810,15 @@ class _SetRowState extends ConsumerState<_SetRow> {
       SetField.calories =>
         prior?.calories == null ? '' : prior!.calories.toString(),
     };
+  }
+
+  /// Numeric string adopted when the user checks off an untyped row. Keeps
+  /// AMRAP labels like `"14+"` or `"AMRAP"` from corrupting integer parsing.
+  String _adoptValueFor(SetField field) {
+    if (field == SetField.reps && _isAmrapSet) {
+      return _numericRepsHint?.toString() ?? '';
+    }
+    return _hintFor(field);
   }
 
   /// Set index cell: warmups show 'W', Down Sets show their position in the
@@ -2017,9 +2119,9 @@ class _SetRowState extends ConsumerState<_SetRow> {
                     if (!isCompleted) {
                       for (final field in widget.metric.fields) {
                         final ctrl = _controllerFor(field);
-                        final hint = _hintFor(field);
-                        if (ctrl.text.trim().isEmpty && hint.isNotEmpty) {
-                          ctrl.text = hint;
+                        final adopted = _adoptValueFor(field);
+                        if (ctrl.text.trim().isEmpty && adopted.isNotEmpty) {
+                          ctrl.text = adopted;
                           _dirty.add(ctrl);
                         }
                       }

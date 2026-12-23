@@ -1151,8 +1151,10 @@ class WorkoutsRepository {
     String? machineConfigJson,
     int? targetSets,
     int? targetReps,
+    int? targetRepsMax,
     double? targetWeightKg,
     int? targetDurationSeconds,
+    String? plannedIntent,
   }) async {
     final existing = await (_db.select(
       _db.workoutExercises,
@@ -1215,6 +1217,20 @@ class WorkoutsRepository {
             ? (progression?.autoAddSetsCount ?? 3)
             : 1);
 
+    final isAmrap =
+        plannedIntent == 'amrap' ||
+        (plannedIntent == null &&
+            targetReps == null &&
+            isBodyweightAmrapVariant(
+              exercise: exercise,
+              equipmentVariant: equipmentVariant,
+            ));
+    final effectiveIntent = isAmrap ? 'amrap' : plannedIntent;
+    final hasCalisthenicsPlan =
+        targetSets != null &&
+        equipmentVariant != null &&
+        const ['band', 'bodyweight', 'weighted'].contains(equipmentVariant);
+
     for (int i = 0; i < (setsToCreate > 0 ? setsToCreate : 1); i++) {
       await _db
           .into(_db.setEntries)
@@ -1226,16 +1242,17 @@ class WorkoutsRepository {
               reps: 0,
               bodyweightKg: Value(bodyweight),
               plannedRepsMin: Value(targetReps),
-              plannedRepsMax: Value(targetReps),
+              plannedRepsMax: Value(targetRepsMax ?? targetReps),
               plannedWeightKg: Value(targetWeightKg),
+              plannedIntent: Value(effectiveIntent),
               durationSeconds: Value(targetDurationSeconds),
               setTypeMetaJson: Value(
-                targetSets == null || equipmentVariant == null
-                    ? null
-                    : CalisthenicsSetPlan(
+                hasCalisthenicsPlan
+                    ? CalisthenicsSetPlan(
                         equipmentVariant,
                         targetDurationSeconds,
-                      ).encode(),
+                      ).encode()
+                    : null,
               ),
             ),
           );
@@ -1249,15 +1266,115 @@ class WorkoutsRepository {
   }
 
   /// Variant chosen at log time; null falls back to the catalog modality.
+  ///
+  /// When [resetUncompletedTargets] is true (the default for phone UI changes),
+  /// uncompleted sets lose stale planned loads/reps from the old variant so
+  /// switching between Weighted (double progression) and Bodyweight (AMRAP)
+  /// never carries weighted reps over to bodyweight sets or vice versa.
   Future<void> setEquipmentVariant({
     required int workoutExerciseId,
     String? equipmentVariant,
+    bool resetUncompletedTargets = true,
   }) async {
-    await (_db.update(
-      _db.workoutExercises,
-    )..where((t) => t.id.equals(workoutExerciseId))).write(
-      WorkoutExercisesCompanion(equipmentVariant: Value(equipmentVariant)),
-    );
+    await _db.transaction(() async {
+      final we = await (_db.select(
+        _db.workoutExercises,
+      )..where((t) => t.id.equals(workoutExerciseId))).getSingleOrNull();
+      await (_db.update(
+        _db.workoutExercises,
+      )..where((t) => t.id.equals(workoutExerciseId))).write(
+        WorkoutExercisesCompanion(equipmentVariant: Value(equipmentVariant)),
+      );
+      if (!resetUncompletedTargets || we == null) return;
+      final exercise = await (_db.select(
+        _db.exerciseCatalog,
+      )..where((t) => t.id.equals(we.exerciseId))).getSingleOrNull();
+      if (exercise == null) return;
+
+      final toAmrap = isBodyweightAmrapVariant(
+        exercise: exercise,
+        equipmentVariant: equipmentVariant,
+      );
+      final effectiveVariant = equipmentVariant ?? exercise.modality;
+      double? bodyweight;
+      if (exercise.supportsWeightedBodyweight ||
+          effectiveVariant == 'weighted') {
+        final bwRow =
+            await (_db.select(_db.bodyMeasurements)
+                  ..where(
+                    (t) => t.metric.equals('bodyweight') & t.deletedAt.isNull(),
+                  )
+                  ..orderBy([
+                    (t) => OrderingTerm(
+                      expression: t.dateIso,
+                      mode: OrderingMode.desc,
+                    ),
+                    (t) =>
+                        OrderingTerm(expression: t.id, mode: OrderingMode.desc),
+                  ])
+                  ..limit(1))
+                .getSingleOrNull();
+        bodyweight = bwRow?.value;
+      }
+
+      final openSets =
+          await (_db.select(_db.setEntries)..where(
+                (t) =>
+                    t.workoutExerciseId.equals(workoutExerciseId) &
+                    t.isCompleted.equals(false),
+              ))
+              .get();
+      for (final set in openSets) {
+        String? updatedMeta = set.setTypeMetaJson;
+        if (updatedMeta != null) {
+          try {
+            final decoded = jsonDecode(updatedMeta);
+            if (decoded is Map) {
+              final map = Map<String, dynamic>.from(decoded);
+              map.remove('weightExplicitlyEntered');
+              if (map['calisthenicsPlan'] is Map &&
+                  const [
+                    'band',
+                    'bodyweight',
+                    'weighted',
+                  ].contains(effectiveVariant)) {
+                final plan = Map<String, dynamic>.from(
+                  map['calisthenicsPlan'] as Map,
+                );
+                plan['variant'] = effectiveVariant;
+                map['calisthenicsPlan'] = plan;
+              }
+              updatedMeta = map.isEmpty ? null : jsonEncode(map);
+            }
+          } catch (_) {}
+        }
+
+        final isStandardWork = !set.isWarmup && set.setType == 'standard';
+        final nextIntent = toAmrap && isStandardWork
+            ? 'amrap'
+            : (set.plannedIntent == 'amrap' ? null : set.plannedIntent);
+        await (_db.update(
+          _db.setEntries,
+        )..where((t) => t.id.equals(set.id))).write(
+          SetEntriesCompanion(
+            weightKg: const Value(0),
+            reps: const Value(0),
+            bodyweightKg: set.bodyweightKg == null && bodyweight != null
+                ? Value(bodyweight)
+                : const Value.absent(),
+            plannedWeightKg: const Value(null),
+            plannedPercentOf1Rm: const Value(null),
+            plannedRepsMin: const Value(null),
+            plannedRepsMax: const Value(null),
+            plannedRpeX10: toAmrap && isStandardWork
+                ? const Value(null)
+                : const Value.absent(),
+            plannedIntent: Value(nextIntent),
+            setTypeMetaJson: Value(updatedMeta),
+          ),
+        );
+      }
+    });
   }
 
   /// Stores the per-log machine settings and upserts the recallable saved
@@ -1596,6 +1713,7 @@ class WorkoutsRepository {
     int? durationSeconds,
     double? distanceM,
     int? calories,
+    String? plannedIntent,
   }) async {
     final existing = await (_db.select(
       _db.setEntries,
@@ -1628,6 +1746,7 @@ class WorkoutsRepository {
             durationSeconds: Value(durationSeconds),
             distanceM: Value(distanceM),
             calories: Value(calories),
+            plannedIntent: Value(plannedIntent),
           ),
         );
   }

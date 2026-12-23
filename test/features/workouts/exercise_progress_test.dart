@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
@@ -179,5 +180,64 @@ void main() {
     expect(progress.bestSessionTotal!.value, 14);
     expect(progress.sessions.first.isRecord, isTrue);
     expect(progress.heaviest, isNull);
+  });
+
+  test('weighted calisthenics e1RM subtracts bodyweight snapshot', () async {
+    final dipId = await db
+        .into(db.exerciseCatalog)
+        .insert(
+          ExerciseCatalogCompanion.insert(
+            name: 'Weighted Dip Test',
+            primaryMuscle: 'Chest',
+            equipment: 'Bodyweight',
+            mechanics: 'compound',
+            force: 'push',
+            plane: 'vertical',
+            modality: const Value('bodyweight'),
+            loggingMetric: const Value('reps'),
+            supportsWeightedBodyweight: const Value(true),
+          ),
+        );
+    final sessionId = await db
+        .into(db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            startedAt: DateTime(2026, 12, 21, 18),
+            endedAt: Value(DateTime(2026, 12, 21, 19)),
+          ),
+        );
+    final weId = await db
+        .into(db.workoutExercises)
+        .insert(
+          WorkoutExercisesCompanion.insert(
+            sessionId: sessionId,
+            exerciseId: dipId,
+            orderIndex: 0,
+            equipmentVariant: const Value('weighted'),
+          ),
+        );
+    await db
+        .into(db.setEntries)
+        .insert(
+          SetEntriesCompanion.insert(
+            workoutExerciseId: weId,
+            setIndex: 1,
+            weightKg: 25,
+            reps: 8,
+            bodyweightKg: const Value(84),
+            isCompleted: const Value(true),
+          ),
+        );
+
+    final snapshot = await TrainingSnapshot.load(db, includeWarmups: true);
+    final progress = ExerciseProgress.from(
+      snapshot.sets,
+      exerciseId: dipId,
+      metric: LoggingMetric.weightReps,
+      variant: 'weighted',
+    );
+
+    // (84 + 25) * avg(Epley 8, Brzycki 8) - 84 ≈ 52.7 kg added (not 136.7 kg).
+    expect(progress.bestMeasure!.value, closeTo(52.69, 0.2));
   });
 }

@@ -31,6 +31,7 @@ MANIFEST = (
     / "features"
     / "workouts"
     / "presentation"
+    / "widgets"
     / "exercise_artwork_manifest.dart"
 )
 

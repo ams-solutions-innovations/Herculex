@@ -404,7 +404,10 @@ bool _sameSetRun(PlannedSetSnapshot a, PlannedSetSnapshot b) {
 String _formatSetRun(List<PlannedSetSnapshot> run) {
   final first = run.first;
   final count = run.length;
-  final reps = first.repsMin == first.repsMax
+  final intent = slot_prescription.Intent.fromId(first.intent);
+  final reps = intent == slot_prescription.Intent.amrap
+      ? (first.repsMin != null ? '${first.repsMin}+ AMRAP' : 'AMRAP')
+      : first.repsMin == first.repsMax
       ? '${first.repsMin ?? '—'}'
       : '${first.repsMin ?? '—'}-${first.repsMax ?? '—'}';
   final buffer = StringBuffer('${count}x$reps');
@@ -412,7 +415,6 @@ String _formatSetRun(List<PlannedSetSnapshot> run) {
   if (first.percentOf1Rm != null) {
     buffer.write(' @${(first.percentOf1Rm! * 100).round()}%');
   } else {
-    final intent = slot_prescription.Intent.fromId(first.intent);
     if (intent != slot_prescription.Intent.amrap &&
         intent != slot_prescription.Intent.toFailure) {
       buffer.write(' @RIR${intent.rir}');

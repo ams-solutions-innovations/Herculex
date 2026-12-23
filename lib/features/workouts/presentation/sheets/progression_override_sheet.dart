@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/features/workouts/application/calisthenics_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
+import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/progression_engine.dart';
 
 class ProgressionOverrideSheet extends ConsumerStatefulWidget {
   final int exerciseId;
   final String exerciseName;
+  final String? equipmentVariant;
   final ScrollController? scrollController;
 
   const ProgressionOverrideSheet({
     super.key,
     required this.exerciseId,
     required this.exerciseName,
+    this.equipmentVariant,
     this.scrollController,
   });
 
@@ -24,6 +28,7 @@ class ProgressionOverrideSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required int exerciseId,
     required String exerciseName,
+    String? equipmentVariant,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -39,6 +44,7 @@ class ProgressionOverrideSheet extends ConsumerStatefulWidget {
         builder: (context, scrollController) => ProgressionOverrideSheet(
           exerciseId: exerciseId,
           exerciseName: exerciseName,
+          equipmentVariant: equipmentVariant,
           scrollController: scrollController,
         ),
       ),
@@ -64,6 +70,8 @@ class _ProgressionOverrideSheetState
   bool _loaded = false;
   double _assistanceStep = 2.5;
   double _assistanceThreshold = 6;
+  double _weightedStep = 2.5;
+  bool _isWeightedCalisthenics = false;
 
   @override
   void initState() {
@@ -72,12 +80,28 @@ class _ProgressionOverrideSheetState
   }
 
   Future<void> _loadExisting() async {
-    final assistance = AssistanceSettings.read(
-      ref.read(sharedPreferencesProvider),
-      widget.exerciseId,
-    );
+    final prefs = ref.read(sharedPreferencesProvider);
+    final assistance = AssistanceSettings.read(prefs, widget.exerciseId);
     _assistanceStep = assistance.stepKg;
     _assistanceThreshold = assistance.transitionKg;
+
+    final exercise = ref
+        .read(exerciseCatalogProvider(const ExerciseCatalogFilter()))
+        .valueOrNull
+        ?.where((e) => e.id == widget.exerciseId)
+        .firstOrNull;
+    final path = exercise == null || exercise.isCustom
+        ? null
+        : calisthenicsPathFor(exercise.slug);
+    final weightedLevel = path?.levels.where((l) => l.isWeighted).firstOrNull;
+    _isWeightedCalisthenics =
+        widget.equipmentVariant == 'weighted' ||
+        ((exercise?.supportsWeightedBodyweight ?? false) && path != null);
+    _weightedStep =
+        WeightedProgressionSettings.readStepKg(prefs, widget.exerciseId) ??
+        path?.weightedLoadStepKg ??
+        2.5;
+
     final existing = await ref
         .read(exerciseProgressionsRepositoryProvider)
         .forExercise(widget.exerciseId);
@@ -96,11 +120,20 @@ class _ProgressionOverrideSheetState
         _autoAddSets = existing.autoAddSets;
         _autoAddSetsCount = existing.autoAddSetsCount;
       });
+    } else if (_isWeightedCalisthenics && mounted) {
+      setState(() {
+        _progressionModel = 'double';
+        _targetSets = CalisthenicsProgression.requiredSets;
+        _targetRepsMin = weightedLevel?.min ?? 5;
+        _targetRepsMax = weightedLevel?.max ?? 8;
+        _weeklyPct = 0.0;
+      });
     }
     if (mounted) setState(() => _loaded = true);
   }
 
   Future<void> _save() async {
+    final prefs = ref.read(sharedPreferencesProvider);
     await ref
         .read(exerciseProgressionsRepositoryProvider)
         .upsert(
@@ -118,9 +151,17 @@ class _ProgressionOverrideSheetState
     await AssistanceSettings(
       stepKg: _assistanceStep,
       transitionKg: _assistanceThreshold,
-    ).save(ref.read(sharedPreferencesProvider), widget.exerciseId);
+    ).save(prefs, widget.exerciseId);
+    if (_isWeightedCalisthenics) {
+      await WeightedProgressionSettings.saveStepKg(
+        prefs,
+        widget.exerciseId,
+        _weightedStep,
+      );
+    }
     ref.invalidate(workoutTargetsProvider);
     ref.invalidate(exerciseProgressionProvider(widget.exerciseId));
+    ref.invalidate(calisthenicsRecommendationsProvider);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -128,7 +169,13 @@ class _ProgressionOverrideSheetState
     await ref
         .read(exerciseProgressionsRepositoryProvider)
         .delete(widget.exerciseId);
+    await WeightedProgressionSettings.clear(
+      ref.read(sharedPreferencesProvider),
+      widget.exerciseId,
+    );
+    ref.invalidate(workoutTargetsProvider);
     ref.invalidate(exerciseProgressionProvider(widget.exerciseId));
+    ref.invalidate(calisthenicsRecommendationsProvider);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -323,7 +370,9 @@ class _ProgressionOverrideSheetState
                     ),
                   ),
                   Text(
-                    '${_weeklyPct.toStringAsFixed(1)}%',
+                    _weeklyPct <= 0
+                        ? 'Step only'
+                        : '${_weeklyPct.toStringAsFixed(1)}%',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -331,14 +380,68 @@ class _ProgressionOverrideSheetState
                 ],
               ),
               Slider(
-                value: _weeklyPct,
-                min: 0.5,
+                value: _weeklyPct.clamp(0.0, 10.0),
+                min: 0.0,
                 max: 10.0,
-                divisions: 19,
+                divisions: 20,
                 onChanged: _loaded && _enabled
                     ? (v) => setState(() => _weeklyPct = v)
                     : null,
               ),
+              if (_isWeightedCalisthenics) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'WEIGHTED LOAD STEP',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.secondary,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    Text(
+                      '+${_weightedStep == _weightedStep.roundToDouble() ? _weightedStep.toInt() : _weightedStep.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '')} kg',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final step in const [1.25, 2.5, 5.0])
+                      ChoiceChip(
+                        label: Text(
+                          '+${step == step.roundToDouble() ? step.toInt() : step} kg',
+                        ),
+                        selected: (_weightedStep - step).abs() < 0.01,
+                        onSelected: _loaded && _enabled
+                            ? (_) => setState(() => _weightedStep = step)
+                            : null,
+                      ),
+                  ],
+                ),
+                Slider(
+                  value: _weightedStep.clamp(0.5, 10.0),
+                  min: 0.5,
+                  max: 10.0,
+                  divisions: 38,
+                  onChanged: _loaded && _enabled
+                      ? (v) => setState(
+                          () => _weightedStep = (v * 4).round() / 4.0,
+                        )
+                      : null,
+                ),
+                Text(
+                  'Applies only to Weighted sets. Bodyweight sets always run AMRAP.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
                 'HOW TO EARN THE NEXT INCREASE',

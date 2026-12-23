@@ -62,12 +62,13 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
     final text = Theme.of(context).textTheme;
     final register = widget.register;
     return OnboardingScaffold(
+      topPadding: 8,
       onBack: widget.onBack,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ModeBadge(register: register),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           OnboardingHeading(
             title: register ? 'Create your account' : 'Welcome back',
             subtitle: register
@@ -75,7 +76,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
                       'devices and your watch.'
                 : 'Sign in to pick up where you left off.',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           OnboardingField(
             label: 'Email',
             hint: 'you@example.com',
@@ -131,7 +132,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
                 ),
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Opacity(
             opacity: widget.busy ? 0.45 : 1,
             child: PremiumButton(
@@ -142,7 +143,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
               onTap: widget.busy ? () {} : widget.onSubmit,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
           Row(
             children: [
               Expanded(child: Divider(color: hx.outlineVariant)),
@@ -156,13 +157,13 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
               Expanded(child: Divider(color: hx.outlineVariant)),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           OnboardingSocialButtons(
             onApple: widget.onApple,
             onGoogle: widget.onGoogle,
             busy: widget.busy,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: Column(
@@ -193,7 +194,7 @@ class _OnboardingEmailPageState extends State<OnboardingEmailPage> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
         ],
       ),
     );

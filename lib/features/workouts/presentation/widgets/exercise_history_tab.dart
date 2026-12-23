@@ -16,11 +16,13 @@ class ExerciseHistoryTab extends StatefulWidget {
     required this.progress,
     required this.format,
     required this.onOpenWorkout,
+    this.showVariant = false,
   });
 
   final ExerciseProgress progress;
   final ExerciseProgressFormat format;
   final ValueChanged<int> onOpenWorkout;
+  final bool showVariant;
 
   /// How many sessions each "Show older sessions" adds.
   static const pageSize = 10;
@@ -114,6 +116,7 @@ class _ExerciseHistoryTabState extends State<ExerciseHistoryTab> {
               entry: session,
               format: widget.format,
               expanded: session.sessionId == _openSessionId,
+              showVariant: widget.showVariant,
               onToggle: () => setState(() {
                 _openSessionId = session.sessionId == _openSessionId
                     ? null

@@ -149,26 +149,6 @@ class OnboardingWelcomePage extends StatelessWidget {
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: TextButton(
-              onPressed: busy ? null : onSignIn,
-              child: Text.rich(
-                TextSpan(
-                  text: 'Already have an account? ',
-                  style: text.bodyMedium?.copyWith(color: hx.onSurfaceVariant),
-                  children: [
-                    TextSpan(
-                      text: 'Sign in',
-                      style: TextStyle(
-                        color: hx.primaryText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
           if (onContinueWithoutAccount != null)
             Center(
               child: TextButton(
@@ -223,6 +203,46 @@ class OnboardingWelcomePage extends StatelessWidget {
             expand: true,
             text: 'Sign up with email',
             onTap: busy ? () {} : onEmail,
+          ),
+          const SizedBox(height: 20),
+          Opacity(
+            opacity: busy ? 0.5 : 1,
+            child: Material(
+              color: hx.primary.withValues(alpha: 0.1),
+              shape: StadiumBorder(
+                side: BorderSide(color: hx.primary.withValues(alpha: 0.45)),
+              ),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: busy ? null : onSignIn,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 14,
+                  ),
+                  child: Center(
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Already have an account? ',
+                        style: text.bodyMedium?.copyWith(
+                          color: hx.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: 'Sign in',
+                            style: TextStyle(
+                              color: hx.primaryText,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -6,15 +6,19 @@ class NextSessionPreview {
     this.weightKg,
     this.reps,
     this.isAssistance = false,
+    this.isAmrap = false,
   });
 
   final int sets;
 
-  /// What the target follows, e.g. `Double progression` or the goal's name.
+  /// What the target follows, e.g. `Double progression`, `AMRAP`, or the goal's name.
   final String basis;
   final double? weightKg;
   final int? reps;
 
   /// [weightKg] is assistance rather than load.
   final bool isAssistance;
+
+  /// Bodyweight AMRAP set — [reps] (when present) is the previous mark to beat.
+  final bool isAmrap;
 }

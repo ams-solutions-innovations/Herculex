@@ -21,6 +21,7 @@ class WorkoutTargetSet {
     this.assistance = '',
     this.automaticWarmup = false,
     this.relativeToTopSet,
+    this.intent,
   });
 
   final int id;
@@ -30,13 +31,16 @@ class WorkoutTargetSet {
   final int? rpeX10;
   final bool completed, warmup, automaticWarmup;
   final String type, assistance;
+  final String? intent;
   final int? repsMin, repsMax, targetRpeX10;
   final double? plannedWeightKg, percentOf1Rm, relativeToTopSet;
+  bool get isAmrap => intent == 'amrap';
   bool get planned =>
       repsMin != null ||
       plannedWeightKg != null ||
       percentOf1Rm != null ||
-      targetRpeX10 != null;
+      targetRpeX10 != null ||
+      isAmrap;
 }
 
 enum WorkoutTargetSource {
@@ -56,12 +60,14 @@ class WorkoutTarget {
     required this.source,
     required this.reason,
     this.isAssistance = false,
+    this.isAmrap = false,
   });
   final double? weightKg;
   final int? reps, rpeX10;
   final WorkoutTargetSource source;
   final String reason;
   final bool isAssistance;
+  final bool isAmrap;
 }
 
 class WorkoutTargetSettings {
@@ -73,8 +79,10 @@ class WorkoutTargetSettings {
     this.repsMin,
     this.repsMax,
     this.stepKg,
+    this.startingLoadKg,
     this.assisted = false,
     this.repOnly = false,
+    this.amrap = false,
     this.nextMode = true,
     this.repBased = true,
     this.method,
@@ -82,9 +90,9 @@ class WorkoutTargetSettings {
   final ProgressionGoal goal;
   final String model;
   final String? method;
-  final double? weeklyPct, stepKg;
+  final double? weeklyPct, stepKg, startingLoadKg;
   final int? targetSets, repsMin, repsMax;
-  final bool assisted, repOnly, nextMode, repBased;
+  final bool assisted, repOnly, amrap, nextMode, repBased;
 }
 
 abstract final class WorkoutTargetResolver {
@@ -140,6 +148,43 @@ abstract final class WorkoutTargetResolver {
       final prior = priorSets.isEmpty
           ? null
           : priorSets[math.min(ordinal, priorSets.length - 1)];
+
+      // Bodyweight AMRAP sets never inherit fixed weighted rep targets or
+      // external loads: they show the matching bodyweight prior rep count to
+      // beat (e.g. 14+) or open AMRAP when no bodyweight history exists yet.
+      final amrapSet =
+          settings.repBased &&
+          !set.warmup &&
+          set.type == 'standard' &&
+          (set.isAmrap || settings.amrap);
+      if (amrapSet) {
+        final priorReps = prior != null && prior.reps > 0 ? prior.reps : null;
+        final amrapReps = priorReps ?? set.repsMin;
+        final amrapWeight = settings.repOnly
+            ? null
+            : (set.plannedWeightKg ?? prior?.weightKg);
+        out.add(
+          WorkoutTarget(
+            weightKg: amrapWeight,
+            reps: amrapReps,
+            rpeX10: set.targetRpeX10,
+            source: priorReps != null
+                ? (settings.nextMode
+                      ? WorkoutTargetSource.progression
+                      : WorkoutTargetSource.history)
+                : WorkoutTargetSource.prescription,
+            reason: priorReps != null
+                ? (settings.nextMode
+                      ? 'AMRAP — beat your last $priorReps reps'
+                      : 'Last bodyweight set')
+                : 'AMRAP — as many controlled reps as possible',
+            isAssistance: false,
+            isAmrap: true,
+          ),
+        );
+        continue;
+      }
+
       var reps = set.repsMin ?? prior?.reps;
       var weight = set.plannedWeightKg;
       if (weight == null && set.relativeToTopSet != null) {
@@ -208,42 +253,47 @@ abstract final class WorkoutTargetResolver {
           final count = set.planned
               ? requiredSets
               : settings.targetSets ?? math.max(1, comparable.length);
-          final allSucceeded =
-              comparable.length >= count &&
-              comparable.every(
+          final qualifying = comparable
+              .where(
                 (s) =>
                     s.reps >= maxReps &&
                     s.weightKg == prior.weightKg &&
                     (s.rpeX10 == null ||
                         set.targetRpeX10 == null ||
                         s.rpeX10! <= set.targetRpeX10!),
-              );
+              )
+              .length;
+          final allSucceeded =
+              comparable.length >= count && qualifying >= count;
+          final fixedReps =
+              set.repsMin != null &&
+              (set.repsMax == null || set.repsMax == set.repsMin);
           if (settings.assisted) {
             if (allSucceeded) weight = math.max(0, prior.weightKg - step);
-            reps =
-                set.repsMin ??
-                (allSucceeded
-                    ? minReps
-                    : (prior.reps + 1).clamp(minReps, maxReps));
+            reps = fixedReps
+                ? set.repsMin!
+                : (allSucceeded
+                      ? minReps
+                      : (prior.reps + 1).clamp(minReps, maxReps));
           } else if (set.planned || settings.model == 'double') {
             if (allSucceeded && !settings.repOnly) {
-              weight = math.max(
-                prior.weightKg + step,
-                roundToNearest(
-                  prior.weightKg *
-                      (1 +
-                          (settings.weeklyPct ??
-                                  settings.goal.weeklyIncreasePct) /
-                              100),
-                  step,
-                ),
-              );
+              final pct = settings.weeklyPct ?? settings.goal.weeklyIncreasePct;
+              weight = pct > 0
+                  ? math.max(
+                      prior.weightKg + step,
+                      roundToNearest(prior.weightKg * (1 + pct / 100), step),
+                    )
+                  : prior.weightKg + step;
             }
-            reps =
-                set.repsMin ??
-                (allSucceeded
-                    ? minReps
-                    : (prior.reps + 1).clamp(minReps, maxReps));
+            reps = fixedReps
+                ? set.repsMin!
+                : settings.repOnly
+                ? (allSucceeded
+                      ? math.max(prior.reps, maxReps)
+                      : (prior.reps + 1).clamp(minReps, maxReps))
+                : (allSucceeded
+                      ? minReps
+                      : (prior.reps + 1).clamp(minReps, maxReps));
           } else {
             final suggestion = ProgressionEngine.suggestNext(
               lastWeightKg: prior.weightKg,
@@ -294,6 +344,19 @@ abstract final class WorkoutTargetResolver {
       if (progressive && weight == null && completed != null) {
         weight = completed.weightKg;
         reps ??= set.repsMin ?? completed.reps;
+      }
+      // First-ever weighted calisthenics session seeds its starting added load
+      // and bottom of the double-progression rep range without freezing them.
+      if (progressive &&
+          weight == null &&
+          prior == null &&
+          !settings.assisted &&
+          !settings.repOnly &&
+          settings.startingLoadKg != null) {
+        weight = settings.startingLoadKg;
+        reps ??= minReps;
+        source = WorkoutTargetSource.prescription;
+        reason = 'Starting load for double progression';
       }
       if (settings.repOnly) weight = null;
 

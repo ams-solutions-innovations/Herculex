@@ -6,6 +6,8 @@ import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
+part 'templates_repository/session_export.part.dart';
+
 class TemplatesRepository {
   static const archiveFolderName = 'Archive';
   static const archiveFolderEmoji = '📦';
@@ -268,6 +270,28 @@ class TemplatesRepository {
         .get();
   }
 
+  static String? encodeSetMeta({
+    String? equipmentVariant,
+    int? targetDurationSeconds,
+    String? plannedIntent,
+  }) {
+    String? meta;
+    if (equipmentVariant != null &&
+        const ['band', 'bodyweight', 'weighted'].contains(equipmentVariant)) {
+      meta = CalisthenicsSetPlan(
+        equipmentVariant,
+        targetDurationSeconds,
+      ).encode();
+    }
+    if (plannedIntent != null || (equipmentVariant != null && meta == null)) {
+      meta = SetPrescriptionMetadata.encode(meta, {
+        'intent': ?plannedIntent,
+        'equipmentVariant': ?equipmentVariant,
+      });
+    }
+    return meta;
+  }
+
   Future<int> addExerciseToTemplate({
     required int templateId,
     required int exerciseId,
@@ -278,6 +302,7 @@ class TemplatesRepository {
     String? equipmentVariant,
     double? targetWeightKg,
     int? targetDurationSeconds,
+    String? plannedIntent,
   }) async {
     final existing = await (_db.select(
       _db.templateExercises,
@@ -296,7 +321,11 @@ class TemplatesRepository {
           ),
         );
 
-    final reps = targetRepsMin;
+    final setMetaJson = encodeSetMeta(
+      equipmentVariant: equipmentVariant,
+      targetDurationSeconds: targetDurationSeconds,
+      plannedIntent: plannedIntent,
+    );
     for (var i = 0; i < targetSets; i++) {
       await _db
           .into(_db.templateSets)
@@ -305,16 +334,11 @@ class TemplatesRepository {
               templateExerciseId: id,
               setOrder: i + 1,
               setType: const Value('standard'),
-              targetReps: Value(reps),
+              targetReps: Value(targetRepsMin),
+              targetRepsMin: Value(targetRepsMin),
+              targetRepsMax: Value(targetRepsMax ?? targetRepsMin),
               targetWeightKg: Value(targetWeightKg),
-              setTypeMetaJson: Value(
-                equipmentVariant == null
-                    ? null
-                    : CalisthenicsSetPlan(
-                        equipmentVariant,
-                        targetDurationSeconds,
-                      ).encode(),
-              ),
+              setTypeMetaJson: Value(setMetaJson),
               isWarmup: const Value(false),
             ),
           );
@@ -505,80 +529,5 @@ class TemplatesRepository {
     int sessionId,
     String templateName, {
     String? icon,
-  }) async {
-    final session = await (_db.select(
-      _db.workoutSessions,
-    )..where((t) => t.id.equals(sessionId))).getSingleOrNull();
-
-    if (session == null) throw Exception('Session not found');
-
-    final exercises =
-        await (_db.select(_db.workoutExercises)
-              ..where((t) => t.sessionId.equals(sessionId))
-              ..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]))
-            .get();
-    final exerciseIds = [for (final we in exercises) we.exerciseId];
-    final catalogs = exerciseIds.isEmpty
-        ? const <ExerciseCatalogData>[]
-        : await (_db.select(
-            _db.exerciseCatalog,
-          )..where((t) => t.id.isIn(exerciseIds))).get();
-    final resolvedIcon = WorkoutIconGenerator.resolveTemplateIcon(
-      storedIcon: icon ?? session.icon,
-      templateName: templateName,
-      exercises: catalogs,
-    );
-
-    return _db.transaction(() async {
-      final templateId = await _db
-          .into(_db.workoutTemplates)
-          .insert(
-            WorkoutTemplatesCompanion.insert(
-              name: templateName,
-              notes: session.notes != null
-                  ? Value(session.notes)
-                  : const Value.absent(),
-              icon: Value(resolvedIcon),
-            ),
-          );
-
-      for (final we in exercises) {
-        final sets =
-            await (_db.select(_db.setEntries)
-                  ..where((t) => t.workoutExerciseId.equals(we.id))
-                  ..orderBy([(t) => OrderingTerm(expression: t.setIndex)]))
-                .get();
-
-        final teId = await _db
-            .into(_db.templateExercises)
-            .insert(
-              TemplateExercisesCompanion.insert(
-                templateId: templateId,
-                exerciseId: we.exerciseId,
-                orderIndex: we.orderIndex,
-                targetSets: Value(sets.length),
-                supersetGroup: Value(we.supersetGroup),
-                targetRestSeconds: Value(we.targetRestSeconds),
-              ),
-            );
-
-        for (var i = 0; i < sets.length; i++) {
-          final s = sets[i];
-          await _db
-              .into(_db.templateSets)
-              .insert(
-                TemplateSetsCompanion.insert(
-                  templateExerciseId: teId,
-                  setOrder: i + 1,
-                  setType: Value(s.setType),
-                  targetReps: Value(s.reps),
-                  targetWeightKg: Value(s.weightKg),
-                  isWarmup: Value(s.isWarmup),
-                ),
-              );
-        }
-      }
-      return templateId;
-    });
-  }
+  }) => _saveSessionAsTemplate(_db, sessionId, templateName, icon: icon);
 }

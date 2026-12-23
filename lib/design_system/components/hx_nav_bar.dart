@@ -32,21 +32,19 @@ class HxNavBar extends StatefulWidget {
 
   /// In the order of the shell's `MainTab`.
   static const destinations = [
-    (icon: Icons.grid_view_rounded, label: 'Dashboard', recovery: false),
-    (icon: Icons.restaurant_rounded, label: 'Nutrition', recovery: false),
-    (icon: Icons.bedtime_rounded, label: 'Sleep', recovery: true),
-    (icon: Icons.fitness_center_rounded, label: 'Workouts', recovery: false),
-    (icon: Icons.person_rounded, label: 'Profile', recovery: false),
+    (icon: Icons.grid_view_rounded, label: 'Dashboard'),
+    (icon: Icons.restaurant_rounded, label: 'Nutrition'),
+    (icon: Icons.bedtime_rounded, label: 'Sleep'),
+    (icon: Icons.fitness_center_rounded, label: 'Workouts'),
+    (icon: Icons.person_rounded, label: 'Profile'),
   ];
 
   /// The selection bubble and the icon on it, for the destination at [index].
-  /// Sleep takes the recovery colour. Some themes make that pale, so its icon
-  /// falls back to whichever end of the theme reads better on it.
+  /// Some themes give [HxColors.primary] low contrast against
+  /// [HxColors.onPrimary], so the icon falls back to whichever end of the
+  /// theme reads better on it.
   static ({Color fill, Color icon}) selectionColors(HxColors hx, int index) {
-    if (!destinations[index].recovery) {
-      return (fill: hx.primary, icon: hx.onPrimary);
-    }
-    final fill = hx.domainRecovery;
+    final fill = hx.primary;
     if (_contrast(hx.onPrimary, fill) >= 3) {
       return (fill: fill, icon: hx.onPrimary);
     }

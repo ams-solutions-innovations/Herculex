@@ -699,13 +699,14 @@ void main() {
 
       expect(sets, hasLength(3));
       expect(sets.map((set) => set.plannedRepsMin), everyElement(8));
-      expect(sets.map((set) => set.plannedRepsMax), everyElement(8));
-      expect(sets.map((set) => set.plannedRpeX10), everyElement(80));
+      expect(sets.map((set) => set.plannedRepsMax), everyElement(isNull));
+      expect(sets.map((set) => set.plannedIntent), everyElement('amrap'));
+      expect(sets.map((set) => set.plannedRpeX10), everyElement(isNull));
     },
   );
   for (final successfulSessions in [1, 2]) {
     test(
-      'smart pull-up plan retains 12 reps after $successfulSessions sessions',
+      'smart pull-up plan retains 12 reps as AMRAP floor after $successfulSessions sessions',
       () async {
         final ex = await exercise(
           'pull-up',
@@ -754,13 +755,15 @@ void main() {
         ).watchSetsForWorkoutExercise(we.id).first;
         expect(we.equipmentVariant, 'bodyweight');
         expect(rows.map((s) => s.plannedRepsMin), everyElement(12));
-        expect(rows.map((s) => s.plannedRepsMax), everyElement(12));
+        expect(rows.map((s) => s.plannedRepsMax), everyElement(isNull));
+        expect(rows.map((s) => s.plannedIntent), everyElement('amrap'));
         final result = await targets.resolve(
           exercise: ex,
           workoutExercise: we,
           sets: rows,
         );
         expect(result.values.map((t) => t.reps), everyElement(12));
+        expect(result.values.map((t) => t.isAmrap), everyElement(true));
       },
     );
   }
@@ -795,6 +798,316 @@ void main() {
       )..where((t) => t.sessionId.equals(id))).getSingle();
       expect(we.exerciseId, strict.id);
       expect(we.equipmentVariant, 'bodyweight');
+    },
+  );
+
+  test(
+    'weighted double progression and bodyweight AMRAP stay strictly isolated',
+    () async {
+      final ex = await exercise(
+        'pull-up',
+        modality: 'bodyweight',
+        metric: 'reps',
+      );
+      await (db.update(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).write(
+        const ExerciseCatalogCompanion(supportsWeightedBodyweight: Value(true)),
+      );
+      final pullUp = await (db.select(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).getSingle();
+
+      // 4 days ago: Weighted Pull-Ups +15 kg × 8, 8, 8 (hits top of 5–8 range).
+      await session(
+        pullUp,
+        daysAgo: 4,
+        variant: 'weighted',
+        weight: 15,
+        reps: 8,
+        count: 3,
+      );
+      // 2 days ago: Bodyweight Pull-Ups AMRAP 14, 12, 10.
+      final bwHist = await session(
+        pullUp,
+        daysAgo: 2,
+        variant: 'bodyweight',
+        weight: 0,
+        reps: 14,
+        count: 3,
+      );
+      final bwHistRows = await WorkoutsRepository(
+        db,
+        _Clock(),
+      ).watchSetsForWorkoutExercise(bwHist.id).first;
+      for (final (i, reps) in [14, 12, 10].indexed) {
+        await (db.update(db.setEntries)
+              ..where((t) => t.id.equals(bwHistRows[i].id)))
+            .write(SetEntriesCompanion(reps: Value(reps)));
+      }
+
+      // Active Weighted session: should progress +15 -> +17.5 kg × 5, ignoring bodyweight.
+      final repo = WorkoutsRepository(db, _Clock());
+      final sId = await repo.startSession();
+      final weightedWeId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'weighted',
+        targetSets: 3,
+        targetReps: 5,
+        targetRepsMax: 8,
+      );
+      final weightedWe = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(weightedWeId))).getSingle();
+      final weightedRows = await repo
+          .watchSetsForWorkoutExercise(weightedWeId)
+          .first;
+      final weightedTargets = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: weightedWe,
+        sets: weightedRows,
+      );
+      expect(weightedTargets.values.map((t) => t.weightKg), everyElement(17.5));
+      expect(weightedTargets.values.map((t) => t.reps), everyElement(5));
+      expect(weightedTargets.values.map((t) => t.isAmrap), everyElement(false));
+
+      // Active Bodyweight session: AMRAP with prior bodyweight reps [14, 12, 10], never weighted.
+      final bwWeId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'bodyweight',
+        targetSets: 3,
+        plannedIntent: 'amrap',
+      );
+      final bwWe = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(bwWeId))).getSingle();
+      final bwRows = await repo.watchSetsForWorkoutExercise(bwWeId).first;
+      final bwTargets = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: bwWe,
+        sets: bwRows,
+      );
+      expect(bwTargets.values.map((t) => t.weightKg), everyElement(isNull));
+      expect(bwTargets.values.map((t) => t.reps), [14, 12, 10]);
+      expect(bwTargets.values.map((t) => t.isAmrap), everyElement(true));
+    },
+  );
+
+  test(
+    'bodyweight with only weighted history resolves open AMRAP without weighted reps',
+    () async {
+      final ex = await exercise(
+        'pull-up',
+        modality: 'bodyweight',
+        metric: 'reps',
+      );
+      await (db.update(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).write(
+        const ExerciseCatalogCompanion(supportsWeightedBodyweight: Value(true)),
+      );
+      final pullUp = await (db.select(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).getSingle();
+
+      await session(
+        pullUp,
+        daysAgo: 2,
+        variant: 'weighted',
+        weight: 20,
+        reps: 6,
+        count: 3,
+      );
+
+      final repo = WorkoutsRepository(db, _Clock());
+      final sId = await repo.startSession();
+      final bwWeId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'bodyweight',
+        targetSets: 3,
+      );
+      final bwWe = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(bwWeId))).getSingle();
+      final bwRows = await repo.watchSetsForWorkoutExercise(bwWeId).first;
+      expect(bwRows.map((s) => s.plannedIntent), everyElement('amrap'));
+      expect(bwRows.map((s) => s.plannedRepsMin), everyElement(isNull));
+
+      final bwTargets = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: bwWe,
+        sets: bwRows,
+      );
+      expect(bwTargets.values.map((t) => t.weightKg), everyElement(isNull));
+      expect(bwTargets.values.map((t) => t.reps), everyElement(isNull));
+      expect(bwTargets.values.map((t) => t.isAmrap), everyElement(true));
+    },
+  );
+
+  test(
+    'switching equipment weighted -> bodyweight clears weighted targets into AMRAP and back',
+    () async {
+      final ex = await exercise(
+        'pull-up',
+        modality: 'bodyweight',
+        metric: 'reps',
+      );
+      await (db.update(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).write(
+        const ExerciseCatalogCompanion(supportsWeightedBodyweight: Value(true)),
+      );
+      final pullUp = await (db.select(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).getSingle();
+
+      await session(
+        pullUp,
+        daysAgo: 2,
+        variant: 'weighted',
+        weight: 15,
+        reps: 8,
+        count: 3,
+      );
+
+      final repo = WorkoutsRepository(db, _Clock());
+      final sId = await repo.startSession();
+      final weId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'weighted',
+        targetSets: 3,
+        targetReps: 5,
+        targetRepsMax: 8,
+        targetWeightKg: 15,
+      );
+
+      // Switch mid-workout to Bodyweight.
+      await repo.setEquipmentVariant(
+        workoutExerciseId: weId,
+        equipmentVariant: 'bodyweight',
+      );
+      var we = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(weId))).getSingle();
+      var rows = await repo.watchSetsForWorkoutExercise(weId).first;
+      expect(we.equipmentVariant, 'bodyweight');
+      expect(rows.map((s) => s.plannedWeightKg), everyElement(isNull));
+      expect(rows.map((s) => s.plannedRepsMin), everyElement(isNull));
+      expect(rows.map((s) => s.plannedRepsMax), everyElement(isNull));
+      expect(rows.map((s) => s.plannedIntent), everyElement('amrap'));
+      var resolved = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: we,
+        sets: rows,
+      );
+      expect(resolved.values.map((t) => t.isAmrap), everyElement(true));
+      expect(resolved.values.map((t) => t.reps), everyElement(isNull));
+      expect(resolved.values.map((t) => t.weightKg), everyElement(isNull));
+
+      // Switch back to Weighted: recovers weighted double progression (+17.5 × 5).
+      await repo.setEquipmentVariant(
+        workoutExerciseId: weId,
+        equipmentVariant: 'weighted',
+      );
+      we = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(weId))).getSingle();
+      rows = await repo.watchSetsForWorkoutExercise(weId).first;
+      expect(rows.map((s) => s.plannedIntent), everyElement(isNull));
+      resolved = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: we,
+        sets: rows,
+      );
+      expect(resolved.values.map((t) => t.isAmrap), everyElement(false));
+      expect(resolved.values.map((t) => t.weightKg), everyElement(17.5));
+      expect(resolved.values.map((t) => t.reps), everyElement(5));
+    },
+  );
+
+  test(
+    'weighted progression override and step apply to weighted only, not bodyweight AMRAP',
+    () async {
+      final ex = await exercise(
+        'pull-up',
+        modality: 'bodyweight',
+        metric: 'reps',
+      );
+      await (db.update(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).write(
+        const ExerciseCatalogCompanion(supportsWeightedBodyweight: Value(true)),
+      );
+      final pullUp = await (db.select(
+        db.exerciseCatalog,
+      )..where((t) => t.id.equals(ex.id))).getSingle();
+
+      await db
+          .into(db.exerciseProgressions)
+          .insert(
+            ExerciseProgressionsCompanion.insert(
+              exerciseId: pullUp.id,
+              progressionModel: const Value('double'),
+              weeklyIncreasePct: const Value(0.0),
+              targetSets: const Value(3),
+              targetRepsMin: const Value(6),
+              targetRepsMax: const Value(10),
+              enabled: const Value(true),
+            ),
+          );
+      await WeightedProgressionSettings.saveStepKg(prefs, pullUp.id, 1.25);
+
+      await session(
+        pullUp,
+        daysAgo: 2,
+        variant: 'weighted',
+        weight: 10,
+        reps: 10,
+        count: 3,
+      );
+
+      final repo = WorkoutsRepository(db, _Clock());
+      final sId = await repo.startSession();
+      final wId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'weighted',
+        targetSets: 3,
+      );
+      final wWe = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(wId))).getSingle();
+      final wRows = await repo.watchSetsForWorkoutExercise(wId).first;
+      final wResolved = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: wWe,
+        sets: wRows,
+      );
+      expect(wResolved.values.map((t) => t.weightKg), everyElement(11.25));
+      expect(wResolved.values.map((t) => t.reps), everyElement(6));
+
+      // Same exercise on bodyweight ignores the 6–10 override and stays AMRAP.
+      final bwId = await repo.addExerciseToSession(
+        sessionId: sId,
+        exerciseId: pullUp.id,
+        equipmentVariant: 'bodyweight',
+        targetSets: 3,
+      );
+      final bwWe = await (db.select(
+        db.workoutExercises,
+      )..where((t) => t.id.equals(bwId))).getSingle();
+      final bwRows = await repo.watchSetsForWorkoutExercise(bwId).first;
+      final bwResolved = await targets.resolve(
+        exercise: pullUp,
+        workoutExercise: bwWe,
+        sets: bwRows,
+      );
+      expect(bwResolved.values.map((t) => t.isAmrap), everyElement(true));
+      expect(bwResolved.values.map((t) => t.reps), everyElement(isNull));
     },
   );
 }

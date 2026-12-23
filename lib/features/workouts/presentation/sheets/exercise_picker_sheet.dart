@@ -11,9 +11,9 @@ import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_progression.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/exercise_ai_scan_dialog.dart';
 import 'package:herculex/features/workouts/presentation/sheets/calisthenics_level_sheet.dart';
+import 'package:herculex/features/workouts/presentation/sheets/exercise_style_chooser_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/circuit_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/custom_exercise_builder_view.dart';
-import 'package:herculex/features/workouts/presentation/widgets/equipment_icon.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 
 /// Result from [ExercisePickerSheet.show]. [equipmentAlreadyChosen] is true
@@ -28,9 +28,11 @@ class ExercisePickResult {
   final int? circuitRounds;
   final int? circuitRestSeconds;
   final int? targetReps;
+  final int? targetRepsMax;
   final double? targetWeightKg;
   final int? targetSets;
   final int? targetDurationSeconds;
+  final String? plannedIntent;
 
   const ExercisePickResult({
     required this.exercise,
@@ -40,9 +42,11 @@ class ExercisePickResult {
     this.circuitRounds,
     this.circuitRestSeconds,
     this.targetReps,
+    this.targetRepsMax,
     this.targetWeightKg,
     this.targetSets,
     this.targetDurationSeconds,
+    this.plannedIntent,
   });
 }
 
@@ -130,6 +134,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
   String _query = '';
   String? _category;
   final _ctrl = TextEditingController();
+  final _searchFocusNode = FocusNode();
   Timer? _debounce;
   final _selectedMap = <int, ExercisePickResult>{};
 
@@ -142,7 +147,14 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
   void dispose() {
     _debounce?.cancel();
     _ctrl.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _unfocusSearch() {
+    if (_searchFocusNode.hasFocus) {
+      _searchFocusNode.unfocus();
+    }
   }
 
   void _onQueryChanged(String value) {
@@ -162,6 +174,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
     bool equipmentAlreadyChosen, {
     String? equipmentVariant,
   }) {
+    _unfocusSearch();
     setState(() {
       if (_selectedMap.containsKey(exercise.id)) {
         _selectedMap.remove(exercise.id);
@@ -271,6 +284,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                           foregroundColor: AppColors.primary,
                         ),
                         onPressed: () async {
+                          _unfocusSearch();
                           final created = await CustomExerciseBuilderView.show(
                             context,
                           );
@@ -291,7 +305,9 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
                     controller: _ctrl,
+                    focusNode: _searchFocusNode,
                     onChanged: _onQueryChanged,
+                    onTapOutside: (_) => _unfocusSearch(),
                     decoration: InputDecoration(
                       hintText: 'Search exercises…',
                       prefixIcon: const Icon(Icons.search, size: 20),
@@ -304,6 +320,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                         ),
                         tooltip: 'Herculex AI: Scan Machine / Exercise',
                         onPressed: () async {
+                          _unfocusSearch();
                           final match = await ExerciseAiScanDialog.show(
                             context,
                           );
@@ -359,6 +376,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             onSelected: (selected) {
+                              _unfocusSearch();
                               setState(() {
                                 _category = c == 'All' ? null : c;
                               });
@@ -430,6 +448,8 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                             final groups = _groupByFamily(filteredList);
                             return ListView.builder(
                               controller: controller,
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
                               padding: EdgeInsets.fromLTRB(
                                 16,
                                 8,
@@ -453,6 +473,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                                     exercises: g,
                                     selectedCount: selectedCount,
                                     onTap: () async {
+                                      _unfocusSearch();
                                       final catalog =
                                           ref
                                               .read(
@@ -487,22 +508,44 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                                             picked.exercise.id,
                                           );
                                         } else {
-                                          _selectedMap[picked.exercise.id] =
-                                              ExercisePickResult(
-                                                exercise: picked.exercise,
-                                                equipmentAlreadyChosen: true,
-                                                equipmentVariant:
-                                                    picked.level.variant,
-                                                targetSets: 3,
-                                                targetReps: picked.level.seconds
-                                                    ? null
-                                                    : picked.value,
-                                                targetDurationSeconds:
-                                                    picked.level.seconds
-                                                    ? picked.value
-                                                    : null,
-                                                targetWeightKg: picked.load,
-                                              );
+                                          final isAmrap = picked.level.isAmrap;
+                                          final isWeighted =
+                                              picked.level.isWeighted;
+                                          _selectedMap[picked
+                                              .exercise
+                                              .id] = ExercisePickResult(
+                                            exercise: picked.exercise,
+                                            equipmentAlreadyChosen: true,
+                                            equipmentVariant:
+                                                picked.level.variant,
+                                            targetSets: picked.targetSets,
+                                            targetReps:
+                                                picked.level.seconds || isAmrap
+                                                ? null
+                                                : isWeighted
+                                                ? picked.repsMin
+                                                : picked.value,
+                                            targetRepsMax:
+                                                picked.level.seconds || isAmrap
+                                                ? null
+                                                : isWeighted
+                                                ? picked.repsMax
+                                                : picked.value,
+                                            targetDurationSeconds:
+                                                picked.level.seconds
+                                                ? picked.value
+                                                : null,
+                                            // Leave weighted load dynamic so
+                                            // WorkoutTargetsRepository runs
+                                            // live double progression on
+                                            // weighted history instead of
+                                            // freezing a stale number.
+                                            targetWeightKg:
+                                                isAmrap || isWeighted
+                                                ? null
+                                                : picked.load,
+                                            plannedIntent: picked.plannedIntent,
+                                          );
                                         }
                                       });
                                     },
@@ -527,6 +570,7 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                                 return _FamilyTile(
                                   variants: g,
                                   selectedCount: selectedCount,
+                                  onBeforeOpen: _unfocusSearch,
                                   onPick: (picked, {variant}) =>
                                       _toggleSelection(
                                         picked,
@@ -770,10 +814,12 @@ class _CalisthenicsTile extends StatelessWidget {
 class _FamilyTile extends StatelessWidget {
   final List<ExerciseCatalogData> variants;
   final int selectedCount;
+  final VoidCallback? onBeforeOpen;
   final void Function(ExerciseCatalogData exercise, {String? variant}) onPick;
   const _FamilyTile({
     required this.variants,
     required this.selectedCount,
+    this.onBeforeOpen,
     required this.onPick,
   });
 
@@ -794,7 +840,8 @@ class _FamilyTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: () async {
-          final picked = await _StyleChooserSheet.show(
+          onBeforeOpen?.call();
+          final picked = await ExerciseStyleChooserSheet.show(
             context,
             label,
             variants,
@@ -960,229 +1007,6 @@ class _FamilyTile extends StatelessWidget {
     'suspension',
     'neck harness',
   ];
-}
-
-/// Equipment-style chooser shown after tapping a collapsed movement. Lists the
-/// real catalog variants by their equipment label and returns the chosen row.
-/// When any bodyweight variant supports weighted execution, a synthetic
-/// "Weighted" option is appended (returns the same bodyweight catalog entry —
-/// the logging view's weight field activates via [supportsWeightedBodyweight]).
-class _StyleChooserSheet extends StatelessWidget {
-  final String movement;
-  final List<ExerciseCatalogData> variants;
-  const _StyleChooserSheet({required this.movement, required this.variants});
-
-  static Future<({ExerciseCatalogData exercise, String? variant})?> show(
-    BuildContext context,
-    String movement,
-    List<ExerciseCatalogData> variants,
-  ) {
-    return showModalBottomSheet<
-      ({ExerciseCatalogData exercise, String? variant})
-    >(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) =>
-          _StyleChooserSheet(movement: movement, variants: variants),
-    );
-  }
-
-  /// Returns the bodyweight catalog entry that supports weighted execution, if
-  /// one exists in this family and no dedicated "weighted" variant is already
-  /// present (avoiding a duplicate option).
-  ExerciseCatalogData? _weightedBase() {
-    final hasWeightedEntry = variants.any(
-      (v) =>
-          v.name.toLowerCase().contains('weight') ||
-          v.equipment.toLowerCase().contains('weight'),
-    );
-    if (hasWeightedEntry) return null;
-    try {
-      return variants.firstWhere(
-        (v) => v.modality == 'bodyweight' && v.supportsWeightedBodyweight,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final weightedBase = _weightedBase();
-    final maxHeight = MediaQuery.of(context).size.height * 0.70;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Container(
-        decoration: BoxDecoration(
-          color:
-              theme.bottomSheetTheme.backgroundColor ??
-              AppColors.surfaceContainerLowest,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  movement,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text('Choose a style', style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 16),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final v in variants)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _StyleOption(
-                              equipmentVariant: v.equipment,
-                              exercise: v,
-                              label: v.equipment,
-                              subtitle: v.name,
-                              onTap: () => Navigator.of(
-                                context,
-                              ).pop((exercise: v, variant: v.modality)),
-                            ),
-                          ),
-                        if (weightedBase != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _StyleOption(
-                              equipmentVariant: 'weighted',
-                              exercise: weightedBase,
-                              label: 'Weighted',
-                              subtitle: '${weightedBase.name} + added load',
-                              onTap: () => Navigator.of(context).pop((
-                                exercise: weightedBase,
-                                variant: 'weighted',
-                              )),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StyleOption extends StatelessWidget {
-  final String equipmentVariant;
-
-  /// The catalog row behind this style, so the thumbnail shows the illustration
-  /// for *this* equipment rather than a generic glyph.
-  final ExerciseCatalogData? exercise;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-  const _StyleOption({
-    required this.equipmentVariant,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-    this.exercise,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
-        child: Row(
-          children: [
-            if (exercise != null)
-              ExerciseArtwork(
-                exercise: exercise!,
-                size: 44,
-                radius: 8,
-                equipmentVariant: equipmentVariant,
-              )
-            else
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.2),
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: EquipmentGlyph(
-                  variant: equipmentVariant,
-                  size: 22,
-                  color: AppColors.primary,
-                ),
-              ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.add, size: 18, color: AppColors.primary),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _ExerciseTile extends StatelessWidget {
@@ -1423,6 +1247,7 @@ class _CircuitsPickerList extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           itemCount: filtered.length,
           itemBuilder: (context, index) {

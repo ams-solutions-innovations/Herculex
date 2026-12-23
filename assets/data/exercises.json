@@ -1540,7 +1540,8 @@
       "Romanian Deadlift",
       "Death March"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "single-leg-romanian-deadlift-hinge"
   },
   {
     "slug": "45-degree-hyperextension",
@@ -3020,7 +3021,8 @@
       "Bulgarian Split Squat",
       "Dumbbell Step-Up"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "lunge-lunge"
   },
   {
     "slug": "dumbbell-reverse-lunge",
@@ -3391,7 +3393,8 @@
       "Skullcrusher",
       "Diamond Push-Up"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "close-grip-press-horizontal-push"
   },
   {
     "slug": "smith-machine-close-grip-bench-press",
@@ -3426,7 +3429,8 @@
       "Skullcrusher",
       "Diamond Push-Up"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "close-grip-press-horizontal-push"
   },
   {
     "slug": "reverse-grip-bench-press",
@@ -4992,8 +4996,8 @@
     "category": "strength",
     "movementPattern": "isolation",
     "movementPatternRaw": "Isometric + Horizontal Adduction",
-    "modality": "barbell",
-    "equipment": "Barbell",
+    "modality": "other",
+    "equipment": "Plate",
     "primaryMuscle": "Chest",
     "primaryMuscles": [
       "Chest"
@@ -8389,8 +8393,7 @@
       "Machine Shoulder Press",
       "Arnold Press"
     ],
-    "derived": true,
-    "movementSlug": "overhead-press-vertical-push"
+    "derived": true
   },
   {
     "slug": "arnold-press",
@@ -8402,8 +8405,8 @@
     "category": "strength",
     "movementPattern": "vertical_push",
     "movementPatternRaw": "Vertical Push (rotational)",
-    "modality": "barbell",
-    "equipment": "Barbell",
+    "modality": "dumbbell",
+    "equipment": "Dumbbell",
     "primaryMuscle": "Shoulders",
     "primaryMuscles": [
       "Front Delts"
@@ -10656,8 +10659,8 @@
     "category": "strength",
     "movementPattern": "isolation",
     "movementPatternRaw": "Elbow Extension (flared)",
-    "modality": "barbell",
-    "equipment": "Barbell",
+    "modality": "dumbbell",
+    "equipment": "Dumbbell",
     "primaryMuscle": "Triceps",
     "primaryMuscles": [
       "Triceps"
@@ -11444,7 +11447,8 @@
       "Ab Crunch Machine",
       "Hanging Leg Raise"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "crunch-core"
   },
   {
     "slug": "reverse-crunch",
@@ -12080,7 +12084,8 @@
       "TRX Plank",
       "Hanging Leg Raise"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "mountain-climber-core"
   },
   {
     "slug": "trx-burpee",
@@ -12340,7 +12345,8 @@
       "Hanging Leg Raise",
       "Toes to Rings"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "hanging-knee-raise-core"
   },
   {
     "slug": "dumbbell-side-bend",
@@ -12406,7 +12412,8 @@
     "similar": [
       "GHD Russian Twist"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "russian-twist-core"
   },
   {
     "slug": "ghd-russian-twist",
@@ -13676,7 +13683,8 @@
       "Side Plank",
       "Pallof Press"
     ],
-    "derived": true
+    "derived": true,
+    "movementSlug": "suitcase-carry-carry"
   },
   {
     "slug": "yoke-walk",
@@ -13826,7 +13834,8 @@
       "Front Squat",
       "Barbell Back Squat"
     ],
-    "derived": false
+    "derived": false,
+    "movementSlug": "goblet-squat-squat"
   },
   {
     "slug": "ez-bar-preacher-curl",
@@ -15264,7 +15273,8 @@
       "Push Press",
       "Wall Ball"
     ],
-    "derived": false
+    "derived": false,
+    "movementSlug": "thruster-vertical-push"
   },
   {
     "slug": "bar-muscle-up",
@@ -15729,7 +15739,8 @@
       "Devil's Press",
       "Kettlebell Swing"
     ],
-    "derived": false
+    "derived": false,
+    "movementSlug": "snatch-hinge"
   },
   {
     "slug": "man-maker",
@@ -16186,8 +16197,7 @@
       "Plate-Loaded Neck Curl",
       "Plate-Loaded Neck Extension"
     ],
-    "derived": true,
-    "movementSlug": "neck-side-flexion-core"
+    "derived": true
   },
   {
     "slug": "afrikas-bicep-curl",
@@ -16222,8 +16232,7 @@
     "similar": [
       "Incline Dumbbell Curl"
     ],
-    "derived": true,
-    "movementSlug": "curl-isolation"
+    "derived": true
   },
   {
     "slug": "single-arm-chest-supported-cable-row",
@@ -16261,8 +16270,7 @@
       "Seated Low Row Machine (Chest-Supported)",
       "Seated Cable Row (Neutral Single)"
     ],
-    "derived": true,
-    "movementSlug": "seated-row-horizontal-pull"
+    "derived": true
   },
   {
     "slug": "seated-cable-row-underhand",
@@ -16342,8 +16350,7 @@
       "Seated Cable Row (V-Bar)",
       "Seated Cable Row (Neutral Single)"
     ],
-    "derived": true,
-    "movementSlug": "seated-row-horizontal-pull"
+    "derived": true
   },
   {
     "slug": "reverse-cable-wrist-curl-straight-bar",
@@ -16453,7 +16460,7 @@
       "squat_rack"
     ],
     "maxEffortEligibility": "suitable",
-    "movementSlug": "high-bar-back-squat-squat"
+    "movementSlug": "squat-squat"
   },
   {
     "slug": "low-bar-back-squat",
@@ -16498,7 +16505,7 @@
       "squat_rack"
     ],
     "maxEffortEligibility": "suitable",
-    "movementSlug": "low-bar-back-squat-squat"
+    "movementSlug": "squat-squat"
   },
   {
     "slug": "paused-squat",
@@ -17132,5 +17139,1977 @@
     ],
     "maxEffortEligibility": "unsuitable",
     "movementSlug": "rolling-triceps-extension-isolation"
+  },
+  {
+    "slug": "bodyweight-squat",
+    "name": "Bodyweight Squat",
+    "aka": [
+      "Air Squat",
+      "Prisoner Squat",
+      "Unweighted Squat"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "squat",
+    "movementPatternRaw": "Knee Dominant (Bodyweight Squat)",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Adductors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Goblet Squat",
+      "Jump Squat",
+      "Pistol Squat",
+      "Barbell Back Squat"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "squat-squat"
+  },
+  {
+    "slug": "hanging-knee-raise",
+    "name": "Hanging Knee Raise",
+    "aka": [
+      "Bar Hanging Knee Raise",
+      "Captain's Chair Knee Raise",
+      "Hanging Knee Tuck"
+    ],
+    "bodyPart": "Core",
+    "category": "calisthenics",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Flexion (Hanging)",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors",
+      "Obliques"
+    ],
+    "stabilizers": [
+      "Forearms",
+      "Lats"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Hanging Leg Raise",
+      "Ring Hanging Knee Raise",
+      "Toes to Bar"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "hanging-knee-raise-core"
+  },
+  {
+    "slug": "crunch",
+    "name": "Crunch",
+    "aka": [
+      "Ab Crunch",
+      "Floor Crunch",
+      "Bodyweight Crunch"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Flexion",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Obliques"
+    ],
+    "stabilizers": [
+      "Hip Flexors"
+    ],
+    "cnsScore": 1,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Decline Crunch",
+      "Reverse Crunch",
+      "Cable Crunch"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "crunch-core"
+  },
+  {
+    "slug": "sit-up",
+    "name": "Sit-Up",
+    "aka": [
+      "Bodyweight Sit-Up",
+      "Floor Sit-Up",
+      "AbMat Sit-Up"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Flexion",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors",
+      "Obliques"
+    ],
+    "stabilizers": [
+      "Quads"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "GHD Sit-Up",
+      "Crunch",
+      "V-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "lying-leg-raise",
+    "name": "Lying Leg Raise",
+    "aka": [
+      "Floor Leg Raise",
+      "Supine Leg Raise"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Flexion",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors"
+    ],
+    "stabilizers": [
+      "Obliques",
+      "Quads"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Hanging Leg Raise",
+      "Reverse Crunch",
+      "V-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "bicycle-crunch",
+    "name": "Bicycle Crunch",
+    "aka": [
+      "Air Bike Crunch",
+      "Crisscross Crunch"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Rotation / Flexion",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs",
+      "Obliques"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors"
+    ],
+    "stabilizers": [],
+    "cnsScore": 1,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Crunch",
+      "Russian Twist",
+      "Dead Bug"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "mountain-climber",
+    "name": "Mountain Climber",
+    "aka": [
+      "Bodyweight Mountain Climber",
+      "Floor Mountain Climber"
+    ],
+    "bodyPart": "Core",
+    "category": "calisthenics",
+    "movementPattern": "core",
+    "movementPatternRaw": "Dynamic Core Stability",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors",
+      "Front Delts",
+      "Quads"
+    ],
+    "stabilizers": [
+      "Triceps",
+      "Serratus"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "TRX Mountain Climber",
+      "Plank",
+      "Burpee"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "mountain-climber-core"
+  },
+  {
+    "slug": "flutter-kicks",
+    "name": "Flutter Kicks",
+    "aka": [
+      "Scissor Kicks",
+      "Alternating Leg Kicks"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Anti-Extension Core",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors",
+      "Quads"
+    ],
+    "stabilizers": [
+      "Obliques"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Lying Leg Raise",
+      "Hollow Body Hold",
+      "Dead Bug"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "russian-twist",
+    "name": "Russian Twist",
+    "aka": [
+      "Bodyweight Russian Twist",
+      "Seated Twist"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Rotation",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Obliques",
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors"
+    ],
+    "stabilizers": [
+      "Erectors"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Dumbbell Russian Twist",
+      "GHD Russian Twist",
+      "Cable Woodchopper"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "russian-twist-core"
+  },
+  {
+    "slug": "bird-dog",
+    "name": "Bird Dog",
+    "aka": [
+      "Quadruped Opposite Arm Leg Reach"
+    ],
+    "bodyPart": "Core",
+    "category": "mobility",
+    "movementPattern": "core",
+    "movementPatternRaw": "Anti-Rotation Stability",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Abs",
+      "Erectors"
+    ],
+    "secondaryMuscles": [
+      "Glutes",
+      "Shoulders"
+    ],
+    "stabilizers": [
+      "Obliques"
+    ],
+    "cnsScore": 1,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 45,
+    "similar": [
+      "Dead Bug",
+      "Plank",
+      "Superman"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "superman",
+    "name": "Superman",
+    "aka": [
+      "Floor Back Extension",
+      "Prone Back Extension",
+      "Superman Hold"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Spinal Extension",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Back",
+    "primaryMuscles": [
+      "Erectors",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Rear Delts"
+    ],
+    "stabilizers": [
+      "Traps"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Arch Hold",
+      "45° Hyperextension",
+      "Bird Dog"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "bodyweight-lunge",
+    "name": "Bodyweight Lunge",
+    "aka": [
+      "Forward Lunge",
+      "Alternating Forward Lunge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Adductors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Lunge",
+      "Bodyweight Reverse Lunge",
+      "Bodyweight Walking Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "lunge-lunge"
+  },
+  {
+    "slug": "bodyweight-reverse-lunge",
+    "name": "Bodyweight Reverse Lunge",
+    "aka": [
+      "Step-Back Lunge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Reverse Lunge",
+      "Barbell Reverse Lunge",
+      "Bodyweight Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "reverse-lunge-lunge"
+  },
+  {
+    "slug": "bodyweight-walking-lunge",
+    "name": "Bodyweight Walking Lunge",
+    "aka": [
+      "Unweighted Walking Lunge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Walking Lunge",
+      "Barbell Walking Lunge",
+      "Bodyweight Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "walking-lunge-lunge"
+  },
+  {
+    "slug": "bodyweight-split-squat",
+    "name": "Bodyweight Split Squat",
+    "aka": [
+      "Static Lunge",
+      "Split Squat"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Adductors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "ATG Split Squat",
+      "Bulgarian Split Squat",
+      "Bodyweight Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "bodyweight-step-up",
+    "name": "Bodyweight Step-Up",
+    "aka": [
+      "Box Step-Up"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Calves"
+    ],
+    "stabilizers": [
+      "Abs"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Step-Up",
+      "Barbell Step-Up",
+      "Patrick Step-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "step-up-lunge"
+  },
+  {
+    "slug": "wall-sit",
+    "name": "Wall Sit",
+    "aka": [
+      "Wall Squat Hold",
+      "Isometric Wall Sit"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "calisthenics",
+    "movementPattern": "squat",
+    "movementPatternRaw": "Isometric Knee Dominant",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads"
+    ],
+    "secondaryMuscles": [
+      "Glutes"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 2,
+    "loggingMetric": "time",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Bodyweight Squat",
+      "Deep Squat Hold",
+      "Sissy Squat"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "single-leg-glute-bridge",
+    "name": "Single-Leg Glute Bridge",
+    "aka": [
+      "Unilateral Glute Bridge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Unilateral Hip Extension",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Glutes",
+    "primaryMuscles": [
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Glute Bridge",
+      "Single-Leg Hip Thrust",
+      "Bodyweight Hip Thrust"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "knee-push-up",
+    "name": "Knee Push-Up",
+    "aka": [
+      "Modified Push-Up",
+      "Kneeling Push-Up"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "calisthenics",
+    "movementPattern": "horizontal_push",
+    "movementPatternRaw": "Horizontal Push (Regressed)",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Chest",
+    "primaryMuscles": [
+      "Chest"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Front Delts"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Serratus"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Incline Push-Up",
+      "Standard Push-Up",
+      "Ring Push-Up (Knees)"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "wide-push-up",
+    "name": "Wide Push-Up",
+    "aka": [
+      "Wide-Grip Push-Up"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "calisthenics",
+    "movementPattern": "horizontal_push",
+    "movementPatternRaw": "Horizontal Push (Wide)",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Chest",
+    "primaryMuscles": [
+      "Chest"
+    ],
+    "secondaryMuscles": [
+      "Front Delts",
+      "Triceps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Serratus"
+    ],
+    "cnsScore": 3,
+    "recoveryImpact": 2,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": true,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Standard Push-Up",
+      "Archer Push-Up",
+      "Decline Push-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "handstand-hold",
+    "name": "Handstand Hold",
+    "aka": [
+      "Wall Handstand",
+      "Wall Handstand Hold",
+      "Freestanding Handstand"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "calisthenics",
+    "movementPattern": "vertical_push",
+    "movementPatternRaw": "Isometric Vertical Push",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Front Delts",
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Traps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "time",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Handstand Push-Up",
+      "Wall Walk",
+      "Pike Push-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "jumping-jacks",
+    "name": "Jumping Jacks",
+    "aka": [
+      "Star Jumps"
+    ],
+    "bodyPart": "Full Body",
+    "category": "cardio",
+    "movementPattern": "other",
+    "movementPatternRaw": "Conditioning / Warm-Up",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Calves",
+      "Quads",
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Glutes",
+      "Adductors"
+    ],
+    "stabilizers": [
+      "Abs"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 45,
+    "similar": [
+      "High Knees",
+      "Jump Rope",
+      "Burpee"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "high-knees",
+    "name": "High Knees",
+    "aka": [
+      "High-Knee Run in Place"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "cardio",
+    "movementPattern": "other",
+    "movementPatternRaw": "Conditioning / Warm-Up",
+    "modality": "bodyweight",
+    "equipment": "Bodyweight",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Hip Flexors",
+      "Calves"
+    ],
+    "secondaryMuscles": [
+      "Abs",
+      "Glutes"
+    ],
+    "stabilizers": [],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 45,
+    "similar": [
+      "Jumping Jacks",
+      "Mountain Climber",
+      "Sprint"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "bodyweight"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "turkish-get-up",
+    "name": "Turkish Get-Up",
+    "aka": [
+      "TGU",
+      "Kettlebell Turkish Get-Up"
+    ],
+    "bodyPart": "Full Body",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Full-Body Stabilization",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Shoulders",
+      "Abs",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Quads",
+      "Triceps",
+      "Obliques"
+    ],
+    "stabilizers": [
+      "Forearms",
+      "Erectors"
+    ],
+    "cnsScore": 7,
+    "recoveryImpact": 4,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 150,
+    "similar": [
+      "Kettlebell Windmill",
+      "Waiter's Carry",
+      "Kettlebell Overhead Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-clean",
+    "name": "Kettlebell Clean",
+    "aka": [
+      "KB Clean",
+      "Single-Arm Kettlebell Clean",
+      "Double Kettlebell Clean"
+    ],
+    "bodyPart": "Full Body",
+    "category": "strength",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Ballistic Hip Hinge",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Glutes",
+    "primaryMuscles": [
+      "Glutes",
+      "Hamstrings"
+    ],
+    "secondaryMuscles": [
+      "Back",
+      "Forearms",
+      "Shoulders"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 6,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Kettlebell Swing",
+      "Kettlebell Clean and Press",
+      "Kettlebell Snatch"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-clean-and-press",
+    "name": "Kettlebell Clean and Press",
+    "aka": [
+      "KB Clean & Press",
+      "Kettlebell Clean & Press"
+    ],
+    "bodyPart": "Full Body",
+    "category": "strength",
+    "movementPattern": "vertical_push",
+    "movementPatternRaw": "Ballistic Clean + Vertical Push",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Front Delts",
+      "Shoulders",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Hamstrings",
+      "Traps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 7,
+    "recoveryImpact": 4,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 150,
+    "similar": [
+      "Kettlebell Clean",
+      "Kettlebell Overhead Press",
+      "Kettlebell Push Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-snatch",
+    "name": "Kettlebell Snatch",
+    "aka": [
+      "KB Snatch",
+      "Single-Arm Kettlebell Snatch"
+    ],
+    "bodyPart": "Full Body",
+    "category": "crossfit",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Ballistic Hip Hinge Overhead",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Glutes",
+    "primaryMuscles": [
+      "Glutes",
+      "Hamstrings",
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Back",
+      "Traps",
+      "Forearms"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 8,
+    "recoveryImpact": 4,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 150,
+    "similar": [
+      "Kettlebell Swing",
+      "Kettlebell Clean",
+      "Dumbbell Snatch"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "snatch-hinge"
+  },
+  {
+    "slug": "kettlebell-halo",
+    "name": "Kettlebell Halo",
+    "aka": [
+      "KB Halo"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "mobility",
+    "movementPattern": "isolation",
+    "movementPatternRaw": "Shoulder Mobility / Stability",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Traps",
+      "Abs"
+    ],
+    "stabilizers": [
+      "Forearms",
+      "Obliques"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Around the World (Plate)",
+      "Band Shoulder Dislocate",
+      "Turkish Get-Up"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-windmill",
+    "name": "Kettlebell Windmill",
+    "aka": [
+      "KB Windmill"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Lateral Hinge / Overhead Stability",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Obliques",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Shoulders"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 2,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Turkish Get-Up",
+      "Dumbbell Side Bend",
+      "Waiter's Carry"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-gorilla-row",
+    "name": "Kettlebell Gorilla Row",
+    "aka": [
+      "Gorilla Row",
+      "Alternating Kettlebell Gorilla Row"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "horizontal_pull",
+    "movementPatternRaw": "Horizontal Pull (Floor Hinge)",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Back",
+    "primaryMuscles": [
+      "Lats",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps",
+      "Rear Delts",
+      "Erectors"
+    ],
+    "stabilizers": [
+      "Glutes",
+      "Hamstrings",
+      "Abs"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Kettlebell Row",
+      "Pendlay Row",
+      "Two-Arm Dumbbell Row"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "kettlebell-high-pull",
+    "name": "Kettlebell High Pull",
+    "aka": [
+      "KB High Pull"
+    ],
+    "bodyPart": "Full Body",
+    "category": "strength",
+    "movementPattern": "vertical_pull",
+    "movementPatternRaw": "Ballistic Hinge + High Pull",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Traps",
+      "Side Delts",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Rear Delts",
+      "Biceps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 6,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Kettlebell Swing",
+      "Kettlebell Snatch",
+      "Upright Row (Barbell)"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable"
+  },
+  {
+    "slug": "dumbbell-goblet-squat",
+    "name": "Dumbbell Goblet Squat",
+    "aka": [
+      "DB Goblet Squat"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "squat",
+    "movementPatternRaw": "Knee Dominant (Goblet)",
+    "modality": "dumbbell",
+    "equipment": "Dumbbell",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Adductors",
+      "Abs"
+    ],
+    "stabilizers": [
+      "Erectors",
+      "Biceps"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Goblet Squat",
+      "Dumbbell Front Squat",
+      "Bodyweight Squat"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "dumbbell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "goblet-squat-squat"
+  },
+  {
+    "slug": "kettlebell-front-squat",
+    "name": "Kettlebell Front Squat",
+    "aka": [
+      "Double Kettlebell Front Squat",
+      "Racked Kettlebell Squat"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "squat",
+    "movementPatternRaw": "Knee Dominant (Front Rack)",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Abs",
+      "Erectors"
+    ],
+    "stabilizers": [
+      "Shoulders",
+      "Forearms"
+    ],
+    "cnsScore": 6,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Front Squat",
+      "Dumbbell Front Squat",
+      "Goblet Squat"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "front-squat-squat"
+  },
+  {
+    "slug": "kettlebell-deadlift",
+    "name": "Kettlebell Deadlift",
+    "aka": [
+      "KB Deadlift",
+      "Kettlebell Sumo Deadlift"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Hip Hinge",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Hamstrings",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Erectors",
+      "Quads"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Conventional Deadlift",
+      "Sumo Deadlift",
+      "Kettlebell Romanian Deadlift"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "deadlift-hinge"
+  },
+  {
+    "slug": "kettlebell-romanian-deadlift",
+    "name": "Kettlebell Romanian Deadlift",
+    "aka": [
+      "KB RDL",
+      "Kettlebell RDL"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Hip Hinge",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Hamstrings",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Erectors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Romanian Deadlift",
+      "Dumbbell Romanian Deadlift",
+      "Kettlebell Swing"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "romanian-deadlift-hinge"
+  },
+  {
+    "slug": "single-leg-kettlebell-rdl",
+    "name": "Single-Leg Kettlebell RDL",
+    "aka": [
+      "Single-Leg Kettlebell Romanian Deadlift",
+      "KB Single-Leg RDL"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "hinge",
+    "movementPatternRaw": "Unilateral Hip Hinge",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Hamstrings",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Erectors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Calves",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 2,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Single-Leg Dumbbell RDL",
+      "Kettlebell Romanian Deadlift"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "single-leg-romanian-deadlift-hinge"
+  },
+  {
+    "slug": "kettlebell-overhead-press",
+    "name": "Kettlebell Overhead Press",
+    "aka": [
+      "Kettlebell Strict Press",
+      "KB Overhead Press",
+      "KB Press"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "vertical_push",
+    "movementPatternRaw": "Vertical Push",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Front Delts",
+      "Side Delts"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Traps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Glutes",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Overhead Press",
+      "Dumbbell Overhead Press",
+      "Kettlebell Clean and Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "overhead-press-vertical-push"
+  },
+  {
+    "slug": "kettlebell-push-press",
+    "name": "Kettlebell Push Press",
+    "aka": [
+      "KB Push Press"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "vertical_push",
+    "movementPatternRaw": "Dynamic Vertical Push",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Front Delts",
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Triceps",
+      "Quads",
+      "Glutes"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 6,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Push Press",
+      "Dumbbell Push Press",
+      "Kettlebell Overhead Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "push-press-vertical-push"
+  },
+  {
+    "slug": "kettlebell-floor-press",
+    "name": "Kettlebell Floor Press",
+    "aka": [
+      "KB Floor Press"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "horizontal_push",
+    "movementPatternRaw": "Horizontal Push (Floor)",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Chest",
+    "primaryMuscles": [
+      "Chest",
+      "Triceps"
+    ],
+    "secondaryMuscles": [
+      "Front Delts"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 4,
+    "recoveryImpact": 2,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Floor Press",
+      "Dumbbell Floor Press",
+      "Dumbbell Bench Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "floor-press-horizontal-push"
+  },
+  {
+    "slug": "kettlebell-row",
+    "name": "Kettlebell Row",
+    "aka": [
+      "Single-Arm Kettlebell Row",
+      "KB Row",
+      "Bent-Over Kettlebell Row"
+    ],
+    "bodyPart": "Upper Body",
+    "category": "strength",
+    "movementPattern": "horizontal_pull",
+    "movementPatternRaw": "Horizontal Pull",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Back",
+    "primaryMuscles": [
+      "Lats",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps",
+      "Rear Delts"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors",
+      "Forearms"
+    ],
+    "cnsScore": 4,
+    "recoveryImpact": 2,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Barbell Row",
+      "Single-Arm Dumbbell Row",
+      "Kettlebell Gorilla Row"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "row-horizontal-pull"
+  },
+  {
+    "slug": "kettlebell-bulgarian-split-squat",
+    "name": "Kettlebell Bulgarian Split Squat",
+    "aka": [
+      "KB Bulgarian Split Squat"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Adductors"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 6,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Bulgarian Split Squat",
+      "Dumbbell Bulgarian Split Squat"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "bulgarian-split-squat-lunge"
+  },
+  {
+    "slug": "kettlebell-reverse-lunge",
+    "name": "Kettlebell Reverse Lunge",
+    "aka": [
+      "KB Reverse Lunge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Reverse Lunge",
+      "Barbell Reverse Lunge",
+      "Bodyweight Reverse Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "reverse-lunge-lunge"
+  },
+  {
+    "slug": "kettlebell-walking-lunge",
+    "name": "Kettlebell Walking Lunge",
+    "aka": [
+      "KB Walking Lunge"
+    ],
+    "bodyPart": "Lower Body",
+    "category": "strength",
+    "movementPattern": "lunge",
+    "movementPatternRaw": "Unilateral Knee Dominant",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Quads",
+    "primaryMuscles": [
+      "Quads",
+      "Glutes"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Forearms"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Dumbbell Walking Lunge",
+      "Barbell Walking Lunge",
+      "Bodyweight Walking Lunge"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "walking-lunge-lunge"
+  },
+  {
+    "slug": "kettlebell-farmers-walk",
+    "name": "Kettlebell Farmers Walk",
+    "aka": [
+      "Kettlebell Farmer's Walk",
+      "Kettlebell Farmer's Carry",
+      "KB Farmers Carry"
+    ],
+    "bodyPart": "Full Body",
+    "category": "strength",
+    "movementPattern": "carry",
+    "movementPatternRaw": "Loaded Carry",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Forearms",
+    "primaryMuscles": [
+      "Forearms",
+      "Traps"
+    ],
+    "secondaryMuscles": [
+      "Abs",
+      "Glutes",
+      "Quads"
+    ],
+    "stabilizers": [
+      "Erectors",
+      "Calves"
+    ],
+    "cnsScore": 5,
+    "recoveryImpact": 3,
+    "loggingMetric": "weight_distance",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Farmers Walk",
+      "Dumbbell Farmers Walk",
+      "Kettlebell Suitcase Carry"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "farmers-walk-carry"
+  },
+  {
+    "slug": "kettlebell-suitcase-carry",
+    "name": "Kettlebell Suitcase Carry",
+    "aka": [
+      "KB Suitcase Carry",
+      "Single-Arm Kettlebell Carry"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "carry",
+    "movementPatternRaw": "Unilateral Loaded Carry",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Forearms",
+    "primaryMuscles": [
+      "Forearms",
+      "Obliques"
+    ],
+    "secondaryMuscles": [
+      "Traps",
+      "Abs"
+    ],
+    "stabilizers": [
+      "Glutes",
+      "Erectors"
+    ],
+    "cnsScore": 4,
+    "recoveryImpact": 2,
+    "loggingMetric": "weight_distance",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 90,
+    "similar": [
+      "Suitcase Carry",
+      "Kettlebell Farmers Walk",
+      "Waiter's Carry"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "suitcase-carry-carry"
+  },
+  {
+    "slug": "kettlebell-thruster",
+    "name": "Kettlebell Thruster",
+    "aka": [
+      "KB Thruster",
+      "Double Kettlebell Thruster"
+    ],
+    "bodyPart": "Full Body",
+    "category": "crossfit",
+    "movementPattern": "vertical_push",
+    "movementPatternRaw": "Squat to Overhead Press",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscles": [
+      "Quads",
+      "Shoulders"
+    ],
+    "secondaryMuscles": [
+      "Glutes",
+      "Triceps"
+    ],
+    "stabilizers": [
+      "Abs",
+      "Erectors"
+    ],
+    "cnsScore": 7,
+    "recoveryImpact": 4,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 120,
+    "similar": [
+      "Thruster",
+      "Kettlebell Front Squat",
+      "Kettlebell Push Press"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "thruster-vertical-push"
+  },
+  {
+    "slug": "kettlebell-russian-twist",
+    "name": "Kettlebell Russian Twist",
+    "aka": [
+      "KB Russian Twist"
+    ],
+    "bodyPart": "Core",
+    "category": "strength",
+    "movementPattern": "core",
+    "movementPatternRaw": "Trunk Rotation",
+    "modality": "kettlebell",
+    "equipment": "Kettlebell",
+    "primaryMuscle": "Abs",
+    "primaryMuscles": [
+      "Obliques",
+      "Abs"
+    ],
+    "secondaryMuscles": [
+      "Hip Flexors"
+    ],
+    "stabilizers": [
+      "Shoulders",
+      "Erectors"
+    ],
+    "cnsScore": 2,
+    "recoveryImpact": 1,
+    "loggingMetric": "weight_reps",
+    "supportsWeightedBodyweight": false,
+    "defaultRestSeconds": 60,
+    "similar": [
+      "Russian Twist",
+      "Dumbbell Russian Twist",
+      "GHD Russian Twist"
+    ],
+    "derived": false,
+    "requiredEquipmentKeys": [
+      "kettlebell"
+    ],
+    "maxEffortEligibility": "unsuitable",
+    "movementSlug": "russian-twist-core"
   }
 ]

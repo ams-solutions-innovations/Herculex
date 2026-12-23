@@ -1,6 +1,45 @@
 # Herculex Context
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
+
+## Current snapshot — 2026-12-23
+
+Waves 1 v2 (`aa5fdd77`), 2 (`ed99eec9`), 2C (`0f886f45`) and 3.0 (`163694ec`)
+are merged to `master` and pushed:
+- **Wave 1 v2**: watch outbox main-thread fix, save logged workout as template,
+  template editor Add Exercise pills & supersets, calmer report effort rating,
+  fasting meal-during-fast correction, sticky workout history month headers,
+  collapsible profile body stats, summary chip wrapping.
+- **Wave 2**: draggable glass-lens navbar, real bottom-edge sheet/tab scroll,
+  nutrition Overview scale & honest percentages, sleep alcohol tag/coach line,
+  sleep week strip & month heat-map calendar, barcode fallback to Open Food
+  Facts / USDA + Create this food, editable weigh-in day/time.
+- **Wave 2C**: Settings → Workouts preferences, review Apple Health summaries
+  replaced by Hevy import, multi-photo (up to 3) food AI analysis.
+- **Wave 3.0**: workouts from screenshots.
+
+### 2026-12-23 polish & catalog batch (committed on `master`)
+
+- **Exercise catalog & artwork**: expanded `exercises.json`, `movements.json`,
+  and `exercise_programming_metadata.json` (`+2,491 / -81`), added 11 `.webp`
+  exercise images and manifest entries, and fixed
+  `tool/generate_exercise_artwork.ps1` (skip shipped `.webp`) and
+  `tool/import_exercise_artwork.py` (manifest path under `presentation/widgets`).
+- **Workouts & calisthenics**: added `exercise_style_chooser_sheet.dart`,
+  split `calisthenics_progression/paths.part.dart` and
+  `templates_repository/session_export.part.dart`, updated equipment variants
+  and picker sheets, workout target resolution/preparation/repository, exercise
+  progress/history months/detail chrome/overview tab, active exercise card,
+  `workouts_view.dart`, dynamic workout views, and tests
+  (`equipment_pills_and_catalog_test.dart` and expanded suites).
+- **Nutrition**: updated `recipe_builder_view.dart`, `log_entry_sheet.dart`,
+  `nutrition_repository.dart`, plus `log_entry_recipe_menu_test.dart` and
+  `recipe_builder_flow_test.dart`.
+- **Onboarding, profile & chrome**: updates to onboarding welcome/email/summary
+  pages, `profile_view/_body.part.dart`, `hx_nav_bar.dart`,
+  `data_library_settings_view.dart`, and `buddy_choreography_sender.dart`.
+
+Test/build verification was not run in this sync-only session.
 
 ## Wave 1 feedback batch — 2026-12-20
 
