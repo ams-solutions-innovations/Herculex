@@ -79,4 +79,13 @@ void main() {
       }
     }
   });
+
+  test('the detail ink is the line ink by day', () {
+    final m = HxDoodleColors.of(day, Brightness.light);
+    expect(
+      m.substitute(null, 'path', 'fill', const Color(0xFF1C2B21)),
+      m.substitute(null, 'path', 'fill', const Color(0xFF1C2B22)),
+    );
+    expect(HxDoodleColors.dayKeys, contains(0x1C2B21));
+  });
 }

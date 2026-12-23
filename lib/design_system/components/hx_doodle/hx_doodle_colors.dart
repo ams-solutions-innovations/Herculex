@@ -13,6 +13,7 @@ class HxDoodleColors extends ColorMapper {
     final dark = brightness == Brightness.dark;
     return HxDoodleColors._({
       0x1C2B22: hx.onSurface,
+      0x1C2B21: hx.onSurface,
       0xFBF7EF: dark ? hx.surfaceVariant : hx.surfaceContainer,
       0xE07A3F: hx.domainTraining,
       0x1F4D3A: hx.primary,
@@ -42,6 +43,8 @@ class HxDoodleColors extends ColorMapper {
   /// Every colour a drawing may use (0xRRGGBB).
   static final Set<int> dayKeys = {
     0x1C2B22,
+    // Detail ink: lines that lie on a light fill (face, hair, cup lines).
+    0x1C2B21,
     0xFBF7EF,
     0xE07A3F,
     0x1F4D3A,
