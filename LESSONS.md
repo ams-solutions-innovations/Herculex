@@ -329,3 +329,16 @@ From planning sleep intelligence ([plan](docs/superpowers/plans/2026-12-08-sleep
 - **Windows generated plugin registrants** (`linux/`, `macos/`, `windows/`)
   can show up as modified solely from LF/CRLF normalization; check
   `git diff --ignore-cr-at-eol --stat` before assuming plugin changes.
+
+## 2026-12-23 — Insight claims, test output, iOS build
+
+- **A "weeks of data" floor from first to last date is fooled** by one old entry
+  beside a recent burst. Require one unbroken stretch (`hasSolidStretch`,
+  `lib/core/utils/evidence_stretch.dart`).
+- **A link between sleep and a lift reads progress as sleep** unless long and
+  short nights are compared within the same short period, and chance spread is
+  ruled out (a shuffle test).
+- **`flutter test` ends with "All other tests passed!" when tests are skipped.**
+  A script waiting for "All tests passed" never finishes; match "tests passed".
+- **"Watch companion app found" in the build output does not mean it shipped.**
+  Check that `Runner.app/Watch` exists.

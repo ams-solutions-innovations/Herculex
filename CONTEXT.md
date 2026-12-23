@@ -2,6 +2,27 @@
 
 Last updated: 2026-12-23
 
+## Simplified S4b and S5 — 2026-12-23
+
+Merged to `master` (`ea86f7d7`) and installed on the iPhone 15. **Not pushed to
+GitHub**, so it exists only in the internal clone and the SSD repo.
+
+- **S4b (colour blocks):** stronger day and night Sage palette with tinted area
+  tiles; every Home card rebuilt in Sage.
+- **S5 (phone-check fixes and Insights):** night drawings readable, Sleep on
+  tiles and plates, a new Insights page (wins, Patterns, trend cards, "What does
+  this mean?"). Sage claims nothing on under 2 weeks of data, and links need
+  about 6 weeks without a long gap.
+
+Verified on `master`: full suite 6,708 passed, 9 skipped. Founder's phone check
+is pending. Next: S6 (motion and night), only when the founder asks.
+
+The iOS build still carries no Apple Watch app (since `58158c00`).
+
+Details and limits: the "as built" sections of
+[the Sage plan](docs/simplified-sage-plan-2026-12-20.md) and DEBT.md
+"Sage S4b leftovers" / "Sage S5 leftovers".
+
 ## Current snapshot — 2026-12-23
 
 Waves 1 v2 (`aa5fdd77`), 2 (`ed99eec9`), 2C (`0f886f45`) and 3.0 (`163694ec`)
@@ -49,12 +70,11 @@ Test/build verification was not run in this sync-only session.
   layouts are not touched.
 - **S4 (loved screens):** Sage colours on sleep, measurements, nutrition,
   workouts and profile; sleep stage colours from the palette; no blur on the
-  dial sheets and workout banner. Standard is unchanged. Merged to `master`
-  locally, **not pushed to GitHub**. Founder's phone check is pending.
+  dial sheets and workout banner. Standard is unchanged.
 
 Details and limits: the "as built" sections of
 [the Sage plan](docs/simplified-sage-plan-2026-12-20.md). What is left:
-DEBT.md "Sage S4 leftovers". Next: S5.
+DEBT.md "Sage S4 leftovers".
 
 ## Simplified S1 (Sage foundation) — 2026-12-21
 
