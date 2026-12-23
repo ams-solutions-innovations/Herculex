@@ -55,7 +55,8 @@ class InsightNote {
       ' · $evidence';
 }
 
-String _weeks(int days) {
+/// "3 weeks" for a span of [days].
+String weeksLabel(int days) {
   final weeks = (days / 7).round();
   return weeks == 1 ? '1 week' : '$weeks weeks';
 }
@@ -93,7 +94,7 @@ InsightNote? patternNote(PersonalPattern p) {
         'Your ${outcome.label} was ${p.delta.abs().round()} ${outcome.unit} '
         '$word on nights after $phrase.',
     confidence: confidence,
-    evidence: '${_weeks(days)}, ${p.nWith} nights after $phrase',
+    evidence: '${weeksLabel(days)}, ${p.nWith} nights after $phrase',
     rows: [for (final b in bars) (label: b.label, value: b.text)],
     bars: bars,
   );
@@ -144,7 +145,7 @@ InsightNote trendNote(TrendRead read, DateTime now) {
     title: source.label,
     sentence: trendMeaning(read),
     confidence: confidence,
-    evidence: '${_weeks(span)}, $entries',
+    evidence: '${weeksLabel(span)}, $entries',
     rows: [
       (label: 'Now', value: source.format(read.latest)),
       (
