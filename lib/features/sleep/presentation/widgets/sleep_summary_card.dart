@@ -327,7 +327,7 @@ class _Legend extends StatelessWidget {
                 width: 9,
                 height: 9,
                 decoration: BoxDecoration(
-                  color: sleepStageColor(stage),
+                  color: sleepStageColor(stage, HxSleepStages.of(context)),
                   shape: BoxShape.circle,
                 ),
               ),
