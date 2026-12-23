@@ -41,6 +41,21 @@ are merged to `master` and pushed:
 
 Test/build verification was not run in this sync-only session.
 
+## Simplified S2, S3, S4 — 2026-12-21 to 2026-12-23
+
+- **S2 (drawing kit):** the Sage illustration set and drawing widgets.
+- **S3 (Home makeover):** the Sage dashboard: today card with one plain
+  sentence, four tiles, shorter default layout for a new Sage user. Saved
+  layouts are not touched.
+- **S4 (loved screens):** Sage colours on sleep, measurements, nutrition,
+  workouts and profile; sleep stage colours from the palette; no blur on the
+  dial sheets and workout banner. Standard is unchanged. Merged to `master`
+  locally, **not pushed to GitHub**. Founder's phone check is pending.
+
+Details and limits: the "as built" sections of
+[the Sage plan](docs/simplified-sage-plan-2026-12-20.md). What is left:
+DEBT.md "Sage S4 leftovers". Next: S5.
+
 ## Simplified S1 (Sage foundation) — 2026-12-21
 
 Settings → Appearance → Design offers Standard and Simplified · Sage. Sage
@@ -51,8 +66,8 @@ page, "Home" for Dashboard) with no layout change. Standard is unchanged.
 [S1 plan](docs/superpowers/plans/2026-12-20-simplified-s1-foundation.md);
 S1 "as built" notes are in [the Sage plan](docs/simplified-sage-plan-2026-12-20.md).
 Screens with hard-coded colours that clash with cream are listed in DEBT.md
-under "Sage S4". S2 (drawing kit) and S3 (Home makeover) followed and are
-merged; see the "as built" notes there. Next: S4 (loved screens, polish).
+under "Sage S4 leftovers". S2 (drawing kit) and S3 (Home makeover) followed and are
+merged; see the "as built" notes there.
 
 ## Wave 1 feedback batch — 2026-12-20
 

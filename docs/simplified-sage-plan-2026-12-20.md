@@ -115,6 +115,33 @@ Built as planned (branch `feature/simplified-s3`), with these differences and li
   grams into the piece count. It now shows `2 kos`, steps one piece at a time
   and scales the grams.
 
+## S4 as built (2026-12-23)
+
+Built as planned (branch `feature/simplified-s4`): Sage colours on the sleep,
+measurements, nutrition, workouts and profile screens, sleep stages from the
+palette, and no blur on the two dial sheets or the workout banner. Standard is
+unchanged. `context.hxSwap` / `context.hxInk` do the swapping, and
+`test/design_system/sage_literal_colours_test.dart` fails on a new bare colour
+in a swept file.
+
+Differences from the plan and limits:
+
+- **White on an accent is `onPrimary` in Sage** wherever the plan's list had it
+  as fixed: the Finish buttons' dark ink, the template "Start" labels, the
+  default (uncoloured) template folder, the AI-scan "Identified" badge, the
+  dream-physique "Goal" tag and the edit pencil with no avatar.
+- **Accent colours read as text are inked too** (macros, training colour, diet
+  phase, superset, avatar colours). `hxInk(colour, tint: 0.12)` measures against
+  a chip washed with its own colour.
+- **Rims on the dial sheets use the outline colour**: Sage's `glassBorder` is
+  transparent black and turned into a dark line.
+- **Not swept:** health, fasting, programs, workout report, recovery, workout
+  scan, dashboard and buddy screens (see DEBT "Sage S4"). Some are reachable
+  from the Workouts tab.
+- **Checked by tests and a fresh code review, not by eye.** The six screens the
+  plan wanted rendered were not; the founder's phone pass is the first visual
+  check.
+
 ## How this fits the existing plans
 
 - **Feedback batch, Wave 3** (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is being run by

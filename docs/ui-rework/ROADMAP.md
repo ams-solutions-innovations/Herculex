@@ -148,6 +148,8 @@ Three flows were extracted from private, single-use methods into shared function
 ## Phase 9 progress (not yet code-complete)
 
 > **2026-12-21, Simplified S1:** `AppColors.design` (an `HxDesign`) now sits next to `brightness` and `colorTheme`, and the `ValueKey` in `app.dart` includes the design (`app/app_theme_key.dart`). Both go with the shim.
+>
+> **2026-12-23, Simplified S4:** literal colours in the sleep, measurements, nutrition, workouts and profile presentation files now go through `context.hxSwap` / `hxInk` or carry a `fixed-colour` reason; the exact file list is `swept` in `test/design_system/sage_literal_colours_test.dart`. Don't redo them in the literal-colour sweep. `AppColors.*` reads are untouched.
 
 **What's done.** The three Profile presentation files — `profile_view.dart` (1,642 lines), `custom_foods_view.dart`, `custom_recipes_view.dart` — are fully off `AppColors.*` and onto `context.hx.*` (89 call sites migrated, mechanical 1:1 since the shim's getter names already match `HxColors`' field names). The two sheets Profile still hand-rolled instead of using the shared shell — `_IdentitySheet` (the avatar-tap name editor) and `_AuthSheet` (Supabase sign-in/register) — are now built on `HxSheet` instead of a raw `Container` + manual grab-handle + `SingleChildScrollView`. Both needed an explicit `padding` override (`bottom: HxSpace.x5 + MediaQuery.viewInsetsOf(context).bottom`) to preserve the keyboard-avoidance the original hand-rolled version had — `HxSheet`'s default padding doesn't account for `viewInsets`, so a naive conversion would have covered the text field with the keyboard on smaller screens.
 
