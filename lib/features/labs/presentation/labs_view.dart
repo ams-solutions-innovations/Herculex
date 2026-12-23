@@ -41,46 +41,78 @@ class LabsEntryCard extends ConsumerWidget {
     final data = consent.enabled
         ? ref.watch(labsSnapshotProvider(30)).valueOrNull
         : null;
-    return dashboardCard(
-      accent: context.hx.primary,
-      onTap: () => context.push(AppRoutes.labs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final mark = cardMark(
+      context,
+      HxDoodleId.whatDoesThisMean,
+      Icon(Icons.science_outlined, color: context.hx.primary),
+    );
+    const arrow = Icon(Icons.arrow_forward_rounded, size: 20);
+    final title = Text(
+      'Herculex Labs',
+      style: Theme.of(context).textTheme.titleMedium,
+    );
+
+    Widget body({required bool narrow}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (narrow) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [mark, arrow],
+          ),
+          const SizedBox(height: 4),
+          title,
+          const SizedBox(height: 4),
+        ] else ...[
           Row(
             children: [
-              Icon(Icons.science_outlined, color: context.hx.primary),
+              mark,
               const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Herculex Labs',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              const Icon(Icons.arrow_forward_rounded, size: 20),
+              Expanded(child: title),
+              arrow,
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            !consent.enabled
-                ? 'Discover what works for you. Your data, your personal laboratory.'
-                : data?.findings
-                          .where((f) => f.delta != null || f.q != null)
-                          .firstOrNull
-                          ?.title ??
-                      "Still learning what's usual for you",
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            consent.enabled
-                ? 'Local analysis · ${consent.categories.length} categories'
-                : 'Optional · Private · Science informed',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
         ],
-      ),
+        Text(
+          !consent.enabled
+              ? 'Discover what works for you. Your data, your personal laboratory.'
+              : data?.findings
+                        .where((f) => f.delta != null || f.q != null)
+                        .firstOrNull
+                        ?.title ??
+                    "Still learning what's usual for you",
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          consent.enabled
+              ? 'Local analysis · ${consent.categories.length} categories'
+              : 'Optional · Private · Science informed',
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
+      ],
+    );
+
+    return dashboardCard(
+      accent: context.hx.primary,
+      block: HxBlock.sand,
+      onTap: () => context.push(AppRoutes.labs),
+      child: !context.hxLook.tintedCards
+          ? body(narrow: false)
+          : LayoutBuilder(
+              builder: (context, box) {
+                final card = body(narrow: box.maxWidth < 180);
+                if (!box.hasBoundedHeight) return card;
+                // A stack has a fixed height: shrink rather than overflow it.
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(width: box.maxWidth, child: card),
+                );
+              },
+            ),
     );
   }
 }

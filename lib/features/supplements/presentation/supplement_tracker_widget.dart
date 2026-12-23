@@ -2,13 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:herculex/features/supplements/presentation/supplement_edit_sheet.dart';
 import 'package:herculex/features/supplements/presentation/supplement_picker_sheet.dart';
+
+Color _accent(BuildContext context) =>
+    context.hxSwap(const Color(0xFF9B59B6), (hx) => hx.primary);
+
+Color _done(BuildContext context) =>
+    context.hxSwap(Colors.green, (hx) => hx.success);
+
+Color _streak(BuildContext context) =>
+    context.hxSwap(Colors.orange, (hx) => hx.warning);
+
+Color _onAccent(BuildContext context) =>
+    context.hxSwap(Colors.white, (hx) => hx.onPrimary);
 
 /// Dashboard widget — a checkbox-based daily supplement tracker.
 ///
@@ -41,10 +55,12 @@ class SupplementTrackerWidget extends ConsumerWidget {
     WidgetRef ref,
     SupplementDayState state,
   ) {
-    const accent = Color(0xFF9B59B6);
+    final accent = _accent(context);
+    final done = _done(context);
 
     return dashboardCard(
       accent: accent,
+      block: HxBlock.sand,
       onTap: () {
         Haptics.selection();
         context.push(AppRoutes.supplements);
@@ -59,17 +75,22 @@ class SupplementTrackerWidget extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 8, 0),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF9B59B6).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+                cardMark(
+                  context,
+                  HxDoodleId.water,
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.medication_outlined,
+                      size: 18,
+                      color: accent,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.medication_outlined,
-                    size: 18,
-                    color: Color(0xFF9B59B6),
-                  ),
+                  size: 32,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -79,7 +100,7 @@ class SupplementTrackerWidget extends ConsumerWidget {
                       Text(
                         'SUPPLEMENTS',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF9B59B6),
+                          color: accent,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
                           fontSize: 10,
@@ -114,13 +135,13 @@ class SupplementTrackerWidget extends ConsumerWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.14),
+                          color: _streak(context).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           '🔥 ${streak}d',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: Colors.orange,
+                            color: _streak(context),
                             fontWeight: FontWeight.bold,
                             fontSize: 10,
                           ),
@@ -135,8 +156,8 @@ class SupplementTrackerWidget extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: state.progress >= 1.0
-                          ? Colors.green.withValues(alpha: 0.15)
-                          : const Color(0xFF9B59B6).withValues(alpha: 0.12),
+                          ? done.withValues(alpha: 0.15)
+                          : accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -144,9 +165,7 @@ class SupplementTrackerWidget extends ConsumerWidget {
                           ? '✓ Done'
                           : '${(state.progress * 100).round()}%',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: state.progress >= 1.0
-                            ? Colors.green
-                            : const Color(0xFF9B59B6),
+                        color: state.progress >= 1.0 ? done : accent,
                         fontWeight: FontWeight.bold,
                         fontSize: 10.5,
                       ),
@@ -186,7 +205,7 @@ class SupplementTrackerWidget extends ConsumerWidget {
                     minHeight: 5,
                     backgroundColor: AppColors.surfaceVariant,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      value >= 1.0 ? Colors.green : const Color(0xFF9B59B6),
+                      value >= 1.0 ? done : accent,
                     ),
                   ),
                 ),
@@ -277,16 +296,14 @@ class _SupplementRow extends StatelessWidget {
               height: 26,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isTaken ? const Color(0xFF9B59B6) : Colors.transparent,
+                color: isTaken ? _accent(context) : Colors.transparent,
                 border: Border.all(
-                  color: isTaken
-                      ? const Color(0xFF9B59B6)
-                      : AppColors.outlineVariant,
+                  color: isTaken ? _accent(context) : AppColors.outlineVariant,
                   width: 1.8,
                 ),
               ),
               child: isTaken
-                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                  ? Icon(Icons.check, size: 16, color: _onAccent(context))
                   : null,
             ),
             const SizedBox(width: 14),
@@ -432,8 +449,8 @@ class _EmptyState extends ConsumerWidget {
               icon: const Icon(Icons.add, size: 15),
               label: const Text('Add supplement'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF9B59B6),
-                foregroundColor: Colors.white,
+                backgroundColor: _accent(context),
+                foregroundColor: _onAccent(context),
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,

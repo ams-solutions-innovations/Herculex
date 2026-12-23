@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/domain/cycle_adjuster.dart';
@@ -25,34 +27,49 @@ class CycleFocusCard extends ConsumerWidget {
         Color phaseColor;
         switch (phase) {
           case CyclePhase.menstrual:
-            phaseColor = Colors.redAccent;
+            phaseColor = Colors.redAccent; // fixed-colour: phase, inked below
             break;
           case CyclePhase.follicular:
-            phaseColor = Colors.orangeAccent;
+            phaseColor =
+                Colors.orangeAccent; // fixed-colour: phase, inked below
             break;
           case CyclePhase.ovulatory:
-            phaseColor = Colors.purpleAccent;
+            phaseColor =
+                Colors.purpleAccent; // fixed-colour: phase, inked below
             break;
           case CyclePhase.luteal:
             phaseColor = AppColors.primary;
             break;
         }
 
+        // Text in the phase colour has to read on the tile and on its chip.
+        final phaseInk = context.hxInk(
+          phaseColor,
+          tint: 0.2,
+          on: context.hxBlock(HxBlock.sand),
+        );
+
         return dashboardCard(
           accent: phaseColor,
+          block: HxBlock.sand,
           onTap: () => context.push(AppRoutes.cycle),
           padding: const EdgeInsets.all(20),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: phaseColor.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
+              cardMark(
+                context,
+                HxDoodleId.breathe,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: phaseColor.withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(phase.icon, color: phaseColor, size: 22),
                 ),
-                child: Icon(phase.icon, color: phaseColor, size: 22),
+                size: 44,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -82,7 +99,7 @@ class CycleFocusCard extends ConsumerWidget {
                                 ? 'OVERRIDE'
                                 : 'DAY ${adjustment.dayOfCycle + 1}',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: phaseColor,
+                              color: phaseInk,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -105,7 +122,7 @@ class CycleFocusCard extends ConsumerWidget {
                         Text(
                           adjustment.statusLabel,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: phaseColor,
+                            color: phaseInk,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -113,7 +130,7 @@ class CycleFocusCard extends ConsumerWidget {
                         Text(
                           'Track & Sync ›',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: phaseColor,
+                            color: phaseInk,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

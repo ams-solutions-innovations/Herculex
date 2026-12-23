@@ -7,6 +7,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/presentation/end_fast_dialog.dart';
@@ -23,6 +24,31 @@ class FastingTimerWidget extends ConsumerWidget {
     // Domain color-coding (UI-rework P1): fasting reads teal everywhere so the
     // section is recognisable at a glance.
     final accent = context.hx.domainFasting;
+    final sand = context.hxBlock(HxBlock.sand);
+    final ink = context.hxInk(accent, tint: 0.18, on: sand);
+    final onAccent = context.hxSwap(Colors.white, (hx) => hx.onPrimary);
+    final surface = BoxDecoration(
+      color: sand,
+      gradient: sand != null
+          ? null
+          : LinearGradient(
+              colors: [
+                accent.withValues(alpha: context.hx.isDark ? 0.16 : 0.12),
+                context.hx.surfaceContainerLowest,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      borderRadius: BorderRadius.circular(28),
+      border: sand != null
+          ? null
+          : Border.all(color: accent.withValues(alpha: 0.3)),
+    );
+    final mark = cardMark(
+      context,
+      HxDoodleId.coffee,
+      Icon(Icons.timelapse, color: accent, size: 20),
+    );
 
     return activeAsync.when(
       data: (active) {
@@ -63,24 +89,13 @@ class FastingTimerWidget extends ConsumerWidget {
             borderRadius: BorderRadius.circular(28),
             child: Container(
               padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    accent.withValues(alpha: context.hx.isDark ? 0.16 : 0.12),
-                    context.hx.surfaceContainerLowest,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: accent.withValues(alpha: 0.3)),
-              ),
+              decoration: surface,
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.timelapse, color: accent, size: 20),
+                      mark,
                       const SizedBox(width: 8),
                       Text(
                         isQuickFast
@@ -89,7 +104,7 @@ class FastingTimerWidget extends ConsumerWidget {
                             ? "FASTING COMPLETE"
                             : "INTERMITTENT FASTING",
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: accent,
+                          color: ink,
                           letterSpacing: 1.2,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -164,7 +179,7 @@ class FastingTimerWidget extends ConsumerWidget {
                             child: Text(
                               "${currentStage.hour}h: ${currentStage.stageName}",
                               style: TextStyle(
-                                color: accent,
+                                color: ink,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
                               ),
@@ -234,16 +249,16 @@ class FastingTimerWidget extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.stop_circle_outlined,
-                            color: Colors.white,
+                            color: onAccent,
                             size: 18,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             "END FAST",
                             style: theme.textTheme.labelLarge?.copyWith(
-                              color: Colors.white,
+                              color: onAccent,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 1.2,
                             ),
@@ -264,31 +279,20 @@ class FastingTimerWidget extends ConsumerWidget {
             borderRadius: BorderRadius.circular(28),
             child: Container(
               padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    accent.withValues(alpha: context.hx.isDark ? 0.16 : 0.12),
-                    context.hx.surfaceContainerLowest,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: accent.withValues(alpha: 0.3)),
-              ),
+              decoration: surface,
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.timelapse, color: accent, size: 20),
+                      mark,
                       const SizedBox(width: 8),
                       Text(
                         nextFast != null
                             ? "SCHEDULED FASTING"
                             : "INTERMITTENT FASTING",
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: accent,
+                          color: ink,
                           letterSpacing: 1.2,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -349,7 +353,7 @@ class FastingTimerWidget extends ConsumerWidget {
                               child: Text(
                                 "${nextFast.planLabel} · Starts in $untilStr",
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: accent,
+                                  color: ink,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
@@ -399,7 +403,7 @@ class FastingTimerWidget extends ConsumerWidget {
                       child: Text(
                         nextFast != null ? "START FAST NOW" : "START FASTING",
                         style: theme.textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
+                          color: onAccent,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
                         ),

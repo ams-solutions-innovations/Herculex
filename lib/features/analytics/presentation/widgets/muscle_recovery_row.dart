@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+
+/// Bar colour for a 0-100 recovery score: ready, on the way, not yet.
+Color recoveryBarColor(BuildContext context, int score) => switch (score) {
+  >= 70 => context.hxSwap(Colors.green, (hx) => hx.success),
+  >= 30 => context.hxSwap(Colors.amber, (hx) => hx.warning),
+  _ => context.hxSwap(Colors.red, (hx) => hx.danger),
+};
 
 /// Shared muscle-recovery bar row: name, progress bar, score, and two
 /// optional trailing pieces (an ETA chip and a status dot) that the two
@@ -30,11 +38,7 @@ class MuscleRecoveryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final barColor = recoveryScore >= 70
-        ? Colors.green
-        : recoveryScore >= 30
-        ? Colors.amber
-        : Colors.red;
+    final barColor = recoveryBarColor(context, recoveryScore);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

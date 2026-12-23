@@ -26,6 +26,7 @@ class RecoverySummaryCard extends ConsumerWidget {
 
         return dashboardCard(
           accent: context.hx.domainRecovery,
+          block: HxBlock.sleep,
           padding: EdgeInsets.symmetric(
             horizontal: isCompact ? 14 : 20,
             vertical: isCompact ? 12 : 16,
@@ -55,10 +56,15 @@ class RecoverySummaryCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Icon(
-                    Icons.battery_charging_full_outlined,
-                    size: isCompact ? 16 : 20,
-                    color: context.hx.domainRecovery,
+                  cardMark(
+                    context,
+                    HxDoodleId.breathe,
+                    Icon(
+                      Icons.battery_charging_full_outlined,
+                      size: isCompact ? 16 : 20,
+                      color: context.hx.domainRecovery,
+                    ),
+                    size: isCompact ? 32 : 40,
                   ),
                 ],
               ),
@@ -115,11 +121,10 @@ class RecoverySummaryCard extends ConsumerWidget {
                                       backgroundColor: AppColors.outlineVariant
                                           .withValues(alpha: 0.2),
                                       valueColor: AlwaysStoppedAnimation(
-                                        g.recoveryScore >= 70
-                                            ? Colors.green
-                                            : g.recoveryScore >= 30
-                                            ? Colors.amber
-                                            : Colors.red,
+                                        recoveryBarColor(
+                                          context,
+                                          g.recoveryScore,
+                                        ),
                                       ),
                                     ),
                                   ),
