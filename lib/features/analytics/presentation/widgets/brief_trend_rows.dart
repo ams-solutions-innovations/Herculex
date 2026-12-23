@@ -56,9 +56,12 @@ class _Row extends StatelessWidget {
 
 /// One measure on one line: what it is, its shape and where it is heading.
 class BriefTrendLine extends StatelessWidget {
-  const BriefTrendLine({super.key, required this.trend});
+  const BriefTrendLine({super.key, required this.trend, this.labelLines = 1});
 
   final TrendRead trend;
+
+  /// Lines the measure's name may take before it is cut off.
+  final int labelLines;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +78,7 @@ class BriefTrendLine extends StatelessWidget {
             children: [
               Text(
                 trend.source.label,
-                maxLines: 1,
+                maxLines: labelLines,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),

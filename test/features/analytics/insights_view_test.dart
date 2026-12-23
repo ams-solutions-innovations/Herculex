@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -152,6 +153,21 @@ Future<void> _pumpSage(
 }
 
 void main() {
+  testWidgets('sage: a long measure name is not cut off', (tester) async {
+    await tester.runAsync(loadAppFonts);
+    await _pumpSage(
+      tester,
+      notes: () async => _notes(),
+      size: const Size(360, 4000),
+    );
+
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Resting heart rate'),
+    );
+    expect(label.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sage: wins, then patterns, then trends', (tester) async {
     await _pumpSage(tester, notes: () async => _notes());
 
