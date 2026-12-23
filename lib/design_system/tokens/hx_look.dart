@@ -15,6 +15,7 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.useGlass,
     required this.showsDoodles,
     required this.calmHome,
+    required this.tintedCards,
   });
 
   final HxDesign design;
@@ -29,6 +30,9 @@ class HxLook extends ThemeExtension<HxLook> {
   /// Whether Home opens with the morning card and Today tiles.
   final bool calmHome;
 
+  /// Whether cards take an area colour (`context.hxBlock`).
+  final bool tintedCards;
+
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
     fontDisplay: 'SpaceGrotesk',
@@ -37,6 +41,7 @@ class HxLook extends ThemeExtension<HxLook> {
     useGlass: true,
     showsDoodles: false,
     calmHome: false,
+    tintedCards: false,
   );
 
   static const HxLook sage = HxLook(
@@ -47,6 +52,7 @@ class HxLook extends ThemeExtension<HxLook> {
     useGlass: false,
     showsDoodles: true,
     calmHome: true,
+    tintedCards: true,
   );
 
   static HxLook of(HxDesign design) => switch (design) {

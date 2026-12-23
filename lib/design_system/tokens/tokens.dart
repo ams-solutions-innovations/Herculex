@@ -3,6 +3,7 @@
 /// screen the palette (`context.hx`), spacing, radii and motion in one line.
 library;
 
+export 'hx_blocks.dart';
 export 'hx_breakpoints.dart';
 export 'hx_colors.dart';
 export 'hx_design.dart';
