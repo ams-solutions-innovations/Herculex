@@ -13,7 +13,7 @@ class _SleepVsRpeCard extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: hx.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(_cardRadius(context)),
         border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -225,12 +225,13 @@ class _HrVsTonnageCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final hx = context.hx;
     final async = ref.watch(hrVsTonnageProvider);
+    final teal = context.hxSwap(Colors.teal, (hx) => hx.domainRecovery);
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: hx.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(_cardRadius(context)),
         border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -324,7 +325,7 @@ class _HrVsTonnageCard extends ConsumerWidget {
                                   p.y,
                                   dotPainter: FlDotCirclePainter(
                                     radius: 6,
-                                    color: Colors.teal,
+                                    color: teal,
                                   ),
                                 ),
                               )
@@ -415,8 +416,8 @@ class _HrVsTonnageCard extends ConsumerWidget {
                           child: Text(
                             res.interpretation,
                             textAlign: TextAlign.end,
-                            style: const TextStyle(
-                              color: Colors.teal,
+                            style: TextStyle(
+                              color: context.hxInk(teal),
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                             ),
@@ -436,6 +437,10 @@ class _HrVsTonnageCard extends ConsumerWidget {
     );
   }
 }
+
+/// Sage rounds these like its other cards.
+double _cardRadius(BuildContext context) =>
+    context.hxLook.tintedCards ? context.hxLook.cardRadius : 20;
 
 void _showMethodologyDialog(
   BuildContext context,

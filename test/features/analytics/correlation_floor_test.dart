@@ -234,6 +234,33 @@ void main() {
     expect(find.text('Early pattern'), findsNothing);
   });
 
+  for (final (design, radius) in [
+    (HxDesign.sage, HxLook.sage.cardRadius),
+    (HxDesign.standard, 20.0),
+  ]) {
+    testWidgets('$design: the link cards have radius $radius', (t) async {
+      await _pumpNumbers(t, design, span: 20);
+
+      for (final title in ['Sleep vs. Gym RPE', 'Resting HR vs. Tonnage']) {
+        final card = t.widget<Container>(
+          find
+              .ancestor(
+                of: find.text(title),
+                matching: find.byWidgetPredicate(
+                  (w) => w is Container && w.decoration != null,
+                ),
+              )
+              .first,
+        );
+        expect(
+          (card.decoration! as BoxDecoration).borderRadius,
+          BorderRadius.circular(radius),
+          reason: title,
+        );
+      }
+    });
+  }
+
   group('the sleep page chart', () {
     Future<void> pump(WidgetTester t, HxDesign design, int span) => pumpCard(
       t,
