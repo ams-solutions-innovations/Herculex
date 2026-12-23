@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -24,11 +25,13 @@ Future<void> pumpCard(
   required ValueChanged<HomeGreetingTarget> onAction,
   double width = 390,
   double textScale = 1,
+  Brightness brightness = Brightness.light,
 }) async {
   await t.pumpWidget(
     MaterialApp(
+      themeAnimationDuration: Duration.zero,
       theme: AppTheme.buildTheme(
-        Brightness.light,
+        brightness,
         AppColorTheme.classicBlue,
         HxDesign.sage,
       ),
@@ -68,6 +71,35 @@ void main() {
     expect(find.byType(HxDoodle), findsOneWidget);
     await t.tap(find.text('Start Legs'));
     expect(taps, [HomeGreetingTarget.workouts]);
+  });
+
+  testWidgets('greeting is the yellow block with dark ink, day and night', (
+    t,
+  ) async {
+    for (final b in Brightness.values) {
+      await pumpCard(t, _greeting, onAction: (_) {}, brightness: b);
+      expect(
+        t.widget<HxCard>(find.byType(HxCard)).fill,
+        const Color(0xFFFFD84D),
+        reason: '$b',
+      );
+      for (final text in [
+        _greeting.kicker,
+        _greeting.headline,
+        _greeting.sentence,
+        _greeting.chip!,
+      ]) {
+        expect(
+          t.widget<Text>(find.text(text)).style?.color,
+          HxBlocks.heroInk,
+          reason: '$b $text',
+        );
+      }
+      expect(t.widget<HxDoodle>(find.byType(HxDoodle)).onBrightFill, isTrue);
+      final style = t.widget<FilledButton>(find.byType(FilledButton)).style!;
+      expect(style.backgroundColor!.resolve({}), HxBlocks.heroInk);
+      expect(style.foregroundColor!.resolve({}), Colors.white);
+    }
   });
 
   testWidgets('no chip when chip is null', (t) async {
