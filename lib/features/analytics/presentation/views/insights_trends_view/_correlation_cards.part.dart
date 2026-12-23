@@ -176,29 +176,34 @@ class _SleepVsRpeCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "R² FIT INDEX: ${res.r2.toStringAsFixed(2)}",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          res.interpretation,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            color: hx.primary,
+                  InsightFloor(
+                    first: res.first,
+                    last: res.last,
+                    since: 'with sleep',
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "R² FIT INDEX: ${res.r2.toStringAsFixed(2)}",
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            res.interpretation,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              color: hx.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               );
@@ -391,29 +396,34 @@ class _HrVsTonnageCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "R² FIT INDEX: ${res.r2.toStringAsFixed(2)}",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          res.interpretation,
-                          textAlign: TextAlign.end,
+                  InsightFloor(
+                    first: res.first,
+                    last: res.last,
+                    since: 'with resting heart rate',
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "R² FIT INDEX: ${res.r2.toStringAsFixed(2)}",
                           style: const TextStyle(
-                            color: Colors.teal,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            res.interpretation,
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(
+                              color: Colors.teal,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               );

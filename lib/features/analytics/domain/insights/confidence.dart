@@ -21,6 +21,12 @@ Confidence confidenceForSpan(DateTime first, DateTime last) {
   return days < solidPatternDays ? Confidence.early : Confidence.solid;
 }
 
+/// The level for sessions running from [first] to [last]. None without both.
+Confidence confidenceForSessions(DateTime? first, DateTime? last) =>
+    first == null || last == null
+    ? Confidence.hidden
+    : confidenceForSpan(first, last);
+
 /// How sure a pattern from the user's own nights is. One still emerging never
 /// reads as solid.
 Confidence patternConfidence(PersonalPattern p) {

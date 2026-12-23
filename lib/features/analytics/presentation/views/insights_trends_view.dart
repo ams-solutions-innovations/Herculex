@@ -13,6 +13,7 @@ import 'package:herculex/features/analytics/application/analytics_providers.dart
 import 'package:herculex/features/analytics/data/analytics_repository.dart';
 import 'package:herculex/features/analytics/domain/insights_week_summary.dart';
 import 'package:herculex/features/analytics/presentation/widgets/cns_recovery_cards.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insight_floor.dart';
 import 'package:herculex/features/analytics/presentation/widgets/muscle_load_card.dart';
 import 'package:herculex/features/analytics/presentation/widgets/trend_detail.dart';
 import 'package:herculex/features/labs/presentation/labs_view.dart';

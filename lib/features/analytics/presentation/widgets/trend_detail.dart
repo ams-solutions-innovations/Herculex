@@ -6,6 +6,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_trend_text.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_trends.dart';
+import 'package:herculex/features/analytics/domain/insights/confidence.dart';
+import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
 import 'package:herculex/features/analytics/presentation/widgets/trend_chart.dart';
 
 /// One measure at a time: its chart, where it is heading and what that means.
@@ -94,6 +96,13 @@ class _TrendDetailState extends ConsumerState<TrendDetail> {
       ],
     );
 
+    final note = read != null && context.hxLook.insightNotes
+        ? trendNote(read, ref.watch(clockProvider).now())
+        : null;
+    final sure = note == null || note.confidence == Confidence.hidden
+        ? null
+        : note.howSure;
+
     return [
       Text(trendTitle(source), style: muted),
       if (read == null) ...[
@@ -166,6 +175,10 @@ class _TrendDetailState extends ConsumerState<TrendDetail> {
               ),
               const SizedBox(height: HxSpace.x2),
               Text(trendMeaning(read), style: theme.textTheme.bodyMedium),
+              if (sure != null) ...[
+                const SizedBox(height: HxSpace.x2),
+                Text(sure, style: muted),
+              ],
             ],
           ),
         ),
