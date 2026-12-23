@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/features/workout_import/application/health_import_providers.dart';
 import 'package:herculex/features/workout_import/application/workout_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
@@ -24,6 +25,9 @@ sealed class WorkoutScanState {
   const WorkoutScanState();
 }
 
+/// The longest pasted text that is read.
+const maxScanTextLength = 8000;
+
 /// Choosing the screenshots.
 final class ScanPicking extends WorkoutScanState {
   final List<XFile> images;
@@ -32,14 +36,19 @@ final class ScanPicking extends WorkoutScanState {
 
 final class ScanReading extends WorkoutScanState {
   final List<XFile> images;
-  const ScanReading(this.images);
+
+  /// The pasted text being read, null while images are.
+  final String? text;
+
+  const ScanReading(this.images, {this.text});
 }
 
-/// Nothing could be read. The images are kept so the user can try again.
+/// Nothing could be read. What was sent is kept so the user can try again.
 final class ScanFailed extends WorkoutScanState {
   final String message;
   final List<XFile> images;
-  const ScanFailed(this.message, this.images);
+  final String? text;
+  const ScanFailed(this.message, this.images, {this.text});
 }
 
 /// The draft, waiting for the user. Nothing is saved yet.
@@ -57,8 +66,12 @@ final class ScanReview extends WorkoutScanState {
   /// What the draft was read from.
   final ImportSource source;
 
-  /// The known times of the workout; null estimates them from the sets.
+  /// The times of the workout; null means "finished now", with the length
+  /// estimated from the sets.
   final ScanWindow? window;
+
+  /// Whether the length of [window] still follows the number of sets.
+  final bool lengthEstimated;
 
   const ScanReview({
     required this.draft,
@@ -68,7 +81,12 @@ final class ScanReview extends WorkoutScanState {
     this.notice,
     this.source = ImportSource.photo,
     this.window,
+    this.lengthEstimated = false,
   });
+
+  /// Whether [window] comes from a health store: shown, not edited.
+  bool get hasKnownTimes =>
+      window?.healthId != null || window?.sessionId != null;
 
   ScanReview copyWith({
     ScannedWorkout? draft,
@@ -78,6 +96,7 @@ final class ScanReview extends WorkoutScanState {
     String? notice,
     bool clearNotice = false,
     ScanWindow? window,
+    bool? lengthEstimated,
   }) => ScanReview(
     draft: draft ?? this.draft,
     matches: matches ?? this.matches,
@@ -86,13 +105,18 @@ final class ScanReview extends WorkoutScanState {
     notice: clearNotice ? null : notice ?? this.notice,
     source: source,
     window: window ?? this.window,
+    lengthEstimated: lengthEstimated ?? this.lengthEstimated,
   );
 }
 
 final class ScanDone extends WorkoutScanState {
   final String headline;
   final String? detail;
-  const ScanDone(this.headline, {this.detail});
+
+  /// The workout that was logged, if one was.
+  final int? sessionId;
+
+  const ScanDone(this.headline, {this.detail, this.sessionId});
 }
 
 final workoutScanControllerProvider =
@@ -167,6 +191,117 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
     }
   }
 
+  /// Reads a pasted workout and opens the review. [window] is the workout the
+  /// text is meant to fill, when the page was opened from one.
+  Future<void> readText(String text, {ScanWindow? window}) async {
+    if (text.trim().isEmpty || state is ScanReading) return;
+    final images = _images;
+    ScanFailed failed(String message) =>
+        ScanFailed(message, images, text: text);
+    state = ScanReading(images, text: text);
+    try {
+      final draft = await ref
+          .read(workoutScanServiceProvider)
+          .readText(text.trim());
+      if (draft.isEmpty) {
+        state = failed(
+          'No exercises found in that text. Paste the whole workout, with '
+          'its sets.',
+        );
+        return;
+      }
+      final known = window ?? await _healthWindowAt(draft.startedAt);
+      state = ScanReview(
+        draft: draft,
+        matches: await ref
+            .read(workoutScanRepositoryProvider)
+            .match(draft.exercises, source: ImportSource.text),
+        title: draft.title ?? '',
+        source: ImportSource.text,
+        window: known ?? _estimate(draft.startedAt, draft.estimatedLength),
+        lengthEstimated: known == null,
+      );
+    } on WorkoutScanException catch (e) {
+      state = failed(e.message);
+    } on AiBackendException catch (e) {
+      state = failed(e.message);
+    } on Exception {
+      state = failed('Could not read the workout. Please try again.');
+    }
+  }
+
+  /// The health workout that [start] falls in: an imported summary still
+  /// waiting for its exercises, else one the store has and Herculex does not.
+  Future<ScanWindow?> _healthWindowAt(DateTime? start) async {
+    if (start == null) return null;
+    final imported = await ref
+        .read(workoutScanRepositoryProvider)
+        .healthSummaryAt(start);
+    if (imported != null) return imported;
+    // Listening keeps the autoDispose provider alive until it answers.
+    final found = ref.listen(missedHealthWorkoutsProvider.future, (_, _) {});
+    try {
+      for (final w in await found.read()) {
+        if (start.isBefore(w.start) || start.isAfter(w.end)) continue;
+        return ScanWindow(
+          startedAt: w.start,
+          endedAt: w.end,
+          caloriesKcal: w.kcal,
+          healthId: w.id,
+        );
+      }
+      return null;
+    } on Exception {
+      return null;
+    } finally {
+      found.close();
+    }
+  }
+
+  /// [length] from [start], never ending later than now.
+  ScanWindow _estimate(DateTime? start, Duration length) {
+    final now = ref.read(clockProvider).now();
+    final from = start != null && start.isBefore(now)
+        ? start
+        : now.subtract(length);
+    final end = from.add(length);
+    return ScanWindow(startedAt: from, endedAt: end.isAfter(now) ? now : end);
+  }
+
+  /// The user's own start or length for a text that carries no end.
+  void setTimes({DateTime? start, Duration? length}) {
+    final review = state;
+    if (review is! ScanReview || review.busy || review.hasKnownTimes) return;
+    final window = review.window;
+    if (window == null) return;
+    final keep = review.lengthEstimated
+        ? review.draft.estimatedLength
+        : window.endedAt.difference(window.startedAt);
+    state = review.copyWith(
+      window: _estimate(start ?? window.startedAt, length ?? keep),
+      lengthEstimated: review.lengthEstimated && length == null,
+      clearNotice: true,
+    );
+  }
+
+  /// Takes [name] for the exercise at [index], and for every other block of
+  /// the same exercise.
+  Future<void> useExercise(int index, String name) async {
+    final review = state;
+    if (review is! ScanReview || review.busy) return;
+    final exercises = review.draft.exercises;
+    if (index >= exercises.length) return;
+    final old = exercises[index].name;
+    await _redraft(
+      review,
+      review.draft.copyWith(
+        exercises: [
+          for (final e in exercises) e.name == old ? e.copyWith(name: name) : e,
+        ],
+      ),
+    );
+  }
+
   void setTitle(String title) {
     final review = state;
     if (review is! ScanReview) return;
@@ -189,7 +324,15 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
     final matches = await ref
         .read(workoutScanRepositoryProvider)
         .match(draft.exercises, source: review.source);
-    state = review.copyWith(draft: draft, matches: matches, clearNotice: true);
+    final window = review.window;
+    state = review.copyWith(
+      draft: draft,
+      matches: matches,
+      window: review.lengthEstimated && window != null
+          ? _estimate(window.startedAt, draft.estimatedLength)
+          : null,
+      clearNotice: true,
+    );
   }
 
   Future<void> saveAsTemplate() async {
@@ -237,9 +380,14 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
           busy: false,
           notice:
               'Nothing was added: it overlaps a workout you already logged '
-              'at that time. Pick another time.',
+              'at that time.${review.hasKnownTimes ? '' : ' Pick another time.'}',
         );
         return;
+      }
+      // The health workout these times came from is now in Herculex.
+      if (review.window?.healthId case final healthId?) {
+        await ref.read(handledHealthWorkoutsStoreProvider).add([healthId]);
+        ref.invalidate(missedHealthWorkoutsProvider);
       }
       await ref
           .read(importLogStoreProvider)
@@ -256,12 +404,16 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
             ),
           );
       ref.invalidate(importLogProvider);
+      final sessionId = await ref
+          .read(workoutScanRepositoryProvider)
+          .sessionIdFor(outcome.sessionUuids.first);
       state = ScanDone(
         'Logged “$title”',
         detail:
             '${outcome.sets} sets. ${_createdLine(outcome.createdExercises) ?? ''}'
                     'Undo it under Settings → Import workouts.'
                 .trim(),
+        sessionId: sessionId,
       );
     } on Exception {
       state = review.copyWith(

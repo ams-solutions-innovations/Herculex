@@ -2,6 +2,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
 import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_scan/domain/exercise_suggestions.dart';
 import 'package:herculex/features/workout_scan/domain/scan_match.dart';
 import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
@@ -45,9 +46,31 @@ class WorkoutScanRepository {
           MatchedExercise(:final exerciseId) => ScanMatch.existing(
             names[exerciseId] ?? exercise.name,
           ),
-          NewCustomExercise() => const ScanMatch.created(),
+          NewCustomExercise() => ScanMatch.created(
+            suggestions: source == ImportSource.text
+                ? [
+                    for (final s in suggestExercises(exercise.name, catalog))
+                      s.name,
+                  ]
+                : const [],
+          ),
         },
     ];
+  }
+
+  /// The times of an imported health summary that [start] falls in and that
+  /// still has nothing in it: the workout a pasted text most likely fills.
+  Future<ScanWindow?> healthSummaryAt(DateTime start) async {
+    for (final s in await _import.emptyHealthSummaries()) {
+      if (start.isBefore(s.startedAt) || start.isAfter(s.endedAt!)) continue;
+      return ScanWindow(
+        startedAt: s.startedAt,
+        endedAt: s.endedAt!,
+        caloriesKcal: s.caloriesBurned,
+        sessionId: s.id,
+      );
+    }
+    return null;
   }
 
   /// Saves the draft as a template, one set per scanned set. Exercises with
@@ -99,6 +122,11 @@ class WorkoutScanRepository {
       draft.toImportedWorkout(endedAt: endedAt, title: title, window: window),
     ]);
   }
+
+  /// The logged session behind [sessionUuid].
+  Future<int?> sessionIdFor(String sessionUuid) async => (await (_db.select(
+    _db.workoutSessions,
+  )..where((s) => s.sessionUuid.equals(sessionUuid))).getSingleOrNull())?.id;
 
   Future<int> undo(List<String> sessionUuids) => _import.undo(sessionUuids);
 

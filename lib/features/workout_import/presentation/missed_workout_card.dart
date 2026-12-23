@@ -10,6 +10,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/health_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
+import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
 /// More than this and the card only counts the rest.
@@ -90,11 +92,16 @@ class MissedWorkoutCard extends ConsumerWidget {
                     onPressed: () => context.push(AppRoutes.workoutImport),
                     child: const Text('See all'),
                   ),
-                  if (single)
+                  if (single) ...[
                     TextButton(
                       onPressed: () => _add(context, ref, workouts, open: true),
                       child: const Text('Choose exercises'),
                     ),
+                    TextButton(
+                      onPressed: () => _pasteText(context, workouts.single),
+                      child: const Text('Paste from Hevy'),
+                    ),
+                  ],
                   FilledButton(
                     onPressed: () => _add(context, ref, workouts),
                     child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
@@ -106,6 +113,25 @@ class MissedWorkoutCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Fills the found workout from pasted text, then opens what was logged.
+  Future<void> _pasteText(BuildContext context, HealthWorkout workout) async {
+    // Taken now: the card is gone once the workout is logged.
+    final router = GoRouter.of(context);
+    final id = await router.push<int>(
+      AppRoutes.workoutScan,
+      extra: WorkoutScanArgs(
+        startWithText: true,
+        window: ScanWindow(
+          startedAt: workout.start,
+          endedAt: workout.end,
+          caloriesKcal: workout.kcal,
+          healthId: workout.id,
+        ),
+      ),
+    );
+    if (id != null) unawaited(router.push(AppPaths.workoutHistory(id)));
   }
 
   Future<void> _add(

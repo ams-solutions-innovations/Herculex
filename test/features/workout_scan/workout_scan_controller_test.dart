@@ -44,6 +44,9 @@ class _FakeService implements WorkoutScanService {
   String? note;
 
   @override
+  Future<ScannedWorkout> readText(String text) async => reply;
+
+  @override
   Future<ScannedWorkout> read({
     required List<XFile> images,
     String? userNote,
@@ -107,6 +110,9 @@ class _FakeRepo implements WorkoutScanRepository {
       sessionUuids: loggedWorkouts == 0 ? const [] : const ['uuid-1'],
     );
   }
+
+  @override
+  Future<int?> sessionIdFor(String sessionUuid) async => 42;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

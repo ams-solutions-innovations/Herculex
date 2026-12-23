@@ -411,7 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.workoutScan,
-        builder: (_, _) => const WorkoutScanView(),
+        builder: (_, state) => switch (state.extra) {
+          final WorkoutScanArgs args => WorkoutScanView(
+            window: args.window,
+            startWithText: args.startWithText,
+          ),
+          _ => const WorkoutScanView(),
+        },
       ),
       GoRoute(
         path: AppRoutes.health,

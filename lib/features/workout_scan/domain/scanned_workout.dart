@@ -166,6 +166,14 @@ class ScannedWorkout {
     ],
   );
 
+  /// How long the loggable sets likely took, between 15 minutes and 2 hours.
+  Duration get estimatedLength {
+    final sets = exercises.fold(0, (sum, e) => sum + e.loggableSets.length);
+    final length = Duration(minutes: (sets * _minutesPerSet).round());
+    if (length < _shortestWorkout) return _shortestWorkout;
+    return length > _longestWorkout ? _longestWorkout : length;
+  }
+
   /// The workout as a finished session. With a [window] its times and
   /// calories are used as they are. Without one it ends at [endedAt], and the
   /// start is an estimate from the number of sets, between 15 minutes and
@@ -192,13 +200,9 @@ class ScannedWorkout {
             ],
           ),
     ];
-    final sets = imported.fold(0, (sum, e) => sum + e.sets.length);
-    var duration = Duration(minutes: (sets * _minutesPerSet).round());
-    if (duration < _shortestWorkout) duration = _shortestWorkout;
-    if (duration > _longestWorkout) duration = _longestWorkout;
     return ImportedWorkout(
       title: title,
-      startedAt: window?.startedAt ?? endedAt.subtract(duration),
+      startedAt: window?.startedAt ?? endedAt.subtract(estimatedLength),
       endedAt: window?.endedAt ?? endedAt,
       caloriesKcal: window?.caloriesKcal,
       exercises: imported,

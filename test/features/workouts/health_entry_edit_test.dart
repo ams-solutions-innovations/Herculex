@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,6 +130,21 @@ void main() {
       await tester.runAsync(db.close);
     }
   }
+
+  testWidgets('the summary offers to paste the workout, unless it carries a '
+      'photo', (tester) async {
+    final id = await healthEntry();
+    await run(tester, id, (_) async {
+      expect(find.text('Paste from Hevy'), findsOneWidget);
+      unawaited(
+        (db.update(db.workoutSessions)..where((s) => s.id.equals(id))).write(
+          const WorkoutSessionsCompanion(photoPath: Value('a.jpg')),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Paste from Hevy'), findsNothing);
+    });
+  });
 
   testWidgets('Add exercises opens the editor on that session', (tester) async {
     final id = await healthEntry();

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/features/workout_scan/domain/hevy_text_parser.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/services/ai/gemini_backend_service.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
@@ -26,6 +27,11 @@ class WorkoutScanService {
   const WorkoutScanService(this._backend);
 
   final GeminiBackend _backend;
+
+  /// Reads a pasted workout. Text copied from Hevy is read on the phone; an
+  /// empty draft means nothing was understood.
+  Future<ScannedWorkout> readText(String text) async =>
+      parseHevyText(text) ?? const ScannedWorkout();
 
   Future<ScannedWorkout> read({
     required List<XFile> images,

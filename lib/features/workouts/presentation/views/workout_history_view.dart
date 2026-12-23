@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/core/utils/clock_format.dart';
@@ -13,6 +16,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
+import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
@@ -107,6 +112,31 @@ class WorkoutHistoryView extends ConsumerWidget {
             : 'Sync failed. Please check Health Connect permissions in settings.',
         kind: success ? AppNoticeKind.success : AppNoticeKind.error,
       );
+    }
+  }
+
+  /// Fills a health summary from pasted text. The summary is replaced by a
+  /// new session, so this page is replaced by that one.
+  Future<void> _pasteText(
+    BuildContext context,
+    WorkoutSessionData entry,
+    DateTime endedAt,
+  ) async {
+    final router = GoRouter.of(context);
+    final id = await router.push<int>(
+      AppRoutes.workoutScan,
+      extra: WorkoutScanArgs(
+        startWithText: true,
+        window: ScanWindow(
+          startedAt: entry.startedAt,
+          endedAt: endedAt,
+          caloriesKcal: entry.caloriesBurned,
+          sessionId: entry.id,
+        ),
+      ),
+    );
+    if (id != null) {
+      unawaited(router.pushReplacement(AppPaths.workoutHistory(id)));
     }
   }
 
@@ -229,6 +259,15 @@ class WorkoutHistoryView extends ConsumerWidget {
                 return HealthSummaryCard(
                   session: entry,
                   onAddExercises: () => _edit(context, entry),
+                  onPasteText: switch (entry.endedAt) {
+                    // A summary with a photo is never replaced.
+                    final end? when entry.photoPath == null => () => _pasteText(
+                      context,
+                      entry,
+                      end,
+                    ),
+                    _ => null,
+                  },
                 );
               }
               return const Center(
