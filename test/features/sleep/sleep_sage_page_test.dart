@@ -10,6 +10,7 @@ import 'package:herculex/features/sleep/presentation/widgets/sleep_bedtime_chart
 import 'package:herculex/features/sleep/presentation/widgets/sleep_card_block.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_chip.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_metric_bars_card.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_patterns_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_summary_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_timeline_card.dart';
@@ -304,6 +305,28 @@ void main() {
         design == HxDesign.sage
             ? context.hxTrack
             : context.hx.outlineVariant.withValues(alpha: 0.6),
+      );
+    });
+  }
+
+  for (final b in Brightness.values) {
+    testWidgets('the pattern badge reads on its own pill, $b', (t) async {
+      await pumpSageSleep(t, brightness: b);
+      final badge = find.descendant(
+        of: find.byType(SleepPatternsCard),
+        matching: find.text('Solid'),
+      );
+      final pill = t.widget<Container>(
+        find.ancestor(of: badge, matching: find.byType(Container)).first,
+      );
+      final tile = (b == Brightness.dark ? HxBlocks.night : HxBlocks.day).sleep;
+      final ground = Color.alphaBlend(
+        (pill.decoration! as BoxDecoration).color!,
+        tile,
+      );
+      expect(
+        contrastOf(t.widget<Text>(badge).style!.color!, ground),
+        greaterThanOrEqualTo(4.5),
       );
     });
   }

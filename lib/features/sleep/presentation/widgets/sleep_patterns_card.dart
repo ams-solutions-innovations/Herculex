@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_reveal.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/domain/insights/confidence.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -89,8 +91,17 @@ class _Comparison extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    final clear = pattern.strength == PatternStrength.consistent;
+    // A simplified design says how sure it is in its own two words.
+    final floored = context.hxLook.insightNotes;
+    final clear = floored
+        ? patternConfidence(pattern) == Confidence.solid
+        : pattern.strength == PatternStrength.consistent;
     final badge = clear ? hx.success : hx.warning;
+    final badgeInk = context.hxInk(
+      badge,
+      tint: 0.15,
+      on: HxTint.fillOf(context),
+    );
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: hx.onSurfaceVariant,
       fontSize: 11,
@@ -153,9 +164,11 @@ class _Comparison extends StatelessWidget {
             borderRadius: HxRadius.pillAll,
           ),
           child: Text(
-            clear ? 'Clear pattern' : 'Early sign',
+            floored
+                ? (clear ? 'Solid' : 'Early pattern')
+                : (clear ? 'Clear pattern' : 'Early sign'),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: badge,
+              color: badgeInk,
               fontWeight: FontWeight.bold,
               fontSize: 10,
             ),

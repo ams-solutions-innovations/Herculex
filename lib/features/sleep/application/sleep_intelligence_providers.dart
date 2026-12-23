@@ -2,11 +2,12 @@
 // their vitals, the day before each night, and the patterns found in them.
 
 import 'dart:async';
-
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
+import 'package:herculex/features/analytics/domain/insights/confidence.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/domain/night_biometrics.dart';
@@ -123,6 +124,8 @@ final dayExposuresProvider = FutureProvider<Map<String, Set<DayExposure>>>((
 final personalPatternsProvider = FutureProvider<List<PersonalPattern>>((
   ref,
 ) async {
+  // Read before the first await, so a change of design is never missed.
+  final floored = ref.watch(appDesignProvider).isSimplified;
   final nights = await ref.watch(nightFeaturesProvider.future);
   final exposures = await ref.watch(dayExposuresProvider.future);
   final job = _PatternJob(
@@ -130,7 +133,13 @@ final personalPatternsProvider = FutureProvider<List<PersonalPattern>>((
     exposures: exposures,
     asOfIso: dateIso(ref.watch(clockProvider).now()),
   );
-  return compute(_findPatterns, job);
+  final found = await compute(_findPatterns, job);
+  if (!floored) return found;
+  // A simplified design claims nothing on under two weeks of data.
+  return [
+    for (final p in found)
+      if (patternConfidence(p) != Confidence.hidden) p,
+  ];
 });
 
 class _PatternJob {
