@@ -7,6 +7,7 @@ import 'package:herculex/data/local/exercise_importer.dart';
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/data/workout_scan_repository.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
@@ -190,6 +191,26 @@ void main() {
         expect(outcome.createdExercises, ['Zottman Curl Machine']);
       },
     );
+
+    test('a text workout is marked as imported from text, with the known '
+        'times', () async {
+      final window = ScanWindow(
+        startedAt: end.subtract(const Duration(minutes: 8)),
+        endedAt: end,
+        caloriesKcal: 90,
+      );
+      await repo.logAsWorkout(
+        _draft(),
+        endedAt: end,
+        title: 'Push day',
+        source: ImportSource.text,
+        window: window,
+      );
+      final session = await db.select(db.workoutSessions).getSingle();
+      expect(importSourceOf(session.notes), ImportSource.text);
+      expect(session.startedAt, window.startedAt);
+      expect(session.caloriesBurned, 90);
+    });
 
     test('the same draft at the same time twice is not doubled', () async {
       await repo.logAsWorkout(_draft(), endedAt: end, title: 'Push day');

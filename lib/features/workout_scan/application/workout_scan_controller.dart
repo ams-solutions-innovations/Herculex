@@ -6,6 +6,7 @@ import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/data/workout_scan_repository.dart';
 import 'package:herculex/features/workout_scan/data/workout_scan_service.dart';
 import 'package:herculex/features/workout_scan/domain/scan_match.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/services/ai/ai_backend_exception.dart';
@@ -18,9 +19,6 @@ final workoutScanRepositoryProvider = Provider<WorkoutScanRepository>((ref) {
     ref.watch(workoutImportRepositoryProvider),
   );
 });
-
-/// Used when the user leaves the name field empty.
-const _fallbackTitle = 'Workout from photos';
 
 sealed class WorkoutScanState {
   const WorkoutScanState();
@@ -56,12 +54,20 @@ final class ScanReview extends WorkoutScanState {
   /// Something the user should know that did not end the review.
   final String? notice;
 
+  /// What the draft was read from.
+  final ImportSource source;
+
+  /// The known times of the workout; null estimates them from the sets.
+  final ScanWindow? window;
+
   const ScanReview({
     required this.draft,
     required this.matches,
     required this.title,
     this.busy = false,
     this.notice,
+    this.source = ImportSource.photo,
+    this.window,
   });
 
   ScanReview copyWith({
@@ -71,12 +77,15 @@ final class ScanReview extends WorkoutScanState {
     bool? busy,
     String? notice,
     bool clearNotice = false,
+    ScanWindow? window,
   }) => ScanReview(
     draft: draft ?? this.draft,
     matches: matches ?? this.matches,
     title: title ?? this.title,
     busy: busy ?? this.busy,
     notice: clearNotice ? null : notice ?? this.notice,
+    source: source,
+    window: window ?? this.window,
   );
 }
 
@@ -179,7 +188,7 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
   Future<void> _redraft(ScanReview review, ScannedWorkout draft) async {
     final matches = await ref
         .read(workoutScanRepositoryProvider)
-        .match(draft.exercises);
+        .match(draft.exercises, source: review.source);
     state = review.copyWith(draft: draft, matches: matches, clearNotice: true);
   }
 
@@ -191,7 +200,7 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
     try {
       final saved = await ref
           .read(workoutScanRepositoryProvider)
-          .saveAsTemplate(review.draft, name: name);
+          .saveAsTemplate(review.draft, name: name, source: review.source);
       state = ScanDone(
         'Saved “$name” as a template',
         detail: _createdLine(saved.createdExercises),
@@ -216,7 +225,13 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
     try {
       final outcome = await ref
           .read(workoutScanRepositoryProvider)
-          .logAsWorkout(review.draft, endedAt: endedAt ?? now, title: title);
+          .logAsWorkout(
+            review.draft,
+            endedAt: endedAt ?? now,
+            title: title,
+            source: review.source,
+            window: review.window,
+          );
       if (outcome.workouts == 0) {
         state = review.copyWith(
           busy: false,
@@ -230,8 +245,8 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
           .read(importLogStoreProvider)
           .add(
             ImportLogEntry(
-              id: '${ImportSource.photo.id}-${now.microsecondsSinceEpoch}',
-              source: ImportSource.photo,
+              id: '${review.source.id}-${now.microsecondsSinceEpoch}',
+              source: review.source,
               importedAt: now,
               workouts: outcome.workouts,
               sets: outcome.sets,
@@ -260,7 +275,10 @@ class WorkoutScanController extends AutoDisposeNotifier<WorkoutScanState> {
 
   static String _titleOf(ScanReview review) {
     final title = review.title.trim();
-    return title.isEmpty ? _fallbackTitle : title;
+    if (title.isNotEmpty) return title;
+    return review.source == ImportSource.text
+        ? 'Workout from text'
+        : 'Workout from photos';
   }
 
   static String? _createdLine(List<String> created) => created.isEmpty

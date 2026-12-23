@@ -3,6 +3,7 @@ import 'package:herculex/features/workout_import/data/workout_import_repository.
 import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/domain/scan_match.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 
@@ -27,14 +28,17 @@ class WorkoutScanRepository {
   WorkoutScanRepository(this._db, this._templates, this._import);
 
   /// What each exercise would become, in order. Writes nothing.
-  Future<List<ScanMatch>> match(List<ScannedExercise> exercises) async {
+  Future<List<ScanMatch>> match(
+    List<ScannedExercise> exercises, {
+    ImportSource source = ImportSource.photo,
+  }) async {
     final catalog = await _import.catalog();
     final names = {for (final c in catalog) c.id: c.name};
     final resolver = ImportExerciseResolver(catalog);
     return [
       for (final exercise in exercises)
         switch (resolver.resolve(
-          ImportSource.photo,
+          source,
           exercise.name,
           exercise.toImportedExercise().sets,
         )) {
@@ -52,12 +56,13 @@ class WorkoutScanRepository {
   Future<SavedScanTemplate> saveAsTemplate(
     ScannedWorkout draft, {
     required String name,
+    ImportSource source = ImportSource.photo,
   }) async {
     if (draft.isEmpty) {
       throw ArgumentError.value(draft, 'draft', 'has no exercise');
     }
     final created = <String>[];
-    final resolved = await _import.resolveExercises(ImportSource.photo, [
+    final resolved = await _import.resolveExercises(source, [
       for (final e in draft.exercises) e.toImportedExercise(),
     ], created);
     final template = await _db.transaction(() async {
@@ -75,20 +80,23 @@ class WorkoutScanRepository {
     return SavedScanTemplate(template, List.unmodifiable(created));
   }
 
-  /// Logs the draft as a finished workout ending at [endedAt]. The session is
-  /// marked "Imported from Photos" and is listed in the import log, so it can
-  /// be undone like any import. A workout that overlaps one logged in
+  /// Logs the draft as a finished workout ending at [endedAt], or at the
+  /// times of [window]. The session is marked "Imported from Photos" (or
+  /// Text) and is listed in the import log, so it can be undone like any
+  /// import. A workout that overlaps one logged in
   /// Herculex is skipped: check [ImportOutcome.workouts].
   Future<ImportOutcome> logAsWorkout(
     ScannedWorkout draft, {
     required DateTime endedAt,
     required String title,
+    ImportSource source = ImportSource.photo,
+    ScanWindow? window,
   }) async {
     if (!draft.hasLoggableSets) {
       throw ArgumentError.value(draft, 'draft', 'has no set to log');
     }
-    return _import.importWorkouts(ImportSource.photo, [
-      draft.toImportedWorkout(endedAt: endedAt, title: title),
+    return _import.importWorkouts(source, [
+      draft.toImportedWorkout(endedAt: endedAt, title: title, window: window),
     ]);
   }
 

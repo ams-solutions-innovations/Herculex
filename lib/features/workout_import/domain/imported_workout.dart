@@ -10,7 +10,10 @@ enum ImportSource {
   healthConnect('health_connect', 'Health Connect'),
 
   /// A workout read from screenshots and confirmed by the user.
-  photo('workout_photo', 'Photos');
+  photo('workout_photo', 'Photos'),
+
+  /// A workout read from pasted text and confirmed by the user.
+  text('workout_text', 'Text');
 
   final String id;
   final String label;

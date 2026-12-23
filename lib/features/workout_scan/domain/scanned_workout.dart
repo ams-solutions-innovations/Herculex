@@ -7,6 +7,7 @@
 library;
 
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 
 const _kgPerLb = 0.45359237;
 
@@ -86,10 +87,14 @@ class ScannedWorkout {
   /// How many of the images sent the reading is based on.
   final int photosAnalyzed;
 
+  /// When the workout began, if the text it was read from says so.
+  final DateTime? startedAt;
+
   const ScannedWorkout({
     this.title,
     this.exercises = const [],
     this.photosAnalyzed = 0,
+    this.startedAt,
   });
 
   /// Reads the `workout_plan_photo` result. Lenient on purpose: the function
@@ -144,6 +149,7 @@ class ScannedWorkout {
     title: clearTitle ? null : title ?? this.title,
     exercises: exercises ?? this.exercises,
     photosAnalyzed: photosAnalyzed,
+    startedAt: startedAt,
   );
 
   ScannedWorkout withoutExercise(int index) => copyWith(
@@ -160,13 +166,15 @@ class ScannedWorkout {
     ],
   );
 
-  /// The workout as a finished session ending at [endedAt]. A screenshot
-  /// carries no times, so the start is an estimate from the number of sets,
-  /// between 15 minutes and 2 hours. Sets with nothing in them are left out,
-  /// and so is an exercise that has none left.
+  /// The workout as a finished session. With a [window] its times and
+  /// calories are used as they are. Without one it ends at [endedAt], and the
+  /// start is an estimate from the number of sets, between 15 minutes and
+  /// 2 hours. Sets with nothing in them are left out, and so is an exercise
+  /// that has none left.
   ImportedWorkout toImportedWorkout({
     required DateTime endedAt,
     required String title,
+    ScanWindow? window,
   }) {
     final imported = <ImportedExercise>[
       for (final exercise in exercises)
@@ -190,8 +198,9 @@ class ScannedWorkout {
     if (duration > _longestWorkout) duration = _longestWorkout;
     return ImportedWorkout(
       title: title,
-      startedAt: endedAt.subtract(duration),
-      endedAt: endedAt,
+      startedAt: window?.startedAt ?? endedAt.subtract(duration),
+      endedAt: window?.endedAt ?? endedAt,
+      caloriesKcal: window?.caloriesKcal,
       exercises: imported,
     );
   }
