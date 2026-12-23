@@ -15,7 +15,13 @@ const _listed = 3;
 /// Home: workouts done without Herculex in the last week, one tap to count
 /// them all. Takes no space when there are none.
 class MissedWorkoutCard extends ConsumerWidget {
-  const MissedWorkoutCard({super.key});
+  const MissedWorkoutCard({
+    super.key,
+    this.padding = const EdgeInsets.only(bottom: HxSpace.x6),
+  });
+
+  /// Space around the card, only while it shows.
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +33,7 @@ class MissedWorkoutCard extends ConsumerWidget {
     final single = workouts.length == 1;
     final tile = context.hxBlock(HxBlock.training);
     return Padding(
-      padding: const EdgeInsets.only(bottom: HxSpace.x6),
+      padding: padding,
       child: HxTint(
         block: HxBlock.training,
         child: HxCard(
