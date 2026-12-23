@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
@@ -93,6 +96,51 @@ void main() {
         await pumpDoodle(t, id, brightness: b);
         expect(t.takeException(), isNull, reason: '${id.name} $b');
       }
+    }
+  });
+
+  testWidgets('the blob is see-through on a night tile', (t) async {
+    final tile = HxBlocks.night.sleep;
+    final boundary = GlobalKey();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.buildTheme(
+          Brightness.dark,
+          AppColorTheme.classicBlue,
+          HxDesign.sage,
+        ),
+        home: Center(
+          child: RepaintBoundary(
+            key: boundary,
+            child: ColoredBox(
+              color: tile,
+              child: const HxDoodle(HxDoodleId.wakeUp, size: 120),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump();
+    }
+    final box =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final bytes = await t.runAsync(() async {
+      final image = await box.toImage();
+      return image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    });
+    // A point of the blob that no line or figure covers.
+    final at = (80 * 120 + 92) * 4;
+    final want = Color.alphaBlend(const Color(0x26FFFFFF), tile);
+    for (final (offset, channel) in [(0, want.r), (1, want.g), (2, want.b)]) {
+      expect(
+        bytes!.getUint8(at + offset),
+        closeTo(channel * 255, 2),
+        reason: 'channel $offset',
+      );
     }
   });
 }
