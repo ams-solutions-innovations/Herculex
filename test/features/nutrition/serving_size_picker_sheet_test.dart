@@ -279,6 +279,12 @@ void main() {
           .whereType<BoxDecoration>()
           .firstWhere((d) => d.borderRadius == HxRadius.sheetTop);
       expect(top.color!.a, 1.0);
+      // Sage's glassBorder is transparent black, which alpha turns into a line.
+      final hx = tester.element(find.byType(ServingSizePickerSheet)).hx;
+      expect(
+        (top.border! as Border).top.color.withValues(alpha: 1),
+        hx.outlineVariant.withValues(alpha: 1),
+      );
     });
   });
 }

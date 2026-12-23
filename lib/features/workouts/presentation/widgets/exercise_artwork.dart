@@ -83,7 +83,10 @@ class ExerciseArtwork extends StatelessWidget {
     final iconColor =
         glyphColor ??
         (fallbackColor != null
-            ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+            ? context.hxSwap(
+                Colors.white,
+                (hx) => fallbackColor == hx.primary ? hx.onPrimary : hx.primary,
+              )
             : AppColors.primary);
 
     final placeholder = Container(

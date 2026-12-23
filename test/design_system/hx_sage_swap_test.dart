@@ -97,4 +97,35 @@ void main() {
       }
     }
   });
+
+  test('inked colour reads on its own tinted pill', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+
+    for (final brightness in Brightness.values) {
+      final hx = AppTheme.buildTheme(
+        brightness,
+        AppColorTheme.classicBlue,
+        HxDesign.sage,
+      ).extension<HxColors>()!;
+      for (final raw in [
+        hx.macroProtein,
+        hx.macroCarbs,
+        hx.macroFat,
+        hx.macroKcal,
+      ]) {
+        final pill = Color.alphaBlend(
+          raw.withValues(alpha: 0.15),
+          hx.surfaceContainer,
+        );
+        expect(
+          contrast(inkedOnPaper(raw, hx, tint: 0.15), pill),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness $raw',
+        );
+      }
+    }
+  });
 }

@@ -269,6 +269,14 @@ class TemplatesView extends ConsumerWidget {
   }
 }
 
+/// Text on a folder. One with no colour of its own is painted in the theme's
+/// primary, where Sage needs onPrimary.
+@visibleForTesting
+Color folderArtInk(BuildContext context, {required bool custom}) => custom
+    // fixed-colour: art on the user's folder colour
+    ? Colors.white
+    : context.hxSwap(Colors.white, (hx) => hx.onPrimary);
+
 // ── Folder tile ──────────────────────────────────────────────────────────────
 
 class _FolderTile extends ConsumerWidget {
@@ -285,6 +293,7 @@ class _FolderTile extends ConsumerWidget {
       _folderColorsProvider.select((m) => m[folder.id]),
     );
     final accent = customColor != null ? Color(customColor) : hx.primary;
+    final folderInk = folderArtInk(context, custom: customColor != null);
 
     return DragTarget<WorkoutTemplateData>(
       onWillAcceptWithDetails: (details) => details.data.folderId != folder.id,
@@ -358,8 +367,7 @@ class _FolderTile extends ConsumerWidget {
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
-                                  // fixed-colour: art on the user's folder colour
-                                  color: Colors.white,
+                                  color: folderInk,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -367,8 +375,7 @@ class _FolderTile extends ConsumerWidget {
                               Text(
                                 count == 1 ? '1 template' : '$count templates',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  // fixed-colour: art on the user's folder colour
-                                  color: Colors.white.withValues(alpha: 0.82),
+                                  color: folderInk.withValues(alpha: 0.82),
                                   fontSize: 11.5,
                                 ),
                                 maxLines: 1,
@@ -1431,6 +1438,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
     final theme = Theme.of(context);
     final hx = context.hx;
     final accent = _colorValue != null ? Color(_colorValue!) : hx.primary;
+    final folderInk = folderArtInk(context, custom: _colorValue != null);
 
     return Container(
       decoration: BoxDecoration(
@@ -1501,8 +1509,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontSize: 13.5,
-                            // fixed-colour: art on the user's folder colour
-                            color: Colors.white,
+                            color: folderInk,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

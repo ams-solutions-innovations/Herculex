@@ -1343,14 +1343,14 @@ class _InsightBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          Icon(icon, size: 13, color: context.hxInk(color, tint: 0.14)),
           const SizedBox(width: 5),
           Text(
             insight.label,
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: context.hxInk(color, tint: 0.14),
             ),
           ),
         ],
@@ -1758,7 +1758,7 @@ class _NutritionPreviewState extends ConsumerState<_NutritionPreview> {
         Text(
           '$pct%',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: color,
+            color: context.hxInk(color),
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -14,20 +14,29 @@ extension HxSageSwap on BuildContext {
 
   /// A category or data colour, darkened or lightened in Sage until it reads
   /// on a card.
-  Color hxInk(Color data) =>
-      hxLook.design.isSimplified ? inkedOnPaper(data, hx) : data;
+  ///
+  /// Pass [tint] when the text sits on a chip washed with its own colour at
+  /// that opacity.
+  Color hxInk(Color data, {double tint = 0}) =>
+      hxLook.design.isSimplified ? inkedOnPaper(data, hx, tint: tint) : data;
 }
 
 /// Darkens (or at night lightens) [data] toward ink until it reads on a card.
-Color inkedOnPaper(Color data, HxColors hx) {
+Color inkedOnPaper(Color data, HxColors hx, {double tint = 0}) {
   double contrast(Color a, Color b) {
     final la = a.computeLuminance(), lb = b.computeLuminance();
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
+  // A chip washes the card with its own colour before the text lands on it.
+  final paper = Color.alphaBlend(
+    data.withValues(alpha: tint),
+    hx.surfaceContainer,
+  );
+
   for (var step = 0; step <= 10; step++) {
     final c = Color.lerp(data, hx.onSurface, step / 10)!;
-    if (contrast(c, hx.surfaceContainer) >= 4.5) return c;
+    if (contrast(c, paper) >= 4.5) return c;
   }
   return hx.onSurface;
 }

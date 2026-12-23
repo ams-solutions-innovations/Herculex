@@ -721,7 +721,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                     '${totalKcal.round()} kcal',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.macroKcal,
+                      color: context.hxInk(AppColors.macroKcal),
                     ),
                   ),
                 ],
@@ -868,7 +868,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.macroKcal,
+                    color: context.hxInk(AppColors.macroKcal, tint: 0.15),
                   ),
                 ),
               ),
@@ -1021,7 +1021,7 @@ class _MacroPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: context.hxInk(color, tint: 0.12),
         ),
       ),
     );
@@ -1048,7 +1048,7 @@ class _MacroTotalColumn extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: context.hxInk(color),
           ),
         ),
         const SizedBox(height: 2),

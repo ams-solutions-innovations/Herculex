@@ -297,6 +297,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final rim = context.hxSwap(hx.glassBorder, (hx) => hx.outlineVariant);
     final bottomPadding = MediaQuery.of(context).padding.bottom + HxSpace.x3;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final currentRounded = ((_currentDisplayWeight * 10).round()) / 10.0;
@@ -316,7 +317,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
             borderRadius: HxRadius.sheetTop,
             border: Border(
               top: BorderSide(
-                color: hx.glassBorder.withValues(alpha: hx.isDark ? 0.6 : 0.9),
+                color: rim.withValues(alpha: hx.isDark ? 0.6 : 0.9),
                 width: 1.2,
               ),
             ),
@@ -431,7 +432,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                                   ),
                                   onSurface: hx.onSurface,
                                   outline: hx.outline,
-                                  glassBorder: hx.glassBorder,
+                                  glassBorder: rim,
                                   isDragging: _isDragging,
                                 ),
                               ),

@@ -1014,7 +1014,7 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
                       Icon(
                         isUnder ? Icons.trending_down : Icons.trending_up,
                         size: 14,
-                        color: color,
+                        color: context.hxInk(color),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -1022,7 +1022,7 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
                           text,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: color,
+                            color: context.hxInk(color),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1296,7 +1296,7 @@ class _DesktopTdeeStatusCard extends ConsumerWidget {
                       Text(
                         text,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: color,
+                          color: context.hxInk(color),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1331,7 +1331,7 @@ class _DesktopCarbCyclingCard extends ConsumerWidget {
               Icon(
                 Icons.swap_horiz_rounded,
                 size: 18,
-                color: AppColors.macroCarbs,
+                color: context.hxInk(AppColors.macroCarbs),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1463,7 +1463,7 @@ class _CarbDayChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: context.hxInk(color),
             ),
           ),
         ],
@@ -2098,7 +2098,7 @@ class _MacroChip extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: color,
+            color: context.hxInk(color),
             fontWeight: FontWeight.bold,
             fontSize: 10,
           ),

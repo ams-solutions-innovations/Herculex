@@ -265,7 +265,7 @@ class _ProfileMacroSquircleBadge extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),
@@ -282,7 +282,7 @@ class _ProfileMacroSquircleBadge extends StatelessWidget {
           Text(
             subtext,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),

@@ -330,7 +330,9 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
             borderRadius: HxRadius.sheetTop,
             border: Border(
               top: BorderSide(
-                color: hx.glassBorder.withValues(alpha: hx.isDark ? 0.6 : 0.9),
+                color: context
+                    .hxSwap(hx.glassBorder, (hx) => hx.outlineVariant)
+                    .withValues(alpha: hx.isDark ? 0.6 : 0.9),
                 width: 1.2,
               ),
             ),
@@ -472,7 +474,10 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
                                     ),
                                     onSurface: hx.onSurface,
                                     outline: hx.outline,
-                                    glassBorder: hx.glassBorder,
+                                    glassBorder: context.hxSwap(
+                                      hx.glassBorder,
+                                      (hx) => hx.outlineVariant,
+                                    ),
                                     isDragging: _isDragging,
                                   ),
                                 ),

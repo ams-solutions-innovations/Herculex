@@ -505,7 +505,10 @@ class _QuickPhasePlannerSectionState
                           child: Text(
                             'Min. protein: ${minProteinG} g',
                             style: TextStyle(
-                              color: AppColors.macroProtein,
+                              color: context.hxInk(
+                                AppColors.macroProtein,
+                                tint: 0.15,
+                              ),
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -527,7 +530,10 @@ class _QuickPhasePlannerSectionState
                           child: Text(
                             'Min. calories: $minKcal kcal',
                             style: TextStyle(
-                              color: AppColors.macroKcal,
+                              color: context.hxInk(
+                                AppColors.macroKcal,
+                                tint: 0.15,
+                              ),
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -676,7 +682,7 @@ class _MacroStatBox extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontWeight: FontWeight.bold,
               fontSize: 15,
             ),
@@ -695,7 +701,7 @@ class _MacroStatBox extends StatelessWidget {
           Text(
             subtext,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),
@@ -1050,7 +1056,7 @@ class _MacroBadge extends StatelessWidget {
           Text(
             '$label: ',
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.15),
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
@@ -1058,7 +1064,7 @@ class _MacroBadge extends StatelessWidget {
           Text(
             '${grams}g',
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.15),
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -1184,7 +1190,7 @@ class ActiveScheduleView extends ConsumerWidget {
                           isBulk
                               ? Icons.trending_up_rounded
                               : Icons.trending_down_rounded,
-                          color: color,
+                          color: context.hxInk(color, tint: 0.15),
                           size: 24,
                         ),
                       ),
@@ -1207,7 +1213,7 @@ class ActiveScheduleView extends ConsumerWidget {
                                   ? '+${(-s.reducePct).toStringAsFixed(1)} % every ${s.intervalDays} days'
                                   : '−${s.reducePct.toStringAsFixed(1)} % every ${s.intervalDays} days',
                               style: TextStyle(
-                                color: color,
+                                color: context.hxInk(color),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                               ),
@@ -2107,7 +2113,7 @@ class _PreviewItem extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 14,
-            color: color,
+            color: context.hxInk(color),
           ),
         ),
         const SizedBox(height: 2),
@@ -2211,7 +2217,7 @@ class _CutBulkSheetState extends State<_CutBulkSheet> {
                     widget.isBulk
                         ? Icons.trending_up_rounded
                         : Icons.trending_down_rounded,
-                    color: color,
+                    color: context.hxInk(color),
                     size: 24,
                   ),
                   const SizedBox(width: 10),
@@ -2624,7 +2630,10 @@ class __MinimumTargetsSectionState
                               Icon(
                                 Icons.fitness_center_rounded,
                                 size: 14,
-                                color: AppColors.macroProtein,
+                                color: context.hxInk(
+                                  AppColors.macroProtein,
+                                  tint: 0.12,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -2632,7 +2641,10 @@ class __MinimumTargetsSectionState
                                   'Calculated minimum: ${resolvedMinP}g '
                                   '(${bwLb.toStringAsFixed(1)} lb @ ${minTargets.proteinValue} ${minTargets.mode.label})',
                                   style: TextStyle(
-                                    color: AppColors.macroProtein,
+                                    color: context.hxInk(
+                                      AppColors.macroProtein,
+                                      tint: 0.12,
+                                    ),
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),

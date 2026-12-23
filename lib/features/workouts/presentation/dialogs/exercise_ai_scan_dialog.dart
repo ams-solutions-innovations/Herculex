@@ -420,17 +420,25 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // fixed-colour: sits on the photo
-                        Icon(Icons.auto_awesome, size: 12, color: Colors.white),
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 12,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Identified',
                           style: TextStyle(
-                            // fixed-colour: sits on the photo
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
                           ),

@@ -338,12 +338,14 @@ class _DpPhotoTag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 1,
-          // fixed-colour: sits on the photo
-          color: Colors.white,
+          color: color == null
+              // fixed-colour: sits on the photo
+              ? Colors.white
+              : context.hxSwap(Colors.white, (hx) => hx.onPrimary),
         ),
       ),
     );

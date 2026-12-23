@@ -924,6 +924,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.carbsShare,
                         grams: per.carbsG,
@@ -934,6 +935,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.fatShare,
                         grams: per.fatG,
@@ -944,6 +946,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.proteinShare,
                         grams: per.proteinG,
@@ -1030,6 +1033,7 @@ class _MacroBreakdownCard extends StatelessWidget {
   }
 
   Widget _macroColumn(
+    BuildContext context,
     ThemeData theme, {
     required double share,
     required double grams,
@@ -1044,7 +1048,7 @@ class _MacroBreakdownCard extends StatelessWidget {
           '$pct%',
           maxLines: 1,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: color,
+            color: context.hxInk(color),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -1345,7 +1349,10 @@ class _IngredientTile extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.macroKcal,
+                                color: context.hxInk(
+                                  AppColors.macroKcal,
+                                  tint: 0.12,
+                                ),
                               ),
                             ),
                           ),
@@ -1422,7 +1429,7 @@ class _MacroPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: context.hxInk(color, tint: 0.12),
         ),
       ),
     );

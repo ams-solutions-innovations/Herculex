@@ -66,8 +66,10 @@ class _AvatarHeader extends StatelessWidget {
                 child: Icon(
                   avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
                   size: 15,
-                  // fixed-colour: glyph on the avatar colour
-                  color: Colors.black,
+                  color: avatar != null
+                      // fixed-colour: glyph on the avatar colour
+                      ? Colors.black
+                      : context.hxSwap(Colors.black, (hx) => hx.onPrimary),
                 ),
               ),
             ],
@@ -850,8 +852,10 @@ class _DesktopIdentityCard extends StatelessWidget {
                 child: Icon(
                   avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
                   size: 15,
-                  // fixed-colour: glyph on the avatar colour
-                  color: Colors.black,
+                  color: avatar != null
+                      // fixed-colour: glyph on the avatar colour
+                      ? Colors.black
+                      : context.hxSwap(Colors.black, (hx) => hx.onPrimary),
                 ),
               ),
             ],

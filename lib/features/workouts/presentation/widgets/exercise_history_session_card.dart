@@ -180,7 +180,10 @@ class _Summary extends StatelessWidget {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: hx.macroFat,
+                          color: context.hxSwap(
+                            hx.macroFat,
+                            (hx) => hx.macroFatText,
+                          ),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -420,7 +423,7 @@ class _SetBadge extends StatelessWidget {
     final solid = line.isWarmup
         ? hx.warning
         : line.isRecord
-        ? hx.macroFat
+        ? context.hxSwap(hx.macroFat, (hx) => hx.macroFatText)
         : null;
     return Container(
       constraints: const BoxConstraints(minWidth: 26, minHeight: 26),

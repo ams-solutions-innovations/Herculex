@@ -666,7 +666,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                   child: Center(
                     child: Icon(
                       Icons.fitness_center_rounded,
-                      color: hx.domainTraining,
+                      color: context.hxInk(hx.domainTraining, tint: 0.14),
                       size: 22,
                     ),
                   ),
@@ -807,7 +807,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
             ),
             child: Icon(
               Icons.checklist_rounded,
-              color: hx.domainTraining,
+              color: context.hxInk(hx.domainTraining, tint: 0.12),
               size: 28,
             ),
           ),
@@ -1005,7 +1005,7 @@ class _MicroWorkoutEditorSheetState
                   children: [
                     Icon(
                       Icons.fitness_center_rounded,
-                      color: hx.domainTraining,
+                      color: context.hxInk(hx.domainTraining),
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -1083,7 +1083,7 @@ class _MicroWorkoutEditorSheetState
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: hx.domainTraining,
+                        color: context.hxInk(hx.domainTraining),
                       ),
                     ),
                   ],

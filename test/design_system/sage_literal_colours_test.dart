@@ -96,6 +96,8 @@ const List<String> swept = [
   'lib/features/profile/presentation/widgets/greek_avatar_badge.dart',
   'lib/features/profile/presentation/widgets/greek_avatar_picker_sheet.dart',
   'lib/features/profile/presentation/widgets/sync_status_badge.dart',
+  // Review fixes
+  'lib/design_system/components/premium_button.dart',
 ];
 
 final _literal = RegExp(

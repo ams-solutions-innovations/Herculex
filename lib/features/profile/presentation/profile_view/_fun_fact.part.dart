@@ -21,7 +21,10 @@ class _ProfileFunFactCard extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.auto_awesome_rounded, color: hx.domainTraining),
+            Icon(
+              Icons.auto_awesome_rounded,
+              color: context.hxInk(hx.domainTraining),
+            ),
             const SizedBox(width: HxSpace.x3),
             Expanded(
               child: Column(
@@ -30,7 +33,7 @@ class _ProfileFunFactCard extends ConsumerWidget {
                   Text(
                     'FUN FACT',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: hx.domainTraining,
+                      color: context.hxInk(hx.domainTraining),
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
                     ),

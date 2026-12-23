@@ -148,7 +148,7 @@ class _MiniWorkoutCheckButtonState extends State<MiniWorkoutCheckButton>
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final primaryColor = hx.domainTraining;
+    final primaryColor = context.hxInk(hx.domainTraining);
     final successColor = context.hxSwap(
       const Color(0xFF10B981),
       (hx) => hx.success,
@@ -278,7 +278,7 @@ class MiniWorkoutSegmentedProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final primaryColor = hx.domainTraining;
+    final primaryColor = context.hxInk(hx.domainTraining);
     final successColor = context.hxSwap(
       const Color(0xFF10B981),
       (hx) => hx.success,
