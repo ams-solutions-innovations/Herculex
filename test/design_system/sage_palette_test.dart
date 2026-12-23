@@ -18,14 +18,14 @@ void main() {
       HxDesign.sage,
     );
     expect(identical(a, b), isTrue);
-    expect(a.background, const Color(0xFFF3EDE1));
+    expect(a.background, const Color(0xFFF6F7F3));
     expect(
       HxColors.of(
         Brightness.dark,
         AppColorTheme.pinky,
         HxDesign.sage,
       ).background,
-      const Color(0xFF13221A),
+      const Color(0xFF0B0E0D),
     );
   });
 
@@ -53,6 +53,7 @@ void main() {
       for (final fg in [
         p.onSurface,
         p.onSurfaceVariant,
+        p.secondary,
         p.primaryText,
         p.macroFatText,
         p.danger,

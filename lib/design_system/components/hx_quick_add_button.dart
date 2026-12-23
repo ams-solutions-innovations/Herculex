@@ -57,7 +57,10 @@ class HxQuickAddButton extends StatelessWidget {
                 // 28 at the bottom bar's 60 px, scaled for the rail's.
                 child: Icon(
                   Icons.add_rounded,
-                  color: glass ? hx.quickAdd : hx.onPrimary,
+                  color: glass
+                      ? hx.quickAdd
+                      // Dark ink on the orange, day and night.
+                      : (hx.isDark ? hx.background : hx.onSurface),
                   size: size * 28 / 60,
                 ),
               ),

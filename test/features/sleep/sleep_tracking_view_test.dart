@@ -120,7 +120,7 @@ void main() {
 
         expect(
           at(HxSleepStages.sageDay).arcs.single.color,
-          const Color(0xFF9DB8A3),
+          const Color(0xFFB7A6F5),
         );
         expect(
           at(HxSleepStages.sageNight).shouldRepaint(at(HxSleepStages.sageDay)),

@@ -56,7 +56,7 @@ void main() {
     );
     expect(
       day.hxSwap(Colors.redAccent, (hx) => hx.danger),
-      const Color(0xFFA63D24),
+      const Color(0xFFB3261E),
     );
     final night = await _contextFor(
       tester,
@@ -65,7 +65,7 @@ void main() {
     );
     expect(
       night.hxSwap(Colors.redAccent, (hx) => hx.danger),
-      const Color(0xFFF08A70),
+      const Color(0xFFFF9A8A),
     );
   });
 

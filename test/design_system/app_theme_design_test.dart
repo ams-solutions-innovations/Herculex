@@ -10,11 +10,11 @@ void main() {
       AppColorTheme.pinky,
       HxDesign.sage,
     );
-    expect(t.extension<HxColors>()!.background, const Color(0xFFF3EDE1));
+    expect(t.extension<HxColors>()!.background, const Color(0xFFF6F7F3));
     expect(t.extension<HxLook>()!.design, HxDesign.sage);
     expect(t.textTheme.displayLarge!.fontFamily, 'Outfit');
     expect(t.textTheme.bodyMedium!.fontFamily, 'Inter');
-    expect(t.colorScheme.primary, const Color(0xFF1F4D3A));
+    expect(t.colorScheme.primary, const Color(0xFF0B6B4B));
   });
 
   test('standard theme is unchanged', () {

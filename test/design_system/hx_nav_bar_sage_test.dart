@@ -72,6 +72,41 @@ void main() {
     }
   });
 
+  testWidgets('sage selection is ink on the card bar', (t) async {
+    await _pumpBar(t, HxDesign.sage, 0);
+    final hx = HxColors.of(
+      Brightness.light,
+      AppColorTheme.classicBlue,
+      HxDesign.sage,
+    );
+    expect(
+      t.widget<Text>(_inBar(find.text('Home'))).style!.color,
+      hx.background,
+    );
+    final pill = t.widget<AnimatedContainer>(
+      find
+          .ancestor(
+            of: _inBar(find.text('Home')),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
+    );
+    expect((pill.decoration! as BoxDecoration).color, hx.onSurface);
+  });
+
+  testWidgets('sage quick add is a dark plus on orange', (t) async {
+    await _pumpBar(t, HxDesign.sage, 0);
+    final plus = t.widget<Icon>(_inBar(find.byIcon(Icons.add_rounded)));
+    expect(
+      plus.color,
+      HxColors.of(
+        Brightness.light,
+        AppColorTheme.classicBlue,
+        HxDesign.sage,
+      ).onSurface,
+    );
+  });
+
   testWidgets('standard nav is unchanged', (t) async {
     await _pumpBar(t, HxDesign.standard, 2);
     expect(_inBar(find.text('Sleep')), findsNothing);
@@ -109,6 +144,6 @@ void main() {
     final glass = t.widget<HxGlass>(
       find.descendant(of: rail, matching: find.byType(HxGlass)).first,
     );
-    expect(glass.fill, const Color(0xFFFBF7EF));
+    expect(glass.fill, const Color(0xFFFFFFFF));
   });
 }

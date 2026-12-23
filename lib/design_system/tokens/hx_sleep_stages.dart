@@ -4,7 +4,7 @@ import 'package:herculex/design_system/tokens/hx_look.dart';
 
 /// The four sleep stage colours, from the Sleep canvas. They are data colours,
 /// so every Standard theme shares one set and a night reads the same in all of
-/// them. Sage has its own set for the cream page and one for night.
+/// them. Sage has its own set for the light page and one for night.
 @immutable
 class HxSleepStages {
   const HxSleepStages({
@@ -27,17 +27,17 @@ class HxSleepStages {
   );
 
   static const HxSleepStages sageDay = HxSleepStages(
-    deep: Color(0xFF1F4D3A),
-    light: Color(0xFF9DB8A3),
-    rem: Color(0xFF7FA36B),
-    awake: Color(0xFFE07A3F),
+    deep: Color(0xFF2E1A80),
+    light: Color(0xFFB7A6F5),
+    rem: Color(0xFF6B4FD0),
+    awake: Color(0xFFF25C05),
   );
 
   static const HxSleepStages sageNight = HxSleepStages(
-    deep: Color(0xFF9CC9AA),
-    light: Color(0xFF5E7F6C),
-    rem: Color(0xFF8E84D8),
-    awake: Color(0xFFD9844F),
+    deep: Color(0xFFD0C2FF),
+    light: Color(0xFF5A43B8),
+    rem: Color(0xFF8F76E8),
+    awake: Color(0xFFFF8A3D),
   );
 
   static HxSleepStages of(BuildContext context) {
