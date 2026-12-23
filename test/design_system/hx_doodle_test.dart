@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_doodle/hx_doodle_colors.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
@@ -11,6 +12,7 @@ Future<void> pumpDoodle(
   Brightness brightness = Brightness.light,
   double size = 120,
   String? semanticLabel,
+  bool onBrightFill = false,
 }) async {
   await t.pumpWidget(
     MaterialApp(
@@ -21,7 +23,12 @@ Future<void> pumpDoodle(
       ),
       home: Scaffold(
         body: Center(
-          child: HxDoodle(id, size: size, semanticLabel: semanticLabel),
+          child: HxDoodle(
+            id,
+            size: size,
+            semanticLabel: semanticLabel,
+            onBrightFill: onBrightFill,
+          ),
         ),
       ),
     ),
@@ -54,6 +61,21 @@ void main() {
     final day = mapperOf(t);
     await pumpDoodle(t, HxDoodleId.squatDay, brightness: Brightness.dark);
     expect(mapperOf(t), isNot(day));
+  });
+
+  testWidgets('a drawing on a bright fill keeps dark ink at night', (t) async {
+    await pumpDoodle(
+      t,
+      HxDoodleId.wakeUp,
+      brightness: Brightness.dark,
+      onBrightFill: true,
+    );
+    final day = HxColors.of(
+      Brightness.light,
+      AppColorTheme.classicBlue,
+      HxDesign.sage,
+    );
+    expect(mapperOf(t), HxDoodleColors.of(day, Brightness.light));
   });
 
   testWidgets('is hidden from semantics unless labelled', (t) async {

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
-/// Swaps the Sage day colours the drawings are authored in for the current
-/// palette. Ink, paper, clay and forest follow `context.hx`; blobs and spot
+/// Swaps the colours the drawings are authored in for the current palette. Ink, paper, clay and forest follow `context.hx`; blobs and spot
 /// colours come from [_spot] (day value, night value).
 @immutable
 class HxDoodleColors extends ColorMapper {
@@ -24,14 +23,14 @@ class HxDoodleColors extends ColorMapper {
 
   final Map<int, Color> _map;
 
-  /// Spot colours: day key -> (day, night). Night fills stay dark so the
+  /// Spot colours: authored key -> (day, night). Night fills stay dark so the
   /// light night ink reads on them.
   static const Map<int, (int, int)> _spot = {
-    0xCFE3C8: (0xCFE3C8, 0x2F5240), // blob mint
-    0xEADFC8: (0xEADFC8, 0x4A4636), // blob sand
-    0xD6E6E4: (0xD6E6E4, 0x2F5450), // blob water
-    0xF6E1D2: (0xF6E1D2, 0x5A4033), // blob / skin peach
-    0xE4E0EE: (0xE4E0EE, 0x3A3A5A), // blob lavender
+    0xCFE3C8: (0x9BE3AE, 0x178048), // blob mint
+    0xEADFC8: (0xFFE08A, 0x8A6B10), // blob sand
+    0xD6E6E4: (0x97D9F7, 0x0F719C), // blob water
+    0xF6E1D2: (0xFFB98F, 0xB24E16), // blob / skin peach
+    0xE4E0EE: (0xC4B2FF, 0x5A43B8), // blob lavender
     0xF2C46B: (0xF2C46B, 0x7A5F25), // gold
     0xBFDCD8: (0xBFDCD8, 0x3F6A66), // water fill
     0x8FC2BC: (0x8FC2BC, 0x3F6A66), // drop

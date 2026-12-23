@@ -39,7 +39,7 @@ void main() {
     );
     expect(
       n.substitute(null, 'path', 'fill', const Color(0xFFCFE3C8)),
-      const Color(0xFF2F5240),
+      const Color(0xFF178048),
     );
   });
 
@@ -47,7 +47,7 @@ void main() {
     final m = HxDoodleColors.of(night, Brightness.dark);
     expect(
       m.substitute(null, 'path', 'fill', const Color(0x80CFE3C8)),
-      const Color(0xFF2F5240),
+      const Color(0xFF178048),
     );
     expect(
       m.substitute(null, 'path', 'fill', const Color(0xFF123456)),
