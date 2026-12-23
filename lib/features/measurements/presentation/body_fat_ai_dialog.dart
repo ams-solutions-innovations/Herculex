@@ -8,6 +8,7 @@ import 'package:herculex/core/storage/local_photo_store.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/measurements/data/body_fat_ai_service.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
@@ -408,12 +409,15 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                         child: FilledButton.icon(
                           onPressed: _saving ? null : _saveToMeasurements,
                           icon: _saving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: context.hxSwap(
+                                      Colors.white,
+                                      (hx) => hx.onPrimary,
+                                    ),
                                   ),
                                 )
                               : const Icon(Icons.check_circle_outline),
@@ -430,7 +434,10 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                             ),
                           ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.green.shade700,
+                            backgroundColor: context.hxSwap(
+                              Colors.green.shade700,
+                              (hx) => hx.success,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -543,7 +550,10 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
           const SizedBox(width: 6),
           Text(
             '$label: ',
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(
+              fontSize: 12,
+              color: context.hxSwap(Colors.grey, (hx) => hx.onSurfaceVariant),
+            ),
           ),
           Text(
             value,
@@ -630,12 +640,14 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
+                            // fixed-colour: on a photo
                             color: Colors.black.withValues(alpha: 0.7),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.close,
                             size: 12,
+                            // fixed-colour: on a photo
                             color: Colors.white,
                           ),
                         ),
@@ -706,6 +718,7 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                             child: const Center(
                               child: Icon(
                                 Icons.check_circle,
+                                // fixed-colour: on a photo
                                 color: Colors.white,
                                 size: 22,
                               ),
@@ -721,6 +734,7 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
+                              // fixed-colour: on a photo
                               color: Colors.black54,
                               borderRadius: BorderRadius.circular(4),
                             ),
@@ -728,6 +742,7 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                               photo.pose.toUpperCase(),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
+                                // fixed-colour: on a photo
                                 color: Colors.white,
                                 fontSize: 8,
                                 fontWeight: FontWeight.bold,
@@ -849,10 +864,13 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.auto_awesome,
                             size: 14,
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                           ),
                           const SizedBox(width: 4),
                           Flexible(
@@ -862,8 +880,11 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                                   : 'Biometric Calculation',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.hxSwap(
+                                  Colors.white,
+                                  (hx) => hx.onPrimary,
+                                ),
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -919,7 +940,7 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                   value: '${r.leanMassKg!.toStringAsFixed(1)} kg',
                   subtitle: 'Lean body mass',
                   icon: Icons.fitness_center,
-                  accentColor: Colors.blueAccent,
+                  accentColor: context.hxInk(Colors.blueAccent),
                 ),
               ),
               const SizedBox(width: 12),
@@ -929,7 +950,7 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
                   value: '${r.fatMassKg!.toStringAsFixed(1)} kg',
                   subtitle: 'Body fat',
                   icon: Icons.pie_chart_outline,
-                  accentColor: Colors.orangeAccent,
+                  accentColor: context.hxInk(Colors.orangeAccent),
                 ),
               ),
             ],
@@ -1072,18 +1093,29 @@ class _BodyFatAiDialogState extends ConsumerState<BodyFatAiDialog> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade900.withValues(alpha: 0.2),
+        color: context.hxSwap(
+          Colors.red.shade900.withValues(alpha: 0.2),
+          (hx) => hx.danger.withValues(alpha: 0.10),
+        ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade400),
+        border: Border.all(
+          color: context.hxSwap(Colors.red.shade400, (hx) => hx.danger),
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade300),
+          Icon(
+            Icons.error_outline,
+            color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               error,
-              style: TextStyle(color: Colors.red.shade300, fontSize: 12),
+              style: TextStyle(
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+                fontSize: 12,
+              ),
             ),
           ),
         ],

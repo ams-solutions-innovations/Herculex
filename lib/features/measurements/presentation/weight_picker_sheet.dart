@@ -433,6 +433,10 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                                   currentWeight: _currentDisplayWeight,
                                   isMetric: _isMetric,
                                   primaryColor: hx.primary,
+                                  pipColor: context.hxSwap(
+                                    Colors.white,
+                                    (hx) => hx.onPrimary,
+                                  ),
                                   onSurface: hx.onSurface,
                                   outline: hx.outline,
                                   glassBorder: hx.glassBorder,

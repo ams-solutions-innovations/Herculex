@@ -13,6 +13,12 @@ const List<String> swept = [
   'lib/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart',
   'lib/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart',
   'lib/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart',
+  // Log weight and measurements
+  'lib/features/measurements/presentation/body_fat_ai_dialog.dart',
+  'lib/features/measurements/presentation/measurements_view.dart',
+  'lib/features/measurements/presentation/metric_detail_view.dart',
+  'lib/features/measurements/presentation/weigh_in_extras.dart',
+  'lib/features/measurements/presentation/weight_picker_sheet/_painter.part.dart',
 ];
 
 final _literal = RegExp(

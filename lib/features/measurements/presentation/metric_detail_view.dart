@@ -8,6 +8,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
@@ -161,11 +162,23 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
                             : ((widget.metric == 'bodyweight' ||
                                       widget.metric == 'body_fat')
                                   ? (diffTotal < 0
-                                        ? Colors.green
-                                        : Colors.orange)
+                                        ? context.hxSwap(
+                                            Colors.green,
+                                            (hx) => hx.success,
+                                          )
+                                        : context.hxSwap(
+                                            Colors.orange,
+                                            (hx) => hx.warning,
+                                          ))
                                   : (diffTotal > 0
-                                        ? Colors.green
-                                        : Colors.blue)),
+                                        ? context.hxSwap(
+                                            Colors.green,
+                                            (hx) => hx.success,
+                                          )
+                                        : context.hxSwap(
+                                            Colors.blue,
+                                            (hx) => hx.domainRecovery,
+                                          ))),
                       ),
                     ),
                   ],
@@ -397,6 +410,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
                   return LineTooltipItem(
                     '${spot.y.toStringAsFixed(1)} $_unit\n',
                     const TextStyle(
+                      // fixed-colour: chart tooltip on its own dark bubble
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -405,6 +419,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
                       TextSpan(
                         text: formattedDate,
                         style: const TextStyle(
+                          // fixed-colour: chart tooltip on its own dark bubble
                           color: Colors.white70,
                           fontWeight: FontWeight.normal,
                           fontSize: 11,
@@ -702,7 +717,12 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -980,7 +1000,7 @@ class _TargetWeightSection extends ConsumerWidget {
                   subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: (diff != null && diff.abs() < 0.05)
-                        ? Colors.green
+                        ? context.hxSwap(Colors.green, (hx) => hx.success)
                         : AppColors.primary,
                     fontWeight: FontWeight.w500,
                   ),

@@ -426,7 +426,9 @@ class ScalePhotoButton extends ConsumerWidget {
       onPressed: () => showDialog<void>(
         context: context,
         builder: (dialog) => Dialog.fullscreen(
-          backgroundColor: Colors.black,
+          backgroundColor:
+              // fixed-colour: full-screen photo viewer
+              Colors.black,
           child: Stack(
             children: [
               Positioned.fill(
@@ -437,6 +439,7 @@ class ScalePhotoButton extends ConsumerWidget {
                     errorBuilder: (_, _, _) => const Center(
                       child: Icon(
                         Icons.broken_image_outlined,
+                        // fixed-colour: full-screen photo viewer
                         color: Colors.white54,
                       ),
                     ),
@@ -448,7 +451,11 @@ class ScalePhotoButton extends ConsumerWidget {
                   alignment: Alignment.topRight,
                   child: IconButton(
                     tooltip: 'Close',
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      // fixed-colour: full-screen photo viewer
+                      color: Colors.white,
+                    ),
                     onPressed: () => Navigator.of(dialog).pop(),
                   ),
                 ),

@@ -242,6 +242,7 @@ class _ScaleSemicirclePainter extends CustomPainter {
   final double currentWeight;
   final bool isMetric;
   final Color primaryColor;
+  final Color pipColor;
   final Color onSurface;
   final Color outline;
   final Color glassBorder;
@@ -251,6 +252,7 @@ class _ScaleSemicirclePainter extends CustomPainter {
     required this.currentWeight,
     required this.isMetric,
     required this.primaryColor,
+    required this.pipColor,
     required this.onSurface,
     required this.outline,
     required this.glassBorder,
@@ -391,7 +393,7 @@ class _ScaleSemicirclePainter extends CustomPainter {
     canvas.drawCircle(pipCenter, 6.0, pipGlowPaint);
 
     final pipInnerPaint = Paint()
-      ..color = Colors.white
+      ..color = pipColor
       ..style = PaintingStyle.fill;
     canvas.drawCircle(pipCenter, 2.8, pipInnerPaint);
   }
@@ -400,6 +402,7 @@ class _ScaleSemicirclePainter extends CustomPainter {
   bool shouldRepaint(covariant _ScaleSemicirclePainter oldDelegate) {
     return oldDelegate.currentWeight != currentWeight ||
         oldDelegate.isDragging != isDragging ||
-        oldDelegate.primaryColor != primaryColor;
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.pipColor != pipColor;
   }
 }
