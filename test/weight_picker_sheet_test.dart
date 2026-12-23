@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -371,6 +373,52 @@ void main() {
       await tester.pumpAndSettle();
 
       expectClosed(tester);
+    });
+
+    testWidgets('sage sheet is flat and opaque', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              HxDesign.sage,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () =>
+                      WeightPickerSheet.show(context, initialKg: 80.0),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(WeightPickerSheet),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
+      final top = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(WeightPickerSheet),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((d) => d.borderRadius == HxRadius.sheetTop);
+      expect(top.color!.a, 1.0);
     });
   });
 }

@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// back fails here: route it through `hxSwap` / `hxInk`, or, when the colour is
 /// meant to be the same in every design, mark it `// fixed-colour: <reason>`
 /// (or wrap a block in `// fixed-colour-start: <reason>` / `-end`).
-const List<String> swept = [];
+const List<String> swept = [
+  'lib/design_system/components/hx_frost.dart',
+  'lib/features/workouts/presentation/widgets/live_workout_banner.dart',
+];
 
 final _literal = RegExp(
   r'(?<![A-Za-z0-9_])(Color\(0x|Color\.from(ARGB|RGBO)\(|Colors\.(?!transparent)[a-zA-Z])',

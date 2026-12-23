@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
+import 'package:herculex/design_system/components/hx_frost.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -318,11 +318,13 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
 
     return ClipRRect(
       borderRadius: HxRadius.sheetTop,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: HxFrost(
+        sigma: 20,
         child: Container(
           decoration: BoxDecoration(
-            color: hx.surfaceContainer.withValues(
+            color: HxFrost.fill(
+              context,
+              hx.surfaceContainer,
               alpha: hx.isDark ? 0.90 : 0.96,
             ),
             borderRadius: HxRadius.sheetTop,

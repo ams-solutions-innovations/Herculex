@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_frost.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
@@ -92,8 +93,8 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(999),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: HxFrost(
+          sigma: 16,
           child: GestureDetector(
             onTap: () {
               Haptics.selection();
@@ -113,9 +114,17 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
+                  // Without glass the fill is solid, so the screen behind
+                  // cannot show through it.
                   colors: [
-                    AppColors.primary.withValues(alpha: 0.25),
-                    AppColors.primary.withValues(alpha: 0.1),
+                    context.hxSwap(
+                      AppColors.primary.withValues(alpha: 0.25),
+                      (hx) => hx.primaryContainer,
+                    ),
+                    context.hxSwap(
+                      AppColors.primary.withValues(alpha: 0.1),
+                      (hx) => hx.primaryContainer,
+                    ),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -144,8 +153,11 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
                                         session.name!.isNotEmpty)
                                     ? '$bannerIcon ${session.name!}'
                                     : '$bannerIcon Workout in Progress',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: context.hxSwap(
+                                    Colors.white,
+                                    (hx) => hx.onSurface,
+                                  ),
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                 ),
@@ -158,7 +170,10 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
                         Text(
                           exerciseName,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: context.hxSwap(
+                              Colors.white.withValues(alpha: 0.8),
+                              (hx) => hx.onSurfaceVariant,
+                            ),
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -218,7 +233,10 @@ class _LiveWorkoutBannerState extends ConsumerState<LiveWorkoutBanner> {
                         bannerAtTop
                             ? Icons.keyboard_arrow_down_rounded
                             : Icons.keyboard_arrow_up_rounded,
-                        color: Colors.white,
+                        color: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                         size: 26,
                       ),
                     ),
@@ -263,8 +281,11 @@ class _PulsingDotState extends State<_PulsingDot>
       child: Container(
         width: 8,
         height: 8,
-        decoration: const BoxDecoration(
-          color: Color(0xFF30D158), // iOS green
+        decoration: BoxDecoration(
+          color: context.hxSwap(
+            const Color(0xFF30D158), // iOS green
+            (hx) => hx.success,
+          ),
           shape: BoxShape.circle,
         ),
       ),

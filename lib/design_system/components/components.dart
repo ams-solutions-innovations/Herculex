@@ -8,6 +8,7 @@ export 'hx_connect_to_load.dart';
 export 'hx_content_width.dart';
 export 'hx_doodle.dart';
 export 'hx_empty_figure.dart';
+export 'hx_frost.dart';
 export 'hx_glass.dart';
 export 'hx_layout_scope.dart';
 export 'hx_load_error.dart';

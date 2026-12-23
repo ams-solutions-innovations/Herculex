@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart';
 
 void main() {
@@ -226,5 +228,57 @@ void main() {
         expect(ctrl.text, '100');
       },
     );
+
+    testWidgets('sage sheet is flat and opaque', (tester) async {
+      final ctrl = TextEditingController(text: '40');
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              HxDesign.sage,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => ServingSizePickerSheet.show(
+                    context,
+                    quantityController: ctrl,
+                    isFood: true,
+                    selectedUnit: 'g',
+                    availableUnits: const ['g'],
+                    onUnitSelected: (_) {},
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(ServingSizePickerSheet),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      );
+      final top = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(ServingSizePickerSheet),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((d) => d.borderRadius == HxRadius.sheetTop);
+      expect(top.color!.a, 1.0);
+    });
   });
 }
