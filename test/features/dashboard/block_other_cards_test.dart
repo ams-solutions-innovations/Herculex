@@ -218,6 +218,32 @@ void main() {
       expect(_surface(t, FastingTimerWidget).border, isNull);
     });
 
+    testWidgets('an untaken supplement shows its empty circle, $b', (t) async {
+      Color ring() => t
+          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((d) => d.shape == BoxShape.circle)
+          .border!
+          .top
+          .color;
+      for (final design in HxDesign.values) {
+        await pumpCard(
+          t,
+          const SupplementTrackerWidget(),
+          overrides: _supplements(taken: false),
+          brightness: b,
+          design: design,
+        );
+        if (design == HxDesign.standard) {
+          expect(ring(), paletteOf(design, b).outlineVariant);
+        } else {
+          final tile = blocks.fill(HxBlock.sand);
+          expect(contrastOf(ring(), tile), greaterThanOrEqualTo(3));
+        }
+      }
+    });
+
     testWidgets('supplement marks follow the palette, $b', (t) async {
       await pumpCard(
         t,
@@ -236,6 +262,22 @@ void main() {
       );
       expect(t.widget<Text>(find.text('✓ Done')).style!.color, Colors.green);
       expect(t.widget<Icon>(find.byIcon(Icons.check)).color, Colors.white);
+    });
+  }
+
+  for (final active in [true, false]) {
+    testWidgets('fasting title fits at larger text, active $active', (t) async {
+      for (final scale in [1.3, 1.5]) {
+        await pumpCard(
+          t,
+          const FastingTimerWidget(),
+          overrides: _fast(active: active),
+          width: 312,
+          textScale: scale,
+        );
+        expect(find.text('INTERMITTENT FASTING'), findsOneWidget);
+        expect(t.takeException(), isNull, reason: 'at $scale');
+      }
     });
   }
 

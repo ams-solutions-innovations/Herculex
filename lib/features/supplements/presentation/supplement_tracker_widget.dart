@@ -298,7 +298,12 @@ class _SupplementRow extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: isTaken ? _accent(context) : Colors.transparent,
                 border: Border.all(
-                  color: isTaken ? _accent(context) : AppColors.outlineVariant,
+                  color: isTaken
+                      ? _accent(context)
+                      : context.hxSwap(
+                          AppColors.outlineVariant,
+                          (hx) => hx.secondary,
+                        ),
                   width: 1.8,
                 ),
               ),

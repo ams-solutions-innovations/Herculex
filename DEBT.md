@@ -86,8 +86,19 @@ Still using Standard colours or hard to read in Sage:
 Seen while rebuilding the Home cards (2026-12-23). The Standard ones were there
 before and were left alone, because Standard must not change:
 
-- Standard: Labs at half width overflows a 184 px stack by about 70 px, and the
-  workout launcher by 3 px.
+- Standard: the workout launcher overflows a 184 px stack by 3 px.
 - Standard: the number cards overflow at text scale 2.0.
 - The fasting card ignores the card-shape setting (its radius is fixed at 28).
 - `dashboard_customize_sheet.dart` is 698 lines.
+
+From the final review, Sage only, not fixed:
+
+- Grey tracks and outlines nearly vanish on tinted tiles by day (about 1.04:1):
+  macro bars, the supplements bar, the fasting ring, and the "View" and
+  "Search" button borders. `BlockFigure`'s track (`onSurface` at 12%) is the
+  model to share. The carbs bar is about 2:1 on the food tile.
+- "3/3 Done" on the mini workouts card is about 3.7:1 by day.
+- `dimTexts` in `test/support/card_harness.dart` measures text against the card,
+  not against the chip it sits on.
+- The cycle card's title row overflows from text scale 1.15, a few pixels more
+  than Standard.

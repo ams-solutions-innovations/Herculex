@@ -97,17 +97,22 @@ class FastingTimerWidget extends ConsumerWidget {
                     children: [
                       mark,
                       const SizedBox(width: 8),
-                      Text(
-                        isQuickFast
-                            ? "QUICK FAST"
-                            : isOverTarget
-                            ? "FASTING COMPLETE"
-                            : "INTERMITTENT FASTING",
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: ink,
-                          letterSpacing: 1.2,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isQuickFast
+                                ? "QUICK FAST"
+                                : isOverTarget
+                                ? "FASTING COMPLETE"
+                                : "INTERMITTENT FASTING",
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: ink,
+                              letterSpacing: 1.2,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -287,15 +292,20 @@ class FastingTimerWidget extends ConsumerWidget {
                     children: [
                       mark,
                       const SizedBox(width: 8),
-                      Text(
-                        nextFast != null
-                            ? "SCHEDULED FASTING"
-                            : "INTERMITTENT FASTING",
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: ink,
-                          letterSpacing: 1.2,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            nextFast != null
+                                ? "SCHEDULED FASTING"
+                                : "INTERMITTENT FASTING",
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: ink,
+                              letterSpacing: 1.2,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],

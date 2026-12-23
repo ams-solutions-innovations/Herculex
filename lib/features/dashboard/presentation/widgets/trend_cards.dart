@@ -185,6 +185,77 @@ class _TrendPreviewCard extends ConsumerWidget {
   final VoidCallback onTap;
   final double? targetValue;
 
+  /// Narrowest inside width that fits the drawing and the text side by side.
+  static const double _oneRowWidth = 220;
+
+  /// Label, value and chevron, with the drawing in front of them. In a half
+  /// card the drawing would squeeze the text to about 6 px, so there it sits
+  /// above, next to the chevron, and the text gets the full width.
+  Widget _header(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: hx.secondary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+              fontSize: 10,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    );
+    final chevron = Icon(Icons.chevron_right, size: 20, color: hx.secondary);
+
+    Widget oneRow({Widget? drawing}) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (drawing != null) ...[drawing, const SizedBox(width: HxSpace.x2)],
+        Expanded(child: text),
+        const SizedBox(width: 6),
+        chevron,
+      ],
+    );
+
+    if (!context.hxLook.showsDoodles) return oneRow();
+    final drawing = HxDoodle(doodle, size: 36);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth >= _oneRowWidth
+          ? oneRow(drawing: drawing)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [drawing, chevron],
+                ),
+                const SizedBox(height: 4),
+                text,
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -220,49 +291,7 @@ class _TrendPreviewCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (context.hxLook.showsDoodles) ...[
-                HxDoodle(doodle, size: 36),
-                const SizedBox(width: HxSpace.x2),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: hx.secondary,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        value,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right, size: 20, color: hx.secondary),
-            ],
-          ),
+          _header(context),
           const SizedBox(height: 6),
           SizedBox(
             height: 48,

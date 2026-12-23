@@ -182,18 +182,53 @@ void main() {
     }
   });
 
-  testWidgets('food cards fit their slots', (t) async {
-    for (final (card, overrides, widths, heights) in [
+  // A FittedBox never overflows, so check the size the text is painted at.
+  testWidgets('half-width trend cards stay readable', (t) async {
+    double painted(String text) {
+      final box = t.renderObject<RenderBox>(find.text(text));
+      final scale =
+          (box.localToGlobal(const Offset(100, 0)) -
+                  box.localToGlobal(Offset.zero))
+              .dx /
+          100;
+      return t.widget<Text>(find.text(text)).style!.fontSize! * scale;
+    }
+
+    for (final (card, value, label) in [
       (
         const CalorieTrendPreviewCard(),
-        _trends,
-        [halfCardWidth, 312.0],
-        [null, 138.0, 184.0],
+        '2150 kcal/day',
+        'AVG. DAILY INTAKE · 7D',
       ),
+      (const BodyweightTrendPreviewCard(), '80.4 kg', 'BODYWEIGHT'),
+    ]) {
+      Future<(double, double)> sizes(HxDesign design) async {
+        await pumpCard(
+          t,
+          card,
+          overrides: _trends,
+          width: halfCardWidth,
+          design: design,
+        );
+        return (painted(value), painted(label));
+      }
+
+      final standard = await sizes(HxDesign.standard);
+      final sage = await sizes(HxDesign.sage);
+      expect(find.byType(HxDoodle), findsOneWidget);
+      expect(sage.$1, greaterThanOrEqualTo(standard.$1), reason: value);
+      expect(sage.$2, greaterThanOrEqualTo(standard.$2), reason: label);
+    }
+  });
+
+  testWidgets('food cards fit their slots', (t) async {
+    // Stacks (the fixed heights) are always full width.
+    for (final (card, overrides, widths, heights) in [
+      (const CalorieTrendPreviewCard(), _trends, [312.0], [null, 138.0, 184.0]),
       (
         const BodyweightTrendPreviewCard(),
         _trends,
-        [halfCardWidth, 312.0],
+        [312.0],
         [null, 138.0, 184.0],
       ),
       (
@@ -202,6 +237,8 @@ void main() {
         [halfCardWidth, 312.0],
         [null, 184.0],
       ),
+      (const CalorieTrendPreviewCard(), _trends, [halfCardWidth], [null]),
+      (const BodyweightTrendPreviewCard(), _trends, [halfCardWidth], [null]),
       (const QuickScanWidget(), <Override>[], [312.0], [null, 184.0]),
     ]) {
       for (final width in widths) {
