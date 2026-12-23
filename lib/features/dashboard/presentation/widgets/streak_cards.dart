@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/streaks.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/block_figure.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 
@@ -19,6 +22,8 @@ class NutritionStreakCard extends ConsumerWidget {
       unit: s.current == 1 ? 'day' : 'days',
       streak: s,
       color: AppColors.macroProtein,
+      block: HxBlock.food,
+      doodle: HxDoodleId.meals,
       onTap: () =>
           ref.read(mainTabIndexProvider.notifier).state = MainTab.food.index,
     );
@@ -39,6 +44,8 @@ class WorkoutStreakCard extends ConsumerWidget {
       unit: s.current == 1 ? 'week' : 'weeks',
       streak: s,
       color: AppColors.primary,
+      block: HxBlock.training,
+      doodle: HxDoodleId.squatDay,
       onTap: () =>
           ref.read(mainTabIndexProvider.notifier).state = MainTab.train.index,
     );
@@ -51,6 +58,8 @@ class _StreakPill extends StatelessWidget {
   final String unit;
   final Streak streak;
   final Color color;
+  final HxBlock block;
+  final HxDoodleId doodle;
   final VoidCallback? onTap;
 
   const _StreakPill({
@@ -59,6 +68,8 @@ class _StreakPill extends StatelessWidget {
     required this.unit,
     required this.streak,
     required this.color,
+    required this.block,
+    required this.doodle,
     this.onTap,
   });
 
@@ -70,6 +81,30 @@ class _StreakPill extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 220;
+
+        if (context.hxLook.tintedCards) {
+          return DashboardPill(
+            onTap: onTap,
+            block: block,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 14 : 20,
+              vertical: isCompact ? 12 : 14,
+            ),
+            child: BlockFigure(
+              doodle: doodle,
+              label: label.toUpperCase(),
+              value: '${streak.current} $unit',
+              hint: streak.best > 0 ? 'Best ${streak.best} $unit' : null,
+              action: streak.activeToday && streak.current > 0
+                  ? Icon(
+                      Icons.local_fire_department,
+                      size: 20,
+                      color: context.hx.onSurface,
+                    )
+                  : null,
+            ),
+          );
+        }
 
         if (isCompact) {
           return DashboardPill(

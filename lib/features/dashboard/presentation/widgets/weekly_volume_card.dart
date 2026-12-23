@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/block_figure.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 
 /// This week's total volume mini-card (§18). Tapping navigates to the dedicated
@@ -24,6 +26,7 @@ class WeeklyVolumeMiniCard extends ConsumerWidget {
 
         return DashboardPill(
           color: context.hx.domainTraining,
+          block: HxBlock.training,
           padding: EdgeInsets.symmetric(
             horizontal: isCompact ? 14 : 20,
             vertical: isCompact ? 12 : 16,
@@ -32,7 +35,23 @@ class WeeklyVolumeMiniCard extends ConsumerWidget {
             Haptics.selection();
             context.push(AppRoutes.muscleVolume);
           },
-          child: isCompact
+          child: context.hxLook.tintedCards
+              ? volume.when(
+                  data: (v) => BlockFigure(
+                    doodle: HxDoodleId.squatDay,
+                    label: 'TOTAL VOLUME',
+                    value: '${v.totalSets} sets',
+                    hint: 'this week',
+                  ),
+                  loading: () => const Center(
+                    child: SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                  error: (e, _) => const Icon(Icons.error_outline, size: 18),
+                )
+              : isCompact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
