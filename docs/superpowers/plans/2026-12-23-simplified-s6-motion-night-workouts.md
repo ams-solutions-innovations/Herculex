@@ -21,6 +21,8 @@ From the founder, 2026-12-23:
 
 From the S6 row: open and fold, scroll depth on Home, number roll, set tick, PR moment, breathing ring, living figure, automatic day/night, Calm motion switch.
 
+Added by the founder on 2026-12-23, after reading the first version: 4-7-8 breathing with guiding text, the two extras from the boards (Drawings switch, plates on the bar), and more drawings and animation across the app.
+
 **Order:** A → B → C → D → E. A and B can be merged and put on the phone before C starts.
 
 ## Decisions
@@ -28,18 +30,20 @@ From the S6 row: open and fold, scroll depth on Home, number roll, set tick, PR 
 | # | Decision | Why |
 |---|---|---|
 | 1 | Sunset is computed from the phone's time zone using a bundled table of zone coordinates. | No location prompt. Expected error is minutes in small zones, up to about an hour in very wide ones. |
-| 2 | Breathing stays **4 in / 6 out**, as shipped. The boards show 4-7-8. | It is an existing feature; only its look changes here. Switching later is one `BreathingCycle` value. |
-| 3 | The board's "Drawings" switch is **not** built. | It is not in the S6 row. |
-| 4 | The board's plate sliding onto a bar is **not** built; the set tick is. | D8 names the tick only, and `active_exercise_card.dart` (2,709 lines) is owned by UI-rework Phase 7. |
+| 2 | Breathing becomes **4 in / 7 hold / 8 out**, with a line saying what to do and a countdown, in **both** designs. | Founder, 2026-12-23. Two different breathing exercises would be the same odd split as the workout card. |
+| 3 | The "Drawings" switch from the SageNight board **is** built: on by default, off shows plain icons. | Founder, 2026-12-23: a true visual upgrade with animations and drawings. |
+| 4 | The plates sliding onto a bar **are** built, one pair per finished set, as a separate widget. | Same. `active_exercise_card.dart` (2,709 lines, owned by UI-rework Phase 7) only gets the line that places it. |
 | 5 | Training and Meals tiles switch tabs, so they lift on tap but do not grow. Sleep and Steps push a page, so they grow and fold. | A tab has no "back" to fold into. |
 | 6 | Auto night ends at sunrise. It never switches during an active workout, with a sheet or dialog open, or while typing; it waits. | Changing brightness rebuilds the whole tree (`appThemeKey`). |
 | 7 | Auto and Calm motion appear only in Sage. Standard keeps Light / System / Dark. | Standard stays untouched. |
 | 8 | Editing an Apple Health workout never writes back to Apple Health. | It would create a duplicate there. |
+| 9 | Six new drawings (17 of the 20 allowed by D5). The founder approves them on one sheet before they are placed. | They set the app's character, and a rejected drawing is cheap before wiring. |
+| 10 | Pasted text never guesses an exercise. A near match is offered as a suggestion to tap. | The importer's own rule: a wrong match merges two PR histories. |
 
 ## Global Constraints
 
-- Parts A and B behave identically in both designs. In C and D, Standard must not change.
-- D8: "Motion is limited to the patterns on the canvas". "Nothing delays a log." "Reduced motion turns everything into fades."
+- Parts A and B behave identically in both designs. In C and D, Standard must not change, except the breathing guide (Task 12).
+- D8: "Motion is limited to the patterns on the canvas". The plates (SageLife board) are one of them. "Nothing delays a log." "Reduced motion turns everything into fades."
 - Calm or reduced motion: a 200 ms cross-fade; nothing moves with scroll.
 - No drift schema change. UI goes through repositories. AI never writes to the database; the user confirms.
 - Files ≤ 600 lines; imports `package:herculex/...`; routes from `AppRoutes`/`AppPaths`; time through `Clock`; day math through `addDays`.
@@ -52,7 +56,7 @@ From the S6 row: open and fold, scroll depth on Home, number roll, set tick, PR 
 1. **Text that is not a workout, or is half one** (a chat message, a link only): say what is missing and keep the text; never open an empty review. → Task 5
 2. **The same workout arriving twice** (Apple Health summary plus pasted Hevy text): one session remains, with exercises, original times and calories. → Task 6
 3. **Units and decimals** (`lb`, `82,5 kg`, bodyweight, timed sets): converted or left empty, never wrong by a factor. → Task 5
-4. **Sunset during a set**: nothing flips and no typed value is lost. → Task 14
+4. **Sunset during a set**: nothing flips and no typed value is lost. → Task 16
 5. **Folding when the tile is no longer there** (Home scrolled, rotated or rebuilt meanwhile): plain fade, no jump to a wrong place, no crash. → Task 8
 
 ## File Structure
@@ -63,11 +67,13 @@ From the S6 row: open and fold, scroll depth on Home, number roll, set tick, PR 
 | `lib/features/workout_scan/domain/hevy_text_parser.dart` (new) | Hevy text → `ScannedWorkout`, plain Dart |
 | `lib/features/workout_scan/domain/scan_window.dart` (new) | Known start, end and calories of the workout being completed |
 | `lib/features/workout_scan/presentation/scan_text_panel.dart` (new) | Paste field |
+| `lib/features/workout_scan/domain/exercise_suggestions.dart` (new) | Closest catalog names for an unmatched exercise |
 | `lib/design_system/motion/hx_motion_scope.dart` (new) | Carries Calm motion to `HxMotion.isReduced` |
 | `lib/design_system/motion/hx_grow_transition.dart` (new) | Open and fold |
 | `lib/design_system/motion/hx_burst.dart` (new) | Six dots, once |
 | `lib/design_system/components/hx_rolling_number.dart` (new) | Number roll |
 | `lib/design_system/components/hx_set_tick.dart` (new) | Drawn check |
+| `lib/design_system/components/hx_plate_bar.dart` (new) | One pair of plates per finished set |
 | `lib/design_system/components/hx_living_doodle.dart` (new) | Pose cross-fade and two breaths |
 | `lib/features/dashboard/presentation/widgets/home_scroll_depth.dart` (new) | Scroll maths and slim header |
 | `lib/core/notifications/in_app_notification_overlay/pr_moment_card.dart` (new) | PR moment |
@@ -207,48 +213,55 @@ test('a text import is logged under the text source', () {
 ```
 
 - [ ] **Step 2: Run** `flutter test test/features/workout_scan`. Expected: FAIL (undefined names).
-- [ ] **Step 3: Implement.** Replace the fixed `ImportSource.photo` in `logAsWorkout` with `review.source`. Check every `switch` over `ImportSource` (analyzer lists them).
+- [ ] **Step 3: Implement.** Replace the fixed `ImportSource.photo` with `review.source` in `logAsWorkout` **and** in `WorkoutScanRepository` (`match` :37, `saveAsTemplate` :60, `logAsWorkout` :90). Check every `switch` over `ImportSource` (analyzer lists them).
 - [ ] **Step 4: Run** `flutter test test/features/workout_scan test/features/workout_import`. Expected: PASS.
 - [ ] **Step 5: Commit** `refactor(scan): carry source and known times through the review`
 
 ### Task 5: Read Hevy text on the phone
 
-Free, offline and exact when the format is known. **Needs one real workout copied from Hevy by the founder.** Until it arrives, the format below is an assumption; replace the fixture first and adjust the expectations to it.
+Free, offline and exact when the format is known. The fixture is a real workout the founder copied from Hevy on 2026-12-23 (link id replaced): `Title`, then `Wednesday, Dec 23, 2026 at 21:11`, then exercise blocks with `Set 1: 16 kg x 5` or `Set 1: 5 reps`, then `@hevyapp` and a link. It has 11 exercise blocks and 39 sets, and two exercises appear twice.
+
+Only that shape is confirmed. Pounds, 12-hour times, decimals, RPE and timed sets below are **assumed** forms; a line the parser does not know goes to the AI (Task 7), so a wrong assumption costs a call, not data.
 
 **Files:**
-- Create: `lib/features/workout_scan/domain/hevy_text_parser.dart`, `test/fixtures/hevy_text/push_day.txt`
+- Create: `lib/features/workout_scan/domain/hevy_text_parser.dart`
+- Modify: `lib/features/workout_import/domain/hevy_exercise_map.dart`, `import_exercise_resolver.dart:93`
+- Fixture (exists): `test/fixtures/hevy_text/kettlebell_circuit.txt`
 - Test: `test/features/workout_scan/hevy_text_parser_test.dart`
 
 **Interfaces:**
 - Produces: `ScannedWorkout? parseHevyText(String text)`; null means "not this format, try AI".
 
-Assumed fixture:
-
-```text
-Push day
-Friday, Dec 18, 2026 at 6:02pm
-
-Bench Press (Barbell)
-Set 1: 60 kg x 8
-Set 2: 82,5 kg x 5 @ 8 rpe
-
-Plank
-Set 1: 1min 30s
-```
-
 - [ ] **Step 1: Write the failing tests**
 
 ```dart
 final w = parseHevyText(fixture)!;
-expect(w.title, 'Push day');
-expect(w.startedAt, DateTime(2026, 12, 18, 18, 2));
-expect(w.exercises.map((e) => e.name), ['Bench Press (Barbell)', 'Plank']);
-expect(w.exercises[0].sets[1].weightKg, 82.5);
-expect(w.exercises[0].sets[1].reps, 5);
-expect(w.exercises[1].sets[0].durationSeconds, 90);
-// units and shapes
+expect(w.title, 'NIMAŠ ČASA | 8 MIN | Kettlebell Circuit');
+expect(w.startedAt, DateTime(2026, 12, 23, 21, 11));
+expect(w.exercises, hasLength(11));
+expect(w.setCount, 39);
+expect(w.exercises[0].sets.map((e) => e.reps), [5, 6, 5, 5]);
+expect(w.exercises[0].sets[0].weightKg, 16);
+expect(w.exercises[8].name, 'Push Up');
+expect((w.exercises[8].sets[0].reps, w.exercises[8].sets[0].weightKg), (5, null));
+// a repeated exercise stays a second block, in order
+expect([w.exercises[1].name, w.exercises[4].name], ['Kettlebell Swing', 'Kettlebell Swing']);
+expect(w.exercises[10].sets.single.reps, 10);
+// assumed forms
+expect(oneSet('Set 1: 82,5 kg x 5 @ 8 rpe').weightKg, 82.5);
 expect(oneSet('Set 1: 135 lb x 5').weightKg, closeTo(61.23, 0.01));
-expect(oneSet('Set 1: 12 reps').weightKg, isNull);
+expect(oneSet('Set 1: 1min 30s').durationSeconds, 90);
+expect(startOf('Friday, Dec 18, 2026 at 6:02pm'), DateTime(2026, 12, 18, 18, 2));
+// names, against the real bundled catalog and ImportSource.text
+expect(slugOf('Kettlebell Clean'), 'kettlebell-clean');
+expect(slugOf('Kettlebell Swing'), 'kettlebell-swing');
+expect(slugOf('Push Up'), 'standard-push-up');
+expect(slugOf('Thruster (Kettlebell)'), 'kettlebell-thruster');
+expect(slugOf('Kettlebell Goblet Squat'), 'goblet-squat');
+expect(slugOf('Pullover (Dumbbell)'), 'dumbbell-pullover');
+expect(slugOf('Triceps Extension (Dumbbell)'), 'overhead-dumbbell-tricep');
+expect(resolve('Kettlebell Curl'), isA<NewCustomExercise>());
+expect(resolve('Kettlebell Around the World'), isA<NewCustomExercise>());
 // not a workout
 for (final t in ['', 'see you at 6', 'https://hevy.com/workout/abc', 'Bench Press (Barbell)']) {
   expect(parseHevyText(t), isNull);
@@ -258,7 +271,7 @@ expect(parseHevyText('$fixture\nSet 2: ???'), isNull);
 ```
 
 - [ ] **Step 2: Run.** Expected: FAIL (`parseHevyText` undefined).
-- [ ] **Step 3: Implement `parseHevyText`** line by line: a heading followed by at least one `Set n:` line is an exercise; ignore links and `@hevyapp`. Use a shared `kgPerLb`, not a second constant.
+- [ ] **Step 3: Implement `parseHevyText`** line by line: a heading followed by at least one `Set n:` line is an exercise; ignore links and `@hevyapp`. Use a shared `kgPerLb`, not a second constant. In the resolver, use the Hevy name list for `ImportSource.text` too (today it runs only for `ImportSource.hevy`), and add the four missing names: thruster, goblet squat, pullover and triceps extension. The catalog has no kettlebell curl and no kettlebell around-the-world; the dumbbell and plate versions are different movements, so those two stay new custom exercises unless the user picks one (Task 6).
 - [ ] **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(scan): read a workout copied from Hevy, on the phone`
 
@@ -290,10 +303,22 @@ test('pasting into an Apple Health summary leaves one session', () async {
 test('a found workout pasted over is not offered again', …
   expect(await container.read(missedHealthWorkoutsProvider.future), isEmpty);
 test('a summary that already has exercises is never replaced', …);
+testWidgets('an unmatched exercise offers close names; nothing is chosen for you', …
+  // "Kettlebell Curl" → suggestions include "Dumbbell Curl"; label stays "New exercise"
+testWidgets('the review shows start and length, and both can be changed', …
+  // sample: 21:11, 39 sets → "About 1 h 38 min", set to 8 min → ends 21:19
+test('text whose start falls in a found workout takes its times', …
+  // found 21:10–21:20 → window used, no estimate
+test('exercises that appear twice are logged twice, in order', …
+  expect(exercisesOf(s).map((e) => e.name).where((n) => n == 'Kettlebell Swing'), hasLength(2));
 ```
 
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** The scan page gets two choices, `Photos` and `Text`. The text panel has a field (max 8,000 characters), `Paste` and `Read workout`. The clipboard is read only when `Paste` is tapped. With a window, `logAsWorkout` uses the existing replacement of an empty health summary and marks `healthId` handled. `Paste from Hevy` appears on the found card (single workout) and on `HealthSummaryCard`. Replacing creates a new session, so return to the new one, not the deleted one. Without a window, `startedAt` from the text prefills the time in the review.
+- [ ] **Step 3: Implement.** The scan page gets two choices, `Photos` and `Text`. The text panel has a field (max 8,000 characters), `Paste` and `Read workout`. The clipboard is read only when `Paste` is tapped. With a window, `logAsWorkout` uses the existing replacement of an empty health summary and marks `healthId` handled. `Paste from Hevy` appears on the found card (single workout) and on `HealthSummaryCard`. Replacing creates a new session, so return to the new one, not the deleted one. 
+
+  Times: the text has a start and no length. If the start lies inside one found or already imported health workout, use that one as the window. Otherwise show the start and an estimated length in the review, both editable; the existing 2.5 min per set would turn this 8-minute circuit into 1 h 38 min, so the length must be visible before saving. The end is never later than now.
+
+  Unmatched exercises: `List<ResolvableExercise> suggestExercises(String title, List<ResolvableExercise> catalog, {int max = 3})` ranks by shared words, equipment last. Tapping one uses it; `Choose another` opens the existing exercise picker; doing nothing creates a new exercise.
 - [ ] **Step 4: Run** `flutter test test/features/workout_scan test/features/workout_import test/features/workouts`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(scan): create a workout from pasted text`
 
@@ -413,16 +438,16 @@ Plus widget tests: Calm motion and Standard keep every transform at identity; th
 - [ ] **Step 4: Run** the file, `test/features/nutrition` and `test/features/dashboard`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(sage): numbers roll into place`
 
-### Task 11: Set tick and PR moment
+### Task 11: Set tick, plates and PR moment
 
 **Files:**
-- Create: `lib/design_system/components/hx_set_tick.dart`, `lib/core/notifications/in_app_notification_overlay/pr_moment_card.dart`
-- Modify: `active_exercise_card.dart` (~:2112-2170, tick only), `in_app_notification_overlay.dart`
+- Create: `lib/design_system/components/hx_set_tick.dart`, `hx_plate_bar.dart`, `lib/core/notifications/in_app_notification_overlay/pr_moment_card.dart`
+- Modify: `active_exercise_card.dart` (~:2112-2170, the tick, and one line placing the bar), `in_app_notification_overlay.dart`
 - Test: `test/design_system/hx_set_tick_test.dart`, `test/core/notifications/pr_moment_test.dart` (new)
 
 **Interfaces:**
 - Consumes: `InAppNotificationItem`, `AchievementType`, `HxBurst`, `HxDoodleId.newPr`.
-- Produces: `HxSetTick({required bool done, required double size})`; `PrMomentCard({required InAppNotificationItem item, required VoidCallback onClose})`.
+- Produces: `HxSetTick({required bool done, required double size})`; `HxPlateBar({required int done, required int total})`; `PrMomentCard({required InAppNotificationItem item, required VoidCallback onClose})`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -431,6 +456,9 @@ testWidgets('the set is saved on tap, before the tick is drawn', …
   await tester.tap(tick); await tester.pump();
   expect(completed, isTrue);
 testWidgets('the check is drawn within 300 ms', …);          // 240 ms
+testWidgets('each finished set adds one pair of plates; unticking removes it', …);
+testWidgets('10 sets fit on a 320 px wide phone', …);
+testWidgets('reopening a half-done workout shows its plates without sliding', …);
 testWidgets('a weight PR in Sage shows the moment with one buzz', …
   expect(find.byType(PrMomentCard), findsOneWidget);
   expect(haptics, ['HapticFeedbackType.mediumImpact']);
@@ -441,31 +469,93 @@ testWidgets('PR alerts switched off: no moment', …);
 ```
 
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** The moment is a drawing in the existing notification overlay, never a dialog: drawing pops in 640 ms after 120 ms with `Cubic(.34,1.56,.64,1)`, dots 620 ms after 160 ms, button "Nice", closes by itself after 6 s. It applies to `weightPr`, `repPr`, `exerciseTonnagePr`, `muscleGroupVolumePr` and `accessoryPr`. If Phase 24 events exist by then, use them as the source.
+- [ ] **Step 3: Implement.** Plates slide in 40 px from both sides (280 ms, `Cubic(.2,.8,.2,1)`, fade 160 ms); they count sets, not kilos, so they work for kettlebells and bodyweight too, and screen readers hear "3 of 4 sets done". The moment is a drawing in the existing notification overlay, never a dialog: drawing pops in 640 ms after 120 ms with `Cubic(.34,1.56,.64,1)`, dots 620 ms after 160 ms, button "Nice", closes by itself after 6 s. It applies to `weightPr`, `repPr`, `exerciseTonnagePr`, `muscleGroupVolumePr` and `accessoryPr`. If Phase 24 events exist by then, use them as the source.
 - [ ] **Step 4: Run** both files plus `test/features/workouts` and `test/features/gamification`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(sage): drawn set tick and a PR moment`
+- [ ] **Step 5: Commit** `feat(sage): drawn set tick, plates on the bar and a PR moment`
 
-### Task 12: Breathing ring and living figure
+### Task 12: Guided 4-7-8 breathing (both designs)
+
+**Files:**
+- Modify: `lib/features/sleep/domain/breathing_cycle.dart`, `lib/features/sleep/presentation/widgets/sleep_breathing_guide.dart`
+- Test: `test/features/sleep/breathing_cycle_test.dart`, `test/features/sleep/sleep_breathing_guide_test.dart` (new)
+
+**Interfaces:**
+- Produces: `enum BreathPhase { inhale, hold, exhale }`; `BreathingCycle.inhale/hold/exhale` = 4/7/8 s, `length` = 19 s, `rounds` = 4, `int secondsLeftAt(Duration elapsed)`.
+
+| Phase | Heading | Guiding line | Ring |
+|---|---|---|---|
+| Before | Ready when you are | Sit or lie down. Rest your tongue behind your top teeth. | small, still |
+| In, 4 s | Breathe in | Quietly, through your nose. | grows .62 → 1 |
+| Hold, 7 s | Hold | Keep still. Let your shoulders drop. | stays full |
+| Out, 8 s | Breathe out | Slowly, through your mouth, with a soft whoosh. | shrinks to .62 |
+| After 4 rounds | Done | Breathe normally. Ready for bed. | small, still |
+
+- [ ] **Step 1: Write the failing tests**
+
+```dart
+expect(phaseAt(3.9.s), BreathPhase.inhale);
+expect(phaseAt(4.s), BreathPhase.hold);
+expect(phaseAt(11.s), BreathPhase.exhale);
+expect(phaseAt(19.s), BreathPhase.inhale);
+expect([secondsLeftAt(0.s), secondsLeftAt(4.s), secondsLeftAt(11.s)], [4, 7, 8]);
+expect(fullnessAt(8.s), 1);
+```
+
+Widget tests: every row of the table shows its text; the countdown runs 4‑3‑2‑1; "Round 2 of 4" shows; it stops by itself after 76 s; one light buzz per change, none before Start, after Stop or in the background; with reduced motion or Calm motion the ring stands still while words, countdown and buzzes continue; a screen reader hears each phase once, not every second; the text fits at 200% text size.
+
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.** The guide now waits for `Start` instead of running at once. Below it: "Light-headed? Stop and breathe normally." Replace every remaining "in for 4, out for 6" text.
+- [ ] **Step 4: Run** `flutter test test/features/sleep`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(sleep): guided 4-7-8 breathing`
+
+### Task 13: Living figure and the Drawings switch
 
 **Files:**
 - Create: `lib/design_system/components/hx_living_doodle.dart`
-- Modify: `lib/features/sleep/presentation/widgets/sleep_breathing_guide.dart`, `home_greeting_card.dart`
-- Test: `test/design_system/hx_living_doodle_test.dart` (new), the existing breathing guide test
+- Modify: `home_greeting_card.dart`, `hx_look.dart`, `app_theme.dart`, `appearance_settings_view.dart`, `lib/app/synced_preferences.dart`
+- Test: `test/design_system/hx_living_doodle_test.dart` (new), `hx_look_test.dart`
 
 **Interfaces:**
-- Produces: `HxLivingDoodle(HxDoodleId id, {required double size, String? semanticLabel})`.
+- Produces: `HxLivingDoodle(HxDoodleId id, {required double size, String? semanticLabel})`; `showDrawingsProvider` (bool, default true, pref `show_drawings`, synced); `HxLook.of(HxDesign design, {bool drawings = true})`, which sets `showsDoodles`.
 
-- [ ] **Step 1: Write the failing tests.** Figure: a new pose cross-fades (500 ms; scale .92 → 1 in 600 ms), breathes exactly twice (2.4 s each after 450 ms; up 3 px, scaleY 1.025), then no frames are scheduled; the same pose does not restart on rebuild or scroll; Calm motion only fades. Ring: `Breathe in` / `Breathe out` cross-fade at the 4 s and 10 s marks with one light buzz each; no buzz in the background, after Stop, or before Start; with reduced motion the words and buzzes remain while the ring stands still.
+- [ ] **Step 1: Write the failing tests.** Figure: a new pose cross-fades (500 ms; scale .92 → 1 in 600 ms), breathes exactly twice (2.4 s each after 450 ms; up 3 px, scaleY 1.025), then no frames are scheduled; the same pose does not restart on rebuild or scroll; Calm motion only fades. Switch: off removes every `HxDoodle` from Home, Sleep and Insights and leaves no empty gap; Standard is unaffected.
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Timing continues to come from `BreathingCycle`.
-- [ ] **Step 4: Run** both files and `test/features/sleep`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(sage): living figure and breathing ring`
+- [ ] **Step 3: Implement.** Switch copy: "Drawings" / "Figures on cards and answers". Give the two drawings shown without a check (`insight_explain_sheet.dart:41`, `sleep_summary_card.dart:184`) the same icon fallback.
+- [ ] **Step 4: Run** `flutter test test/design_system test/features/dashboard test/features/sleep test/features/analytics`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(sage): living figure and a Drawings switch`
+
+### Task 14: More drawings, where the app is still plain
+
+**Files:**
+- Create: `assets/doodles/{found_workout,notebook,rest,finished,moon,stretch}.svg`
+- Modify: `hx_doodle_id.dart`, `missed_workout_card.dart`, `scan_text_panel.dart`, `workout_scan_view.dart`, `full_screen_rest_timer_view.dart`, `workout_finish_view/_summary.part.dart`, `sleep_wind_down_view.dart`, `workouts_view.dart`
+- Test: `test/design_system/hx_doodle_assets_test.dart`, `test/design_system/new_drawings_test.dart` (new)
+
+**Interfaces:**
+- Consumes: `HxLivingDoodle`, `HxEmptyFigure`, `HxBurst`, `HxLook.showsDoodles`.
+- Produces: `HxDoodleId.foundWorkout, notebook, rest, finished, moon, stretch`.
+
+| Drawing | Where | Motion |
+|---|---|---|
+| Figure looking at a watch | Found-workout card | two breaths on arrival |
+| Figure writing in a notebook | Paste text, and while the workout is being read | two breaths |
+| Figure sitting on a bench | Full-screen rest timer | two breaths at the start of each rest |
+| Figure with raised arms | Workout finished | pop in and six dots, once |
+| Moon and stars | Wind down, above Start | rises once, 1.8 s |
+| Figure stretching | Empty History | two breaths |
+
+- [ ] **Step 1: Draw the six** in the kit's rules: 2.2 px line, round ends, paper fill, one colour blob. Render day and night on one sheet.
+- [ ] **Step 2: STOP — send the sheet to the founder.** Wire only approved drawings.
+- [ ] **Step 3: Write the failing tests.** Each drawing appears in Sage at its place; Standard and "Drawings" off show the present screen; the rest timer's time and buttons keep their position; nothing animates after the motion in the table ends; the finish screen's `Save` works from the first frame.
+- [ ] **Step 4: Run.** Expected: FAIL.
+- [ ] **Step 5: Implement**, then run `flutter test test/design_system test/features/workouts test/features/workout_scan test/features/sleep`. Expected: PASS.
+- [ ] **Step 6: Commit** `feat(sage): six new drawings across workouts and sleep`
 
 ---
 
 ## Part D — Night (Sage)
 
-### Task 13: When night starts
+### Task 15: When night starts
 
 **Files:**
 - Create: `lib/core/utils/solar_times.dart`, `lib/core/utils/zone_coordinates.dart`, `lib/features/settings/application/night_mode_providers.dart`
@@ -501,7 +591,7 @@ Also cover: both DST change days, a zone change while travelling, and every zone
 - [ ] **Step 4: Run** both files and `local_account_wiper_test.dart`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(sage): work out tonight's start without location access`
 
-### Task 14: Auto setting and the sunset fade
+### Task 16: Auto setting and the sunset fade
 
 **Files:**
 - Create: `lib/app/night_fade.dart`
@@ -539,11 +629,11 @@ testWidgets('choosing Light turns Auto off at once', …);
 
 ## Part E — Close
 
-### Task 15: Whole-branch check
+### Task 17: Whole-branch check
 
 - [ ] **Step 1:** `flutter test > "$SCRATCH/s6.txt" 2>&1; echo $?` → 0 failures (baseline 6,708 passed, 9 skipped). Then `git restore outputs/`.
 - [ ] **Step 2:** `dart analyze lib test tool scripts docs` → 0 errors, no warnings beyond the 3 known. `dart run tool/check_structure.dart` → no more than the 63 known violations.
 - [ ] **Step 3:** Render Home, History, the found card, the paste page and Appearance in Standard, Sage day and Sage night. Standard differs only where Parts A and B say so.
 - [ ] **Step 4:** Fresh whole-branch review with this Review Focus.
-- [ ] **Step 5:** Update the S6 row in the Sage plan, `DEBT.md` (decisions 3 and 4) and Todoist. Commit `docs: S6 built`.
-- [ ] **Step 6: Phone check by the founder:** finish a real workout and return to Home in Sage; hold and release in History; paste a real Hevy workout; open and fold Sleep; tick a set; watch one sunset.
+- [ ] **Step 5:** Update the S6 row in the Sage plan, `DEBT.md` and Todoist. Commit `docs: S6 built`.
+- [ ] **Step 6: Phone check by the founder:** finish a real workout and return to Home in Sage; hold and release in History; paste the kettlebell circuit from Hevy; do one round of 4-7-8; open and fold Sleep; tick a set; watch one sunset.
