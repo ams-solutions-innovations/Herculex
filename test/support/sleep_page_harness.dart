@@ -39,8 +39,11 @@ Future<ProviderContainer> pumpSleepPage(
   NightBiometrics? biometrics,
   SleepIntelligenceReport? report,
   List<Override> overrides = const [],
+  ThemeData? theme,
+  Size size = const Size(900, 9000),
+  double textScale = 1,
 }) async {
-  tester.view.physicalSize = const Size(900, 9000);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
@@ -89,7 +92,17 @@ Future<ProviderContainer> pumpSleepPage(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(home: home),
+      child: MaterialApp(
+        theme: theme,
+        themeAnimationDuration: Duration.zero,
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(
+            c,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: w!,
+        ),
+        home: home,
+      ),
     ),
   );
   await tester.pump();

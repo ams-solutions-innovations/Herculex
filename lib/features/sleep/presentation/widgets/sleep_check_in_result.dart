@@ -123,7 +123,9 @@ class _FeltAndMeasured extends StatelessWidget {
               Container(
                 height: 8,
                 decoration: BoxDecoration(
-                  color: hx.outlineVariant.withValues(alpha: 0.35),
+                  color:
+                      context.hxTrack ??
+                      hx.outlineVariant.withValues(alpha: 0.35),
                   borderRadius: HxRadius.pillAll,
                 ),
               ),

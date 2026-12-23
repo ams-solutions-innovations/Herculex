@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_text.dart';
+import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
@@ -214,7 +216,7 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
       ],
     );
 
-    return Column(
+    final card = Column(
       children: [
         Consumer(
           builder: (context, ref, _) => SleepRing(
@@ -268,6 +270,10 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
           TextButton(onPressed: widget.onWhy, child: const Text('Why?')),
       ],
     );
+    // Glass pages leave the ring on the background; a tile holds it.
+    return HxTint.fillOf(context) == null
+        ? card
+        : GlassContainer(padding: const EdgeInsets.all(18), child: card);
   }
 }
 

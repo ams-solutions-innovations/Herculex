@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_weightlifting_impact.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -33,14 +34,23 @@ class SleepTrainingMeterCard extends StatelessWidget {
     final theme = Theme.of(context);
     final hx = context.hx;
     final step = stepOf(impact.readinessLevel);
-    final color = [hx.warning, hx.domainRecovery, hx.success][step];
+    // On a tile the step is ink on a faint track; no hue reads on all of them.
+    final track = context.hxTrack;
+    final color = track == null
+        ? [hx.warning, hx.domainRecovery, hx.success][step]
+        : hx.onSurface;
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SleepSectionTitle("FOR TODAY'S TRAINING"),
+          SleepSectionTitle(
+            "FOR TODAY'S TRAINING",
+            trailing: context.hxLook.showsDoodles
+                ? const HxDoodle(HxDoodleId.squatDay, size: 52)
+                : null,
+          ),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -54,7 +64,8 @@ class SleepTrainingMeterCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: i == step
                               ? color
-                              : hx.outlineVariant.withValues(alpha: 0.35),
+                              : track ??
+                                    hx.outlineVariant.withValues(alpha: 0.35),
                           borderRadius: HxRadius.pillAll,
                         ),
                       ),
