@@ -24,9 +24,12 @@ class SyncStatusBadge extends ConsumerWidget {
     final Color color = switch (state.phase) {
       SyncPhase.disabled => context.hx.onSurfaceVariant,
       SyncPhase.syncing => context.hx.primary,
-      SyncPhase.pending => Colors.orangeAccent,
+      SyncPhase.pending => context.hxSwap(
+        Colors.orangeAccent,
+        (hx) => hx.warning,
+      ),
       SyncPhase.synced => context.hx.primary,
-      SyncPhase.error => Colors.redAccent,
+      SyncPhase.error => context.hxSwap(Colors.redAccent, (hx) => hx.danger),
     };
 
     final String label = switch (state.phase) {

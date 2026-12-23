@@ -123,6 +123,7 @@ class _DpPrimaryButton extends StatelessWidget {
               ? LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  // fixed-colour: sheen mixed into the button fill
                   colors: [Color.lerp(fill, Colors.white, 0.14)!, fill],
                 )
               : null,
@@ -273,8 +274,8 @@ class _DpToggle extends StatelessWidget {
             child: Container(
               width: 22,
               height: 22,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                 shape: BoxShape.circle,
               ),
             ),
@@ -303,12 +304,14 @@ class _DpPhotoClose extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
+            // fixed-colour: sits on the photo
             color: Colors.black.withValues(alpha: 0.65),
             shape: BoxShape.circle,
           ),
           child: Icon(
             Icons.close_rounded,
             size: size * 0.6,
+            // fixed-colour: sits on the photo
             color: Colors.white,
           ),
         ),
@@ -329,6 +332,7 @@ class _DpPhotoTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
+        // fixed-colour: sits on the photo
         color: color ?? Colors.black.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(999),
       ),
@@ -338,6 +342,7 @@ class _DpPhotoTag extends StatelessWidget {
           fontSize: 10.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 1,
+          // fixed-colour: sits on the photo
           color: Colors.white,
         ),
       ),

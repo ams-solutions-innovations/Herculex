@@ -445,6 +445,7 @@ extension _DreamPhysiqueSetup on _DreamPhysiqueViewState {
                 child: const Center(
                   child: Icon(
                     Icons.check_circle_rounded,
+                    // fixed-colour: sits on the photo
                     color: Colors.white,
                     size: 26,
                   ),

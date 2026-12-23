@@ -34,7 +34,10 @@ class CustomRecipesView extends ConsumerWidget {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
               shape: const StadiumBorder(),
             ),
             child: const Text('Delete'),
@@ -161,8 +164,14 @@ class CustomRecipesView extends ConsumerWidget {
                             icon: const Icon(Icons.mic_rounded, size: 18),
                             label: const Text('Rambler AI'),
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF64B5F6),
-                              foregroundColor: Colors.black87,
+                              backgroundColor: context.hxSwap(
+                                const Color(0xFF64B5F6),
+                                (hx) => hx.primary,
+                              ),
+                              foregroundColor: context.hxSwap(
+                                Colors.black87,
+                                (hx) => hx.onPrimary,
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 18,
                                 vertical: 12,
@@ -336,19 +345,28 @@ class _RecipeTile extends ConsumerWidget {
                     _MacroBadge(
                       label: 'P',
                       value: '${p}g',
-                      color: Colors.blue.shade600,
+                      color: context.hxSwap(
+                        Colors.blue.shade600,
+                        (hx) => hx.macroProtein,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     _MacroBadge(
                       label: 'C',
                       value: '${c}g',
-                      color: Colors.amber.shade700,
+                      color: context.hxSwap(
+                        Colors.amber.shade700,
+                        (hx) => hx.warning,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     _MacroBadge(
                       label: 'F',
                       value: '${f}g',
-                      color: Colors.pink.shade600,
+                      color: context.hxSwap(
+                        Colors.pink.shade600,
+                        (hx) => hx.macroFatText,
+                      ),
                     ),
                   ],
                 );
@@ -368,7 +386,7 @@ class _RecipeTile extends ConsumerWidget {
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
-              color: Colors.red.shade400,
+              color: context.hxSwap(Colors.red.shade400, (hx) => hx.danger),
               onPressed: onDelete,
             ),
           ],

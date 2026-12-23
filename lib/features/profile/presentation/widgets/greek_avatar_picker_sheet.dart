@@ -214,6 +214,7 @@ class _GreekAvatarPickerSheetState extends State<GreekAvatarPickerSheet> {
                     },
                     style: FilledButton.styleFrom(
                       backgroundColor: selectedAvatar.accentColor,
+                      // fixed-colour: glyph on the avatar colour
                       foregroundColor: Colors.black,
                       minimumSize: const Size.fromHeight(52),
                       shape: const StadiumBorder(),
@@ -314,7 +315,7 @@ class _SelectedAvatarShowcase extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.6,
-                          color: accent,
+                          color: context.hxInk(accent),
                         ),
                       ),
                     ),
@@ -343,7 +344,7 @@ class _SelectedAvatarShowcase extends StatelessWidget {
                 Text(
                   avatar.title,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: accent,
+                    color: context.hxInk(accent),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -407,7 +408,9 @@ class _CategoryFilterChip extends StatelessWidget {
             Icon(
               icon,
               size: 15,
-              color: selected ? accentColor : context.hx.onSurfaceVariant,
+              color: selected
+                  ? context.hxInk(accentColor)
+                  : context.hx.onSurfaceVariant,
             ),
             const SizedBox(width: 6),
             Text(
@@ -495,6 +498,7 @@ class _AvatarGridTile extends StatelessWidget {
                     child: const Icon(
                       Icons.check_rounded,
                       size: 11,
+                      // fixed-colour: glyph on the avatar colour
                       color: Colors.black,
                     ),
                   ),
@@ -508,7 +512,9 @@ class _AvatarGridTile extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: selected ? accent : theme.colorScheme.onSurface,
+                color: selected
+                    ? context.hxInk(accent)
+                    : theme.colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 1),

@@ -14,13 +14,16 @@ class _ProfileActiveTargetSquircleCard extends ConsumerWidget {
         ref.watch(effectiveTargetsProvider(today)).asData?.value ??
         ref.watch(baselineTargetsProvider);
 
-    final phaseColor = switch (activePlan.phase) {
+    // fixed-colour-start: one colour per diet phase, inked below
+    final phaseData = switch (activePlan.phase) {
       DietPhase.cut => AppColors.macroKcal,
       DietPhase.bulk => const Color(0xFF30D158),
       DietPhase.maingain => const Color(0xFFBF5AF2),
       DietPhase.recomp => const Color(0xFFFF9F0A),
       DietPhase.maintain => const Color(0xFF64D2FF),
     };
+    // fixed-colour-end
+    final phaseColor = context.hxInk(phaseData);
 
     final phaseIcon = switch (activePlan.phase) {
       DietPhase.cut => Icons.trending_down_rounded,

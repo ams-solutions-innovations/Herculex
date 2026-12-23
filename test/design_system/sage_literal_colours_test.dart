@@ -84,6 +84,18 @@ const List<String> swept = [
   'lib/features/workouts/presentation/views/workout_finish_view/_cards.part.dart',
   'lib/features/workouts/presentation/views/workout_finish_view/_photo.part.dart',
   'lib/features/workouts/presentation/views/workout_finish_view/_share.part.dart',
+  // Profile
+  'lib/features/profile/presentation/custom_foods_view.dart',
+  'lib/features/profile/presentation/custom_recipes_view.dart',
+  'lib/features/profile/presentation/dream_physique_view/_parts.part.dart',
+  'lib/features/profile/presentation/dream_physique_view/_results.part.dart',
+  'lib/features/profile/presentation/dream_physique_view/_setup.part.dart',
+  'lib/features/profile/presentation/profile_view/_identity.part.dart',
+  'lib/features/profile/presentation/profile_view/_target_cards.part.dart',
+  'lib/features/profile/presentation/profile_view/_body.part.dart',
+  'lib/features/profile/presentation/widgets/greek_avatar_badge.dart',
+  'lib/features/profile/presentation/widgets/greek_avatar_picker_sheet.dart',
+  'lib/features/profile/presentation/widgets/sync_status_badge.dart',
 ];
 
 final _literal = RegExp(
