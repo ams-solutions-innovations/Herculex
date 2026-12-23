@@ -166,6 +166,50 @@ Differences from the plan and limits:
 - **Looked at in rendered images, day and night,** next to canvas board
   `SageColours` option C. Not yet seen on a phone.
 
+## S5 as built (2026-12-23)
+
+Built as planned (branch `feature/simplified-s5`,
+`superpowers/plans/2026-12-23-simplified-s5-insights.md`), in Sage only.
+
+- **Home:** one track colour on tinted tiles, a green Calories Remaining card,
+  no empty space under the greeting figure, and flat tiles above the grid.
+- **Drawings:** two inks and named blobs, so the figures read at night (option B
+  on `SageNightFigures`). Day drawings are unchanged.
+- **Sleep:** the cards sit on area tiles, the date bar and week strip are one
+  block, the ring has its own plate with the sleeping figure, and the timeline
+  and bedtime charts sit on inset plates. Same cards, order and flows.
+- **Insights:** the page is wins, then "Patterns" (up to three cards: sleep
+  against the most trained lift, then sleep patterns), then trend cards with
+  "What does this mean?". The sheet shows the numbers, three dots for how sure,
+  and "A link in your own data, not proof of cause."
+
+**What Sage claims.** Nothing on under 2 weeks of data, "Early pattern" from 2
+to 6 weeks, plain after 6. Solid also needs one unbroken stretch (no gap over 3
+weeks) covering 6 weeks and 5 different weeks, so one old entry beside a recent
+burst stays early. A sleep pattern the engine still calls emerging never reads
+as solid. The same floors cover the sleep patterns card, the two correlation
+cards under "See the numbers" (which also need 3 sessions), the sleep-and-RPE
+chart on Sleep and the trend detail. Standard says what it said before.
+
+**Sleep against the lift.** Long and short nights are compared only within the
+same fortnight, so progress over months is not read as sleep. It needs two
+fortnights with both kinds of night, a difference of 2.5 kg or more, and that
+shuffling the nights gives as big a difference less than 1 time in 20.
+
+Differences from the plan and limits:
+
+- **The confidence and sleep-against-lift rules are stricter than the plan's**,
+  after the final review showed the plan's own rules could be fooled by a burst,
+  by progress made in steps, and by ordinary day-to-day spread.
+- **A trend under 2 weeks keeps its card** with no badge and no "What does this
+  mean?".
+- **The lift-against-sleep scatter chart on Sleep has no plate**; the plan named
+  the timeline and bedtime charts only.
+- **The weekly report sentence, the steps chart and the avatar's sleep signal
+  keep their own thresholds** and can still use under 2 weeks (see DEBT "Sage
+  S5").
+- **Looked at in rendered images, day and night.** Not yet seen on a phone.
+
 ## How this fits the existing plans
 
 - **Feedback batch, Wave 3** (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is being run by

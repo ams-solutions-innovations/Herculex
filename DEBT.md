@@ -93,10 +93,7 @@ before and were left alone, because Standard must not change:
 
 From the final review, Sage only, not fixed:
 
-- Grey tracks and outlines nearly vanish on tinted tiles by day (about 1.04:1):
-  macro bars, the supplements bar, the fasting ring, and the "View" and
-  "Search" button borders. `BlockFigure`'s track (`onSurface` at 12%) is the
-  model to share. The carbs bar is about 2:1 on the food tile.
+- The carbs bar is about 2:1 on the food tile.
 - "3/3 Done" on the mini workouts card is about 3.7:1 by day.
 - `dimTexts` in `test/support/card_harness.dart` measures text against the card,
   not against the chip it sits on.
@@ -108,3 +105,22 @@ Seen on the founder's phone (2026-12-23), not picked for S5:
 - The Calories tile cuts off its target ("1200 / 2200 ...").
 - Rows inside Mini Workouts are dark on the tile.
 - Labs card text is cut off.
+
+## Sage S5 leftovers (Insights)
+
+- The weekly report's correlation sentence, the step-and-lifting chart and the
+  `sleepVsRpeR2` signal keep their own thresholds; they can speak on under two
+  weeks of sessions.
+- `sleep_lifting_correlation_chart.dart` title row overflows at text scale 2.0,
+  in both designs.
+- The Home workout calendar's title is cut to "Workout Cale..." at 390 px.
+- The cards under "See the numbers" that are not the two correlation cards keep
+  their 20 px corners in Sage.
+- If the sleep patterns fail to load, every Insights note disappears with them
+  (trend badges, "What does this mean?", the lift card), and nothing is logged.
+- Bedtime pattern cards draw "earlier" and "later" as bars of the same
+  direction; only the labels say which.
+- The coach button is close in colour to its tile (1.2 to 1.7:1); the label
+  reads, the button's edge is faint.
+- The old trend and correlation sentences still word links as causes ("the sleep
+  that got you here", "Priority recovery shifts targets positively").
