@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 class PremiumButton extends StatefulWidget {
   final String text;
@@ -37,10 +38,12 @@ class _PremiumButtonState extends State<PremiumButton> {
     final bgColor = widget.isPrimary
         ? theme.colorScheme.primary
         : (isDark
+              // fixed-colour: faint overlay, the label takes the theme's text colour
               ? Colors.white.withValues(alpha: 0.06)
+              // fixed-colour: faint overlay, the label takes the theme's text colour
               : Colors.black.withValues(alpha: 0.05));
     final textColor = widget.isPrimary
-        ? Colors.white
+        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
         : theme.textTheme.bodyLarge?.color;
 
     return GestureDetector(

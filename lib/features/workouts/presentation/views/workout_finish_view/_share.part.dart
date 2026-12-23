@@ -1,5 +1,7 @@
 part of '../workout_finish_view.dart';
 
+// fixed-colour-start: exported artwork and its preview stage
+
 /// Preview of the shareable card with its style picker. The card is only
 /// rendered here, so the share action rasterises this sheet's boundary.
 /// Pops with the chosen style so the next preview opens on it.
@@ -364,3 +366,5 @@ class _ShareCard extends StatelessWidget {
     ),
   );
 }
+
+// fixed-colour-end

@@ -6,12 +6,13 @@ import 'package:herculex/features/sleep/domain/night_picture.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 
 /// The colour a stage is drawn in, on the ring and the timeline.
-Color sleepStageColor(SleepStage stage) => switch (stage) {
-  SleepStage.deep => HxSleepStages.deep,
-  SleepStage.light => HxSleepStages.light,
-  SleepStage.rem => HxSleepStages.rem,
-  SleepStage.awake => HxSleepStages.awake,
-};
+Color sleepStageColor(SleepStage stage, HxSleepStages stages) =>
+    switch (stage) {
+      SleepStage.deep => stages.deep,
+      SleepStage.light => stages.light,
+      SleepStage.rem => stages.rem,
+      SleepStage.awake => stages.awake,
+    };
 
 /// The name a stage is written as.
 String sleepStageName(SleepStage stage) => switch (stage) {
@@ -67,6 +68,7 @@ class SleepRing extends StatelessWidget {
     final track = hx.outlineVariant.withValues(alpha: 0.35);
     final tick = hx.onSurfaceVariant.withValues(alpha: 0.55);
     final marker = hx.onSurface;
+    final stages = HxSleepStages.of(context);
     final animations = Listenable.merge([?reveal, ?pulse]);
     return SizedBox.square(
       dimension: size,
@@ -86,6 +88,7 @@ class SleepRing extends StatelessWidget {
             pulseStage: pulseStage,
             scrubAt: scrubAt,
             marker: marker,
+            stages: stages,
           ),
           child: child,
         ),
@@ -106,6 +109,7 @@ class SleepRingPainter extends CustomPainter {
     this.pulseStage,
     this.scrubAt,
     this.marker,
+    this.stages = HxSleepStages.standard,
   });
 
   final NightPicture picture;
@@ -121,6 +125,7 @@ class SleepRingPainter extends CustomPainter {
   final SleepStage? pulseStage;
   final DateTime? scrubAt;
   final Color? marker;
+  final HxSleepStages stages;
 
   static const stroke = 20.0;
   static const _gap = math.pi / 3;
@@ -136,12 +141,7 @@ class SleepRingPainter extends CustomPainter {
         ];
       case TimedNight():
         return [
-          (
-            from: _start,
-            sweep: _sweep,
-            color: HxSleepStages.light,
-            stage: null,
-          ),
+          (from: _start, sweep: _sweep, color: stages.light, stage: null),
         ];
       case UntimedNight():
         final filled = goalFraction.clamp(0.0, 1.0);
@@ -150,14 +150,14 @@ class SleepRingPainter extends CustomPainter {
             (
               from: _start,
               sweep: _sweep * filled,
-              color: HxSleepStages.light,
+              color: stages.light,
               stage: null,
             ),
         ];
     }
   }
 
-  static ({double from, double sweep, Color color, SleepStage? stage}) _arc(
+  ({double from, double sweep, Color color, SleepStage? stage}) _arc(
     DateTime nightFrom,
     DateTime nightTo,
     DateTime from,
@@ -171,7 +171,7 @@ class SleepRingPainter extends CustomPainter {
     return (
       from: _start + _sweep * at(from),
       sweep: _sweep * (at(to) - at(from)),
-      color: sleepStageColor(stage),
+      color: sleepStageColor(stage, stages),
       stage: stage,
     );
   }
@@ -279,5 +279,6 @@ class SleepRingPainter extends CustomPainter {
       old.pulse != pulse ||
       old.pulseStage != pulseStage ||
       old.scrubAt != scrubAt ||
-      old.marker != marker;
+      old.marker != marker ||
+      old.stages != stages;
 }

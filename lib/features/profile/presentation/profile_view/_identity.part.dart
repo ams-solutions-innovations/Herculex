@@ -66,7 +66,10 @@ class _AvatarHeader extends StatelessWidget {
                 child: Icon(
                   avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
                   size: 15,
-                  color: Colors.black,
+                  color: avatar != null
+                      // fixed-colour: glyph on the avatar colour
+                      ? Colors.black
+                      : context.hxSwap(Colors.black, (hx) => hx.onPrimary),
                 ),
               ),
             ],
@@ -109,12 +112,16 @@ class _AvatarHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.bolt_rounded, size: 14, color: accent),
+                  Icon(
+                    Icons.bolt_rounded,
+                    size: 14,
+                    color: context.hxInk(accent),
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     '${avatar.name} · ${avatar.title}',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: accent,
+                      color: context.hxInk(accent),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -249,7 +256,9 @@ class _IdentitySheetState extends State<_IdentitySheet> {
                         ? '${avatar.name} · Change avatar'
                         : 'Choose profile picture (Greek gods & titans)',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: avatar?.accentColor ?? context.hx.primary,
+                      color: context.hxInk(
+                        avatar?.accentColor ?? context.hx.primary,
+                      ),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -277,7 +286,10 @@ class _IdentitySheetState extends State<_IdentitySheet> {
             onPressed: _submit,
             style: FilledButton.styleFrom(
               backgroundColor: context.hx.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: context.hxSwap(
+                Colors.white,
+                (hx) => hx.onPrimary,
+              ),
               minimumSize: const Size.fromHeight(50),
               shape: const StadiumBorder(),
             ),
@@ -301,7 +313,7 @@ class _BmiChip extends StatelessWidget {
     final h = heightCm / 100;
     final bmi = weightKg / (h * h);
     if (heightCm < 100) {
-      final warn = Colors.orange.shade600;
+      final warn = context.hxSwap(Colors.orange.shade600, (hx) => hx.warning);
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
@@ -327,10 +339,19 @@ class _BmiChip extends StatelessWidget {
       );
     }
     final (label, color) = switch (bmi) {
-      < 18.5 => ('Underweight', Colors.blue.shade400),
-      < 25.0 => ('Healthy weight', Colors.green.shade600),
-      < 30.0 => ('Overweight', Colors.orange.shade600),
-      _ => ('Obese', Colors.red.shade600),
+      < 18.5 => (
+        'Underweight',
+        context.hxSwap(Colors.blue.shade400, (hx) => hx.domainRecovery),
+      ),
+      < 25.0 => (
+        'Healthy weight',
+        context.hxSwap(Colors.green.shade600, (hx) => hx.success),
+      ),
+      < 30.0 => (
+        'Overweight',
+        context.hxSwap(Colors.orange.shade600, (hx) => hx.warning),
+      ),
+      _ => ('Obese', context.hxSwap(Colors.red.shade600, (hx) => hx.danger)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -371,17 +392,17 @@ class _SaveButton extends StatelessWidget {
       onPressed: saving ? null : onTap,
       style: FilledButton.styleFrom(
         backgroundColor: context.hx.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
       ),
       child: saving
-          ? const SizedBox(
+          ? SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white,
+                color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
               ),
             )
           : const Text(
@@ -697,7 +718,7 @@ class _BodyStatCard extends StatelessWidget {
                   color: accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 16, color: accent),
+                child: Icon(icon, size: 16, color: context.hxInk(accent)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -831,7 +852,10 @@ class _DesktopIdentityCard extends StatelessWidget {
                 child: Icon(
                   avatar != null ? Icons.auto_awesome_rounded : Icons.edit,
                   size: 15,
-                  color: Colors.black,
+                  color: avatar != null
+                      // fixed-colour: glyph on the avatar colour
+                      ? Colors.black
+                      : context.hxSwap(Colors.black, (hx) => hx.onPrimary),
                 ),
               ),
             ],
@@ -880,12 +904,16 @@ class _DesktopIdentityCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.bolt_rounded, size: 14, color: accent),
+                  Icon(
+                    Icons.bolt_rounded,
+                    size: 14,
+                    color: context.hxInk(accent),
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     '${avatar.name} · ${avatar.title}',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: accent,
+                      color: context.hxInk(accent),
                       fontWeight: FontWeight.w700,
                     ),
                   ),

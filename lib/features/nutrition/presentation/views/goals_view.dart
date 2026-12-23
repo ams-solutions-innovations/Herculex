@@ -7,6 +7,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/auth/application/account_session_providers.dart';
 import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
@@ -437,7 +438,10 @@ class _GoalToggleRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeTrackColor: AppColors.primary,
-            activeThumbColor: Colors.white,
+            activeThumbColor: context.hxSwap(
+              Colors.white,
+              (hx) => hx.onPrimary,
+            ),
             trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
           ),
         ],

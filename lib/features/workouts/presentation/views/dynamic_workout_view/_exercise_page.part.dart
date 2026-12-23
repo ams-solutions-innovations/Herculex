@@ -238,13 +238,17 @@ class _SupersetStrip extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 0, 6, 0),
               child: Row(
                 children: [
-                  const Icon(Icons.link_rounded, size: 15, color: supersetCyan),
+                  Icon(
+                    Icons.link_rounded,
+                    size: 15,
+                    color: context.hxInk(supersetCyan),
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     label,
                     style: workoutKicker(
                       context,
-                      color: supersetCyan,
+                      color: context.hxInk(supersetCyan),
                       size: 10.5,
                       spacing: 1.2,
                     ),
@@ -261,7 +265,9 @@ class _SupersetStrip extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: mate.id == we.id ? supersetCyan : Colors.transparent,
+                  color: mate.id == we.id
+                      ? context.hxInk(supersetCyan)
+                      : Colors.transparent,
                   borderRadius: HxRadius.pillAll,
                 ),
                 child: Text(
@@ -270,8 +276,14 @@ class _SupersetStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: mate.id == we.id
-                        ? const Color(0xFF04121A)
-                        : Color.lerp(supersetCyan, Colors.white, 0.4),
+                        ? context.hxSwap(
+                            const Color(0xFF04121A),
+                            (hx) => hx.onPrimary,
+                          )
+                        : context.hxSwap(
+                            Color.lerp(supersetCyan, Colors.white, 0.4)!,
+                            (hx) => inkedOnPaper(supersetCyan, hx),
+                          ),
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),

@@ -172,7 +172,9 @@ class _CategoryChip extends StatelessWidget {
       label: Text(
         label,
         style: TextStyle(
-          color: selected ? Colors.white : AppColors.secondary,
+          color: selected
+              ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+              : AppColors.secondary,
           fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
           fontSize: 13,
         ),

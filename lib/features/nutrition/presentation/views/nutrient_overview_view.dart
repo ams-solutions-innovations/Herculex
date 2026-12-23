@@ -254,7 +254,7 @@ class _NutrientBar extends StatelessWidget {
     final barColor = vsGoal && pct != null
         ? HxProgressScale.colorOf(hx, value: value.round(), goal: t!.round())
         : over
-        ? Colors.orangeAccent
+        ? context.hxSwap(Colors.orangeAccent, (hx) => hx.warning)
         : color;
     final difference = t == null ? 0.0 : (t - value).abs();
     final noun = vsGoal ? 'goal' : 'daily reference';

@@ -7,6 +7,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
 import 'package:herculex/design_system/components/premium_text_field.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
@@ -329,7 +330,9 @@ class _SmartSubstitutionSheetState
               child: Text(
                 filter,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : AppColors.onSurface,
+                  color: isSelected
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                      : AppColors.onSurface,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   fontSize: 13,
                 ),
@@ -460,13 +463,15 @@ class _SmartSubstitutionSheetState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blueAccent.withValues(alpha: 0.1),
+                            color: context
+                                .hxInk(Colors.blueAccent)
+                                .withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
+                          child: Text(
                             "HISTORY",
                             style: TextStyle(
-                              color: Colors.blueAccent,
+                              color: context.hxInk(Colors.blueAccent),
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                             ),

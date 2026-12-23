@@ -4,6 +4,7 @@ import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Available barbell types (weight in kg).
 enum BarType {
@@ -23,6 +24,7 @@ const _platesKg = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25, 0.5, 0.25];
 const _platesLb = [45.0, 35.0, 25.0, 10.0, 5.0, 2.5, 1.25];
 
 // ── Plate colour mapping ────────────────────────────────────────────────────
+// fixed-colour-start: plates are painted these colours in the gym
 final _plateColorsKg = <double, Color>{
   25.0: const Color(0xFFE53935), // red
   20.0: const Color(0xFF1E88E5), // blue
@@ -43,6 +45,7 @@ final _plateColorsLb = <double, Color>{
   2.5: const Color(0xFF757575),
   1.25: const Color(0xFF37474F),
 };
+// fixed-colour-end
 
 class PlateCalculatorSheet extends ConsumerStatefulWidget {
   /// Pre-filled target weight in kg (from the active set field). May be null.
@@ -220,7 +223,10 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                                   b.label,
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: selected
-                                        ? Colors.white
+                                        ? context.hxSwap(
+                                            Colors.white,
+                                            (hx) => hx.onPrimary,
+                                          )
                                         : AppColors.onSurfaceVariant,
                                     fontWeight: selected
                                         ? FontWeight.w700

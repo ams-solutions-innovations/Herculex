@@ -42,7 +42,7 @@ class _ExtraRepsSection extends ConsumerWidget {
       chipSuffix = 'forced';
       title = 'FORCED REPS';
       dialogTitle = 'Add forced reps';
-      accentColor = const Color(0xFFE53935);
+      accentColor = context.hxInk(const Color(0xFFE53935));
       extraItems = setTypeMetaInts(meta['extraReps'] ?? meta['forcedReps']);
     } else {
       metaKey = 'extraReps';
@@ -50,7 +50,7 @@ class _ExtraRepsSection extends ConsumerWidget {
       chipSuffix = 'cheat';
       title = 'CHEAT REPS';
       dialogTitle = 'Add cheat reps';
-      accentColor = const Color(0xFFFF7043);
+      accentColor = context.hxInk(const Color(0xFFFF7043));
       extraItems = setTypeMetaInts(meta['extraReps'] ?? meta['cheatReps']);
     }
 
@@ -106,15 +106,21 @@ class _ExtraRepsSection extends ConsumerWidget {
                         Text(
                           '+${extraItems[i]} $chipSuffix',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.close,
                           size: 12,
-                          color: Colors.white70,
+                          color: context.hxSwap(
+                            Colors.white70,
+                            (hx) => hx.onPrimary,
+                          ),
                         ),
                       ],
                     ),

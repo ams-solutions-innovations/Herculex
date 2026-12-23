@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/goals_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 
@@ -209,7 +210,10 @@ class _ToggleRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeTrackColor: AppColors.primary,
-            activeThumbColor: Colors.white,
+            activeThumbColor: context.hxSwap(
+              Colors.white,
+              (hx) => hx.onPrimary,
+            ),
             trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
           ),
         ],
@@ -308,7 +312,9 @@ class _Segment extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : AppColors.secondary,
+            color: selected
+                ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                : AppColors.secondary,
             fontSize: 15,
             fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
           ),

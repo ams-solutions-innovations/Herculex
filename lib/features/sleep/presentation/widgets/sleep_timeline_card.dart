@@ -177,6 +177,7 @@ class _SleepTimelineCardState extends ConsumerState<SleepTimelineCard> {
                     markerText: hx.background,
                     labelStyle: muted ?? const TextStyle(fontSize: 11),
                     playhead: _at,
+                    stages: HxSleepStages.of(context),
                   ),
                 ),
               ),
@@ -243,6 +244,7 @@ class _TimelinePainter extends CustomPainter {
     required this.markerText,
     required this.labelStyle,
     required this.playhead,
+    required this.stages,
   }) : super(repaint: playhead);
 
   final StagedNight night;
@@ -254,6 +256,8 @@ class _TimelinePainter extends CustomPainter {
 
   /// The moment being dragged over, if any.
   final ValueListenable<DateTime?> playhead;
+
+  final HxSleepStages stages;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -295,7 +299,7 @@ class _TimelinePainter extends CustomPainter {
           y + _laneHeight - 10,
           const Radius.circular(3),
         ),
-        Paint()..color = sleepStageColor(s.stage),
+        Paint()..color = sleepStageColor(s.stage, stages),
       );
     }
 
@@ -352,5 +356,8 @@ class _TimelinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TimelinePainter old) =>
-      old.night != night || old.grid != grid || old.marker != marker;
+      old.night != night ||
+      old.grid != grid ||
+      old.marker != marker ||
+      old.stages != stages;
 }

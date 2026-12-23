@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
@@ -254,9 +255,13 @@ class _GeminiPhotoAnalysisDialogState
   );
 
   Color _ratingColor(double rating) {
-    if (rating >= 8.0) return Colors.green.shade600;
-    if (rating >= 6.0) return Colors.amber.shade700;
-    return Colors.orange.shade800;
+    if (rating >= 8.0) {
+      return context.hxSwap(Colors.green.shade600, (hx) => hx.success);
+    }
+    if (rating >= 6.0) {
+      return context.hxSwap(Colors.amber.shade700, (hx) => hx.warning);
+    }
+    return context.hxSwap(Colors.orange.shade800, (hx) => hx.macroFatText);
   }
 
   @override

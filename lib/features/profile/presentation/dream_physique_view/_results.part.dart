@@ -196,16 +196,19 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                 ),
               ],
             ),
+            // fixed-colour: comparison slider over the photos
             Center(child: Container(width: 2, color: Colors.white)),
             Center(
               child: Container(
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
+                  // fixed-colour: comparison slider over the photos
                   color: Colors.white,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
+                      // fixed-colour: comparison slider over the photos
                       color: Colors.black.withValues(alpha: 0.4),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
@@ -215,6 +218,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                 child: const Icon(
                   Icons.arrow_forward_rounded,
                   size: 22,
+                  // fixed-colour: comparison slider over the photos
                   color: Color(0xFF0B1220),
                 ),
               ),
@@ -230,7 +234,9 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
+                      // fixed-colour: comparison slider over the photos
                       Colors.black.withValues(alpha: 0),
+                      // fixed-colour: comparison slider over the photos
                       Colors.black.withValues(alpha: 0.8),
                     ],
                   ),
@@ -243,7 +249,9 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
               child: _heroLabel(
                 'NOW',
                 '~${r.currentEstimatedBf.round()}% BF',
+                // fixed-colour: comparison slider over the photos
                 const Color(0xFFCBD5E1),
+                // fixed-colour: comparison slider over the photos
                 Colors.white,
                 CrossAxisAlignment.start,
               ),
@@ -651,7 +659,9 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
     final color = _levelColor(level);
     final onColor =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        // fixed-colour: ink chosen for the chip's own colour
         ? Colors.white
+        // fixed-colour: ink chosen for the chip's own colour
         : const Color(0xFF04121A);
     return Semantics(
       selected: selected,

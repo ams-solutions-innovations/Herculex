@@ -269,6 +269,14 @@ class TemplatesView extends ConsumerWidget {
   }
 }
 
+/// Text on a folder. One with no colour of its own is painted in the theme's
+/// primary, where Sage needs onPrimary.
+@visibleForTesting
+Color folderArtInk(BuildContext context, {required bool custom}) => custom
+    // fixed-colour: art on the user's folder colour
+    ? Colors.white
+    : context.hxSwap(Colors.white, (hx) => hx.onPrimary);
+
 // ── Folder tile ──────────────────────────────────────────────────────────────
 
 class _FolderTile extends ConsumerWidget {
@@ -285,6 +293,7 @@ class _FolderTile extends ConsumerWidget {
       _folderColorsProvider.select((m) => m[folder.id]),
     );
     final accent = customColor != null ? Color(customColor) : hx.primary;
+    final folderInk = folderArtInk(context, custom: customColor != null);
 
     return DragTarget<WorkoutTemplateData>(
       onWillAcceptWithDetails: (details) => details.data.folderId != folder.id,
@@ -332,9 +341,11 @@ class _FolderTile extends ConsumerWidget {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
+                            // fixed-colour: art on the user's folder colour
                             color: Colors.white.withValues(alpha: 0.24),
                             shape: BoxShape.circle,
                             border: Border.all(
+                              // fixed-colour: art on the user's folder colour
                               color: Colors.white.withValues(alpha: 0.35),
                             ),
                           ),
@@ -356,7 +367,7 @@ class _FolderTile extends ConsumerWidget {
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
-                                  color: Colors.white,
+                                  color: folderInk,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -364,7 +375,7 @@ class _FolderTile extends ConsumerWidget {
                               Text(
                                 count == 1 ? '1 template' : '$count templates',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.82),
+                                  color: folderInk.withValues(alpha: 0.82),
                                   fontSize: 11.5,
                                 ),
                                 maxLines: 1,
@@ -411,12 +422,15 @@ class _MacOsFolderPainter extends CustomPainter {
         hsl.withLightness((hsl.lightness + dl).clamp(0.0, 1.0)).toColor();
     return _MacOsFolderPainter(
       tabColor: shade(highlighted ? -0.04 : -0.10),
+      // fixed-colour: art on the user's folder colour
       sheetColor: Colors.white.withValues(alpha: 0.88),
       bodyTopColor: shade(highlighted ? 0.14 : 0.09),
       bodyBottomColor: shade(highlighted ? 0.04 : 0.0),
       borderColor: highlighted
+          // fixed-colour: art on the user's folder colour
           ? Colors.white.withValues(alpha: 0.9)
           : shade(-0.16).withValues(alpha: 0.7),
+      // fixed-colour: art on the user's folder colour
       highlightColor: Colors.white.withValues(alpha: 0.38),
       shadowColor: accent.withValues(alpha: 0.30),
     );
@@ -734,10 +748,10 @@ class _TemplateTile extends ConsumerWidget {
                     color: AppColors.primary,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Start',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -918,10 +932,10 @@ class _CircuitTile extends ConsumerWidget {
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   'Start',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1056,7 +1070,7 @@ class _CircuitMenuSheet extends StatelessWidget {
           _SheetAction(
             icon: Icons.delete_outline,
             label: 'Delete Circuit',
-            color: Colors.redAccent,
+            color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
             onTap: () async {
               Navigator.pop(context);
               await ref
@@ -1196,7 +1210,7 @@ class _TemplateMenuSheet extends StatelessWidget {
           _SheetAction(
             icon: Icons.delete_outline,
             label: 'Delete',
-            color: Colors.redAccent,
+            color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
             onTap: () async {
               Navigator.pop(context);
               await ref
@@ -1361,7 +1375,7 @@ class _FolderMenuSheet extends StatelessWidget {
             _SheetAction(
               icon: Icons.delete_outline,
               label: 'Delete folder',
-              color: Colors.redAccent,
+              color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
               onTap: () async {
                 Navigator.pop(context);
                 await ref
@@ -1424,6 +1438,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
     final theme = Theme.of(context);
     final hx = context.hx;
     final accent = _colorValue != null ? Color(_colorValue!) : hx.primary;
+    final folderInk = folderArtInk(context, custom: _colorValue != null);
 
     return Container(
       decoration: BoxDecoration(
@@ -1472,9 +1487,11 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
+                          // fixed-colour: art on the user's folder colour
                           color: Colors.white.withValues(alpha: 0.24),
                           shape: BoxShape.circle,
                           border: Border.all(
+                            // fixed-colour: art on the user's folder colour
                             color: Colors.white.withValues(alpha: 0.35),
                           ),
                         ),
@@ -1492,7 +1509,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontSize: 13.5,
-                            color: Colors.white,
+                            color: folderInk,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1594,6 +1611,7 @@ class _CustomizeFolderSheetState extends State<_CustomizeFolderSheet> {
                       ),
                     ),
                     child: _colorValue == argb
+                        // fixed-colour: tick on the swatch the user picked
                         ? const Icon(Icons.check, size: 16, color: Colors.white)
                         : null,
                   ),
@@ -1755,7 +1773,10 @@ class _CreateFolderSheetState extends State<_CreateFolderSheet> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.onPrimary,
+                  ),
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -1829,7 +1850,10 @@ class _EmptyState extends StatelessWidget {
               label: const Text('Create first template'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,

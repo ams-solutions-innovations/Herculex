@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
@@ -396,9 +397,16 @@ class _ErrorBanner extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     margin: const EdgeInsets.only(bottom: 8),
     decoration: BoxDecoration(
-      color: Colors.orange.withValues(alpha: 0.12),
+      color: context
+          .hxSwap(Colors.orange, (hx) => hx.warning)
+          .withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Text(message, style: const TextStyle(color: Colors.orange)),
+    child: Text(
+      message,
+      style: TextStyle(
+        color: context.hxSwap(Colors.orange, (hx) => hx.warning),
+      ),
+    ),
   );
 }

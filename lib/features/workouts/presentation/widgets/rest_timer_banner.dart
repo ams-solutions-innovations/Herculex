@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 
 class RestTimerBanner extends ConsumerWidget {
@@ -36,7 +37,10 @@ class RestTimerBanner extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.timer_outlined, color: Colors.white),
+            Icon(
+              Icons.timer_outlined,
+              color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -45,8 +49,8 @@ class RestTimerBanner extends ConsumerWidget {
                 children: [
                   Text(
                     'Rest — $mm:$ss',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -57,9 +61,11 @@ class RestTimerBanner extends ConsumerWidget {
                     child: LinearProgressIndicator(
                       value: progress.clamp(0.0, 1.0),
                       minHeight: 4,
-                      backgroundColor: Colors.white.withValues(alpha: 0.3),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Colors.white,
+                      backgroundColor: context
+                          .hxSwap(Colors.white, (hx) => hx.onPrimary)
+                          .withValues(alpha: 0.3),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       ),
                     ),
                   ),
@@ -96,13 +102,15 @@ class _BannerButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: context
+              .hxSwap(Colors.white, (hx) => hx.onPrimary)
+              .withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
             fontWeight: FontWeight.w600,
           ),
         ),

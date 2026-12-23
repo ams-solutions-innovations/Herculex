@@ -6,6 +6,7 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/services/ai/ai_service.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
@@ -325,17 +326,20 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
+                // fixed-colour: sits on the photo
                 color: Colors.black.withValues(alpha: 0.75),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // fixed-colour: sits on the photo
                   Icon(Icons.refresh, size: 14, color: Colors.white),
                   SizedBox(width: 4),
                   Text(
                     'New photo',
                     style: TextStyle(
+                      // fixed-colour: sits on the photo
                       color: Colors.white,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -416,15 +420,25 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.auto_awesome, size: 12, color: Colors.white),
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 12,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Identified',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
                           ),
@@ -548,19 +562,33 @@ class _ExerciseAiScanDialogState extends ConsumerState<ExerciseAiScanDialog> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.red.shade900.withValues(alpha: 0.2),
+        color: context.hxSwap(
+          Colors.red.shade900.withValues(alpha: 0.2),
+          (hx) => hx.danger.withValues(alpha: 0.10),
+        ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.red.shade300.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: context
+              .hxSwap(Colors.red.shade300, (hx) => hx.danger)
+              .withValues(alpha: 0.5),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 20, color: Colors.red.shade300),
+          Icon(
+            Icons.info_outline,
+            size: 20,
+            color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               error,
-              style: TextStyle(color: Colors.red.shade300, fontSize: 13),
+              style: TextStyle(
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+                fontSize: 13,
+              ),
             ),
           ),
         ],
@@ -632,7 +660,9 @@ class _ExerciseCard extends StatelessWidget {
                 backgroundColor: isPrimary
                     ? AppColors.primary
                     : AppColors.surfaceVariant,
-                foregroundColor: isPrimary ? Colors.white : AppColors.onSurface,
+                foregroundColor: isPrimary
+                    ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                    : AppColors.onSurface,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,

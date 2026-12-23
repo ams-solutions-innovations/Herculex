@@ -32,6 +32,7 @@ import 'package:herculex/features/physique/presentation/widgets/restriction_noti
 /// apart on color or icon the way they previously did as two hand-copied
 /// switch statements.
 extension DietPhaseUi on DietPhase {
+  // fixed-colour-start: diet phase data colours, inked where drawn
   Color get uiColor => switch (this) {
     DietPhase.cut => AppColors.macroKcal,
     DietPhase.bulk => const Color(0xFF30D158),
@@ -39,6 +40,7 @@ extension DietPhaseUi on DietPhase {
     DietPhase.maintain => const Color(0xFF64D2FF),
     DietPhase.recomp => const Color(0xFFFF9F0A),
   };
+  // fixed-colour-end
 
   IconData get uiIcon => switch (this) {
     DietPhase.cut => Icons.trending_down_rounded,
@@ -235,7 +237,7 @@ class _QuickPhasePlannerSectionState
       minCaloriesKcal: minKcal,
     );
 
-    final phaseColor = _effectivePhase.uiColor;
+    final phaseColor = context.hxInk(_effectivePhase.uiColor);
     final phaseIcon = _effectivePhase.uiIcon;
     final phaseSubtitle = _effectivePhase.subtitle;
 
@@ -320,7 +322,7 @@ class _QuickPhasePlannerSectionState
                       label: phase.label,
                       description: phase.subtitle,
                       icon: phase.uiIcon,
-                      color: phase.uiColor,
+                      color: context.hxInk(phase.uiColor),
                       enabled: eligibility.allows(phase),
                     ),
                 ],
@@ -503,7 +505,10 @@ class _QuickPhasePlannerSectionState
                           child: Text(
                             'Min. protein: ${minProteinG} g',
                             style: TextStyle(
-                              color: AppColors.macroProtein,
+                              color: context.hxInk(
+                                AppColors.macroProtein,
+                                tint: 0.15,
+                              ),
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -525,7 +530,10 @@ class _QuickPhasePlannerSectionState
                           child: Text(
                             'Min. calories: $minKcal kcal',
                             style: TextStyle(
-                              color: AppColors.macroKcal,
+                              color: context.hxInk(
+                                AppColors.macroKcal,
+                                tint: 0.15,
+                              ),
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
@@ -561,19 +569,25 @@ class _QuickPhasePlannerSectionState
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: phaseColor,
-                foregroundColor: Colors.white,
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
               icon: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                       ),
                     )
                   : const Icon(Icons.check_circle_outline_rounded, size: 20),
@@ -668,7 +682,7 @@ class _MacroStatBox extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontWeight: FontWeight.bold,
               fontSize: 15,
             ),
@@ -687,7 +701,7 @@ class _MacroStatBox extends StatelessWidget {
           Text(
             subtext,
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.12),
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),
@@ -1042,7 +1056,7 @@ class _MacroBadge extends StatelessWidget {
           Text(
             '$label: ',
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.15),
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
@@ -1050,7 +1064,7 @@ class _MacroBadge extends StatelessWidget {
           Text(
             '${grams}g',
             style: TextStyle(
-              color: color,
+              color: context.hxInk(color, tint: 0.15),
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -1151,7 +1165,9 @@ class ActiveScheduleView extends ConsumerWidget {
               );
             }
             final isBulk = s.reducePct < 0;
-            final color = isBulk ? const Color(0xFF30D158) : hx.primary;
+            final color = isBulk
+                ? context.hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+                : hx.primary;
             return Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -1174,7 +1190,7 @@ class ActiveScheduleView extends ConsumerWidget {
                           isBulk
                               ? Icons.trending_up_rounded
                               : Icons.trending_down_rounded,
-                          color: color,
+                          color: context.hxInk(color, tint: 0.15),
                           size: 24,
                         ),
                       ),
@@ -1197,7 +1213,7 @@ class ActiveScheduleView extends ConsumerWidget {
                                   ? '+${(-s.reducePct).toStringAsFixed(1)} % every ${s.intervalDays} days'
                                   : '−${s.reducePct.toStringAsFixed(1)} % every ${s.intervalDays} days',
                               style: TextStyle(
-                                color: color,
+                                color: context.hxInk(color),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                               ),
@@ -1867,7 +1883,10 @@ class _TargetEditorViewState extends ConsumerState<TargetEditorView> {
                 'Total: ${_pctSum.round()} %',
                 style: TextStyle(
                   color: (_pctSum - 100).abs() <= 1
-                      ? const Color(0xFF30D158)
+                      ? context.hxSwap(
+                          const Color(0xFF30D158),
+                          (hx) => hx.success,
+                        )
                       : hx.danger,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -1989,7 +2008,9 @@ class _MacroKcalSummary extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: isMatch
-            ? const Color(0xFF30D158).withValues(alpha: 0.1)
+            ? context
+                  .hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+                  .withValues(alpha: 0.1)
             : hx.surfaceContainer,
         borderRadius: BorderRadius.circular(10),
       ),
@@ -2000,14 +2021,21 @@ class _MacroKcalSummary extends StatelessWidget {
                 ? Icons.check_circle_outline_rounded
                 : Icons.info_outline_rounded,
             size: 16,
-            color: isMatch ? const Color(0xFF30D158) : hx.onSurfaceVariant,
+            color: isMatch
+                ? context.hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+                : hx.onSurfaceVariant,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Macro total: $totalMacroKcal kcal ${targetKcal > 0 ? '(target: $targetKcal kcal · ${diff >= 0 ? '+' : ''}$diff)' : ''}',
               style: TextStyle(
-                color: isMatch ? const Color(0xFF30D158) : hx.onSurfaceVariant,
+                color: isMatch
+                    ? context.hxSwap(
+                        const Color(0xFF30D158),
+                        (hx) => hx.success,
+                      )
+                    : hx.onSurfaceVariant,
                 fontSize: 12,
                 fontWeight: isMatch ? FontWeight.w600 : FontWeight.normal,
               ),
@@ -2085,7 +2113,7 @@ class _PreviewItem extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 14,
-            color: color,
+            color: context.hxInk(color),
           ),
         ),
         const SizedBox(height: 2),
@@ -2152,7 +2180,9 @@ class _CutBulkSheetState extends State<_CutBulkSheet> {
   Widget build(BuildContext context) {
     final hx = context.hx;
     final mq = MediaQuery.of(context);
-    final color = widget.isBulk ? const Color(0xFF30D158) : hx.primary;
+    final color = widget.isBulk
+        ? context.hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+        : hx.primary;
     final title = widget.isBulk ? 'Start bulk' : 'Start cut';
     final verb = widget.isBulk ? 'Increase' : 'Decrease';
 
@@ -2187,7 +2217,7 @@ class _CutBulkSheetState extends State<_CutBulkSheet> {
                     widget.isBulk
                         ? Icons.trending_up_rounded
                         : Icons.trending_down_rounded,
-                    color: color,
+                    color: context.hxInk(color),
                     size: 24,
                   ),
                   const SizedBox(width: 10),
@@ -2350,10 +2380,14 @@ class _CarbCycleRow extends StatelessWidget {
                     height: 48,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      color: _color(levels[i]).withValues(alpha: 0.18),
+                      color: context
+                          .hxInk(_color(levels[i]))
+                          .withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _color(levels[i]).withValues(alpha: 0.6),
+                        color: context
+                            .hxInk(_color(levels[i]))
+                            .withValues(alpha: 0.6),
                         width: 1.5,
                       ),
                     ),
@@ -2366,7 +2400,7 @@ class _CarbCycleRow extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
-                            color: _color(levels[i]),
+                            color: context.hxInk(_color(levels[i])),
                           ),
                         ),
                         Text(
@@ -2374,7 +2408,7 @@ class _CarbCycleRow extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w500,
-                            color: _color(levels[i]),
+                            color: context.hxInk(_color(levels[i])),
                           ),
                         ),
                       ],
@@ -2388,11 +2422,13 @@ class _CarbCycleRow extends StatelessWidget {
     );
   }
 
+  // fixed-colour-start: carb level data colours, inked where drawn
   Color _color(CarbLevel l) => switch (l) {
     CarbLevel.high => const Color(0xFF30D158),
     CarbLevel.medium => const Color(0xFFFF9F0A),
     CarbLevel.low => const Color(0xFFFF453A),
   };
+  // fixed-colour-end
 }
 
 class _MinimumTargetsSection extends ConsumerStatefulWidget {
@@ -2594,7 +2630,10 @@ class __MinimumTargetsSectionState
                               Icon(
                                 Icons.fitness_center_rounded,
                                 size: 14,
-                                color: AppColors.macroProtein,
+                                color: context.hxInk(
+                                  AppColors.macroProtein,
+                                  tint: 0.12,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -2602,7 +2641,10 @@ class __MinimumTargetsSectionState
                                   'Calculated minimum: ${resolvedMinP}g '
                                   '(${bwLb.toStringAsFixed(1)} lb @ ${minTargets.proteinValue} ${minTargets.mode.label})',
                                   style: TextStyle(
-                                    color: AppColors.macroProtein,
+                                    color: context.hxInk(
+                                      AppColors.macroProtein,
+                                      tint: 0.12,
+                                    ),
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),

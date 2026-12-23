@@ -29,16 +29,19 @@ class _RamblerRecipeSummaryCardState extends State<RamblerRecipeSummaryCard> {
     final theme = Theme.of(context);
     final hx = context.hx;
 
-    final totalGrams =
-        widget.items.fold<double>(0, (s, i) => s + i.servingGrams);
+    final totalGrams = widget.items.fold<double>(
+      0,
+      (s, i) => s + i.servingGrams,
+    );
     final totalKcal = widget.items.fold<double>(0, (s, i) => s + i.totalKcal);
     final totalP = widget.items.fold<double>(0, (s, i) => s + i.totalProtein);
     final totalC = widget.items.fold<double>(0, (s, i) => s + i.totalCarbs);
     final totalF = widget.items.fold<double>(0, (s, i) => s + i.totalFat);
 
     final servings = widget.servings > 0 ? widget.servings : 1;
-    final perServingGrams =
-        servings > 0 ? (totalGrams / servings).round() : totalGrams.round();
+    final perServingGrams = servings > 0
+        ? (totalGrams / servings).round()
+        : totalGrams.round();
     final displayKcal = _showPerServing ? totalKcal / servings : totalKcal;
     final displayP = _showPerServing ? totalP / servings : totalP;
     final displayC = _showPerServing ? totalC / servings : totalC;
@@ -86,8 +89,9 @@ class _RamblerRecipeSummaryCardState extends State<RamblerRecipeSummaryCard> {
                           child: Text(
                             '${widget.servings} ${widget.servings == 1 ? 'serving' : 'servings'}',
                             textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         IconButton(
@@ -188,8 +192,9 @@ class _RamblerRecipeSummaryCardState extends State<RamblerRecipeSummaryCard> {
                         _showPerServing
                             ? 'Nutrition Per Serving'
                             : 'Total Recipe Nutrition',
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -197,8 +202,10 @@ class _RamblerRecipeSummaryCardState extends State<RamblerRecipeSummaryCard> {
                     segments: const [
                       ButtonSegment(
                         value: true,
-                        label: Text('Per serving',
-                            style: TextStyle(fontSize: 11)),
+                        label: Text(
+                          'Per serving',
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
                       ButtonSegment(
                         value: false,
@@ -256,14 +263,11 @@ class _RamblerRecipeSummaryCardState extends State<RamblerRecipeSummaryCard> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: context.hxInk(color),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: AppColors.secondary),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: AppColors.secondary)),
       ],
     );
   }

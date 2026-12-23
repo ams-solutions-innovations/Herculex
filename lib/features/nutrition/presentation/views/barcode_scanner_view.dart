@@ -3,6 +3,8 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+// fixed-colour-start: camera screen, drawn over the live picture
+
 /// Returns the first detected barcode string (or null if user cancels).
 /// When [aiFallbackLabel] is provided, tapping that action returns
 /// [BarcodeScannerView.aiFallbackResult].
@@ -401,3 +403,5 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
     );
   }
 }
+
+// fixed-colour-end

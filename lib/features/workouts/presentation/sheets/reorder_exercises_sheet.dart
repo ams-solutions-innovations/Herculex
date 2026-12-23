@@ -124,6 +124,7 @@ class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
                   builder: (_, _) => Material(
                     elevation: 8 * Curves.easeOut.transform(animation.value),
                     color: Colors.transparent,
+                    // fixed-colour: drag shadow
                     shadowColor: Colors.black54,
                     borderRadius: BorderRadius.circular(18),
                     child: child,

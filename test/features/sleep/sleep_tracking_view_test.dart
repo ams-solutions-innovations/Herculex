@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
@@ -104,6 +105,33 @@ void main() {
       );
       expect(at(2).arcs.single.sweep, at(1).arcs.single.sweep);
     });
+
+    test(
+      'draws in the stage colours it is given, and repaints for new ones',
+      () {
+        final picture = TimedNight(from: _bed, to: _wake);
+        SleepRingPainter at(HxSleepStages stages) => SleepRingPainter(
+          picture: picture,
+          goalFraction: 1,
+          track: const Color(0x00000000),
+          tick: const Color(0x00000000),
+          stages: stages,
+        );
+
+        expect(
+          at(HxSleepStages.sageDay).arcs.single.color,
+          const Color(0xFF9DB8A3),
+        );
+        expect(
+          at(HxSleepStages.sageNight).shouldRepaint(at(HxSleepStages.sageDay)),
+          isTrue,
+        );
+        expect(
+          at(HxSleepStages.sageDay).shouldRepaint(at(HxSleepStages.sageDay)),
+          isFalse,
+        );
+      },
+    );
   });
 
   group('last night', () {

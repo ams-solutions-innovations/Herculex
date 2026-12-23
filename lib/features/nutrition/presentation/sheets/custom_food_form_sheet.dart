@@ -8,6 +8,7 @@ import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 import 'package:herculex/features/nutrition/data/nutrition_label_ocr_service.dart';
@@ -909,15 +910,22 @@ class _CustomFoodFormSheetState extends ConsumerState<CustomFoodFormSheet> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.redAccent.withValues(alpha: 0.1),
+                  color: context
+                      .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                      .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.redAccent.withValues(alpha: 0.3),
+                    color: context
+                        .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                        .withValues(alpha: 0.3),
                   ),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                  style: TextStyle(
+                    color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],

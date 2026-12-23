@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 
@@ -80,6 +81,7 @@ class SetTypeInfo {
     this.icon,
   });
 
+  // fixed-colour-start: set type data colours, inked by accentOn
   static final List<SetTypeInfo> all = [
     // ── Basic & Prep ────────────────────────────────────────────────────────
     const SetTypeInfo(
@@ -401,6 +403,7 @@ class SetTypeInfo {
       accentColor: Color(0xFF00897B),
     ),
   ];
+  // fixed-colour-end
 
   static SetTypeInfo? find(SetType? type, {bool isWarmup = false}) {
     if (isWarmup) {
@@ -408,6 +411,9 @@ class SetTypeInfo {
     }
     return all.firstWhere((i) => i.type == type, orElse: () => all[0]);
   }
+
+  /// [accentColor] as drawn: darkened or lightened in Sage until it reads.
+  Color accentOn(BuildContext context) => context.hxInk(accentColor);
 }
 
 /// One-tap set-type switcher. Tapping a set's index cell opens this sheet;
@@ -674,10 +680,14 @@ class SetTypeMenu extends StatelessWidget {
                   Container(
                     margin: const EdgeInsets.only(top: 4, bottom: 8),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent.withValues(alpha: 0.08),
+                      color: context
+                          .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                          .withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.redAccent.withValues(alpha: 0.25),
+                        color: context
+                            .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                            .withValues(alpha: 0.25),
                         width: 1.2,
                       ),
                     ),
@@ -697,12 +707,17 @@ class SetTypeMenu extends StatelessWidget {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: Colors.redAccent.withValues(alpha: 0.15),
+                                color: context
+                                    .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                                    .withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.delete_outline_rounded,
-                                color: Colors.redAccent,
+                                color: context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                ),
                                 size: 20,
                               ),
                             ),
@@ -711,10 +726,13 @@ class SetTypeMenu extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Delete this set',
                                     style: TextStyle(
-                                      color: Colors.redAccent,
+                                      color: context.hxSwap(
+                                        Colors.redAccent,
+                                        (hx) => hx.danger,
+                                      ),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                     ),
@@ -722,17 +740,23 @@ class SetTypeMenu extends StatelessWidget {
                                   Text(
                                     'Permanently remove this set row from exercise',
                                     style: TextStyle(
-                                      color: Colors.redAccent,
+                                      color: context.hxSwap(
+                                        Colors.redAccent,
+                                        (hx) => hx.danger,
+                                      ),
                                       fontSize: 11,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 14,
-                              color: Colors.redAccent,
+                              color: context.hxSwap(
+                                Colors.redAccent,
+                                (hx) => hx.danger,
+                              ),
                             ),
                           ],
                         ),
@@ -837,12 +861,12 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
       margin: const EdgeInsets.only(bottom: 7),
       decoration: BoxDecoration(
         color: isSelected
-            ? info.accentColor.withValues(alpha: 0.12)
+            ? info.accentOn(context).withValues(alpha: 0.12)
             : AppColors.surfaceContainer,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected
-              ? info.accentColor
+              ? info.accentOn(context)
               : AppColors.outlineVariant.withValues(alpha: 0.2),
           width: isSelected ? 1.8 : 1.0,
         ),
@@ -863,7 +887,7 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                   _SquircleBadge(
                     badge: info.badge,
                     icon: info.icon,
-                    accentColor: info.accentColor,
+                    accentColor: info.accentOn(context),
                     selected: isSelected,
                   ),
                   const SizedBox(width: 12),
@@ -882,7 +906,9 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                                   fontWeight: isSelected
                                       ? FontWeight.bold
                                       : FontWeight.w600,
-                                  color: isSelected ? info.accentColor : null,
+                                  color: isSelected
+                                      ? info.accentOn(context)
+                                      : null,
                                   fontSize: 14,
                                 ),
                               ),
@@ -895,13 +921,18 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                                   vertical: 1.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.orange.withValues(alpha: 0.2),
+                                  color: context
+                                      .hxSwap(Colors.orange, (hx) => hx.warning)
+                                      .withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   '0% vol',
                                   style: TextStyle(
-                                    color: Colors.orange,
+                                    color: context.hxSwap(
+                                      Colors.orange,
+                                      (hx) => hx.warning,
+                                    ),
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -947,7 +978,7 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                       Icons.help_outline_rounded,
                       size: 19,
                       color: isSelected
-                          ? info.accentColor
+                          ? info.accentOn(context)
                           : AppColors.secondary.withValues(alpha: 0.7),
                     ),
                     visualDensity: VisualDensity.compact,
@@ -960,7 +991,7 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                     const SizedBox(width: 2),
                     Icon(
                       Icons.check_circle_rounded,
-                      color: info.accentColor,
+                      color: info.accentOn(context),
                       size: 20,
                     ),
                   ],
@@ -1348,7 +1379,9 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: selected ? Colors.black : AppColors.onSurface,
+              color: selected
+                  ? context.hxSwap(Colors.black, (hx) => hx.onPrimary)
+                  : AppColors.onSurface,
             ),
           ),
         ),
@@ -1381,14 +1414,14 @@ class SetTypeGuideCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isHighlighted
-              ? info.accentColor
+              ? info.accentOn(context)
               : AppColors.outlineVariant.withValues(alpha: 0.25),
           width: isHighlighted ? 2.0 : 1.0,
         ),
         boxShadow: isHighlighted
             ? [
                 BoxShadow(
-                  color: info.accentColor.withValues(alpha: 0.15),
+                  color: info.accentOn(context).withValues(alpha: 0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -1406,7 +1439,7 @@ class SetTypeGuideCard extends StatelessWidget {
               _SquircleBadge(
                 badge: info.badge,
                 icon: info.icon,
-                accentColor: info.accentColor,
+                accentColor: info.accentOn(context),
                 selected: true,
               ),
               const SizedBox(width: 12),
@@ -1426,7 +1459,7 @@ class SetTypeGuideCard extends StatelessWidget {
                       info.category.title,
                       style: TextStyle(
                         fontSize: 11,
-                        color: info.accentColor,
+                        color: info.accentOn(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1440,10 +1473,10 @@ class SetTypeGuideCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: info.accentColor.withValues(alpha: 0.15),
+                    color: info.accentOn(context).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: info.accentColor.withValues(alpha: 0.3),
+                      color: info.accentOn(context).withValues(alpha: 0.3),
                     ),
                   ),
                   child: Text(
@@ -1451,7 +1484,7 @@ class SetTypeGuideCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: info.accentColor,
+                      color: info.accentOn(context),
                     ),
                   ),
                 ),
@@ -1488,7 +1521,7 @@ class SetTypeGuideCard extends StatelessWidget {
                     Icon(
                       Icons.analytics_outlined,
                       size: 15,
-                      color: info.accentColor,
+                      color: info.accentOn(context),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1497,7 +1530,7 @@ class SetTypeGuideCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: info.accentColor,
+                          color: info.accentOn(context),
                         ),
                       ),
                     ),
@@ -1522,13 +1555,13 @@ class SetTypeGuideCard extends StatelessWidget {
                         _TagChip(
                           icon: Icons.scale_rounded,
                           text: info.volumeTonnageRule!,
-                          color: Colors.blueAccent,
+                          color: context.hxInk(Colors.blueAccent),
                         ),
                       if (info.cnsRule != null)
                         _TagChip(
                           icon: Icons.bolt_rounded,
                           text: info.cnsRule!,
-                          color: Colors.amberAccent,
+                          color: context.hxInk(Colors.amberAccent),
                         ),
                     ],
                   ),
@@ -1640,9 +1673,11 @@ class _NativeSetRowMockup extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isWarmup
-              ? Colors.orange.withValues(alpha: 0.4)
+              ? context
+                    .hxSwap(Colors.orange, (hx) => hx.warning)
+                    .withValues(alpha: 0.4)
               : (info.type != SetType.standard
-                    ? info.accentColor.withValues(alpha: 0.4)
+                    ? info.accentOn(context).withValues(alpha: 0.4)
                     : AppColors.outlineVariant.withValues(alpha: 0.3)),
           width: 1.2,
         ),
@@ -1656,17 +1691,19 @@ class _NativeSetRowMockup extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isWarmup
-                  ? Colors.orange.withValues(alpha: 0.18)
+                  ? context
+                        .hxSwap(Colors.orange, (hx) => hx.warning)
+                        .withValues(alpha: 0.18)
                   : (info.type != SetType.standard
-                        ? info.accentColor.withValues(alpha: 0.18)
+                        ? info.accentOn(context).withValues(alpha: 0.18)
                         : AppColors.surfaceVariant),
               borderRadius: BorderRadius.circular(8),
             ),
             child: isWarmup
-                ? const Icon(
+                ? Icon(
                     Icons.local_fire_department,
                     size: 16,
-                    color: Colors.orange,
+                    color: context.hxSwap(Colors.orange, (hx) => hx.warning),
                   )
                 : Text(
                     badgeText,
@@ -1674,7 +1711,7 @@ class _NativeSetRowMockup extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: info.type != SetType.standard
-                          ? info.accentColor
+                          ? info.accentOn(context)
                           : AppColors.onSurface,
                     ),
                   ),
@@ -1798,7 +1835,7 @@ class SetTypeDetailDialog extends StatelessWidget {
                 _SquircleBadge(
                   badge: info.badge,
                   icon: info.icon,
-                  accentColor: info.accentColor,
+                  accentColor: info.accentOn(context),
                   selected: true,
                 ),
                 const SizedBox(width: 12),
@@ -1818,7 +1855,7 @@ class SetTypeDetailDialog extends StatelessWidget {
                         info.category.title,
                         style: TextStyle(
                           fontSize: 11,
-                          color: info.accentColor,
+                          color: info.accentOn(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1873,7 +1910,7 @@ class SetTypeDetailDialog extends StatelessWidget {
                               Icon(
                                 Icons.analytics_outlined,
                                 size: 15,
-                                color: info.accentColor,
+                                color: info.accentOn(context),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -1881,7 +1918,7 @@ class SetTypeDetailDialog extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: info.accentColor,
+                                  color: info.accentOn(context),
                                 ),
                               ),
                             ],
@@ -1906,13 +1943,13 @@ class SetTypeDetailDialog extends StatelessWidget {
                                   _TagChip(
                                     icon: Icons.scale_rounded,
                                     text: info.volumeTonnageRule!,
-                                    color: Colors.blueAccent,
+                                    color: context.hxInk(Colors.blueAccent),
                                   ),
                                 if (info.cnsRule != null)
                                   _TagChip(
                                     icon: Icons.bolt_rounded,
                                     text: info.cnsRule!,
-                                    color: Colors.amberAccent,
+                                    color: context.hxInk(Colors.amberAccent),
                                   ),
                               ],
                             ),
@@ -1952,7 +1989,7 @@ class SetTypeDetailDialog extends StatelessWidget {
             // Close Button
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: info.accentColor,
+                backgroundColor: info.accentOn(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

@@ -203,7 +203,10 @@ class _LastEffortRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: logged
-                        ? Color.lerp(accent, Colors.white, 0.45)
+                        ? context.hxSwap(
+                            Color.lerp(accent, Colors.white, 0.45)!,
+                            (hx) => inkedOnPaper(accent, hx),
+                          )
                         : hx.onSurfaceVariant,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -246,13 +249,17 @@ class _SupersetTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.link_rounded, size: 13, color: supersetCyan),
+          Icon(
+            Icons.link_rounded,
+            size: 13,
+            color: context.hxInk(supersetCyan),
+          ),
           const SizedBox(width: 3),
           Text(
             tag,
             style: workoutKicker(
               context,
-              color: supersetCyan,
+              color: context.hxInk(supersetCyan),
               size: 10.5,
               spacing: 0.8,
             ),

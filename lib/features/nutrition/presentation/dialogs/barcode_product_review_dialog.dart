@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
-import 'package:herculex/design_system/tokens/hx_geometry.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 import 'package:herculex/features/nutrition/data/product_catalogue_repository.dart';
@@ -532,20 +532,28 @@ class _ErrorPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade900.withValues(alpha: 0.2),
+        color: context.hxSwap(
+          Colors.red.shade900.withValues(alpha: 0.2),
+          (hx) => hx.danger.withValues(alpha: 0.10),
+        ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade300),
+        border: Border.all(
+          color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade300),
+          Icon(
+            Icons.error_outline,
+            color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               error,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.red.shade300),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+              ),
             ),
           ),
         ],

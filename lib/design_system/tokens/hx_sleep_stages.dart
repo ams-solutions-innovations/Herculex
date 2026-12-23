@@ -1,10 +1,47 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/hx_look.dart';
 
 /// The four sleep stage colours, from the Sleep canvas. They are data colours,
-/// so they stay the same in every theme and a night reads the same everywhere.
-abstract final class HxSleepStages {
-  static const Color deep = Color(0xFF5B3FE0);
-  static const Color light = Color(0xFFA493FF);
-  static const Color rem = Color(0xFF5CD0FF);
-  static const Color awake = Color(0xFFFFB547);
+/// so every Standard theme shares one set and a night reads the same in all of
+/// them. Sage has its own set for the cream page and one for night.
+@immutable
+class HxSleepStages {
+  const HxSleepStages({
+    required this.deep,
+    required this.light,
+    required this.rem,
+    required this.awake,
+  });
+
+  final Color deep;
+  final Color light;
+  final Color rem;
+  final Color awake;
+
+  static const HxSleepStages standard = HxSleepStages(
+    deep: Color(0xFF5B3FE0),
+    light: Color(0xFFA493FF),
+    rem: Color(0xFF5CD0FF),
+    awake: Color(0xFFFFB547),
+  );
+
+  static const HxSleepStages sageDay = HxSleepStages(
+    deep: Color(0xFF1F4D3A),
+    light: Color(0xFF9DB8A3),
+    rem: Color(0xFF7FA36B),
+    awake: Color(0xFFE07A3F),
+  );
+
+  static const HxSleepStages sageNight = HxSleepStages(
+    deep: Color(0xFF9CC9AA),
+    light: Color(0xFF5E7F6C),
+    rem: Color(0xFF8E84D8),
+    awake: Color(0xFFD9844F),
+  );
+
+  static HxSleepStages of(BuildContext context) {
+    if (!context.hxLook.design.isSimplified) return standard;
+    return context.hx.isDark ? sageNight : sageDay;
+  }
 }

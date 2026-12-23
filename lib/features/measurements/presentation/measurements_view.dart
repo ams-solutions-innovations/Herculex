@@ -11,6 +11,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
@@ -299,8 +300,12 @@ class _MetricStackedCard extends StatelessWidget {
 
     final isFatOrWeight = metricKey == 'bodyweight' || metricKey == 'body_fat';
     final diffColor = isFatOrWeight
-        ? (diff != null && diff! <= 0 ? Colors.green : Colors.orange)
-        : (diff != null && diff! >= 0 ? Colors.green : Colors.blue);
+        ? (diff != null && diff! <= 0
+              ? context.hxSwap(Colors.green, (hx) => hx.success)
+              : context.hxSwap(Colors.orange, (hx) => hx.warning))
+        : (diff != null && diff! >= 0
+              ? context.hxSwap(Colors.green, (hx) => hx.success)
+              : context.hxSwap(Colors.blue, (hx) => hx.domainRecovery));
 
     return Container(
       decoration: BoxDecoration(
@@ -575,12 +580,16 @@ class _PhotoCard extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: const BoxDecoration(
+              // fixed-colour: badge on a photo
               color: Colors.black54,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
             ),
             child: Text(
               photo.dateIso,
-              style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
+              style: theme.textTheme.labelSmall?.copyWith(
+                // fixed-colour: badge on a photo
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -595,10 +604,16 @@ class _PhotoCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: const BoxDecoration(
+                // fixed-colour: badge on a photo
                 color: Colors.black54,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.close, size: 14, color: Colors.white),
+              child: const Icon(
+                Icons.close,
+                size: 14,
+                // fixed-colour: badge on a photo
+                color: Colors.white,
+              ),
             ),
           ),
         ),

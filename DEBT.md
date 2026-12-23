@@ -61,28 +61,22 @@ them.
   adapter, never as a description of the current build. Costs real time —
   it was mistaken for live code while planning the Workout Bubble.
 
-## Sage S4 (Simplified design polish)
+## Sage S4 leftovers (Simplified design)
 
-S1 switches every `AppColors.*` / `context.hx` read and every `HxGlass`, but
-not literal colours or hand-rolled blurs. Found by a code scan on 2026-12-21
-(not yet confirmed screen by screen on the phone); S4 fixes them per screen,
-colours only:
+S4 (2026-12-23) swept sleep, measurements, nutrition, workouts and profile.
+Still using Standard colours or hard to read in Sage:
 
-- Hand-rolled `BackdropFilter`s that stay frosted in Sage:
-  `lib/features/measurements/presentation/weight_picker_sheet.dart:307` (Log
-  weight dial), `lib/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart:321`,
-  `lib/features/workouts/presentation/widgets/live_workout_banner.dart:95`.
-- Literal `Colors.white/black` and `Color(0x…)` per feature: workouts 195,
-  nutrition 68, profile 45, dashboard 27, sleep 26. Most per file:
-  `workouts/presentation/widgets/set_type_menu.dart` (18),
-  `workouts/presentation/views/workout_finish_view/_share.part.dart` (18),
-  `workouts/presentation/sheets/plate_calculator_sheet.dart` (17),
-  `workouts/presentation/dialogs/full_screen_rpe_picker.dart` (17),
-  `nutrition/presentation/views/nutrition_targets_view.dart` (15),
-  `workouts/presentation/views/templates_view.dart` (15). Many are white on a
-  filled accent and are fine; the ones on surfaces are not.
-- `AppTheme.fontBody` / `fontDisplay` are still the Standard faces at their
-  18 call sites outside the theme, so those texts stay Manrope / Space Grotesk
-  in Sage.
-- Sleep stage colours (`hx_sleep_stages.dart`) are not from the Sage palette.
-
+- Literal colours in features S4 did not cover: dashboard 37, health 35,
+  buddy 28, fasting 24, programs 20, workout report 18, recovery 3, workout
+  scan 2 (scan of 2026-12-23; some are deliberate).
+- `AppTheme.fontBody` / `fontDisplay` call sites outside the theme (27 lines)
+  keep Manrope / Space Grotesk in Sage.
+- `hxInk` on the tinted preset chip in `duration_wheel_sheet.dart` is about
+  3.2-3.6:1.
+- `domainFasting` text by day (4.44:1) and `domainRecovery` text at night
+  (4.24:1) sit just under 4.5.
+- `hx_sticky_dismissible.dart` still uses `redAccent` with white.
+- `_DurationDialPainter.shouldRepaint` ignores `ring`, `glow`, `knobBorder`.
+- The literal guard accepts any `fixed-colour` reason and lists few shared
+  `design_system` components; only `SleepRingPainter` has a repaint test.
+- Sage `secondary` on the page is 4.02:1 (an S1 palette value).

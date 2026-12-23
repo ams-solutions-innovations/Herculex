@@ -502,7 +502,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
               label: 'Finish workout',
               trailingIcon: Icons.emoji_events_rounded,
               color: context.hx.success,
-              foreground: successInk,
+              foreground: context.hxSwap(successInk, (hx) => hx.onPrimary),
               onPressed: _finishWorkout,
             );
     }

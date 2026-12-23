@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
@@ -364,7 +365,10 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                               c,
                               style: TextStyle(
                                 color: isSelected
-                                    ? Colors.white
+                                    ? context.hxSwap(
+                                        Colors.white,
+                                        (hx) => hx.onPrimary,
+                                      )
                                     : AppColors.secondary,
                               ),
                             ),
@@ -605,7 +609,10 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(26),
                         ),
@@ -614,7 +621,10 @@ class _ExercisePickerSheetState extends ConsumerState<ExercisePickerSheet> {
                       child: Text(
                         'Add ${_selectedMap.length} ${_selectedMap.length == 1 ? "exercise" : "exercises"}',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -736,14 +746,17 @@ class _CalisthenicsTile extends StatelessWidget {
                       child: Container(
                         width: 14,
                         height: 14,
-                        decoration: const BoxDecoration(
-                          color: Colors.blueAccent,
+                        decoration: BoxDecoration(
+                          color: context.hxInk(Colors.blueAccent),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check,
                           size: 10,
-                          color: Colors.white,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -788,7 +801,9 @@ class _CalisthenicsTile extends StatelessWidget {
                       ? '$selectedCount selected'
                       : '${path.levels.length} levels',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: isSelected ? Colors.white : AppColors.secondary,
+                    color: isSelected
+                        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                        : AppColors.secondary,
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
@@ -915,7 +930,9 @@ class _FamilyTile extends StatelessWidget {
                       ? '$selectedCount selected'
                       : '${variants.length} styles',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: isSelected ? Colors.white : AppColors.secondary,
+                    color: isSelected
+                        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                        : AppColors.secondary,
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
@@ -1064,14 +1081,17 @@ class _ExerciseTile extends StatelessWidget {
                       child: Container(
                         width: 14,
                         height: 14,
-                        decoration: const BoxDecoration(
-                          color: Colors.blueAccent,
+                        decoration: BoxDecoration(
+                          color: context.hxInk(Colors.blueAccent),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check,
                           size: 10,
-                          color: Colors.white,
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -1114,7 +1134,14 @@ class _ExerciseTile extends StatelessWidget {
                   ),
                 ),
                 child: isSelected
-                    ? const Icon(Icons.check, color: Colors.white, size: 16)
+                    ? Icon(
+                        Icons.check,
+                        color: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
+                        size: 16,
+                      )
                     : Icon(Icons.add, color: AppColors.outline, size: 16),
               ),
             ],
@@ -1183,7 +1210,10 @@ class _CircuitsPickerList extends ConsumerWidget {
                     label: const Text('Create Circuit'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.hxSwap(
+                        Colors.white,
+                        (hx) => hx.onPrimary,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -1354,7 +1384,10 @@ class _CircuitPickerCard extends ConsumerWidget {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.onPrimary,
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 8,

@@ -109,9 +109,9 @@ class _Burst extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.check_rounded,
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     size: 40,
                   ),
                 ),

@@ -644,7 +644,10 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
                 label: 'Target Weight',
                 unit: isMetric ? 'kg' : 'lb',
                 icon: Icons.flag_rounded,
-                accentColor: const Color(0xFF30D158),
+                accentColor: context.hxSwap(
+                  const Color(0xFF30D158),
+                  (hx) => hx.success,
+                ),
                 controller: _targetWeightCtrl,
                 focusNode: _targetFocus,
                 onChanged: _onTargetChanged,

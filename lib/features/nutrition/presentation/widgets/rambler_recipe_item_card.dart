@@ -27,9 +27,7 @@ class RamblerRecipeItemCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: hx.surfaceContainer,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: hx.outlineVariant.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,7 +59,7 @@ class RamblerRecipeItemCard extends StatelessWidget {
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18),
-                color: Colors.red.shade300,
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   Haptics.selection();
@@ -75,9 +73,7 @@ class RamblerRecipeItemCard extends StatelessWidget {
             children: [
               Text(
                 'Amount:',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: hx.secondary,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
               ),
               const SizedBox(width: 8),
               _gramButton(
@@ -129,16 +125,31 @@ class RamblerRecipeItemCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.macroKcal,
+                    color: context.hxInk(AppColors.macroKcal, tint: 0.15),
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              _macroPill('P', '${item.totalProtein.toStringAsFixed(1)}g', AppColors.macroProtein),
+              _macroPill(
+                context,
+                'P',
+                '${item.totalProtein.toStringAsFixed(1)}g',
+                AppColors.macroProtein,
+              ),
               const SizedBox(width: 6),
-              _macroPill('C', '${item.totalCarbs.toStringAsFixed(1)}g', AppColors.macroCarbs),
+              _macroPill(
+                context,
+                'C',
+                '${item.totalCarbs.toStringAsFixed(1)}g',
+                AppColors.macroCarbs,
+              ),
               const SizedBox(width: 6),
-              _macroPill('F', '${item.totalFat.toStringAsFixed(1)}g', AppColors.macroFat),
+              _macroPill(
+                context,
+                'F',
+                '${item.totalFat.toStringAsFixed(1)}g',
+                AppColors.macroFat,
+              ),
             ],
           ),
         ],
@@ -165,7 +176,12 @@ class RamblerRecipeItemCard extends StatelessWidget {
     );
   }
 
-  Widget _macroPill(String label, String value, Color color) {
+  Widget _macroPill(
+    BuildContext context,
+    String label,
+    String value,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -177,7 +193,7 @@ class RamblerRecipeItemCard extends StatelessWidget {
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: context.hxInk(color, tint: 0.12),
         ),
       ),
     );

@@ -999,16 +999,22 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
                       ? '${diff.abs()} kcal under'
                       : '+$diff kcal over';
                   final color = diff.abs() <= 50
-                      ? Colors.greenAccent
+                      ? context.hxSwap(Colors.greenAccent, (hx) => hx.success)
                       : (isUnder
-                            ? Colors.lightBlueAccent
-                            : Colors.orangeAccent);
+                            ? context.hxSwap(
+                                Colors.lightBlueAccent,
+                                (hx) => hx.domainRecovery,
+                              )
+                            : context.hxSwap(
+                                Colors.orangeAccent,
+                                (hx) => hx.warning,
+                              ));
                   return Row(
                     children: [
                       Icon(
                         isUnder ? Icons.trending_down : Icons.trending_up,
                         size: 14,
-                        color: color,
+                        color: context.hxInk(color),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -1016,7 +1022,7 @@ class _DesktopWeeklyOverviewCard extends ConsumerWidget {
                           text,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: color,
+                            color: context.hxInk(color),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1119,7 +1125,9 @@ class _DayBarItem extends StatelessWidget {
 
     final color = kcal == 0
         ? AppColors.surfaceVariant
-        : (kcal > targetKcal * 1.1 ? Colors.orangeAccent : AppColors.macroKcal);
+        : (kcal > targetKcal * 1.1
+              ? context.hxSwap(Colors.orangeAccent, (hx) => hx.warning)
+              : AppColors.macroKcal);
 
     return InkWell(
       onTap: onTap,
@@ -1149,7 +1157,13 @@ class _DayBarItem extends StatelessWidget {
                   color: isSelected ? AppColors.primary : color,
                   borderRadius: BorderRadius.circular(4),
                   border: isSelected
-                      ? Border.all(color: Colors.white, width: 1.5)
+                      ? Border.all(
+                          color: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.onSurface,
+                          ),
+                          width: 1.5,
+                        )
                       : null,
                 ),
               ),
@@ -1188,10 +1202,13 @@ class _DesktopTdeeStatusCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.local_fire_department_rounded,
                 size: 18,
-                color: Colors.deepOrangeAccent,
+                color: context.hxSwap(
+                  Colors.deepOrangeAccent,
+                  (hx) => hx.macroFatText,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1250,8 +1267,19 @@ class _DesktopTdeeStatusCard extends ConsumerWidget {
                       ? '${diff.abs()} kcal deficit'
                       : (isSurplus ? '+$diff kcal surplus' : 'Maintenance');
                   final color = isDeficit
-                      ? Colors.lightBlueAccent
-                      : (isSurplus ? Colors.amberAccent : Colors.greenAccent);
+                      ? context.hxSwap(
+                          Colors.lightBlueAccent,
+                          (hx) => hx.domainRecovery,
+                        )
+                      : (isSurplus
+                            ? context.hxSwap(
+                                Colors.amberAccent,
+                                (hx) => hx.warning,
+                              )
+                            : context.hxSwap(
+                                Colors.greenAccent,
+                                (hx) => hx.success,
+                              ));
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1268,7 +1296,7 @@ class _DesktopTdeeStatusCard extends ConsumerWidget {
                       Text(
                         text,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: color,
+                          color: context.hxInk(color),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1303,7 +1331,7 @@ class _DesktopCarbCyclingCard extends ConsumerWidget {
               Icon(
                 Icons.swap_horiz_rounded,
                 size: 18,
-                color: AppColors.macroCarbs,
+                color: context.hxInk(AppColors.macroCarbs),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1326,9 +1354,9 @@ class _DesktopCarbCyclingCard extends ConsumerWidget {
               final dayIndex = (date.weekday - DateTime.monday) % 7;
               final todayLevel = levels[dayIndex];
               final levelColor = switch (todayLevel) {
-                CarbLevel.high => Colors.orangeAccent,
+                CarbLevel.high => context.hxInk(Colors.orangeAccent),
                 CarbLevel.medium => AppColors.primary,
-                CarbLevel.low => Colors.tealAccent,
+                CarbLevel.low => context.hxInk(Colors.tealAccent),
               };
 
               const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -1404,9 +1432,9 @@ class _CarbDayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = switch (level) {
-      CarbLevel.high => Colors.orangeAccent,
+      CarbLevel.high => context.hxInk(Colors.orangeAccent),
       CarbLevel.medium => AppColors.primary,
-      CarbLevel.low => Colors.tealAccent,
+      CarbLevel.low => context.hxInk(Colors.tealAccent),
     };
 
     return Container(
@@ -1435,7 +1463,7 @@ class _CarbDayChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: context.hxInk(color),
             ),
           ),
         ],
@@ -2070,7 +2098,7 @@ class _MacroChip extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: color,
+            color: context.hxInk(color),
             fontWeight: FontWeight.bold,
             fontSize: 10,
           ),
@@ -2564,7 +2592,7 @@ class _EntryTile extends ConsumerWidget {
                                 ),
                               ),
                             ],
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: _EntryTileAction.deleteEntry,
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,
@@ -2572,11 +2600,19 @@ class _EntryTile extends ConsumerWidget {
                                 leading: Icon(
                                   Icons.delete_outline,
                                   size: 20,
-                                  color: Colors.redAccent,
+                                  color: context.hxSwap(
+                                    Colors.redAccent,
+                                    (hx) => hx.danger,
+                                  ),
                                 ),
                                 title: Text(
                                   'Delete entry',
-                                  style: TextStyle(color: Colors.redAccent),
+                                  style: TextStyle(
+                                    color: context.hxSwap(
+                                      Colors.redAccent,
+                                      (hx) => hx.danger,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -2686,9 +2722,12 @@ class _EntryTile extends ConsumerWidget {
                       },
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
-                        color: Colors.redAccent,
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
                       ),
                       tooltip: 'Delete entry',
                       onPressed: () {
@@ -3050,7 +3089,9 @@ class _NutrientProgressBar extends StatelessWidget {
             minHeight: 6,
             backgroundColor: AppColors.surfaceVariant,
             valueColor: AlwaysStoppedAnimation<Color>(
-              progress >= 1.0 ? Colors.green : AppColors.primary,
+              progress >= 1.0
+                  ? context.hxSwap(Colors.green, (hx) => hx.success)
+                  : AppColors.primary,
             ),
           ),
         ),

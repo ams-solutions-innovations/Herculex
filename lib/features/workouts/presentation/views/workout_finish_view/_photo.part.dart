@@ -61,7 +61,10 @@ class _PhotoSection extends StatelessWidget {
                     child: Text(
                       'Remove',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.redAccent,
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
                         fontSize: 11,
                       ),
                     ),
@@ -190,7 +193,9 @@ class _HealthSyncCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSynced
-              ? const Color(0xFF30D158).withValues(alpha: 0.4)
+              ? context
+                    .hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+                    .withValues(alpha: 0.4)
               : AppColors.outlineVariant.withValues(alpha: 0.25),
         ),
       ),
@@ -200,15 +205,26 @@ class _HealthSyncCard extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color:
-                  (isSynced ? const Color(0xFF30D158) : const Color(0xFF4285F4))
+                  (isSynced
+                          ? context.hxSwap(
+                              const Color(0xFF30D158),
+                              (hx) => hx.success,
+                            )
+                          : context.hxSwap(
+                              const Color(0xFF4285F4),
+                              (hx) => hx.domainRecovery,
+                            ))
                       .withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isSynced ? Icons.check_circle_rounded : Icons.favorite_rounded,
               color: isSynced
-                  ? const Color(0xFF30D158)
-                  : const Color(0xFF4285F4),
+                  ? context.hxSwap(const Color(0xFF30D158), (hx) => hx.success)
+                  : context.hxSwap(
+                      const Color(0xFF4285F4),
+                      (hx) => hx.domainRecovery,
+                    ),
               size: 20,
             ),
           ),
@@ -230,7 +246,10 @@ class _HealthSyncCard extends StatelessWidget {
                       : '${s.caloriesBurned} kcal · ${s.durationLabel}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: isSynced
-                        ? const Color(0xFF30D158)
+                        ? context.hxSwap(
+                            const Color(0xFF30D158),
+                            (hx) => hx.success,
+                          )
                         : AppColors.secondary,
                     fontSize: 11,
                   ),

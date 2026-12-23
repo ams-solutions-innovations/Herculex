@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
+import 'package:herculex/design_system/components/hx_frost.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -318,17 +318,21 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
 
     return ClipRRect(
       borderRadius: HxRadius.sheetTop,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: HxFrost(
+        sigma: 20,
         child: Container(
           decoration: BoxDecoration(
-            color: hx.surfaceContainer.withValues(
+            color: HxFrost.fill(
+              context,
+              hx.surfaceContainer,
               alpha: hx.isDark ? 0.90 : 0.96,
             ),
             borderRadius: HxRadius.sheetTop,
             border: Border(
               top: BorderSide(
-                color: hx.glassBorder.withValues(alpha: hx.isDark ? 0.6 : 0.9),
+                color: context
+                    .hxSwap(hx.glassBorder, (hx) => hx.outlineVariant)
+                    .withValues(alpha: hx.isDark ? 0.6 : 0.9),
                 width: 1.2,
               ),
             ),
@@ -464,9 +468,16 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
                                     currentAmount: _currentAmount,
                                     isIntegerUnit: _isIntegerUnit,
                                     primaryColor: hx.primary,
+                                    pipColor: context.hxSwap(
+                                      Colors.white,
+                                      (hx) => hx.onPrimary,
+                                    ),
                                     onSurface: hx.onSurface,
                                     outline: hx.outline,
-                                    glassBorder: hx.glassBorder,
+                                    glassBorder: context.hxSwap(
+                                      hx.glassBorder,
+                                      (hx) => hx.outlineVariant,
+                                    ),
                                     isDragging: _isDragging,
                                   ),
                                 ),
@@ -870,6 +881,7 @@ class _ServingSizeDialPainter extends CustomPainter {
   final double currentAmount;
   final bool isIntegerUnit;
   final Color primaryColor;
+  final Color pipColor;
   final Color onSurface;
   final Color outline;
   final Color glassBorder;
@@ -879,6 +891,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     required this.currentAmount,
     required this.isIntegerUnit,
     required this.primaryColor,
+    required this.pipColor,
     required this.onSurface,
     required this.outline,
     required this.glassBorder,
@@ -1107,7 +1120,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     canvas.drawCircle(pipCenter, 6.0, pipGlowPaint);
 
     final pipInnerPaint = Paint()
-      ..color = Colors.white
+      ..color = pipColor
       ..style = PaintingStyle.fill;
     canvas.drawCircle(pipCenter, 2.8, pipInnerPaint);
   }
@@ -1117,6 +1130,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     return oldDelegate.currentAmount != currentAmount ||
         oldDelegate.isIntegerUnit != isIntegerUnit ||
         oldDelegate.isDragging != isDragging ||
-        oldDelegate.primaryColor != primaryColor;
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.pipColor != pipColor;
   }
 }

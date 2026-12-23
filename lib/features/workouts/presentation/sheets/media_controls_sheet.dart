@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_media_controller/flutter_media_controller.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 
 /// Premium media controls bottom sheet.
@@ -27,6 +28,7 @@ class MediaControlsSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      // fixed-colour: barrier
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (_) => const MediaControlsSheet(),
     );
@@ -152,6 +154,7 @@ class _MediaControlsSheetState extends State<MediaControlsSheet>
         ),
         boxShadow: [
           BoxShadow(
+            // fixed-colour: shadow
             color: Colors.black.withValues(alpha: 0.4),
             blurRadius: 32,
             offset: const Offset(0, -8),
@@ -453,7 +456,7 @@ class _PlayPauseButtonState extends State<_PlayPauseButton>
             child: Icon(
               widget.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
               key: ValueKey(widget.isPlaying),
-              color: Colors.white,
+              color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
               size: 36,
             ),
           ),

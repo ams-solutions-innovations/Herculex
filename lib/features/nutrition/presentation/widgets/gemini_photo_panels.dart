@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 
 class GeminiErrorPanel extends StatelessWidget {
@@ -12,20 +13,28 @@ class GeminiErrorPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade900.withValues(alpha: 0.2),
+        color: context.hxSwap(
+          Colors.red.shade900.withValues(alpha: 0.2),
+          (hx) => hx.danger.withValues(alpha: 0.10),
+        ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade300),
+        border: Border.all(
+          color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+        ),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: Colors.red.shade300),
+          Icon(
+            Icons.error_outline,
+            color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               error,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.red.shade300),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
+              ),
             ),
           ),
         ],
@@ -65,12 +74,16 @@ class GeminiRatingPanel extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.star, size: 16, color: Colors.white),
+                Icon(
+                  Icons.star,
+                  size: 16,
+                  color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Food score: ${result.rating.toStringAsFixed(1)} / 10',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),

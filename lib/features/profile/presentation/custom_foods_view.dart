@@ -50,7 +50,10 @@ class _CustomFoodsViewState extends ConsumerState<CustomFoodsView> {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
               shape: const StadiumBorder(),
             ),
             child: const Text('Delete'),
@@ -256,17 +259,26 @@ class _CustomFoodTile extends StatelessWidget {
                 _MacroBadge(
                   label: 'P',
                   value: '${p}g',
-                  color: Colors.blue.shade600,
+                  color: context.hxSwap(
+                    Colors.blue.shade600,
+                    (hx) => hx.macroProtein,
+                  ),
                 ),
                 _MacroBadge(
                   label: 'C',
                   value: '${c}g',
-                  color: Colors.amber.shade700,
+                  color: context.hxSwap(
+                    Colors.amber.shade700,
+                    (hx) => hx.warning,
+                  ),
                 ),
                 _MacroBadge(
                   label: 'F',
                   value: '${f}g',
-                  color: Colors.pink.shade600,
+                  color: context.hxSwap(
+                    Colors.pink.shade600,
+                    (hx) => hx.macroFatText,
+                  ),
                 ),
                 Text(
                   '/ 100g',
@@ -288,7 +300,7 @@ class _CustomFoodTile extends StatelessWidget {
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 20),
-              color: Colors.red.shade400,
+              color: context.hxSwap(Colors.red.shade400, (hx) => hx.danger),
               onPressed: onDelete,
             ),
           ],

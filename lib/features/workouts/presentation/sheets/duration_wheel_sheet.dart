@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/domain/set_metric_format.dart';
+
+part 'duration_wheel_sheet/_dial_painter.part.dart';
 
 /// Modal bottom sheet with a circular scroll wheel / dial for logging duration
 /// on HIIT, cardio, and time-based exercises (e.g. Assault Bike, Rowing, Planks).
@@ -172,12 +175,17 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.teal.withValues(alpha: 0.15),
+                    color: context
+                        .hxSwap(Colors.teal, (hx) => hx.domainFasting)
+                        .withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.timer_outlined,
-                    color: Colors.teal,
+                    color: context.hxSwap(
+                      Colors.teal,
+                      (hx) => hx.domainFasting,
+                    ),
                     size: 20,
                   ),
                 ),
@@ -240,6 +248,36 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                           seconds: seconds,
                           minutes: minutes,
                           isDragging: _isDragging,
+                          ring: [
+                            context.hxSwap(
+                              const Color(0xFF00B4D8),
+                              (hx) => hx.domainFasting,
+                            ),
+                            context.hxSwap(
+                              const Color(0xFF26A69A),
+                              (hx) => hx.domainFasting,
+                            ),
+                            context.hxSwap(
+                              const Color(0xFF00E676),
+                              (hx) => hx.domainFasting,
+                            ),
+                          ],
+                          tick: context.hxSwap(
+                            Colors.teal.shade300,
+                            (hx) => hx.domainFasting,
+                          ),
+                          glow: context.hxSwap(
+                            Colors.tealAccent,
+                            (hx) => hx.domainFasting,
+                          ),
+                          knob: context.hxSwap(
+                            Colors.white,
+                            (hx) => hx.surfaceContainer,
+                          ),
+                          knobBorder: context.hxSwap(
+                            const Color(0xFF00796B),
+                            (hx) => hx.domainFasting,
+                          ),
                         ),
                       ),
                       // Digital center readout
@@ -250,7 +288,10 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                             SetMetricFormat.formatDuration(_totalSeconds),
                             style: theme.textTheme.headlineLarge?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: Colors.tealAccent.shade400,
+                              color: context.hxSwap(
+                                Colors.tealAccent.shade400,
+                                (hx) => hx.domainFasting,
+                              ),
                               letterSpacing: 1.0,
                             ),
                           ),
@@ -277,13 +318,18 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.teal.withValues(alpha: 0.12),
+                              color: context
+                                  .hxSwap(Colors.teal, (hx) => hx.domainFasting)
+                                  .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               '1 circle = 60s',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: Colors.teal.shade200,
+                                color: context.hxSwap(
+                                  Colors.teal.shade200,
+                                  (hx) => hx.domainFasting,
+                                ),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -334,15 +380,20 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                 return ChoiceChip(
                   label: Text(label),
                   selected: isSelected,
-                  selectedColor: Colors.teal.withValues(alpha: 0.25),
+                  selectedColor: context
+                      .hxSwap(Colors.teal, (hx) => hx.domainFasting)
+                      .withValues(alpha: 0.25),
                   side: BorderSide(
                     color: isSelected
-                        ? Colors.teal
+                        ? context.hxSwap(Colors.teal, (hx) => hx.domainFasting)
                         : AppColors.outlineVariant.withValues(alpha: 0.5),
                   ),
                   labelStyle: TextStyle(
                     color: isSelected
-                        ? Colors.tealAccent.shade400
+                        ? context.hxSwap(
+                            Colors.tealAccent.shade400,
+                            (hx) => hx.domainFasting,
+                          )
                         : AppColors.onSurface,
                     fontWeight: isSelected
                         ? FontWeight.bold
@@ -387,7 +438,10 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.teal.shade700,
+                      backgroundColor: context.hxSwap(
+                        Colors.teal.shade700,
+                        (hx) => hx.domainFasting,
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -431,109 +485,5 @@ class _StepButton extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Custom painter for the circular 60s time dial
-class _DurationDialPainter extends CustomPainter {
-  final int seconds;
-  final int minutes;
-  final bool isDragging;
-
-  _DurationDialPainter({
-    required this.seconds,
-    required this.minutes,
-    required this.isDragging,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 16;
-
-    // Outer background track
-    final trackPaint = Paint()
-      ..color = AppColors.surfaceVariant.withValues(alpha: 0.7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10;
-    canvas.drawCircle(center, radius, trackPaint);
-
-    // Active progress arc (seconds 0..60)
-    final sweepAngle = (seconds / 60.0) * 2 * math.pi;
-    final progressPaint = Paint()
-      ..shader = const SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: [Color(0xFF00B4D8), Color(0xFF26A69A), Color(0xFF00E676)],
-      ).createShader(Rect.fromCircle(center: center, radius: radius))
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 10;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      sweepAngle > 0 ? sweepAngle : 0.01,
-      false,
-      progressPaint,
-    );
-
-    // Second tick marks around the ring (every 5 seconds prominent, every 1s subtle)
-    final tickPaint = Paint()
-      ..color = AppColors.outline.withValues(alpha: 0.35)
-      ..strokeWidth = 1.5;
-
-    final majorTickPaint = Paint()
-      ..color = Colors.teal.shade300
-      ..strokeWidth = 2.5;
-
-    for (var s = 0; s < 60; s++) {
-      final isMajor = s % 5 == 0;
-      final angle = (s / 60.0) * 2 * math.pi - (math.pi / 2);
-      final outerR = radius + 6;
-      final innerR = isMajor ? radius - 10 : radius - 5;
-
-      final p1 = Offset(
-        center.dx + outerR * math.cos(angle),
-        center.dy + outerR * math.sin(angle),
-      );
-      final p2 = Offset(
-        center.dx + innerR * math.cos(angle),
-        center.dy + innerR * math.sin(angle),
-      );
-      canvas.drawLine(p1, p2, isMajor ? majorTickPaint : tickPaint);
-    }
-
-    // Drag knob / pointer at current second position
-    final currentAngle = (seconds / 60.0) * 2 * math.pi - (math.pi / 2);
-    final knobCenter = Offset(
-      center.dx + radius * math.cos(currentAngle),
-      center.dy + radius * math.sin(currentAngle),
-    );
-
-    // Outer glow on knob
-    final knobGlowPaint = Paint()
-      ..color = Colors.tealAccent.withValues(alpha: isDragging ? 0.6 : 0.3)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(knobCenter, isDragging ? 16 : 12, knobGlowPaint);
-
-    // Inner solid knob
-    final knobPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(knobCenter, isDragging ? 9 : 7, knobPaint);
-
-    final knobBorderPaint = Paint()
-      ..color = const Color(0xFF00796B)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-    canvas.drawCircle(knobCenter, isDragging ? 9 : 7, knobBorderPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _DurationDialPainter oldDelegate) {
-    return oldDelegate.seconds != seconds ||
-        oldDelegate.minutes != minutes ||
-        oldDelegate.isDragging != isDragging;
   }
 }

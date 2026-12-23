@@ -76,6 +76,7 @@ class SleepBedtimeChart extends StatelessWidget {
                   plain: hx.domainRecovery,
                   line: hx.onSurfaceVariant,
                   labelStyle: muted ?? const TextStyle(fontSize: 10),
+                  stages: HxSleepStages.of(context),
                 ),
               ),
             ),
@@ -119,6 +120,7 @@ class _BedtimePainter extends CustomPainter {
     required this.plain,
     required this.line,
     required this.labelStyle,
+    required this.stages,
   });
 
   static const axis = 46.0;
@@ -130,6 +132,7 @@ class _BedtimePainter extends CustomPainter {
   final Color plain;
   final Color line;
   final TextStyle labelStyle;
+  final HxSleepStages stages;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -189,7 +192,7 @@ class _BedtimePainter extends CustomPainter {
                 (t.difference(bed).inSeconds / length).clamp(0.0, 1.0);
         canvas.drawRect(
           Rect.fromLTRB(barLeft, at(s.from), barRight, at(s.to)),
-          Paint()..color = sleepStageColor(s.stage),
+          Paint()..color = sleepStageColor(s.stage, stages),
         );
       }
       canvas.restore();
@@ -229,5 +232,6 @@ class _BedtimePainter extends CustomPainter {
   bool shouldRepaint(_BedtimePainter old) =>
       old.nights != nights ||
       old.usualBedtimeMinute != usualBedtimeMinute ||
-      old.plain != plain;
+      old.plain != plain ||
+      old.stages != stages;
 }

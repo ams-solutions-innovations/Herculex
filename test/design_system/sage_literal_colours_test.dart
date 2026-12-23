@@ -1,0 +1,206 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Files the Sage pass has cleared of hard-coded colours. A literal that comes
+/// back fails here: route it through `hxSwap` / `hxInk`, or, when the colour is
+/// meant to be the same in every design, mark it `// fixed-colour: <reason>`
+/// (or wrap a block in `// fixed-colour-start: <reason>` / `-end`).
+const List<String> swept = [
+  'lib/design_system/components/hx_frost.dart',
+  'lib/features/workouts/presentation/widgets/live_workout_banner.dart',
+  // Sleep
+  'lib/features/sleep/presentation/sheets/manual_sleep_entry_sheet.dart',
+  'lib/features/sleep/presentation/widgets/sleep_lifting_correlation_chart.dart',
+  'lib/features/sleep/presentation/widgets/sleep_weightlifting_impact_card.dart',
+  // Log weight and measurements
+  'lib/features/measurements/presentation/body_fat_ai_dialog.dart',
+  'lib/features/measurements/presentation/measurements_view.dart',
+  'lib/features/measurements/presentation/metric_detail_view.dart',
+  'lib/features/measurements/presentation/weigh_in_extras.dart',
+  'lib/features/measurements/presentation/weight_picker_sheet/_painter.part.dart',
+  // Rambler
+  'lib/features/nutrition/presentation/dialogs/rambler_food_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/rambler_recipe_dialog.dart',
+  'lib/features/nutrition/presentation/widgets/rambler_recipe_input_section.dart',
+  'lib/features/nutrition/presentation/widgets/rambler_recipe_item_card.dart',
+  // Rambler (split out of the recipe dialog)
+  'lib/features/nutrition/presentation/dialogs/rambler_recipe_dialog/_bottom_bar.part.dart',
+  // Nutrition
+  'lib/features/nutrition/presentation/dialogs/barcode_product_review_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/label_capture_dialog.dart',
+  'lib/features/nutrition/presentation/sheets/custom_food_form_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/food_picker_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/log_entry_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart',
+  'lib/features/nutrition/presentation/views/barcode_scanner_view.dart',
+  'lib/features/nutrition/presentation/views/calorie_meal_goals_view.dart',
+  'lib/features/nutrition/presentation/views/goals_view.dart',
+  'lib/features/nutrition/presentation/views/nutrient_overview_view.dart',
+  'lib/features/nutrition/presentation/views/nutrition_targets_view.dart',
+  'lib/features/nutrition/presentation/views/nutrition_view.dart',
+  'lib/features/nutrition/presentation/views/recipe_builder_view.dart',
+  'lib/features/nutrition/presentation/widgets/food_nutrition_gradient.dart',
+  'lib/features/nutrition/presentation/widgets/gemini_photo_panels.dart',
+  'lib/features/nutrition/presentation/widgets/macro_chart.dart',
+  // Workouts, while logging
+  'lib/features/workouts/presentation/dialogs/full_screen_rpe_picker.dart',
+  'lib/features/workouts/presentation/sheets/duration_wheel_sheet.dart',
+  'lib/features/workouts/presentation/sheets/media_controls_sheet.dart',
+  'lib/features/workouts/presentation/sheets/plate_calculator_sheet.dart',
+  'lib/features/workouts/presentation/views/active_workout_view/_controls.part.dart',
+  'lib/features/workouts/presentation/views/active_workout_view/_exercise_group.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_exercise_page.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_set_extras.part.dart',
+  'lib/features/workouts/presentation/views/dynamic_workout_view/_set_headline.part.dart',
+  'lib/features/workouts/presentation/views/full_screen_rest_timer_view/_pieces.part.dart',
+  'lib/features/workouts/presentation/widgets/active_exercise_card.dart',
+  'lib/features/workouts/presentation/widgets/fullscreen_workout_kit.dart',
+  'lib/features/workouts/presentation/widgets/mini_workout_sparkles.dart',
+  'lib/features/workouts/presentation/widgets/rest_timer_banner.dart',
+  'lib/features/workouts/presentation/widgets/set_type_menu.dart',
+  // Split out of the pickers
+  'lib/features/workouts/presentation/dialogs/full_screen_rpe_picker/_scale.part.dart',
+  'lib/features/workouts/presentation/sheets/duration_wheel_sheet/_dial_painter.part.dart',
+  // Workouts, planning and history
+  'lib/features/workouts/presentation/dialogs/exercise_ai_scan_dialog.dart',
+  'lib/features/workouts/presentation/sheets/accessory_tray_sheet.dart',
+  'lib/features/workouts/presentation/sheets/equipment_variant_sheet.dart',
+  'lib/features/workouts/presentation/sheets/exercise_affinity_sheet.dart',
+  'lib/features/workouts/presentation/sheets/exercise_picker_sheet.dart',
+  'lib/features/workouts/presentation/sheets/progression_override_sheet.dart',
+  'lib/features/workouts/presentation/sheets/reorder_exercises_sheet.dart',
+  'lib/features/workouts/presentation/sheets/smart_substitution_sheet.dart',
+  'lib/features/workouts/presentation/views/custom_exercise_builder_view.dart',
+  'lib/features/workouts/presentation/views/set_types_guide_view.dart',
+  'lib/features/workouts/presentation/widgets/equipment_icon.dart',
+  'lib/features/workouts/presentation/widgets/exercise_artwork.dart',
+  'lib/features/workouts/presentation/views/micro_workouts_view.dart',
+  'lib/features/workouts/presentation/views/template_builder_view.dart',
+  'lib/features/workouts/presentation/views/templates_view.dart',
+  'lib/features/workouts/presentation/views/workout_history_view.dart',
+  'lib/features/workouts/presentation/views/workouts_view.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_cards.part.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_photo.part.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_share.part.dart',
+  // Profile
+  'lib/features/profile/presentation/custom_foods_view.dart',
+  'lib/features/profile/presentation/custom_recipes_view.dart',
+  'lib/features/profile/presentation/dream_physique_view/_parts.part.dart',
+  'lib/features/profile/presentation/dream_physique_view/_results.part.dart',
+  'lib/features/profile/presentation/dream_physique_view/_setup.part.dart',
+  'lib/features/profile/presentation/profile_view/_identity.part.dart',
+  'lib/features/profile/presentation/profile_view/_target_cards.part.dart',
+  'lib/features/profile/presentation/profile_view/_body.part.dart',
+  'lib/features/profile/presentation/widgets/greek_avatar_badge.dart',
+  'lib/features/profile/presentation/widgets/greek_avatar_picker_sheet.dart',
+  'lib/features/profile/presentation/widgets/sync_status_badge.dart',
+  // Review fixes
+  'lib/design_system/components/premium_button.dart',
+];
+
+final _literal = RegExp(
+  r'(?<![A-Za-z0-9_])(Color\(0x|Color\.from(ARGB|RGBO)\(|Colors\.(?!transparent)[a-zA-Z])',
+);
+
+/// `"<line>: <code>"` for every literal colour in [source] with no excuse.
+List<String> unswept(String source) {
+  final lines = source.split('\n');
+  final found = <String>[];
+  var fixedBlock = false;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.contains('// fixed-colour-start:')) fixedBlock = true;
+    if (line.contains('// fixed-colour-end')) {
+      fixedBlock = false;
+      continue;
+    }
+    if (fixedBlock || line.trimLeft().startsWith('//')) continue;
+    if (line.contains('// fixed-colour:')) continue;
+    if (i > 0 && lines[i - 1].contains('// fixed-colour:')) continue;
+    final window = lines.sublist(i < 3 ? 0 : i - 3, i + 1);
+    if (window.any((l) => l.contains('hxSwap(') || l.contains('hxInk('))) {
+      continue;
+    }
+    for (final _ in _literal.allMatches(line)) {
+      found.add('${i + 1}: ${line.trim()}');
+    }
+  }
+  return found;
+}
+
+void main() {
+  test('flags a bare literal', () {
+    expect(unswept('color: Colors.white,'), hasLength(1));
+    expect(unswept('color: const Color(0xFF000000),'), hasLength(1));
+    expect(unswept('color: Color.fromRGBO(0, 0, 0, 1),'), hasLength(1));
+  });
+
+  test('ignores AppColors and transparent', () {
+    expect(unswept('color: AppColors.primary,'), isEmpty);
+    expect(unswept('color: Colors.transparent,'), isEmpty);
+  });
+
+  test('excuses a comment line', () {
+    expect(unswept('  // was Colors.white'), isEmpty);
+  });
+
+  test('excuses a swap on the line or up to three above', () {
+    expect(unswept('c: context.hxInk(Colors.amber),'), isEmpty);
+    expect(
+      unswept('c: context.hxSwap(\n\n\n  Colors.white, (hx) => hx.onPrimary)'),
+      isEmpty,
+    );
+    expect(
+      unswept('c: context.hxSwap(\n\n\n\n  Colors.white, (hx) => hx.x)'),
+      hasLength(1),
+    );
+  });
+
+  test('excuses a marked line or the line below the marker', () {
+    expect(unswept('c: Colors.black, // fixed-colour: scrim'), isEmpty);
+    expect(unswept('// fixed-colour: scrim\nc: Colors.black,'), isEmpty);
+    expect(
+      unswept('// fixed-colour: scrim\nc: Colors.black,\nd: Colors.white,'),
+      hasLength(1),
+    );
+  });
+
+  test('excuses a marked block and nothing after it', () {
+    expect(
+      unswept(
+        '// fixed-colour-start: plates\na: Colors.red,\n\n'
+        'b: Colors.blue,\n// fixed-colour-end\nc: Colors.green,',
+      ),
+      ['6: c: Colors.green,'],
+    );
+  });
+
+  test('swept files stay clean', () {
+    for (final path in swept) {
+      expect(unswept(File(path).readAsStringSync()), isEmpty, reason: path);
+    }
+  });
+
+  // Dark ink on a success fill reads in Standard, not on Sage's forest green.
+  // It is a named constant, so the literal scan above cannot see it.
+  test('the finish button ink is swapped in sage', () {
+    final found = <String>[];
+    for (final file in Directory('lib/features').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final lines = file.readAsStringSync().split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i].trimLeft();
+        if (!line.contains('successInk')) continue;
+        if (line.startsWith('//') || line.startsWith('const successInk')) {
+          continue;
+        }
+        final window = lines.sublist(i < 3 ? 0 : i - 3, i + 1);
+        if (window.any((l) => l.contains('hxSwap('))) continue;
+        found.add('${file.path}:${i + 1}');
+      }
+    }
+    expect(found, isEmpty);
+  });
+}

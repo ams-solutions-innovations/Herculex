@@ -54,7 +54,7 @@ class _SetHeadline extends StatelessWidget {
               kind,
               style: workoutKicker(
                 context,
-                color: _colorForSetType(setType, hx),
+                color: context.hxInk(_colorForSetType(setType, hx)),
                 size: 12,
               ),
             ),
@@ -100,7 +100,10 @@ class _SetHeadline extends StatelessWidget {
               rpeText,
               style: workoutKicker(
                 context,
-                color: Color.lerp(hx.domainRecovery, Colors.white, 0.25),
+                color: context.hxSwap(
+                  Color.lerp(hx.domainRecovery, Colors.white, 0.25)!,
+                  (hx) => hx.domainRecovery,
+                ),
                 size: 12,
                 spacing: 0.6,
               ),
@@ -115,6 +118,7 @@ class _SetHeadline extends StatelessWidget {
 String _rpeLabel(int x10) =>
     x10 % 10 == 0 ? '${x10 ~/ 10}' : (x10 / 10).toStringAsFixed(1);
 
+// fixed-colour-start: set type data colours, inked at the caller
 Color _colorForSetType(SetType type, HxColors hx) => switch (type) {
   SetType.drop => const Color(0xFFE57373),
   SetType.restPause => const Color(0xFFFFB74D),
@@ -127,6 +131,7 @@ Color _colorForSetType(SetType type, HxColors hx) => switch (type) {
   SetType.downSets => const Color(0xFFBA68C8),
   _ => hx.primaryText,
 };
+// fixed-colour-end
 
 /// One chip per set; done sets carry a check. Tap to jump to that set.
 class _SetChips extends StatelessWidget {

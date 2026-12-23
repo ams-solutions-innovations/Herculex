@@ -12,10 +12,12 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Linked-exercise accent (supersets, tri-sets, giant sets). The palette has
 /// no cyan of its own, and this one is already what classic mode uses.
+// fixed-colour: linked-exercise data colour, inked where drawn
 const supersetCyan = Color(0xFF26C6DA);
 
 /// Dark ink for text and icons on a success-green button (the finish step),
 /// where white on green reads poorly.
+// fixed-colour: Standard ink on success green, swapped in Sage
 const successInk = Color(0xFF04210F);
 
 /// Small all-caps label above a value or heading (`SET 2 OF 4`, `UP NEXT`).
@@ -112,6 +114,7 @@ class WorkoutHeroButton extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
+          // fixed-colour: highlight on the button fill
           colors: [Color.lerp(base, Colors.white, 0.14)!, base],
         ),
         boxShadow: [

@@ -22,6 +22,7 @@ class FoodNutritionStyle {
     final baseSurface = AppColors.surfaceContainer;
     final defaultBorder = AppColors.outlineVariant.withValues(alpha: 0.3);
 
+    // fixed-colour-start: low-alpha card tints over the themed surface
     switch (grade) {
       case FoodNutritionGrade.gold:
         const goldColor = Color(0xFFF59E0B);
@@ -68,6 +69,7 @@ class FoodNutritionStyle {
           borderColor: redColor.withValues(alpha: 0.32),
         );
 
+      // fixed-colour-end
       case FoodNutritionGrade.normal:
         return FoodNutritionStyle(
           gradient: null,

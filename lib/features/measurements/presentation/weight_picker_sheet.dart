@@ -1,10 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/components/hx_frost.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -297,6 +297,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    final rim = context.hxSwap(hx.glassBorder, (hx) => hx.outlineVariant);
     final bottomPadding = MediaQuery.of(context).padding.bottom + HxSpace.x3;
     final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
     final currentRounded = ((_currentDisplayWeight * 10).round()) / 10.0;
@@ -304,17 +305,19 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
 
     final sheet = ClipRRect(
       borderRadius: HxRadius.sheetTop,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      child: HxFrost(
+        sigma: 20,
         child: Container(
           decoration: BoxDecoration(
-            color: hx.surfaceContainer.withValues(
+            color: HxFrost.fill(
+              context,
+              hx.surfaceContainer,
               alpha: hx.isDark ? 0.88 : 0.94,
             ),
             borderRadius: HxRadius.sheetTop,
             border: Border(
               top: BorderSide(
-                color: hx.glassBorder.withValues(alpha: hx.isDark ? 0.6 : 0.9),
+                color: rim.withValues(alpha: hx.isDark ? 0.6 : 0.9),
                 width: 1.2,
               ),
             ),
@@ -329,15 +332,7 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 12, bottom: 6),
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: hx.outlineVariant.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  const _SheetHandle(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
                     child: Row(
@@ -431,9 +426,13 @@ class _WeightPickerSheetState extends ConsumerState<WeightPickerSheet>
                                   currentWeight: _currentDisplayWeight,
                                   isMetric: _isMetric,
                                   primaryColor: hx.primary,
+                                  pipColor: context.hxSwap(
+                                    Colors.white,
+                                    (hx) => hx.onPrimary,
+                                  ),
                                   onSurface: hx.onSurface,
                                   outline: hx.outline,
-                                  glassBorder: hx.glassBorder,
+                                  glassBorder: rim,
                                   isDragging: _isDragging,
                                 ),
                               ),

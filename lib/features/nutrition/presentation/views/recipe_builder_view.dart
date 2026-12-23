@@ -8,6 +8,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -292,7 +293,10 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
               shape: const StadiumBorder(),
             ),
             child: const Text('Delete'),
@@ -309,7 +313,9 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
     if (!mounted) return;
     AppNotice.show(
       context,
-      _name.text.trim().isEmpty ? 'Deleted recipe' : 'Deleted ${_name.text.trim()}',
+      _name.text.trim().isEmpty
+          ? 'Deleted recipe'
+          : 'Deleted ${_name.text.trim()}',
     );
     Navigator.of(context).pop<RecipeData>(null);
   }
@@ -392,6 +398,7 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
+              // fixed-colour: shadow
               color: Colors.black.withValues(alpha: 0.35),
               blurRadius: 20,
               offset: const Offset(0, 6),
@@ -917,6 +924,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.carbsShare,
                         grams: per.carbsG,
@@ -927,6 +935,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.fatShare,
                         grams: per.fatG,
@@ -937,6 +946,7 @@ class _MacroBreakdownCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: _macroColumn(
+                        context,
                         theme,
                         share: split.proteinShare,
                         grams: per.proteinG,
@@ -1023,6 +1033,7 @@ class _MacroBreakdownCard extends StatelessWidget {
   }
 
   Widget _macroColumn(
+    BuildContext context,
     ThemeData theme, {
     required double share,
     required double grams,
@@ -1037,7 +1048,7 @@ class _MacroBreakdownCard extends StatelessWidget {
           '$pct%',
           maxLines: 1,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: color,
+            color: context.hxInk(color),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -1338,7 +1349,10 @@ class _IngredientTile extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.macroKcal,
+                                color: context.hxInk(
+                                  AppColors.macroKcal,
+                                  tint: 0.12,
+                                ),
                               ),
                             ),
                           ),
@@ -1415,7 +1429,7 @@ class _MacroPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: context.hxInk(color, tint: 0.12),
         ),
       ),
     );

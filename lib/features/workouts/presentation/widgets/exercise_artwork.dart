@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/presentation/widgets/equipment_icon.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork_manifest.dart';
 
@@ -81,7 +82,12 @@ class ExerciseArtwork extends StatelessWidget {
             : AppColors.surfaceContainer);
     final iconColor =
         glyphColor ??
-        (fallbackColor != null ? Colors.white : AppColors.primary);
+        (fallbackColor != null
+            ? context.hxSwap(
+                Colors.white,
+                (hx) => fallbackColor == hx.primary ? hx.onPrimary : hx.primary,
+              )
+            : AppColors.primary);
 
     final placeholder = Container(
       width: size,

@@ -37,6 +37,7 @@ class GreekAvatarBadge extends StatelessWidget {
             colors: [
               accent,
               accent.withValues(alpha: 0.35),
+              // fixed-colour: gold in the avatar's own ring
               const Color(0xFFFFD54F),
               accent.withValues(alpha: 0.35),
               accent,
