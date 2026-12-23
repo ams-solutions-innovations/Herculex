@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:intl/intl.dart';
@@ -53,6 +54,7 @@ double macroValueForTotals(DailyTotals totals, String macro) {
   };
 }
 
+// fixed-colour: the Standard value, swapped where it is drawn
 const _minLineColor = Color(0xFFFF9F0A);
 
 /// A usable horizontal-line value: positive and finite, else null.
@@ -221,7 +223,10 @@ class MacroTrendChart extends StatelessWidget {
                     if (minValue != null)
                       HorizontalLine(
                         y: minValue,
-                        color: _minLineColor,
+                        color: context.hxSwap(
+                          _minLineColor,
+                          (hx) => hx.warning,
+                        ),
                         strokeWidth: 1.5,
                         dashArray: [2, 3],
                         label: HorizontalLineLabel(
@@ -229,7 +234,10 @@ class MacroTrendChart extends StatelessWidget {
                           alignment: Alignment.bottomRight,
                           padding: const EdgeInsets.only(right: 8, top: 2),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: _minLineColor,
+                            color: context.hxSwap(
+                              _minLineColor,
+                              (hx) => hx.warning,
+                            ),
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),
@@ -250,8 +258,8 @@ class MacroTrendChart extends StatelessWidget {
                       : '';
                   return LineTooltipItem(
                     '$dateStr\n${spot.y.round()} $unit',
-                    const TextStyle(
-                      color: Colors.white,
+                    TextStyle(
+                      color: context.hxSwap(Colors.white, (hx) => hx.onSurface),
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
@@ -274,7 +282,10 @@ class MacroTrendChart extends StatelessWidget {
                       radius: 3,
                       color: color,
                       strokeWidth: 1,
-                      strokeColor: Colors.white,
+                      strokeColor: context.hxSwap(
+                        Colors.white,
+                        (hx) => hx.surfaceContainer,
+                      ),
                     ),
               ),
               belowBarData: BarAreaData(

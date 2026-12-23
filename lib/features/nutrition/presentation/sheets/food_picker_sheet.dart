@@ -11,7 +11,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
-import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -599,7 +599,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                         icon: Icons.mic_rounded,
                         label: 'Rambler',
                         tooltip: 'Describe a meal by voice or text',
-                        color: const Color(0xFF64B5F6),
+                        color: context.hxInk(const Color(0xFF64B5F6)),
                         onTap: _openRambler,
                       ),
                     ),
@@ -726,7 +726,9 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
           ),
           BoxShadow(
             color: isDark
+                // fixed-colour: shadow
                 ? Colors.black.withValues(alpha: 0.40)
+                // fixed-colour: shadow
                 : Colors.black.withValues(alpha: 0.08),
             blurRadius: isDark ? 14 : 10,
             offset: const Offset(0, 4),
@@ -854,7 +856,10 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                       label: const Text('Create custom food'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                         shape: const StadiumBorder(),
                       ),
                       onPressed: () async {
@@ -968,7 +973,10 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                   label: const Text('Create custom food'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.hxSwap(
+                      Colors.white,
+                      (hx) => hx.onPrimary,
+                    ),
                     shape: const StadiumBorder(),
                   ),
                   onPressed: () async {
@@ -1728,10 +1736,10 @@ class _QuickAddButtonState extends State<_QuickAddButton>
             transitionBuilder: (child, animation) =>
                 ScaleTransition(scale: animation, child: child),
             child: _isSuccess
-                ? const Icon(
+                ? Icon(
                     Icons.check_rounded,
                     key: ValueKey('check'),
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     size: 20,
                   )
                 : Icon(

@@ -26,6 +26,24 @@ const List<String> swept = [
   'lib/features/nutrition/presentation/widgets/rambler_recipe_item_card.dart',
   // Rambler (split out of the recipe dialog)
   'lib/features/nutrition/presentation/dialogs/rambler_recipe_dialog/_bottom_bar.part.dart',
+  // Nutrition
+  'lib/features/nutrition/presentation/dialogs/barcode_product_review_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart',
+  'lib/features/nutrition/presentation/dialogs/label_capture_dialog.dart',
+  'lib/features/nutrition/presentation/sheets/custom_food_form_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/food_picker_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/log_entry_sheet.dart',
+  'lib/features/nutrition/presentation/sheets/serving_size_picker_sheet.dart',
+  'lib/features/nutrition/presentation/views/barcode_scanner_view.dart',
+  'lib/features/nutrition/presentation/views/calorie_meal_goals_view.dart',
+  'lib/features/nutrition/presentation/views/goals_view.dart',
+  'lib/features/nutrition/presentation/views/nutrient_overview_view.dart',
+  'lib/features/nutrition/presentation/views/nutrition_targets_view.dart',
+  'lib/features/nutrition/presentation/views/nutrition_view.dart',
+  'lib/features/nutrition/presentation/views/recipe_builder_view.dart',
+  'lib/features/nutrition/presentation/widgets/food_nutrition_gradient.dart',
+  'lib/features/nutrition/presentation/widgets/gemini_photo_panels.dart',
+  'lib/features/nutrition/presentation/widgets/macro_chart.dart',
 ];
 
 final _literal = RegExp(

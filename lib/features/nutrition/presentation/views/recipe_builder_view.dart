@@ -8,6 +8,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -292,7 +293,10 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
               shape: const StadiumBorder(),
             ),
             child: const Text('Delete'),
@@ -309,7 +313,9 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
     if (!mounted) return;
     AppNotice.show(
       context,
-      _name.text.trim().isEmpty ? 'Deleted recipe' : 'Deleted ${_name.text.trim()}',
+      _name.text.trim().isEmpty
+          ? 'Deleted recipe'
+          : 'Deleted ${_name.text.trim()}',
     );
     Navigator.of(context).pop<RecipeData>(null);
   }
@@ -392,6 +398,7 @@ class _RecipeBuilderViewState extends ConsumerState<RecipeBuilderView> {
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
+              // fixed-colour: shadow
               color: Colors.black.withValues(alpha: 0.35),
               blurRadius: 20,
               offset: const Offset(0, 6),

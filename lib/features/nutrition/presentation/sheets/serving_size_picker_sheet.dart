@@ -466,6 +466,10 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
                                     currentAmount: _currentAmount,
                                     isIntegerUnit: _isIntegerUnit,
                                     primaryColor: hx.primary,
+                                    pipColor: context.hxSwap(
+                                      Colors.white,
+                                      (hx) => hx.onPrimary,
+                                    ),
                                     onSurface: hx.onSurface,
                                     outline: hx.outline,
                                     glassBorder: hx.glassBorder,
@@ -872,6 +876,7 @@ class _ServingSizeDialPainter extends CustomPainter {
   final double currentAmount;
   final bool isIntegerUnit;
   final Color primaryColor;
+  final Color pipColor;
   final Color onSurface;
   final Color outline;
   final Color glassBorder;
@@ -881,6 +886,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     required this.currentAmount,
     required this.isIntegerUnit,
     required this.primaryColor,
+    required this.pipColor,
     required this.onSurface,
     required this.outline,
     required this.glassBorder,
@@ -1109,7 +1115,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     canvas.drawCircle(pipCenter, 6.0, pipGlowPaint);
 
     final pipInnerPaint = Paint()
-      ..color = Colors.white
+      ..color = pipColor
       ..style = PaintingStyle.fill;
     canvas.drawCircle(pipCenter, 2.8, pipInnerPaint);
   }
@@ -1119,6 +1125,7 @@ class _ServingSizeDialPainter extends CustomPainter {
     return oldDelegate.currentAmount != currentAmount ||
         oldDelegate.isIntegerUnit != isIntegerUnit ||
         oldDelegate.isDragging != isDragging ||
-        oldDelegate.primaryColor != primaryColor;
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.pipColor != pipColor;
   }
 }

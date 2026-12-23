@@ -14,6 +14,7 @@ import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -377,7 +378,10 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.hxSwap(
+                Colors.red.shade700,
+                (hx) => hx.danger,
+              ),
               shape: const StadiumBorder(),
             ),
             child: const Text('Delete'),
@@ -719,7 +723,10 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                       onPressed: () => Navigator.of(context).pop(),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: const StadiumBorder(),
                       ),
@@ -745,9 +752,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   ) async {
     Haptics.selection();
     final foodTitle =
-        _food?.name ??
-        _recipe?.name ??
-        widget.existingEntry?.snapshotName;
+        _food?.name ?? _recipe?.name ?? widget.existingEntry?.snapshotName;
     await ServingSizePickerSheet.show(
       context,
       quantityController: _quantity,
@@ -970,7 +975,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                     title: Text('Add ingredients (AI)'),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _LogEntryAction.deleteRecipe,
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -978,11 +983,19 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                     leading: Icon(
                       Icons.delete_outline,
                       size: 20,
-                      color: Colors.redAccent,
+                      color: context.hxSwap(
+                        Colors.redAccent,
+                        (hx) => hx.danger,
+                      ),
                     ),
                     title: Text(
                       'Delete recipe',
-                      style: TextStyle(color: Colors.redAccent),
+                      style: TextStyle(
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -993,14 +1006,22 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.delete_outline,
                       size: 20,
-                      color: Colors.redAccent,
+                      color: context.hxSwap(
+                        Colors.redAccent,
+                        (hx) => hx.danger,
+                      ),
                     ),
                     title: Text(
                       widget.isIngredient ? 'Remove from recipe' : 'Delete log',
-                      style: const TextStyle(color: Colors.redAccent),
+                      style: TextStyle(
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1303,8 +1324,14 @@ class _InsightBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, icon) = switch (insight.tone) {
-      InsightTone.positive => (const Color(0xFF30D158), Icons.check_circle),
-      InsightTone.caution => (Colors.orangeAccent, Icons.info_outline),
+      InsightTone.positive => (
+        context.hxSwap(const Color(0xFF30D158), (hx) => hx.success),
+        Icons.check_circle,
+      ),
+      InsightTone.caution => (
+        context.hxSwap(Colors.orangeAccent, (hx) => hx.warning),
+        Icons.info_outline,
+      ),
       InsightTone.neutral => (AppColors.secondary, Icons.circle_outlined),
     };
     return Container(
@@ -1379,6 +1406,7 @@ class _MultiDayPicker extends StatelessWidget {
           children: [
             for (final day in _candidates) ...[
               _buildDayChip(
+                context,
                 day,
                 isBase: DateUtils.isSameDay(day, cleanBase),
                 isSelected: selected.contains(day),
@@ -1391,6 +1419,7 @@ class _MultiDayPicker extends StatelessWidget {
   }
 
   Widget _buildDayChip(
+    BuildContext context,
     DateTime day, {
     required bool isBase,
     required bool isSelected,
@@ -1433,7 +1462,9 @@ class _MultiDayPicker extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: active ? Colors.white : AppColors.onSurface,
+                  color: active
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                      : AppColors.onSurface,
                 ),
               ),
             ),
