@@ -63,10 +63,15 @@ class _BriefWinsCardState extends State<BriefWinsCard> {
                       color: i == index ? hx.primary : hx.outlineVariant,
                     ),
                   ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => setState(() => _index++),
-                  child: const Text('Next win →'),
+                // Takes the rest of the row, so large text wraps in it.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => setState(() => _index++),
+                      child: const Text('Next win →'),
+                    ),
+                  ),
                 ),
               ],
             ),

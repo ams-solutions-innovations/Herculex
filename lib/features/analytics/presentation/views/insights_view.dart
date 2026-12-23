@@ -6,11 +6,14 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
+import 'package:herculex/features/analytics/application/insight_notes_providers.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
+import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_calls_card.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_hero_card.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_trend_rows.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_wins_card.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insight_sections.dart';
 import 'package:herculex/features/coach/application/coach_providers.dart';
 import 'package:herculex/features/coach/domain/coach_day.dart';
 import 'package:herculex/features/coach/domain/coach_from_brief.dart';
@@ -29,6 +32,11 @@ class InsightsView extends ConsumerWidget {
     final theme = Theme.of(context);
     final brief = ref.watch(dailyBriefProvider);
     final day = ref.watch(coachDayProvider).valueOrNull;
+    // Read only where they are shown, and never waited for.
+    final showsNotes = context.hxLook.insightNotes;
+    final notes = showsNotes
+        ? ref.watch(insightNotesProvider).valueOrNull
+        : null;
     final today = ref.watch(clockProvider).now();
 
     return CoachRecordsShown(
@@ -56,7 +64,7 @@ class InsightsView extends ConsumerWidget {
             error: (error, _) => [
               HxLoadError(error, message: "Couldn't put today together."),
             ],
-            data: (data) => _sections(context, data, day),
+            data: (data) => _sections(context, data, day, showsNotes, notes),
           ),
           const SizedBox(height: HxSpace.x4),
           OutlinedButton(
@@ -91,6 +99,8 @@ class InsightsView extends ConsumerWidget {
     BuildContext context,
     DailyBrief brief,
     CoachDay? day,
+    bool showsNotes,
+    InsightNotes? notes,
   ) {
     if (brief.isNew) return const [BriefStartCard()];
     const gap = SizedBox(height: HxSpace.x5);
@@ -133,7 +143,15 @@ class InsightsView extends ConsumerWidget {
         gap,
       ],
       if (brief.wins.isNotEmpty) ...[BriefWinsCard(wins: brief.wins), gap],
-      if (brief.trends.isNotEmpty) BriefTrendRows(trends: brief.trends),
+      if (showsNotes) ...[
+        InsightPatternSection(patterns: notes?.patterns ?? const []),
+        if (brief.trends.isNotEmpty)
+          InsightTrendSection(
+            trends: brief.trends,
+            notes: notes?.trends ?? const {},
+          ),
+      ] else if (brief.trends.isNotEmpty)
+        BriefTrendRows(trends: brief.trends),
     ];
   }
 }

@@ -45,69 +45,75 @@ class _Row extends StatelessWidget {
   final TrendRead trend;
 
   @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => context.push(AppPaths.insightsTrends(trend.source.key)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: HxSpace.x3),
+      child: BriefTrendLine(trend: trend),
+    ),
+  );
+}
+
+/// One measure on one line: what it is, its shape and where it is heading.
+class BriefTrendLine extends StatelessWidget {
+  const BriefTrendLine({super.key, required this.trend});
+
+  final TrendRead trend;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
     final color = trendColor(hx, trend.status);
 
-    return InkWell(
-      onTap: () => context.push(AppPaths.insightsTrends(trend.source.key)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: HxSpace.x3),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    trend.source.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  Text(
-                    trend.source.format(trend.latest),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: hx.secondary,
-                    ),
-                  ),
-                ],
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                trend.source.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
               ),
-            ),
-            Expanded(
-              flex: 3,
-              child: SizedBox(
-                height: 28,
-                child: TrendSparkline(points: trend.points, color: color),
+              Text(
+                trend.source.format(trend.latest),
+                style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
               ),
-            ),
-            const SizedBox(width: HxSpace.x3),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    trend.word,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    trend.source.formatChange(trend.change),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: hx.secondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        Expanded(
+          flex: 3,
+          child: SizedBox(
+            height: 28,
+            child: TrendSparkline(points: trend.points, color: color),
+          ),
+        ),
+        const SizedBox(width: HxSpace.x3),
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                trend.word,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                trend.source.formatChange(trend.change),
+                style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
