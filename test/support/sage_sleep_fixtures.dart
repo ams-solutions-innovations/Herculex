@@ -12,6 +12,7 @@ import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.da
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_intelligence_report.dart';
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
+import 'package:herculex/features/sleep/presentation/views/sleep_tracking_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sleep_page_harness.dart';
@@ -110,6 +111,7 @@ Future<void> pumpSageSleep(
   Size size = const Size(390, 9000),
   double textScale = 1,
   bool noNight = false,
+  Widget? home,
 }) async {
   // A second call in one test starts from an empty tree, not the old state.
   await t.pumpWidget(const SizedBox.shrink());
@@ -125,6 +127,7 @@ Future<void> pumpSageSleep(
   await pumpSleepPage(
     t,
     prefs: await SharedPreferences.getInstance(),
+    home: home ?? const SleepTrackingView(),
     theme: AppTheme.buildTheme(brightness, AppColorTheme.classicBlue, design),
     size: size,
     textScale: textScale,

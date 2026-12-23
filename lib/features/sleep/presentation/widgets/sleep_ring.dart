@@ -29,7 +29,8 @@ String sleepStageName(SleepStage stage) => switch (stage) {
 /// [reveal] draws the night round the clock in the order it happened, [pulse]
 /// brings [pulseStage] forward for a moment, and [scrubAt] marks one moment
 /// and lights the stretch it falls in. All three are optional: without them the
-/// ring is drawn complete and still.
+/// ring is drawn complete and still. A [plate] puts a disc under it, so it
+/// stands clear of a tinted tile.
 class SleepRing extends StatelessWidget {
   const SleepRing({
     super.key,
@@ -41,6 +42,7 @@ class SleepRing extends StatelessWidget {
     this.pulse,
     this.pulseStage,
     this.scrubAt,
+    this.plate,
   });
 
   final NightPicture picture;
@@ -59,13 +61,16 @@ class SleepRing extends StatelessWidget {
   /// The moment being dragged over on the timeline.
   final DateTime? scrubAt;
 
+  /// The disc under the ring, or null for a ring on the background.
+  final Color? plate;
+
   /// What sits in the middle.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final track = hx.outlineVariant.withValues(alpha: 0.35);
+    final track = context.hxTrack ?? hx.outlineVariant.withValues(alpha: 0.35);
     final tick = hx.onSurfaceVariant.withValues(alpha: 0.55);
     final marker = hx.onSurface;
     final stages = HxSleepStages.of(context);
@@ -89,6 +94,7 @@ class SleepRing extends StatelessWidget {
             scrubAt: scrubAt,
             marker: marker,
             stages: stages,
+            plate: plate,
           ),
           child: child,
         ),
@@ -110,6 +116,7 @@ class SleepRingPainter extends CustomPainter {
     this.scrubAt,
     this.marker,
     this.stages = HxSleepStages.standard,
+    this.plate,
   });
 
   final NightPicture picture;
@@ -126,8 +133,12 @@ class SleepRingPainter extends CustomPainter {
   final DateTime? scrubAt;
   final Color? marker;
   final HxSleepStages stages;
+  final Color? plate;
 
   static const stroke = 20.0;
+
+  /// How much of the plate shows round the ring.
+  static const plateRim = 9.0;
   static const _gap = math.pi / 3;
   static const _start = math.pi / 2 + _gap / 2;
   static const _sweep = math.pi * 2 - _gap;
@@ -207,7 +218,11 @@ class SleepRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - stroke / 2;
+    final rim = plate == null ? 0.0 : plateRim;
+    final radius = size.shortestSide / 2 - rim - stroke / 2;
+    if (plate case final fill?) {
+      canvas.drawCircle(centre, size.shortestSide / 2, Paint()..color = fill);
+    }
     final box = Rect.fromCircle(center: centre, radius: radius);
     final line = Paint()
       ..style = PaintingStyle.stroke
@@ -280,5 +295,6 @@ class SleepRingPainter extends CustomPainter {
       old.pulseStage != pulseStage ||
       old.scrubAt != scrubAt ||
       old.marker != marker ||
-      old.stages != stages;
+      old.stages != stages ||
+      old.plate != plate;
 }

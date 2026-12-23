@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
@@ -173,16 +174,24 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
     final missing = _missing;
     final score = widget.score;
 
+    // The sleeping figure, smaller once large text needs the room.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final drawn = context.hxLook.showsDoodles;
     final middle = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.bedtime_rounded, color: hx.domainRecovery, size: 22),
+        if (drawn)
+          HxDoodle(HxDoodleId.sleep, size: large ? 40 : 72)
+        else
+          Icon(Icons.bedtime_rounded, color: hx.domainRecovery, size: 22),
         if (score != null)
           FittedBox(
             child: Text(
               score.title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
+                // Tighter under the figure, so the pill stays off the ring.
+                height: drawn ? 1.1 : null,
               ),
             ),
           ),
@@ -193,11 +202,12 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
           ),
         ),
         if (_pillText(0) != null) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: drawn ? 3 : 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: hx.domainRecovery.withValues(alpha: 0.15),
+              color:
+                  context.hxTrack ?? hx.domainRecovery.withValues(alpha: 0.15),
               borderRadius: HxRadius.pillAll,
             ),
             child: AnimatedBuilder(
@@ -232,6 +242,7 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
                 (f) => f is ScrubFocus ? f.at : null,
               ),
             ),
+            plate: context.hxPlate,
             child: middle,
           ),
         ),
