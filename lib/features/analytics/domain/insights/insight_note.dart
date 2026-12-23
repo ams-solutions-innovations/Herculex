@@ -4,10 +4,12 @@
 library;
 
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_trend_text.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_trends.dart';
 import 'package:herculex/features/analytics/domain/insights/confidence.dart';
+import 'package:herculex/features/analytics/domain/insights/sleep_lift_link.dart';
 import 'package:herculex/features/sleep/domain/intelligence/personal_patterns.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 
@@ -53,6 +55,45 @@ class InsightNote {
       'How sure: '
       '${confidence == Confidence.solid ? 'solid' : 'early pattern'}'
       ' · $evidence';
+}
+
+/// The notes of the Insights page: its pattern cards, and one per trend row
+/// by [TrendSource.key].
+typedef InsightNotes = ({
+  List<InsightNote> patterns,
+  Map<String, InsightNote> trends,
+});
+
+/// More cards than this and the page reads like a report.
+const _maxPatterns = 3;
+
+InsightNotes composeInsightNotes({
+  required DailyBriefInputs inputs,
+  required List<TrendRead> trends,
+  required List<PersonalPattern> patterns,
+}) {
+  final link = findSleepLiftLink(
+    lifts: inputs.lifts,
+    nights: inputs.sleep?.nights ?? const [],
+    now: inputs.now,
+  );
+  // Solid before early, then by the size of the effect.
+  final ranked = [...patterns]
+    ..sort((a, b) {
+      final solidA = patternConfidence(a) == Confidence.solid;
+      final solidB = patternConfidence(b) == Confidence.solid;
+      if (solidA != solidB) return solidA ? -1 : 1;
+      return b.effectMads.abs().compareTo(a.effectMads.abs());
+    });
+  return (
+    patterns: [
+      if (link != null) liftNote(link, inputs.unit),
+      for (final p in ranked) ?patternNote(p),
+    ].take(_maxPatterns).toList(),
+    trends: {
+      for (final read in trends) read.source.key: trendNote(read, inputs.now),
+    },
+  );
 }
 
 /// "3 weeks" for a span of [days].
