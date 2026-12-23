@@ -26,4 +26,5 @@ export 'hx_settings.dart';
 export 'hx_sheet.dart';
 export 'hx_stat_tile.dart';
 export 'hx_sticky_dismissible.dart';
+export 'hx_tint.dart';
 export 'hx_top_tabs.dart';

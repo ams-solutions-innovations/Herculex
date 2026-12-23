@@ -5,6 +5,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/macro_card_prefs_provider.dart';
 import 'package:herculex/features/dashboard/domain/macro_card_config.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -48,8 +49,10 @@ class LiveMacrosGrid extends ConsumerWidget {
     MacroTargets? t,
     BuildContext context,
   ) {
+    final food = context.hxBlock(HxBlock.food);
     return switch (macro) {
       DashboardMacro.kcal => HxStatTile(
+        fill: food,
         label: 'CALORIES',
         icon: Icons.local_fire_department,
         accent: AppColors.macroKcal,
@@ -62,6 +65,7 @@ class LiveMacrosGrid extends ConsumerWidget {
         },
       ),
       DashboardMacro.protein => HxStatTile(
+        fill: food,
         label: 'PROTEIN',
         icon: Icons.egg_alt,
         accent: AppColors.macroProtein,
@@ -74,6 +78,7 @@ class LiveMacrosGrid extends ConsumerWidget {
         },
       ),
       DashboardMacro.carbs => HxStatTile(
+        fill: food,
         label: 'CARBS',
         icon: Icons.bakery_dining,
         accent: AppColors.macroCarbs,
@@ -86,6 +91,7 @@ class LiveMacrosGrid extends ConsumerWidget {
         },
       ),
       DashboardMacro.fat => HxStatTile(
+        fill: food,
         label: 'FATS',
         icon: Icons.water_drop,
         accent: AppColors.macroFat,

@@ -19,6 +19,11 @@ void main() {
     expect(HxLook.of(HxDesign.sage).calmHome, isTrue);
   });
 
+  test('only simplified looks use insight notes', () {
+    expect(HxLook.standard.insightNotes, isFalse);
+    expect(HxLook.sage.insightNotes, isTrue);
+  });
+
   test('HxLook.of picks the design', () {
     expect(HxLook.of(HxDesign.standard).fontDisplay, 'SpaceGrotesk');
     expect(HxLook.of(HxDesign.sage).fontDisplay, 'Outfit');

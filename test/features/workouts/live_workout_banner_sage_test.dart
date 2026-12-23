@@ -69,7 +69,7 @@ void main() {
   testWidgets('sage banner is flat with ink text', (tester) async {
     await pumpBanner(tester, HxDesign.sage);
     expect(find.byType(BackdropFilter), findsNothing);
-    expect(titleColour(tester), const Color(0xFF1C2B22));
+    expect(titleColour(tester), const Color(0xFF101A14));
     await unmount(tester);
   });
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Frosted surface used across the dashboard, health and programs cards.
@@ -29,11 +30,14 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Inside an HxTint a card with no colour of its own takes the tile's.
+    final tint = color == Colors.white10 ? HxTint.fillOf(context) : null;
     return HxGlass(
       borderRadius: BorderRadius.circular(borderRadius),
       padding: padding,
       blur: blur,
-      fill: color == Colors.white10 ? null : color,
+      fill: color == Colors.white10 ? tint : color,
+      flat: tint != null,
       borderColor: border?.top.color,
       child: child,
     );

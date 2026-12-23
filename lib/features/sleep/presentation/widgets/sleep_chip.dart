@@ -36,7 +36,7 @@ class SleepChip extends StatelessWidget {
             border: Border.all(
               color: selected || footnote != null
                   ? accent
-                  : hx.outlineVariant.withValues(alpha: 0.6),
+                  : context.hxTrack ?? hx.outlineVariant.withValues(alpha: 0.6),
             ),
           ),
           child: Column(

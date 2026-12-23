@@ -1,3 +1,4 @@
+import 'package:herculex/core/utils/evidence_stretch.dart';
 import 'package:herculex/features/sleep/domain/intelligence/circular_time.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
@@ -56,6 +57,9 @@ class PersonalPattern {
     required this.nOnEffectSide,
     required this.pValue,
     required this.strength,
+    this.firstNightIso,
+    this.lastNightIso,
+    this.solidStretch = false,
   });
 
   final DayExposure exposure;
@@ -77,6 +81,14 @@ class PersonalPattern {
   final int nOnEffectSide;
   final double pValue;
   final PatternStrength strength;
+
+  /// The first and last night compared for [outcome].
+  final String? firstNightIso;
+  final String? lastNightIso;
+
+  /// Whether the nights after [exposure] hold an unbroken stretch long enough
+  /// to call this solid, so a burst beside one old night is told from a habit.
+  final bool solidStretch;
 
   bool get isWorse => outcome.higherIsBetter ? delta < 0 : delta > 0;
 }
@@ -132,10 +144,19 @@ List<PersonalPattern> findPersonalPatterns({
       final medianWithout = median(without);
       final effect = (medianWith - medianWithout) / scale;
       if (effect.abs() < SleepIntelligenceParams.patternMinEffectMads) continue;
+      final compared = [for (final o in obs) o.night.dateIso]..sort();
+      final exposedOn = [
+        for (final o in obs)
+          if (exposuresByNight[o.night.dateIso]!.contains(exposure))
+            DateTime.parse(o.night.dateIso),
+      ];
       candidates.add(
         _Candidate(
           exposure: exposure,
           outcome: outcome,
+          firstNightIso: compared.first,
+          lastNightIso: compared.last,
+          solidStretch: hasSolidStretch(exposedOn),
           withIt: withIt,
           without: without,
           medianWith: medianWith,
@@ -179,6 +200,9 @@ List<PersonalPattern> findPersonalPatterns({
         consistency: consistency,
         nOnEffectSide: onSide,
         pValue: c.pValue,
+        firstNightIso: c.firstNightIso,
+        lastNightIso: c.lastNightIso,
+        solidStretch: c.solidStretch,
         strength:
             c.withIt.length >= SleepIntelligenceParams.patternConsistentWith &&
                 consistency >= SleepIntelligenceParams.patternConsistentShare
@@ -201,10 +225,16 @@ class _Candidate {
     required this.medianWithout,
     required this.effectMads,
     required this.pValue,
+    required this.firstNightIso,
+    required this.lastNightIso,
+    required this.solidStretch,
   });
 
   final DayExposure exposure;
   final PatternOutcome outcome;
+  final String firstNightIso;
+  final String lastNightIso;
+  final bool solidStretch;
   final List<double> withIt;
   final List<double> without;
   final double medianWith;

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:herculex/features/workouts/domain/workout_action_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/training_coaching/application/training_coaching_providers.dart';
 import 'package:herculex/features/training_coaching/domain/training_coaching.dart';
 import 'package:herculex/features/training_coaching/presentation/sheets/coaching_preview_sheet.dart';
@@ -23,7 +25,11 @@ class TrainingCoachingPanel extends ConsumerWidget {
                 .map(
                   (row) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _CoachingCard(key: ValueKey(row.syncUuid), row: row),
+                    child: _CoachingCard(
+                      key: ValueKey(row.syncUuid),
+                      row: row,
+                      onHome: sessionId == null,
+                    ),
                   ),
                 ) ??
             [],
@@ -40,8 +46,11 @@ class TrainingCoachingPanel extends ConsumerWidget {
 }
 
 class _CoachingCard extends ConsumerStatefulWidget {
-  const _CoachingCard({super.key, required this.row});
+  const _CoachingCard({super.key, required this.row, required this.onHome});
   final TrainingCoachingProposalData row;
+
+  /// Tinted on Home only, not on the workout finish screen.
+  final bool onHome;
   @override
   ConsumerState<_CoachingCard> createState() => _CoachingCardState();
 }
@@ -72,7 +81,9 @@ class _CoachingCardState extends ConsumerState<_CoachingCard> {
     final feedback = row.status == 'review'
         ? ref.watch(coachingFeedbackProvider(row.id)).valueOrNull
         : null;
-    return Card(
+    final tile = widget.onHome ? context.hxBlock(HxBlock.training) : null;
+    final card = Card(
+      color: tile,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -263,6 +274,8 @@ class _CoachingCardState extends ConsumerState<_CoachingCard> {
         ),
       ),
     );
+    if (tile == null) return card;
+    return HxTint(block: HxBlock.training, child: card);
   }
 }
 

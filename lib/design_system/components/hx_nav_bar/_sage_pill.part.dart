@@ -1,7 +1,7 @@
 part of '../hx_nav_bar.dart';
 
-/// Simplified designs: a solid dark pill. The current page is a lighter pill
-/// with its icon and name; the others are icons only. The selection moves
+/// Simplified designs: a solid card-coloured pill. The current page is an ink
+/// pill with its icon and name; the others are icons only. The selection moves
 /// with the same duration as Standard's lens, and reduced motion snaps it.
 class _SageNavPill extends StatelessWidget {
   const _SageNavPill({required this.currentIndex, required this.onTap});
@@ -25,7 +25,7 @@ class _SageNavPill extends StatelessWidget {
         : HxMotion.base;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: hx.isDark ? hx.surfaceContainerLowest : hx.onSurface,
+        color: hx.surfaceContainer,
         borderRadius: BorderRadius.circular(height / 2),
         boxShadow: const [HxGlass.paperShadow],
       ),
@@ -53,7 +53,7 @@ class _SageNavPill extends StatelessWidget {
     final icon = Icon(
       HxNavBar.destinations[i].icon,
       size: 22,
-      color: selected ? hx.onSurface : hx.tertiary,
+      color: selected ? hx.background : hx.secondary,
     );
     return Semantics(
       selected: selected,
@@ -76,8 +76,8 @@ class _SageNavPill extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: selected ? 12 : 0),
               decoration: BoxDecoration(
                 color: selected
-                    ? (hx.isDark ? hx.surfaceVariant : hx.background)
-                    : hx.background.withValues(alpha: 0),
+                    ? hx.onSurface
+                    : hx.onSurface.withValues(alpha: 0),
                 borderRadius: BorderRadius.circular(_itemHeight / 2),
               ),
               child: selected
@@ -96,7 +96,7 @@ class _SageNavPill extends StatelessWidget {
                                 fontFamily: context.hxLook.fontBody,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: hx.onSurface,
+                                color: hx.background,
                               ),
                             ),
                           ),

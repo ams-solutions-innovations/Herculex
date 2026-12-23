@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/presentation/widgets/muscle_recovery_row.dart';
 
@@ -77,7 +78,7 @@ class CnsTrendCard extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _statusBadge(t.status),
+                      _statusBadge(context, t.status),
                       const SizedBox(width: 12),
                       Text(
                         'Readiness ${(t.readiness * 100).round()}%',
@@ -122,8 +123,10 @@ class CnsTrendCard extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: (t.deloadSuggested ? Colors.red : Colors.amber)
-                            .withValues(alpha: 0.1),
+                        color: _alarm(
+                          context,
+                          t.deloadSuggested,
+                        ).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -133,9 +136,7 @@ class CnsTrendCard extends ConsumerWidget {
                                 ? Icons.battery_alert
                                 : Icons.warning_amber,
                             size: 18,
-                            color: t.deloadSuggested
-                                ? Colors.red
-                                : Colors.amber,
+                            color: _alarm(context, t.deloadSuggested),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -159,11 +160,16 @@ class CnsTrendCard extends ConsumerWidget {
     );
   }
 
-  Widget _statusBadge(String status) {
+  /// Red for a deload, amber for a warning.
+  Color _alarm(BuildContext context, bool deload) => deload
+      ? context.hxSwap(Colors.red, (hx) => hx.danger)
+      : context.hxSwap(Colors.amber, (hx) => hx.warning);
+
+  Widget _statusBadge(BuildContext context, String status) {
     final color = switch (status) {
-      'FRESH' => Colors.green,
-      'MODERATE' => Colors.amber,
-      _ => Colors.red,
+      'FRESH' => context.hxSwap(Colors.green, (hx) => hx.success),
+      'MODERATE' => context.hxSwap(Colors.amber, (hx) => hx.warning),
+      _ => context.hxSwap(Colors.red, (hx) => hx.danger),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -176,7 +182,7 @@ class CnsTrendCard extends ConsumerWidget {
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: color,
+          color: context.hxInk(color, tint: 0.15),
         ),
       ),
     );
@@ -230,15 +236,20 @@ class RecoveryDetailCard extends ConsumerWidget {
                           margin: const EdgeInsets.only(bottom: 6),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.red.withValues(alpha: 0.08),
+                            color: context
+                                .hxSwap(Colors.red, (hx) => hx.danger)
+                                .withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.warning_amber,
                                 size: 16,
-                                color: Colors.red,
+                                color: context.hxSwap(
+                                  Colors.red,
+                                  (hx) => hx.danger,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(

@@ -305,7 +305,9 @@ class _DetailTimeframeSelector extends ConsumerWidget {
                     fontWeight: tf == currentTimeframe
                         ? FontWeight.bold
                         : FontWeight.normal,
-                    color: tf == currentTimeframe ? Colors.white : hx.onSurface,
+                    color: tf == currentTimeframe
+                        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                        : hx.onSurface,
                   ),
                 ),
               ),

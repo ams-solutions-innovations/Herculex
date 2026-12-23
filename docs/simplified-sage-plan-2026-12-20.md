@@ -34,8 +34,9 @@ Settings → Appearance gets a **Design** choice:
 | **S1** Foundation | `HxDesign` (standard / sage); Sage palettes (day and night) behind `HxColors.of`, so all ~2,000 `AppColors.*` reads follow; `HxLook` extension (fonts, card radius, glass on/off); bundled Outfit and Inter; no blur in Sage; Sage nav pill with label; Design picker in Appearance. **Result: the whole app is reskinned with no layout change.** | — | [2026-12-20-simplified-s1-foundation.md](superpowers/plans/2026-12-20-simplified-s1-foundation.md) |
 | **S2** Drawing kit | SVG assets for the 10 drawings and 3 readiness poses, an `HxDoodle` widget that recolours ink, paper and blob from the palette, and empty-state figures. | S1 | [2026-12-21-simplified-s2-drawing-kit.md](superpowers/plans/2026-12-21-simplified-s2-drawing-kit.md) |
 | **S3** Home makeover | Greeting card (time of day, readiness pose, copy rule D6), Today tiles, and the dashboard order and "Adjust cards" sheet in Sage. Standard Home is unchanged. | S1, S2 | [2026-12-21-simplified-s3-home-makeover.md](superpowers/plans/2026-12-21-simplified-s3-home-makeover.md) (built, see "S3 as built") |
-| **S4** Loved screens, polish | Per-screen pass over Sleep, Log weight, rambler, Workouts, Nutrition and Profile: replace hard-coded colours (`Color(0x…)`, `Colors.white`) that clash with cream; sleep stage colours from the palette. Layout stays the same (D1). | S1 | to write |
-| **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2 | to write |
+| **S4** Loved screens, polish | Per-screen pass over Sleep, Log weight, rambler, Workouts, Nutrition and Profile: replace hard-coded colours (`Color(0x…)`, `Colors.white`) that clash with cream; sleep stage colours from the palette. Layout stays the same (D1). | S1 | [2026-12-21-simplified-s4-loved-screens.md](superpowers/plans/2026-12-21-simplified-s4-loved-screens.md) (built, see "S4 as built") |
+| **S4b** Colour blocks | Founder, 2026-12-23: the Sage colours are too dim. New day and night palette with tinted area tiles, and every Home card rebuilt in Sage (same cards and data). | S4 | [2026-12-23-simplified-s4b-colour-blocks.md](superpowers/plans/2026-12-23-simplified-s4b-colour-blocks.md) (built, see "S4b as built") |
+| **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2, S4b | [2026-12-23-simplified-s5-insights.md](superpowers/plans/2026-12-23-simplified-s5-insights.md) |
 | **S6** Motion & night | Container-transform open and fold, scroll depth on Home, number roll, set tick, PR moment, breathing ring on Wind down, living figure, Auto day/night at sunset or wind-down, a Calm motion switch. | S3, S5 | to write |
 
 Founder priority: Home first. S1 and S2 are the minimum needed under Home, so S3 is the first new screen.
@@ -141,6 +142,73 @@ Differences from the plan and limits:
 - **Checked by tests and a fresh code review, not by eye.** The six screens the
   plan wanted rendered were not; the founder's phone pass is the first visual
   check.
+
+## S4b as built (2026-12-23)
+
+Built as planned (branch `feature/simplified-s5`): the new day and night Sage
+palette, and every Home card as a colour block. Colour means area: sleep and
+recovery purple, training orange, food green, body blue, sand for fasting,
+cycle, supplements and Labs. Calories remaining and the workout calendar stay
+white. Standard is unchanged. A card asks `context.hxBlock(HxBlock.x)` for its
+tile colour, which is null in Standard.
+
+Differences from the plan and limits:
+
+- **Stacked cards have fixed heights** (76, 138, 184 and 330 px) the plan did
+  not mention. `BlockFigure` uses one row in the shortest slot and scales down
+  in the others, so text is small in a pill-only stack.
+- **Accent-coloured small text on a tile of the same hue was unreadable**
+  (about 2.4:1), so it is ink, or `hxInk(colour, on: tile)`.
+- **The two white cards lost their accent wash** in Sage.
+- **The calories bar's track is `primaryContainer`**, a little lighter than the
+  mint on the canvas, which is not a palette colour.
+- **Tile labels stay in capitals** ("SLEEP"); the canvas has "Sleep".
+- **Looked at in rendered images, day and night,** next to canvas board
+  `SageColours` option C. Not yet seen on a phone.
+
+## S5 as built (2026-12-23)
+
+Built as planned (branch `feature/simplified-s5`,
+`superpowers/plans/2026-12-23-simplified-s5-insights.md`), in Sage only.
+
+- **Home:** one track colour on tinted tiles, a green Calories Remaining card,
+  no empty space under the greeting figure, and flat tiles above the grid.
+- **Drawings:** two inks and named blobs, so the figures read at night (option B
+  on `SageNightFigures`). Day drawings are unchanged.
+- **Sleep:** the cards sit on area tiles, the date bar and week strip are one
+  block, the ring has its own plate with the sleeping figure, and the timeline
+  and bedtime charts sit on inset plates. Same cards, order and flows.
+- **Insights:** the page is wins, then "Patterns" (up to three cards: sleep
+  against the most trained lift, then sleep patterns), then trend cards with
+  "What does this mean?". The sheet shows the numbers, three dots for how sure,
+  and "A link in your own data, not proof of cause."
+
+**What Sage claims.** Nothing on under 2 weeks of data, "Early pattern" from 2
+to 6 weeks, plain after 6. Solid also needs one unbroken stretch (no gap over 3
+weeks) covering 6 weeks and 5 different weeks, so one old entry beside a recent
+burst stays early. A sleep pattern the engine still calls emerging never reads
+as solid. The same floors cover the sleep patterns card, the two correlation
+cards under "See the numbers" (which also need 3 sessions), the sleep-and-RPE
+chart on Sleep and the trend detail. Standard says what it said before.
+
+**Sleep against the lift.** Long and short nights are compared only within the
+same fortnight, so progress over months is not read as sleep. It needs two
+fortnights with both kinds of night, a difference of 2.5 kg or more, and that
+shuffling the nights gives as big a difference less than 1 time in 20.
+
+Differences from the plan and limits:
+
+- **The confidence and sleep-against-lift rules are stricter than the plan's**,
+  after the final review showed the plan's own rules could be fooled by a burst,
+  by progress made in steps, and by ordinary day-to-day spread.
+- **A trend under 2 weeks keeps its card** with no badge and no "What does this
+  mean?".
+- **The lift-against-sleep scatter chart on Sleep has no plate**; the plan named
+  the timeline and bedtime charts only.
+- **The weekly report sentence, the steps chart and the avatar's sleep signal
+  keep their own thresholds** and can still use under 2 weeks (see DEBT "Sage
+  S5").
+- **Looked at in rendered images, day and night.** Not yet seen on a phone.
 
 ## How this fits the existing plans
 

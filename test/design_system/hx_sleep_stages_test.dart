@@ -42,16 +42,16 @@ void main() {
 
   testWidgets('sage has a day set and a night set', (tester) async {
     expect(_colours(await _of(tester, Brightness.light, HxDesign.sage)), const [
-      Color(0xFF1F4D3A),
-      Color(0xFF9DB8A3),
-      Color(0xFF7FA36B),
-      Color(0xFFE07A3F),
+      Color(0xFF2E1A80),
+      Color(0xFFB7A6F5),
+      Color(0xFF6B4FD0),
+      Color(0xFFF25C05),
     ]);
     expect(_colours(await _of(tester, Brightness.dark, HxDesign.sage)), const [
-      Color(0xFF9CC9AA),
-      Color(0xFF5E7F6C),
-      Color(0xFF8E84D8),
-      Color(0xFFD9844F),
+      Color(0xFFD0C2FF),
+      Color(0xFF5A43B8),
+      Color(0xFF8F76E8),
+      Color(0xFFFF8A3D),
     ]);
   });
 

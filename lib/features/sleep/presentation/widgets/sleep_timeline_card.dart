@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_tint.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/domain/sleep_night_detail.dart';
@@ -152,48 +153,55 @@ class _SleepTimelineCardState extends ConsumerState<SleepTimelineCard> {
             ),
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: _laneHeight * sleepTimelineLanes.length + 14,
-            width: double.infinity,
-            child: LayoutBuilder(
-              builder: (context, box) => GestureDetector(
-                key: const ValueKey('sleep-timeline-scrub'),
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (d) =>
-                    _scrub(d.localPosition.dx, box.maxWidth),
-                onHorizontalDragUpdate: (d) =>
-                    _scrub(d.localPosition.dx, box.maxWidth),
-                onHorizontalDragEnd: (_) => _release(),
-                onHorizontalDragCancel: _release,
-                onTapDown: (d) => _scrub(d.localPosition.dx, box.maxWidth),
-                onTapUp: (_) => _release(),
-                onTapCancel: _clear,
-                child: CustomPaint(
-                  painter: _TimelinePainter(
-                    night: night,
-                    notes: notes,
-                    grid: hx.outlineVariant.withValues(alpha: 0.35),
-                    marker: hx.onSurface,
-                    markerText: hx.background,
-                    labelStyle: muted ?? const TextStyle(fontSize: 11),
-                    playhead: _at,
-                    stages: HxSleepStages.of(context),
+          HxPlate(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: _laneHeight * sleepTimelineLanes.length + 14,
+                  width: double.infinity,
+                  child: LayoutBuilder(
+                    builder: (context, box) => GestureDetector(
+                      key: const ValueKey('sleep-timeline-scrub'),
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragStart: (d) =>
+                          _scrub(d.localPosition.dx, box.maxWidth),
+                      onHorizontalDragUpdate: (d) =>
+                          _scrub(d.localPosition.dx, box.maxWidth),
+                      onHorizontalDragEnd: (_) => _release(),
+                      onHorizontalDragCancel: _release,
+                      onTapDown: (d) =>
+                          _scrub(d.localPosition.dx, box.maxWidth),
+                      onTapUp: (_) => _release(),
+                      onTapCancel: _clear,
+                      child: CustomPaint(
+                        painter: _TimelinePainter(
+                          night: night,
+                          notes: notes,
+                          grid: hx.outlineVariant.withValues(alpha: 0.35),
+                          marker: hx.onSurface,
+                          markerText: hx.background,
+                          labelStyle: muted ?? const TextStyle(fontSize: 11),
+                          playhead: _at,
+                          stages: HxSleepStages.of(context),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: _labelWidth, top: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(clockText(night.from, use24h: use24h), style: muted),
-                Text(
-                  clockText(night.from.add(length ~/ 2), use24h: use24h),
-                  style: muted,
+                Padding(
+                  padding: const EdgeInsets.only(left: _labelWidth, top: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(clockText(night.from, use24h: use24h), style: muted),
+                      Text(
+                        clockText(night.from.add(length ~/ 2), use24h: use24h),
+                        style: muted,
+                      ),
+                      Text(clockText(night.to, use24h: use24h), style: muted),
+                    ],
+                  ),
                 ),
-                Text(clockText(night.to, use24h: use24h), style: muted),
               ],
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
@@ -22,9 +23,24 @@ class MiniWorkoutsCard extends ConsumerWidget {
     final hx = context.hx;
     final todayAsync = ref.watch(microWorkoutsTodayProvider);
     final repo = ref.watch(microWorkoutsRepositoryProvider);
+    final done = context.hxSwap(const Color(0xFF10B981), (hx) => hx.success);
+    // Orange on the orange tile does not read.
+    final open = context.hxSwap(hx.domainTraining, (hx) => hx.onSurface);
+    final mark = cardMark(
+      context,
+      HxDoodleId.squatDay,
+      Icon(Icons.checklist_rounded, color: hx.domainTraining, size: 20),
+      size: 32,
+    );
+    final title = dashboardTitle(
+      context,
+      'Mini Workouts',
+      marked: !context.hxLook.showsDoodles,
+    );
 
     return dashboardCard(
       accent: hx.domainTraining,
+      block: HxBlock.training,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -32,13 +48,13 @@ class MiniWorkoutsCard extends ConsumerWidget {
           // ── 1. Card Header ──
           todayAsync.maybeWhen(
             data: (list) {
-              int done = 0;
+              int completed = 0;
               int target = 0;
               for (final item in list) {
-                done += item.completedToday;
+                completed += item.completedToday;
                 target += item.microWorkout.timesPerDay;
               }
-              final isAllDone = target > 0 && done >= target;
+              final isAllDone = target > 0 && completed >= target;
 
               return Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -50,15 +66,9 @@ class MiniWorkoutsCard extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.checklist_rounded,
-                            color: hx.domainTraining,
-                            size: 20,
-                          ),
+                          mark,
                           const SizedBox(width: 6),
-                          Flexible(
-                            child: dashboardTitle(context, 'Mini Workouts'),
-                          ),
+                          Flexible(child: title),
                           const SizedBox(width: 4),
                           Icon(
                             Icons.chevron_right_rounded,
@@ -80,28 +90,22 @@ class MiniWorkoutsCard extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: isAllDone
-                                ? const Color(
-                                    0xFF10B981,
-                                  ).withValues(alpha: 0.18)
+                                ? done.withValues(alpha: 0.18)
                                 : hx.domainTraining.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: isAllDone
-                                  ? const Color(
-                                      0xFF10B981,
-                                    ).withValues(alpha: 0.5)
+                                  ? done.withValues(alpha: 0.5)
                                   : hx.domainTraining.withValues(alpha: 0.35),
                               width: 1,
                             ),
                           ),
                           child: Text(
-                            '$done/$target Done',
+                            '$completed/$target Done',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: isAllDone
-                                  ? const Color(0xFF10B981)
-                                  : hx.domainTraining,
+                              color: isAllDone ? done : open,
                             ),
                           ),
                         ),
@@ -125,17 +129,7 @@ class MiniWorkoutsCard extends ConsumerWidget {
             orElse: () => Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.checklist_rounded,
-                      color: hx.domainTraining,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 6),
-                    dashboardTitle(context, 'Mini Workouts'),
-                  ],
-                ),
+                Row(children: [mark, const SizedBox(width: 6), title]),
                 IconButton(
                   icon: const Icon(Icons.add_rounded, size: 18),
                   onPressed: () => _createMiniWorkout(context, ref),
@@ -210,18 +204,23 @@ class MiniWorkoutsCard extends ConsumerWidget {
     HxColors hx,
   ) {
     final isDone = item.doneForToday;
+    final done = context.hxSwap(const Color(0xFF10B981), (hx) => hx.success);
+    // Sage rows are white cards on the tile, so a wash goes over white.
+    final doneFill = context.hxSwap(
+      done.withValues(alpha: 0.12),
+      (hx) =>
+          Color.alphaBlend(done.withValues(alpha: 0.12), hx.surfaceContainer),
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: isDone
-            ? const Color(0xFF10B981).withValues(alpha: 0.12)
-            : hx.surfaceContainerLowest,
+        color: isDone ? doneFill : hx.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDone
-              ? const Color(0xFF10B981).withValues(alpha: 0.35)
+              ? done.withValues(alpha: 0.35)
               : hx.outlineVariant.withValues(alpha: 0.3),
           width: isDone ? 1.4 : 1.0,
         ),

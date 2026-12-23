@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -185,6 +186,16 @@ void main() {
       HomeGreetingTarget.workouts,
       HomeGreetingTarget.nutrition,
       HomeGreetingTarget.steps,
+    ]);
+  });
+
+  testWidgets('each tile wears its area colour', (t) async {
+    await pumpTiles(t, onTap: (_) {});
+    expect(t.widgetList<HxCard>(find.byType(HxCard)).map((c) => c.fill), [
+      HxBlocks.day.sleep,
+      HxBlocks.day.training,
+      HxBlocks.day.food,
+      HxBlocks.day.body,
     ]);
   });
 

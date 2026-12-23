@@ -7,6 +7,9 @@ import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 
 /// Dashboard card surface. Now delegates to the shared [HxCard] primitive,
 /// respecting the user-configured [DashboardCardShape].
+///
+/// In a design with tinted cards [block] is the whole surface: [accent] and
+/// [gradient] are ignored.
 Widget dashboardCard({
   required Widget child,
   VoidCallback? onTap,
@@ -14,19 +17,31 @@ Widget dashboardCard({
   double? radius,
   EdgeInsets? padding,
   Gradient? gradient,
+  HxBlock? block,
 }) => Consumer(
   builder: (context, ref, _) {
     final shape = ref.watch(dashboardCardShapeProvider);
+    final tint = block == null ? null : context.hxBlock(block);
     return HxCard(
       onTap: onTap,
-      accent: accent,
+      accent: tint == null ? accent : null,
+      fill: tint,
       radius: radius ?? shape.cardRadius,
       padding: padding ?? const EdgeInsets.all(HxSpace.x5),
-      gradient: gradient,
+      gradient: tint == null ? gradient : null,
       child: child,
     );
   },
 );
+
+/// A card's mark: the hand-drawn figure where the design has them, otherwise
+/// [icon].
+Widget cardMark(
+  BuildContext context,
+  HxDoodleId doodle,
+  Widget icon, {
+  double size = 40,
+}) => context.hxLook.showsDoodles ? HxDoodle(doodle, size: size) : icon;
 
 /// Dashboard "pill" surface used by compact single-line and mini widgets
 /// (CNS Load, Total Volume, Streaks). Adapts to the user-selected [DashboardCardShape]
@@ -39,6 +54,10 @@ class DashboardPill extends ConsumerWidget {
   final Color? color;
   final Gradient? gradient;
 
+  /// The tile colour in a design with tinted cards; [color] and [gradient]
+  /// are then ignored.
+  final HxBlock? block;
+
   const DashboardPill({
     super.key,
     required this.child,
@@ -47,6 +66,7 @@ class DashboardPill extends ConsumerWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
     this.color,
     this.gradient,
+    this.block,
   });
 
   @override
@@ -55,12 +75,16 @@ class DashboardPill extends ConsumerWidget {
     final shape = ref.watch(dashboardCardShapeProvider);
     final effectiveRadius = radius ?? shape.pillRadius;
 
+    final block = this.block;
+    final tint = block == null ? null : context.hxBlock(block);
+    final color = tint == null ? this.color : null;
+
     final pillGradient =
-        gradient ??
+        (tint == null ? gradient : null) ??
         (color != null
             ? LinearGradient(
                 colors: [
-                  color!.withValues(alpha: hx.isDark ? 0.16 : 0.12),
+                  color.withValues(alpha: hx.isDark ? 0.16 : 0.12),
                   hx.surfaceContainerLowest,
                 ],
                 begin: Alignment.topLeft,
@@ -74,7 +98,9 @@ class DashboardPill extends ConsumerWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: pillGradient,
-        color: pillGradient == null ? hx.surfaceContainerLowest : null,
+        color: pillGradient == null
+            ? (tint ?? hx.surfaceContainerLowest)
+            : null,
         borderRadius: BorderRadius.circular(effectiveRadius),
         border: Border.all(
           color:
@@ -95,11 +121,24 @@ class DashboardPill extends ConsumerWidget {
   }
 }
 
-Widget dashboardTitle(BuildContext context, String text) => Row(
+/// A card's title with its mark: [doodle] where the design has drawings, else
+/// an icon picked from the words. [marked] false leaves the mark out.
+Widget dashboardTitle(
+  BuildContext context,
+  String text, {
+  HxDoodleId? doodle,
+  bool marked = true,
+}) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
-    Icon(_dashboardTitleIcon(text), size: 17, color: context.hx.primary),
-    const SizedBox(width: HxSpace.x1),
+    if (marked) ...[
+      if (doodle != null && context.hxLook.showsDoodles) ...[
+        HxDoodle(doodle, size: 32),
+        const SizedBox(width: HxSpace.x1),
+      ] else
+        Icon(_dashboardTitleIcon(text), size: 17, color: context.hx.primary),
+      const SizedBox(width: HxSpace.x1),
+    ],
     Flexible(
       child: Text(
         text,
@@ -162,6 +201,7 @@ class StackedEdgeFadeMask extends StatelessWidget {
           }
         }
 
+        // fixed-colour-start: mask alpha, never seen as a colour
         return ShaderMask(
           shaderCallback: (rect) {
             if (rect.width <= 0 || rect.height <= 0 || fadeFactor <= 0.001) {
@@ -189,6 +229,7 @@ class StackedEdgeFadeMask extends StatelessWidget {
           blendMode: BlendMode.dstIn,
           child: child,
         );
+        // fixed-colour-end
       },
       child: child,
     );

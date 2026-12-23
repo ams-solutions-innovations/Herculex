@@ -56,7 +56,7 @@ void main() {
     );
     expect(
       day.hxSwap(Colors.redAccent, (hx) => hx.danger),
-      const Color(0xFFA63D24),
+      const Color(0xFFB3261E),
     );
     final night = await _contextFor(
       tester,
@@ -65,7 +65,7 @@ void main() {
     );
     expect(
       night.hxSwap(Colors.redAccent, (hx) => hx.danger),
-      const Color(0xFFF08A70),
+      const Color(0xFFFF9A8A),
     );
   });
 
@@ -127,5 +127,21 @@ void main() {
         );
       }
     }
+  });
+
+  test('ink can be measured on a tile instead of a card', () {
+    final hx = HxColors.of(
+      Brightness.light,
+      AppColorTheme.classicBlue,
+      HxDesign.sage,
+    );
+    final tile = HxBlocks.day.sand;
+    const data = Color(0xFFC2410C); // reads on white, just misses on sand
+    double contrast(Color a, Color b) =>
+        (b.computeLuminance() + 0.05) / (a.computeLuminance() + 0.05);
+    final onCard = inkedOnPaper(data, hx);
+    final onTile = inkedOnPaper(data, hx, on: tile);
+    expect(contrast(onTile, tile), greaterThanOrEqualTo(4.5));
+    expect(onTile.computeLuminance(), lessThan(onCard.computeLuminance()));
   });
 }

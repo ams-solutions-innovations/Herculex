@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/domain/insights/confidence.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insight_floor.dart';
 import 'package:herculex/features/sleep/domain/sleep_lifting_correlation.dart';
 
 /// Scatter chart showing empirical correlation between sleep duration and perceived exertion (RPE).
@@ -18,6 +20,7 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final points = correlation.sleepVsRpePoints;
+    final level = insightLevel(context, correlation.days);
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
@@ -43,42 +46,46 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
                   Text(
                     'Sleep hours (X) vs. Session RPE (Y)',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.tertiary,
+                      color: context.hxSwap(
+                        AppColors.tertiary,
+                        (hx) => hx.onSurfaceVariant,
+                      ),
                       fontSize: 11,
                     ),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: context.hxSwap(
-                    const Color(0xFF6366F1).withValues(alpha: 0.15),
-                    (hx) => hx.domainRecovery.withValues(alpha: 0.15),
+              if (level != Confidence.hidden)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+                  decoration: BoxDecoration(
                     color: context.hxSwap(
-                      const Color(0xFF6366F1).withValues(alpha: 0.35),
-                      (hx) => hx.domainRecovery.withValues(alpha: 0.35),
+                      const Color(0xFF6366F1).withValues(alpha: 0.15),
+                      (hx) => hx.domainRecovery.withValues(alpha: 0.15),
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: context.hxSwap(
+                        const Color(0xFF6366F1).withValues(alpha: 0.35),
+                        (hx) => hx.domainRecovery.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    'R² FIT: ${correlation.r2Rpe.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      color: context.hxSwap(
+                        const Color(0xFF818CF8),
+                        (hx) => hx.domainRecovery,
+                      ),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                child: Text(
-                  'R² FIT: ${correlation.r2Rpe.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: context.hxSwap(
-                      const Color(0xFF818CF8),
-                      (hx) => hx.domainRecovery,
-                    ),
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -105,41 +112,45 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Empirical insight message
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: context.hxSwap(
-                  const Color(0xFF6366F1).withValues(alpha: 0.2),
-                  (hx) => hx.domainRecovery.withValues(alpha: 0.2),
+          InsightFloor(
+            days: correlation.days,
+            since: 'with sleep and RPE',
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: context.hxSwap(
+                    const Color(0xFF6366F1).withValues(alpha: 0.2),
+                    (hx) => hx.domainRecovery.withValues(alpha: 0.2),
+                  ),
                 ),
               ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 16,
-                  color: context.hxSwap(
-                    const Color(0xFF818CF8),
-                    (hx) => hx.domainRecovery,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    correlation.rpeInsight,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontSize: 11,
-                      height: 1.35,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 16,
+                    color: context.hxSwap(
+                      const Color(0xFF818CF8),
+                      (hx) => hx.domainRecovery,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      correlation.rpeInsight,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

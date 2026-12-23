@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/block_figure.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
@@ -31,12 +33,21 @@ class SleepDashboardCard extends ConsumerWidget {
               .valueOrNull
               ?.insights
               .firstOrNull;
+    final value = record == null
+        ? '—'
+        : '${NumberFormat('0.0').format(record.totalHours)} h';
+    final hint = record == null
+        ? 'Sync or log last night’s sleep'
+        : topInsight?.title ??
+              'Goal ${NumberFormat('0.##').format(target)} h'
+                  '${score == null ? '' : ' · score ${score.score}'}';
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 220;
         return dashboardCard(
           accent: hx.domainRecovery,
+          block: HxBlock.sleep,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 14 : 20,
             vertical: compact ? 12 : 16,
@@ -45,62 +56,63 @@ class SleepDashboardCard extends ConsumerWidget {
             Haptics.selection();
             ref.read(mainTabIndexProvider.notifier).state = MainTab.sleep.index;
           },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      compact ? 'SLEEP' : 'Sleep & Recovery',
-                      style: compact
-                          ? theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.secondary,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.8,
-                            )
-                          : theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+          child: context.hxLook.tintedCards
+              ? BlockFigure(
+                  doodle: HxDoodleId.sleep,
+                  label: 'SLEEP',
+                  value: value,
+                  hint: hint,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            compact ? 'SLEEP' : 'Sleep & Recovery',
+                            style: compact
+                                ? theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.secondary,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                  )
+                                : theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Icon(
+                          Icons.bedtime_outlined,
+                          size: compact ? 16 : 20,
+                          color: hx.domainRecovery,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: compact ? 8 : 12),
+                    Text(
+                      value,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: hx.domainRecovery,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  Icon(
-                    Icons.bedtime_outlined,
-                    size: compact ? 16 : 20,
-                    color: hx.domainRecovery,
-                  ),
-                ],
-              ),
-              SizedBox(height: compact ? 8 : 12),
-              Text(
-                record == null
-                    ? '—'
-                    : '${NumberFormat('0.0').format(record.totalHours)} h',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: hx.domainRecovery,
+                    const SizedBox(height: 3),
+                    Text(
+                      hint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.secondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 3),
-              Text(
-                record == null
-                    ? 'Sync or log last night’s sleep'
-                    : topInsight?.title ??
-                          'Goal ${NumberFormat('0.##').format(target)} h'
-                              '${score == null ? '' : ' · score ${score.score}'}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.secondary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
         );
       },
     );
@@ -118,12 +130,22 @@ class StepsDashboardCard extends ConsumerWidget {
     final defaultGoal = ref.watch(stepGoalProvider);
     final record = steps.valueOrNull;
     final goal = record?.goal ?? defaultGoal;
+    final value = record == null
+        ? '—'
+        : NumberFormat.decimalPattern().format(record.stepCount);
+    final hint = record == null
+        ? 'Sync or log today’s steps'
+        : 'of ${NumberFormat.decimalPattern().format(goal)} steps';
+    final progress = record == null || goal <= 0
+        ? null
+        : (record.stepCount / goal).clamp(0.0, 1.0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 220;
         return dashboardCard(
           accent: hx.domainTraining,
+          block: HxBlock.body,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 14 : 20,
             vertical: compact ? 12 : 16,
@@ -132,72 +154,74 @@ class StepsDashboardCard extends ConsumerWidget {
             Haptics.selection();
             context.push(AppRoutes.steps);
           },
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      compact ? 'STEPS TODAY' : 'Daily Steps',
-                      style: compact
-                          ? theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.secondary,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.8,
-                            )
-                          : theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+          child: context.hxLook.tintedCards
+              ? BlockFigure(
+                  doodle: HxDoodleId.steps,
+                  label: 'STEPS TODAY',
+                  value: value,
+                  hint: hint,
+                  progress: progress,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            compact ? 'STEPS TODAY' : 'Daily Steps',
+                            style: compact
+                                ? theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.secondary,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                  )
+                                : theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Icon(
+                          Icons.directions_walk,
+                          size: compact ? 16 : 20,
+                          color: hx.domainTraining,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: compact ? 8 : 12),
+                    Text(
+                      value,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: hx.domainTraining,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  Icon(
-                    Icons.directions_walk,
-                    size: compact ? 16 : 20,
-                    color: hx.domainTraining,
-                  ),
-                ],
-              ),
-              SizedBox(height: compact ? 8 : 12),
-              Text(
-                record == null
-                    ? '—'
-                    : NumberFormat.decimalPattern().format(record.stepCount),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: hx.domainTraining,
+                    const SizedBox(height: 3),
+                    Text(
+                      hint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.secondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        minHeight: 5,
+                        value: progress ?? 0,
+                        backgroundColor: hx.surfaceVariant,
+                        color: hx.domainTraining,
+                      ),
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 3),
-              Text(
-                record == null
-                    ? 'Sync or log today’s steps'
-                    : 'of ${NumberFormat.decimalPattern().format(goal)} steps',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.secondary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  minHeight: 5,
-                  value: record == null || goal <= 0
-                      ? 0
-                      : (record.stepCount / goal).clamp(0.0, 1.0),
-                  backgroundColor: hx.surfaceVariant,
-                  color: hx.domainTraining,
-                ),
-              ),
-            ],
-          ),
         );
       },
     );

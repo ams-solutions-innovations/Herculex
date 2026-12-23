@@ -14,3 +14,12 @@ import 'package:herculex/features/coach/domain/coach_item.dart';
     CoachDomain.labs => ('Labs', hx.primary),
   };
 }
+
+/// The tile a coach item sits on: the area of its subject.
+HxBlock coachBlock(CoachDomain domain) => switch (domain) {
+  CoachDomain.sleep => HxBlock.sleep,
+  CoachDomain.food => HxBlock.food,
+  CoachDomain.training => HxBlock.training,
+  CoachDomain.body => HxBlock.body,
+  CoachDomain.labs => HxBlock.sand,
+};

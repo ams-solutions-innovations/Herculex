@@ -169,7 +169,9 @@ class _Row extends StatelessWidget {
                         top: 5.5,
                         height: 1,
                         child: ColoredBox(
-                          color: hx.outlineVariant.withValues(alpha: 0.4),
+                          color:
+                              context.hxTrack ??
+                              hx.outlineVariant.withValues(alpha: 0.4),
                         ),
                       ),
                       if (dot != null) ...[

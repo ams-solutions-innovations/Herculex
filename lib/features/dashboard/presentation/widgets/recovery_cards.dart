@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/presentation/widgets/muscle_recovery_row.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/block_figure.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 
 /// Compact recovery overview (§18) reusing the Phase-3 19-group engine: shows
@@ -24,6 +26,7 @@ class RecoverySummaryCard extends ConsumerWidget {
 
         return dashboardCard(
           accent: context.hx.domainRecovery,
+          block: HxBlock.sleep,
           padding: EdgeInsets.symmetric(
             horizontal: isCompact ? 14 : 20,
             vertical: isCompact ? 12 : 16,
@@ -53,10 +56,15 @@ class RecoverySummaryCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Icon(
-                    Icons.battery_charging_full_outlined,
-                    size: isCompact ? 16 : 20,
-                    color: context.hx.domainRecovery,
+                  cardMark(
+                    context,
+                    HxDoodleId.breathe,
+                    Icon(
+                      Icons.battery_charging_full_outlined,
+                      size: isCompact ? 16 : 20,
+                      color: context.hx.domainRecovery,
+                    ),
+                    size: isCompact ? 32 : 40,
                   ),
                 ],
               ),
@@ -113,11 +121,10 @@ class RecoverySummaryCard extends ConsumerWidget {
                                       backgroundColor: AppColors.outlineVariant
                                           .withValues(alpha: 0.2),
                                       valueColor: AlwaysStoppedAnimation(
-                                        g.recoveryScore >= 70
-                                            ? Colors.green
-                                            : g.recoveryScore >= 30
-                                            ? Colors.amber
-                                            : Colors.red,
+                                        recoveryBarColor(
+                                          context,
+                                          g.recoveryScore,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -189,6 +196,7 @@ class CnsLoadMiniCard extends ConsumerWidget {
 
         return DashboardPill(
           color: accent,
+          block: HxBlock.sleep,
           padding: EdgeInsets.symmetric(
             horizontal: isCompact ? 14 : 20,
             vertical: isCompact ? 12 : 16,
@@ -196,6 +204,15 @@ class CnsLoadMiniCard extends ConsumerWidget {
           onTap: () => context.push(AppRoutes.cns),
           child: cns.when(
             data: (t) {
+              if (context.hxLook.tintedCards) {
+                return BlockFigure(
+                  doodle: HxDoodleId.breathe,
+                  label: 'CNS LOAD',
+                  value: '${(t.readiness * 100).round()}%',
+                  hint: t.status,
+                );
+              }
+
               final color = switch (t.status) {
                 'FRESH' => context.hx.success,
                 'MODERATE' => context.hx.warning,

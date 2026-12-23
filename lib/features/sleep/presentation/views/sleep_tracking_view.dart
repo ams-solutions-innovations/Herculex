@@ -55,6 +55,7 @@ import 'package:herculex/features/sleep/presentation/sheets/sleep_trial_sheet.da
 import 'package:herculex/features/sleep/presentation/sheets/sleep_why_sheet.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_apply_to_workout.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_bedtime_chart.dart';
+import 'package:herculex/features/sleep/presentation/widgets/sleep_card_block.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_check_in_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_coach_card.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_debt_card.dart';
@@ -341,24 +342,41 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       }
     }
 
+    final navigator = _DateNavigator(
+      date: night.date,
+      isToday: night.isToday,
+      tonightFirst: tonightFirst,
+      onPrevious: previous,
+      onNext: tonightFirst ? null : next,
+      onOpenCalendar: () => _openCalendar(night),
+    );
+    final week = SleepWeekStrip(
+      selected: night.date,
+      latest: night.sleepDay.date,
+      recordsByDay: night.recordsByDay,
+      goalHours: ref.watch(sleepTargetHoursProvider),
+      onSelect: (day) => _selectNight(night, day),
+      firstWeekday: ref.watch(firstWeekdayProvider),
+    );
+
     final children = <Widget>[
-      _DateNavigator(
-        date: night.date,
-        isToday: night.isToday,
-        tonightFirst: tonightFirst,
-        onPrevious: previous,
-        onNext: tonightFirst ? null : next,
-        onOpenCalendar: () => _openCalendar(night),
-      ),
-      const SizedBox(height: HxSpace.x2),
-      SleepWeekStrip(
-        selected: night.date,
-        latest: night.sleepDay.date,
-        recordsByDay: night.recordsByDay,
-        goalHours: ref.watch(sleepTargetHoursProvider),
-        onSelect: (day) => _selectNight(night, day),
-        firstWeekday: ref.watch(firstWeekdayProvider),
-      ),
+      if (context.hxLook.tintedCards)
+        // One block: the date stays put and the week slides inside it.
+        _DateBlock(
+          navigator: navigator,
+          week: ClipRect(
+            child: _DaySlide(
+              animation: _daySlide,
+              from: _slideFrom,
+              child: week,
+            ),
+          ),
+        )
+      else ...[
+        navigator,
+        const SizedBox(height: HxSpace.x2),
+        week,
+      ],
       const SizedBox(height: HxSpace.x4),
       SleepCheckInCard(
         night: night.iso,
@@ -390,8 +408,12 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
               child: const Text('Wind down'),
             ),
           ),
-        for (final card in layout.visibleIn(group)) ?_card(card, night, layout),
-        if (tonight) ?_wakeAlarm(night),
+        for (final card in layout.visibleIn(group))
+          if (_card(card, night, layout) case final widget?)
+            _onTile(sleepCardBlock(card), widget),
+        if (tonight)
+          if (_wakeAlarm(night) case final alarm?)
+            _onTile(HxBlock.sleep, alarm),
       ];
       if (cards.isEmpty) continue;
       final earlierNight = group == SleepCardGroup.lastNight && !night.isToday;
@@ -505,6 +527,11 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       ),
     );
   }
+
+  /// [card] on its area's tile. The key moves to the wrapper, which is what
+  /// the list and the day slide tell the cards apart by.
+  Widget _onTile(HxBlock block, Widget card) =>
+      HxTint(key: card.key, block: block, child: card);
 
   // The layout switch hides only the outlook. The two actions work without it.
   Widget? _wakeAlarm(_Night night) {

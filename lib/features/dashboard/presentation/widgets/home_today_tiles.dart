@@ -44,11 +44,20 @@ class _Tile extends StatelessWidget {
   final HomeTile tile;
   final ValueChanged<HomeGreetingTarget> onTap;
 
+  HxBlock get _block => switch (tile.doodle) {
+    HxDoodleId.sleep => HxBlock.sleep,
+    HxDoodleId.squatDay => HxBlock.training,
+    HxDoodleId.meals => HxBlock.food,
+    HxDoodleId.steps => HxBlock.body,
+    _ => HxBlock.sand,
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
     return HxCard(
+      fill: context.hxBlock(_block),
       padding: const EdgeInsets.all(HxSpace.x4),
       onTap: () => onTap(tile.target),
       child: Column(

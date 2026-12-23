@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
@@ -36,6 +37,8 @@ class CalorieTrendPreviewCard extends ConsumerWidget {
       label: 'AVG. DAILY INTAKE · 7D',
       value: avg == null ? '—' : '${avg.round()} kcal/day',
       accent: hx.domainNutrition,
+      block: HxBlock.food,
+      doodle: HxDoodleId.meals,
       spots: spots,
       targetValue: targets?.kcal.toDouble(),
       onTap: () => context.push(AppRoutes.nutritionWeeklyStats),
@@ -65,6 +68,8 @@ class BodyweightTrendPreviewCard extends ConsumerWidget {
       label: 'BODYWEIGHT',
       value: latest == null ? '—' : fmt.format(latest),
       accent: hx.domainRecovery,
+      block: HxBlock.body,
+      doodle: HxDoodleId.wakeUp,
       spots: spots,
       targetValue: targetKg,
       onTap: () => context.push(AppPaths.measurementDetail('bodyweight')),
@@ -164,6 +169,8 @@ class _TrendPreviewCard extends ConsumerWidget {
     required this.label,
     required this.value,
     required this.accent,
+    required this.block,
+    required this.doodle,
     required this.spots,
     required this.onTap,
     this.targetValue,
@@ -172,9 +179,82 @@ class _TrendPreviewCard extends ConsumerWidget {
   final String label;
   final String value;
   final Color accent;
+  final HxBlock block;
+  final HxDoodleId doodle;
   final List<FlSpot>? spots;
   final VoidCallback onTap;
   final double? targetValue;
+
+  /// Narrowest inside width that fits the drawing and the text side by side.
+  static const double _oneRowWidth = 220;
+
+  /// Label, value and chevron, with the drawing in front of them. In a half
+  /// card the drawing would squeeze the text to about 6 px, so there it sits
+  /// above, next to the chevron, and the text gets the full width.
+  Widget _header(BuildContext context) {
+    final theme = Theme.of(context);
+    final hx = context.hx;
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: hx.secondary,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+              fontSize: 10,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    );
+    final chevron = Icon(Icons.chevron_right, size: 20, color: hx.secondary);
+
+    Widget oneRow({Widget? drawing}) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (drawing != null) ...[drawing, const SizedBox(width: HxSpace.x2)],
+        Expanded(child: text),
+        const SizedBox(width: 6),
+        chevron,
+      ],
+    );
+
+    if (!context.hxLook.showsDoodles) return oneRow();
+    final drawing = HxDoodle(doodle, size: 36);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth >= _oneRowWidth
+          ? oneRow(drawing: drawing)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [drawing, chevron],
+                ),
+                const SizedBox(height: 4),
+                text,
+              ],
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -204,51 +284,14 @@ class _TrendPreviewCard extends ConsumerWidget {
 
     return dashboardCard(
       accent: accent,
+      block: block,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: hx.secondary,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        value,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right, size: 20, color: hx.secondary),
-            ],
-          ),
+          _header(context),
           const SizedBox(height: 6),
           SizedBox(
             height: 48,

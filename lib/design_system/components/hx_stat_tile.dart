@@ -18,6 +18,7 @@ class HxStatTile extends StatelessWidget {
     this.subtitle,
     this.progress,
     this.iconColor,
+    this.fill,
     this.onTap,
   });
 
@@ -36,6 +37,10 @@ class HxStatTile extends StatelessWidget {
 
   /// Overrides the icon color when [accent] is too light to read at icon size.
   final Color? iconColor;
+
+  /// The tile's own colour. Replaces the [accent] wash and border; the icon
+  /// and the bar keep [accent].
+  final Color? fill;
   final double? progress;
   final VoidCallback? onTap;
 
@@ -48,7 +53,8 @@ class HxStatTile extends StatelessWidget {
     return HxCard(
       padding: const EdgeInsets.all(HxSpace.x4 - 2),
       radius: HxRadius.md,
-      accent: accent,
+      accent: fill == null ? accent : null,
+      fill: fill,
       onTap: onTap,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -128,7 +134,9 @@ class HxStatTile extends StatelessWidget {
                 const SizedBox(height: HxSpace.x2),
                 LinearProgressIndicator(
                   value: progress!.clamp(0.0, 1.0),
-                  backgroundColor: hx.surfaceVariant,
+                  backgroundColor:
+                      (fill == null ? null : context.hxTrack) ??
+                      hx.surfaceVariant,
                   valueColor: AlwaysStoppedAnimation<Color>(accent),
                   borderRadius: BorderRadius.circular(4),
                   minHeight: 4,

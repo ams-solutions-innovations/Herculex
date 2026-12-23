@@ -364,7 +364,9 @@ class _SleepRangeBarState extends State<SleepRangeBar>
               Container(
                 height: 6,
                 decoration: BoxDecoration(
-                  color: hx.outlineVariant.withValues(alpha: 0.35),
+                  color:
+                      context.hxTrack ??
+                      hx.outlineVariant.withValues(alpha: 0.35),
                   borderRadius: HxRadius.pillAll,
                 ),
               ),

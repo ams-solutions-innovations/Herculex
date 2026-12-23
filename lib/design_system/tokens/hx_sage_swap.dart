@@ -16,13 +16,16 @@ extension HxSageSwap on BuildContext {
   /// on a card.
   ///
   /// Pass [tint] when the text sits on a chip washed with its own colour at
-  /// that opacity.
-  Color hxInk(Color data, {double tint = 0}) =>
-      hxLook.design.isSimplified ? inkedOnPaper(data, hx, tint: tint) : data;
+  /// that opacity, and [on] when it does not sit on a plain card (a tile).
+  Color hxInk(Color data, {double tint = 0, Color? on}) =>
+      hxLook.design.isSimplified
+      ? inkedOnPaper(data, hx, tint: tint, on: on)
+      : data;
 }
 
-/// Darkens (or at night lightens) [data] toward ink until it reads on a card.
-Color inkedOnPaper(Color data, HxColors hx, {double tint = 0}) {
+/// Darkens (or at night lightens) [data] toward ink until it reads on a card,
+/// or on [on].
+Color inkedOnPaper(Color data, HxColors hx, {double tint = 0, Color? on}) {
   double contrast(Color a, Color b) {
     final la = a.computeLuminance(), lb = b.computeLuminance();
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
@@ -31,7 +34,7 @@ Color inkedOnPaper(Color data, HxColors hx, {double tint = 0}) {
   // A chip washes the card with its own colour before the text lands on it.
   final paper = Color.alphaBlend(
     data.withValues(alpha: tint),
-    hx.surfaceContainer,
+    on ?? hx.surfaceContainer,
   );
 
   for (var step = 0; step <= 10; step++) {

@@ -18,6 +18,9 @@ class RemainingCaloriesCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final hx = context.hx;
     final r = ref.watch(remainingCaloriesProvider);
+    // Sage: the food tile, with the number carrying it.
+    final tinted = context.hxLook.tintedCards;
+    final numberStyle = tinted ? theme.textTheme.headlineLarge : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -25,6 +28,7 @@ class RemainingCaloriesCard extends ConsumerWidget {
         if (r == null) {
           return dashboardCard(
             accent: AppColors.macroKcal,
+            block: HxBlock.food,
             onTap: () => context.push(AppRoutes.nutritionTargets),
             padding: EdgeInsets.symmetric(
               horizontal: isCompact ? 14 : 20,
@@ -68,11 +72,19 @@ class RemainingCaloriesCard extends ConsumerWidget {
           );
         }
 
-        final color = r.isOver ? Colors.redAccent : AppColors.macroKcal;
+        final color = r.isOver
+            ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+            : AppColors.macroKcal;
+        final barColor = r.isOver
+            ? color
+            : context.hxSwap(color, (hx) => hx.primary);
+        final trackColor =
+            context.hxTrack ?? AppColors.surfaceVariant.withValues(alpha: 0.5);
 
         if (isCompact) {
           return dashboardCard(
             accent: color,
+            block: HxBlock.food,
             onTap: () => ref.read(mainTabIndexProvider.notifier).state =
                 MainTab.food.index,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -124,10 +136,11 @@ class RemainingCaloriesCard extends ConsumerWidget {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           '${r.remaining.abs()}',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
+                          style: (numberStyle ?? theme.textTheme.titleLarge)
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: color,
+                              ),
                         ),
                       ),
                     ),
@@ -145,11 +158,9 @@ class RemainingCaloriesCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: r.consumedFraction.clamp(0.0, 1.0),
-                    minHeight: 4,
-                    backgroundColor: AppColors.surfaceVariant.withValues(
-                      alpha: 0.5,
-                    ),
-                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                    minHeight: tinted ? 6 : 4,
+                    backgroundColor: trackColor,
+                    valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -172,6 +183,7 @@ class RemainingCaloriesCard extends ConsumerWidget {
 
         return dashboardCard(
           accent: color,
+          block: HxBlock.food,
           onTap: () => ref.read(mainTabIndexProvider.notifier).state =
               MainTab.food.index,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
@@ -189,10 +201,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
                   ),
                   Text(
                     '${r.remaining.abs()}',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                    ),
+                    style: (numberStyle ?? theme.textTheme.headlineSmall)
+                        ?.copyWith(fontWeight: FontWeight.bold, color: color),
                   ),
                   const SizedBox(width: 4),
                   Padding(
@@ -211,11 +221,9 @@ class RemainingCaloriesCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: r.consumedFraction.clamp(0.0, 1.0),
-                  minHeight: 6,
-                  backgroundColor: AppColors.surfaceVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                  minHeight: tinted ? 10 : 6,
+                  backgroundColor: trackColor,
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
                 ),
               ),
               const SizedBox(height: 12),
@@ -229,9 +237,12 @@ class RemainingCaloriesCard extends ConsumerWidget {
                     theme,
                     'Exercise',
                     r.exercise,
-                    AppColors.brightness == Brightness.dark
-                        ? const Color(0xFF30D158)
-                        : const Color(0xFF34C759),
+                    context.hxSwap(
+                      AppColors.brightness == Brightness.dark
+                          ? const Color(0xFF30D158)
+                          : const Color(0xFF34C759),
+                      (hx) => hx.success,
+                    ),
                   ),
                 ],
               ),

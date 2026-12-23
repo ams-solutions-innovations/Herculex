@@ -36,7 +36,7 @@ void main() {
   testWidgets('sage draws a flat card', (t) async {
     await t.pumpWidget(_app(HxDesign.sage, const HxGlass(child: Text('x'))));
     expect(find.byType(BackdropFilter), findsNothing);
-    expect(_decoratedColor(t), const Color(0xFFFBF7EF));
+    expect(_decoratedColor(t), const Color(0xFFFFFFFF));
   });
 
   testWidgets('sage keeps an explicit fill', (t) async {
@@ -60,7 +60,7 @@ void main() {
     expect(c.a, 1.0);
     expect(
       c,
-      Color.alphaBlend(const Color(0x0F1C2B22), const Color(0xFFFBF7EF)),
+      Color.alphaBlend(const Color(0x0F1C2B22), const Color(0xFFFFFFFF)),
     );
   });
 }

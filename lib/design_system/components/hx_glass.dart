@@ -20,6 +20,7 @@ class HxGlass extends StatelessWidget {
     this.fill,
     this.borderColor,
     this.shape = BoxShape.rectangle,
+    this.flat = false,
   });
 
   final Widget child;
@@ -33,6 +34,9 @@ class HxGlass extends StatelessWidget {
   final Color? fill;
   final Color? borderColor;
   final BoxShape shape;
+
+  /// A tile lies flat: no shadow under the paper card.
+  final bool flat;
 
   /// Light neutral-tinted fill that lets the blur show through, matching the
   /// quick-add button's translucency. Used by the nav bar and back button.
@@ -106,7 +110,7 @@ class HxGlass extends StatelessWidget {
         border: borderColor == null
             ? null
             : Border.all(color: borderColor!, width: 1),
-        boxShadow: const [paperShadow],
+        boxShadow: flat ? null : const [paperShadow],
       ),
       child: Padding(padding: padding, child: child),
     );

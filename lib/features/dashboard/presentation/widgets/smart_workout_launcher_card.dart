@@ -62,11 +62,16 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
         if (workout == null) {
           return dashboardCard(
             accent: context.hx.domainTraining,
+            block: HxBlock.training,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                dashboardTitle(context, "Next Workout"),
+                dashboardTitle(
+                  context,
+                  "Next Workout",
+                  doodle: HxDoodleId.coffee,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'No upcoming workouts scheduled.',
@@ -85,10 +90,15 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
             '${today.day.toString().padLeft(2, '0')}';
         final isToday = workout.schedule.dateIso == todayIso;
         final dateBadgeText = _formatDateBadge(workout.schedule.dateIso, today);
+        // The drawing is taller than the icon; keep the card within a stack.
+        final gap = SizedBox(
+          height: context.hxLook.tintedCards ? HxSpace.x1 : 12,
+        );
         final titleText = isToday ? "Today's Plan" : "Next Workout";
 
         return dashboardCard(
           accent: context.hx.domainTraining,
+          block: HxBlock.training,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -96,7 +106,13 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  dashboardTitle(context, titleText),
+                  Flexible(
+                    child: dashboardTitle(
+                      context,
+                      titleText,
+                      doodle: HxDoodleId.squatDay,
+                    ),
+                  ),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -112,7 +128,10 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                       dateBadgeText,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: isToday
-                            ? context.hx.domainTraining
+                            ? context.hxSwap(
+                                context.hx.domainTraining,
+                                (hx) => hx.onSurface,
+                              )
                             : AppColors.secondary,
                         fontWeight: FontWeight.w600,
                       ),
@@ -120,13 +139,13 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              gap,
               if (workout.isDone)
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle,
-                      color: Colors.green,
+                      color: context.hxSwap(Colors.green, (hx) => hx.success),
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -168,7 +187,7 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                gap,
                 Row(
                   children: [
                     OutlinedButton.icon(
@@ -178,6 +197,9 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(
                           horizontal: HxSpace.x4,
                         ),
+                        side: context.hxTrack == null
+                            ? null
+                            : BorderSide(color: context.hxTrack!),
                       ),
                       onPressed: () => context.push(
                         AppPaths.plannedWorkoutPreview(workout.schedule.id),
@@ -282,6 +304,7 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
       },
       loading: () => dashboardCard(
         accent: context.hx.domainTraining,
+        block: HxBlock.training,
         child: const Center(
           child: Padding(
             padding: EdgeInsets.all(16.0),
@@ -291,6 +314,7 @@ class SmartWorkoutLauncherCard extends ConsumerWidget {
       ),
       error: (e, _) => dashboardCard(
         accent: context.hx.domainTraining,
+        block: HxBlock.training,
         child: HxLoadError(e),
       ),
     );

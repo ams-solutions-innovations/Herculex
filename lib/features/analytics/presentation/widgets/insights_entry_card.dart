@@ -15,16 +15,19 @@ class InsightsEntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
+    final tile = context.hxBlock(HxBlock.sand);
+    final mark = context.hxInk(hx.primary, on: tile);
 
     return Padding(
       padding: EdgeInsets.only(bottom: gapBelow),
       child: HxCard(
-        accent: hx.primary,
+        accent: tile == null ? hx.primary : null,
+        fill: tile,
         padding: const EdgeInsets.all(HxSpace.x4),
         onTap: () => context.push(AppRoutes.insights),
         child: Row(
           children: [
-            Icon(Icons.insights_rounded, color: hx.primary),
+            Icon(Icons.insights_rounded, color: mark),
             const SizedBox(width: HxSpace.x3),
             Expanded(
               child: Column(

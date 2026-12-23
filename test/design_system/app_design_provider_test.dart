@@ -43,7 +43,7 @@ void main() {
     AppColors.brightness = Brightness.light;
     c.read(appDesignProvider.notifier).set(HxDesign.sage);
     expect(prefs.getString('app_design'), 'sage');
-    expect(AppColors.background, const Color(0xFFF3EDE1));
+    expect(AppColors.background, const Color(0xFFF6F7F3));
   });
 
   test('switching design keeps the stored colour theme', () async {

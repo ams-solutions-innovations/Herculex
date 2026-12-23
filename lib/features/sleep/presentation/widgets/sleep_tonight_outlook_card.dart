@@ -169,7 +169,8 @@ class SleepBedtimeArc extends StatelessWidget {
             painter: _DialPainter(
               from: bedtime.hour * 60 + bedtime.minute,
               minutes: minutes,
-              track: hx.outlineVariant.withValues(alpha: 0.35),
+              track:
+                  context.hxTrack ?? hx.outlineVariant.withValues(alpha: 0.35),
               arc: hx.domainRecovery,
             ),
             child: Center(
@@ -231,7 +232,10 @@ class _DialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DialPainter old) =>
-      old.from != from || old.minutes != minutes || old.arc != arc;
+      old.from != from ||
+      old.minutes != minutes ||
+      old.track != track ||
+      old.arc != arc;
 }
 
 class _Line extends StatelessWidget {

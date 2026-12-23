@@ -92,7 +92,9 @@ class SleepDebtCard extends StatelessWidget {
                 children: [
                   Container(
                     height: 8,
-                    color: hx.outlineVariant.withValues(alpha: 0.35),
+                    color:
+                        context.hxTrack ??
+                        hx.outlineVariant.withValues(alpha: 0.35),
                   ),
                   HxGrow(
                     child: FractionallySizedBox(

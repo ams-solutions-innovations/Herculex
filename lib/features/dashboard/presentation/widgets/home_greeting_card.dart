@@ -5,7 +5,8 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
 
 /// The Sage Home card: time of day, one drawing, one sentence, one number,
-/// one action. Pure display; the dashboard connects data and routing.
+/// one action, on the yellow block. The block is bright at night too, so its
+/// ink never follows the palette. Pure display; the dashboard connects data and routing.
 class HomeGreetingCard extends StatelessWidget {
   const HomeGreetingCard({
     super.key,
@@ -19,21 +20,25 @@ class HomeGreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hx = context.hx;
+    const ink = HxBlocks.heroInk;
     final big = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
     final chip = greeting.chip;
 
     return HxCard(
-      child: Row(
+      fill: context.hxBlock(HxBlock.hero),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          HxDoodle(greeting.doodle, size: big ? 72 : 96),
-          const SizedBox(width: HxSpace.x4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
+          Row(
+            children: [
+              HxDoodle(
+                greeting.doodle,
+                size: big ? 72 : 96,
+                onBrightFill: true,
+              ),
+              const SizedBox(width: HxSpace.x4),
+              Expanded(
+                child: Semantics(
                   container: true,
                   label: '${greeting.headline} ${greeting.sentence}',
                   child: ExcludeSemantics(
@@ -43,61 +48,64 @@ class HomeGreetingCard extends StatelessWidget {
                         Text(
                           greeting.kicker,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: hx.secondary,
+                            color: ink,
                             letterSpacing: 0.8,
                           ),
                         ),
                         const SizedBox(height: HxSpace.x1),
                         Text(
                           greeting.headline,
-                          style: theme.textTheme.titleLarge,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: ink,
+                          ),
                         ),
                         const SizedBox(height: HxSpace.x1),
                         Text(
                           greeting.sentence,
-                          style: theme.textTheme.bodyMedium,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: ink,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: HxSpace.x3),
-                Wrap(
-                  spacing: HxSpace.x2,
-                  runSpacing: HxSpace.x2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (chip != null)
-                      Container(
-                        key: const ValueKey('home-greeting-chip'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: HxSpace.x3,
-                          vertical: HxSpace.x1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          chip,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                      ),
-                      onPressed: () => onAction(greeting.target),
-                      child: Text(greeting.actionLabel),
-                    ),
-                  ],
+              ),
+            ],
+          ),
+          const SizedBox(height: HxSpace.x3),
+          Wrap(
+            spacing: HxSpace.x2,
+            runSpacing: HxSpace.x2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (chip != null)
+                Container(
+                  key: const ValueKey('home-greeting-chip'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: HxSpace.x3,
+                    vertical: HxSpace.x1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ink.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    chip,
+                    style: theme.textTheme.labelMedium?.copyWith(color: ink),
+                  ),
                 ),
-              ],
-            ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ink,
+                  // fixed-colour: white on the dark hero button
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 44),
+                ),
+                onPressed: () => onAction(greeting.target),
+                child: Text(greeting.actionLabel),
+              ),
+            ],
           ),
         ],
       ),

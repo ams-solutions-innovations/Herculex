@@ -41,13 +41,21 @@ class _DateNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
+    // Inside the sage date block the bar draws no surface of its own.
+    final bare = context.hxLook.tintedCards;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: hx.surfaceContainerLowest,
-        borderRadius: HxRadius.lgAll,
-        border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.25)),
-      ),
+      padding: bare
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: bare
+          ? null
+          : BoxDecoration(
+              color: hx.surfaceContainerLowest,
+              borderRadius: HxRadius.lgAll,
+              border: Border.all(
+                color: hx.outlineVariant.withValues(alpha: 0.25),
+              ),
+            ),
       child: Row(
         children: [
           IconButton(
@@ -101,6 +109,34 @@ class _DateNavigator extends StatelessWidget {
             tooltip: isToday ? 'Tonight' : 'Next night',
             onPressed: onNext,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The date bar and the week on one card.
+class _DateBlock extends StatelessWidget {
+  const _DateBlock({required this.navigator, required this.week});
+
+  final Widget navigator;
+  final Widget week;
+
+  @override
+  Widget build(BuildContext context) {
+    final hx = context.hx;
+    return Container(
+      key: const ValueKey('sleep-date-block'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hx.isDark ? hx.surfaceVariant : hx.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(context.hxLook.cardRadius),
+      ),
+      child: Column(
+        children: [
+          navigator,
+          const SizedBox(height: HxSpace.x2),
+          week,
         ],
       ),
     );

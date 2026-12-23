@@ -105,6 +105,8 @@ class _DayCell extends StatelessWidget {
     final rec = record;
     final heat = rec == null ? null : SleepHeat.of(rec.totalHours, goalHours);
     final dot = heat == null ? null : sleepHeatColor(context, heat);
+    final tile = context.hxBlock(HxBlock.sleep);
+    final corner = BorderRadius.circular(tile == null ? 14 : 16);
     final weekday = DateFormat.E().format(day);
     final hours = rec == null
         ? 'no sleep recorded'
@@ -117,16 +119,18 @@ class _DayCell extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: corner,
         child: AnimatedContainer(
           duration: HxMotion.scaled(context, HxMotion.fast),
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: isSelected ? hx.surfaceVariant : null,
+            borderRadius: corner,
+            color: isSelected ? tile ?? hx.surfaceVariant : null,
             border: Border.all(
-              color: isSelected ? hx.primary : Colors.transparent,
+              color: isSelected && tile == null
+                  ? hx.primary
+                  : Colors.transparent,
               width: 1.5,
             ),
           ),

@@ -15,10 +15,14 @@ class BiometricCorrelationResult {
   final double r2; // R² coefficient of determination
   final int sampleSize;
 
+  /// The sessions behind [points].
+  final List<DateTime> days;
+
   const BiometricCorrelationResult({
     required this.points,
     required this.r2,
     required this.sampleSize,
+    this.days = const [],
   });
 
   String get interpretation {
@@ -47,6 +51,7 @@ class BiometricCorrelations {
     };
 
     final points = <CorrelationPoint>[];
+    final days = <DateTime>[];
 
     // Compute average session RPE and join by date
     for (final session in sessions.values) {
@@ -72,15 +77,17 @@ class BiometricCorrelations {
       if (rpeCount > 0) {
         final avgRpe = sumRpe / rpeCount;
         points.add(CorrelationPoint(sleepHrs, avgRpe));
+        days.add(session.startedAt);
       }
     }
 
-    final r2 = _calculateR2(points);
+    days.sort();
 
     return BiometricCorrelationResult(
       points: points,
-      r2: r2,
+      r2: _calculateR2(points),
       sampleSize: points.length,
+      days: days,
     );
   }
 
@@ -100,6 +107,7 @@ class BiometricCorrelations {
     };
 
     final points = <CorrelationPoint>[];
+    final days = <DateTime>[];
 
     for (final session in sessions.values) {
       final sessionDateStr = _formatDateIso(session.startedAt);
@@ -118,15 +126,17 @@ class BiometricCorrelations {
 
       if (sessionTonnage > 0) {
         points.add(CorrelationPoint(rHr, sessionTonnage));
+        days.add(session.startedAt);
       }
     }
 
-    final r2 = _calculateR2(points);
+    days.sort();
 
     return BiometricCorrelationResult(
       points: points,
-      r2: r2,
+      r2: _calculateR2(points),
       sampleSize: points.length,
+      days: days,
     );
   }
 
