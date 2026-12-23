@@ -1,0 +1,100 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+Future<BuildContext> _contextFor(
+  WidgetTester tester,
+  Brightness brightness, {
+  AppColorTheme theme = AppColorTheme.classicBlue,
+  HxDesign design = HxDesign.standard,
+}) async {
+  late BuildContext captured;
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.buildTheme(brightness, theme, design),
+      themeAnimationDuration: Duration.zero,
+      home: Builder(
+        builder: (context) {
+          captured = context;
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return captured;
+}
+
+void main() {
+  testWidgets('standard returns the literal in every theme and brightness', (
+    tester,
+  ) async {
+    for (final theme in AppColorTheme.values) {
+      for (final brightness in Brightness.values) {
+        final context = await _contextFor(tester, brightness, theme: theme);
+        expect(
+          context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+          Colors.white,
+        );
+        expect(context.hxInk(const Color(0xFFAED581)), const Color(0xFFAED581));
+      }
+    }
+  });
+
+  testWidgets('sage takes the palette colour', (tester) async {
+    final day = await _contextFor(
+      tester,
+      Brightness.light,
+      design: HxDesign.sage,
+    );
+    expect(
+      day.hxSwap(Colors.redAccent, (hx) => hx.danger),
+      const Color(0xFFA63D24),
+    );
+    final night = await _contextFor(
+      tester,
+      Brightness.dark,
+      design: HxDesign.sage,
+    );
+    expect(
+      night.hxSwap(Colors.redAccent, (hx) => hx.danger),
+      const Color(0xFFF08A70),
+    );
+  });
+
+  test('inked category colours read on a sage card', () {
+    const categories = [
+      0xFFAED581,
+      0xFFFFD54F,
+      0xFF4DD0E1,
+      0xFFFFB74D,
+      0xFF81C784,
+      0xFFEAB308,
+      0xFF84CC16,
+      0xFF94A3B8,
+      0xFF42A5F5,
+      0xFFE53935,
+    ];
+    for (final brightness in Brightness.values) {
+      final sage = HxColors.of(
+        brightness,
+        AppColorTheme.classicBlue,
+        HxDesign.sage,
+      );
+      for (final value in categories) {
+        expect(
+          _contrast(inkedOnPaper(Color(value), sage), sage.surfaceContainer),
+          greaterThanOrEqualTo(4.5),
+          reason: '${value.toRadixString(16)} on $brightness',
+        );
+      }
+    }
+  });
+}

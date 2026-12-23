@@ -65,4 +65,30 @@ void main() {
       expect(contrast(p.onPrimary, p.primary), greaterThanOrEqualTo(4.5));
     }
   });
+
+  test('sage onPrimary reads on every accent fill', () {
+    for (final b in Brightness.values) {
+      final p = HxColors.of(b, AppColorTheme.classicBlue, HxDesign.sage);
+      for (final (name, fill) in [
+        ('primary', p.primary),
+        ('danger', p.danger),
+        ('success', p.success),
+        ('warning', p.warning),
+        ('domainRecovery', p.domainRecovery),
+        ('domainNutrition', p.domainNutrition),
+        ('macroFatText', p.macroFatText),
+      ]) {
+        expect(
+          contrast(p.onPrimary, fill),
+          greaterThanOrEqualTo(4.5),
+          reason: 'onPrimary on $name, $b',
+        );
+      }
+      expect(
+        contrast(p.onSurface, p.primaryContainer),
+        greaterThanOrEqualTo(4.5),
+        reason: 'onSurface on primaryContainer, $b',
+      );
+    }
+  });
 }
