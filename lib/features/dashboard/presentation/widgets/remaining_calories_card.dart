@@ -18,16 +18,17 @@ class RemainingCaloriesCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final hx = context.hx;
     final r = ref.watch(remainingCaloriesProvider);
-    // Sage keeps this one a white card, so the number carries it.
-    final white = context.hxLook.tintedCards;
-    final numberStyle = white ? theme.textTheme.headlineLarge : null;
+    // Sage: the food tile, with the number carrying it.
+    final tinted = context.hxLook.tintedCards;
+    final numberStyle = tinted ? theme.textTheme.headlineLarge : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 220;
         if (r == null) {
           return dashboardCard(
-            accent: white ? null : AppColors.macroKcal,
+            accent: AppColors.macroKcal,
+            block: HxBlock.food,
             onTap: () => context.push(AppRoutes.nutritionTargets),
             padding: EdgeInsets.symmetric(
               horizontal: isCompact ? 14 : 20,
@@ -77,14 +78,13 @@ class RemainingCaloriesCard extends ConsumerWidget {
         final barColor = r.isOver
             ? color
             : context.hxSwap(color, (hx) => hx.primary);
-        final trackColor = context.hxSwap(
-          AppColors.surfaceVariant.withValues(alpha: 0.5),
-          (hx) => hx.primaryContainer,
-        );
+        final trackColor =
+            context.hxTrack ?? AppColors.surfaceVariant.withValues(alpha: 0.5);
 
         if (isCompact) {
           return dashboardCard(
-            accent: white ? null : color,
+            accent: color,
+            block: HxBlock.food,
             onTap: () => ref.read(mainTabIndexProvider.notifier).state =
                 MainTab.food.index,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -158,7 +158,7 @@ class RemainingCaloriesCard extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: r.consumedFraction.clamp(0.0, 1.0),
-                    minHeight: white ? 6 : 4,
+                    minHeight: tinted ? 6 : 4,
                     backgroundColor: trackColor,
                     valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   ),
@@ -182,7 +182,8 @@ class RemainingCaloriesCard extends ConsumerWidget {
         }
 
         return dashboardCard(
-          accent: white ? null : color,
+          accent: color,
+          block: HxBlock.food,
           onTap: () => ref.read(mainTabIndexProvider.notifier).state =
               MainTab.food.index,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
@@ -220,7 +221,7 @@ class RemainingCaloriesCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: r.consumedFraction.clamp(0.0, 1.0),
-                  minHeight: white ? 10 : 6,
+                  minHeight: tinted ? 10 : 6,
                   backgroundColor: trackColor,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
                 ),

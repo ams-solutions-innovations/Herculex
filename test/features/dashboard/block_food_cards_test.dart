@@ -93,9 +93,8 @@ void main() {
       }
     });
 
-    testWidgets('remaining calories is a white card with a big number, $b', (
-      t,
-    ) async {
+    testWidgets('remaining calories wears the food tile, $b', (t) async {
+      final track = hx.onSurface.withValues(alpha: 0.12);
       for (final width in [halfCardWidth, 312.0]) {
         await pumpCard(
           t,
@@ -104,7 +103,7 @@ void main() {
           brightness: b,
           width: width,
         );
-        expect(wears(t, _card, hx.surfaceContainerLowest), isTrue);
+        expect(wears(t, _card, blocks.food), isTrue);
         final number = t.widget<Text>(find.text('1150')).style!;
         expect(number.color, hx.onSurface);
         expect(
@@ -115,23 +114,33 @@ void main() {
           find.byType(LinearProgressIndicator),
         );
         expect(bar.valueColor!.value, hx.primary);
-        // The canvas: a solid green track, not a grey hairline.
-        expect(bar.backgroundColor, hx.primaryContainer);
+        expect(bar.backgroundColor, track);
         expect(bar.minHeight, width == halfCardWidth ? 6 : 10);
-      }
-      expect(_textColour(t, '150'), hx.success);
+        expect(dimTexts(t, _card, blocks.food), isEmpty, reason: '$width');
 
-      await pumpCard(
-        t,
-        const RemainingCaloriesCard(),
-        overrides: _remaining(_over),
-        brightness: b,
-      );
-      expect(_textColour(t, '400'), hx.danger);
-      final bar = t.widget<LinearProgressIndicator>(
-        find.byType(LinearProgressIndicator),
-      );
-      expect(bar.valueColor!.value, hx.danger);
+        await pumpCard(
+          t,
+          const RemainingCaloriesCard(),
+          overrides: _remaining(_over),
+          brightness: b,
+          width: width,
+        );
+        expect(dimTexts(t, _card, blocks.food), isEmpty, reason: 'over $width');
+        final over = t.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        );
+        expect(over.valueColor!.value, _textColour(t, '400'));
+
+        await pumpCard(
+          t,
+          const RemainingCaloriesCard(),
+          overrides: _remaining(null),
+          brightness: b,
+          width: width,
+        );
+        expect(wears(t, _card, blocks.food), isTrue);
+        expect(dimTexts(t, _card, blocks.food), isEmpty, reason: 'no goal');
+      }
     });
 
     testWidgets('standard food cards are not tinted, $b', (t) async {
@@ -168,6 +177,29 @@ void main() {
       expect(_textColour(t, '400'), Colors.redAccent);
     });
   }
+
+  // Only the calories card turned green; the calendar stays a plain card.
+  testWidgets('the workout calendar keeps the white card', (t) async {
+    await pumpCard(
+      t,
+      const WorkoutCalendarCard(),
+      overrides: [
+        weekCalendarSummaryProvider.overrideWith(
+          (ref, date) => const AsyncLoading(),
+        ),
+      ],
+    );
+    final card = t.widget<HxCard>(_card.first);
+    expect(card.fill, isNull);
+    expect(
+      wears(
+        t,
+        _card.first,
+        paletteOf(HxDesign.sage, Brightness.light).surfaceContainerLowest,
+      ),
+      isTrue,
+    );
+  });
 
   testWidgets('without a goal the card still says so', (t) async {
     for (final width in [halfCardWidth, 312.0]) {
