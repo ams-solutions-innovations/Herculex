@@ -14,8 +14,11 @@ import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:intl/intl.dart';
 
 /// Colour of a session that was trained but not to the end.
-const _partialColor = Color(0xFFFFCC00);
-const _doneColor = Color(0xFF34C759);
+Color _partialColor(BuildContext context) =>
+    context.hxSwap(const Color(0xFFFFCC00), (hx) => hx.warning);
+
+Color _doneColor(BuildContext context) =>
+    context.hxSwap(const Color(0xFF34C759), (hx) => hx.success);
 
 /// The first day of [date]'s week, where weeks start on [firstWeekday]
 /// (Settings → Workouts → First day of the week). The key the week summaries
@@ -42,7 +45,7 @@ class CalendarMarkDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final hx = context.hx;
     return switch (mark) {
-      CalendarDayMark.done => _dot(6, _doneColor),
+      CalendarDayMark.done => _dot(6, _doneColor(context)),
       CalendarDayMark.planned => _dot(6, hx.primary),
       CalendarDayMark.skipped => Container(
         width: 7,
@@ -155,16 +158,16 @@ class _ScheduleRow extends ConsumerWidget {
     final (IconData icon, Color color) = switch (entry.status) {
       ScheduleStatus.done when partial => (
         Icons.timelapse_rounded,
-        _partialColor,
+        _partialColor(context),
       ),
-      ScheduleStatus.done => (Icons.check_circle_rounded, _doneColor),
+      ScheduleStatus.done => (Icons.check_circle_rounded, _doneColor(context)),
       ScheduleStatus.skipped => (
         Icons.do_not_disturb_on_outlined,
         hx.secondary,
       ),
       ScheduleStatus.inProgress => (
         Icons.play_circle_fill_rounded,
-        const Color(0xFFFF9F0A),
+        context.hxSwap(const Color(0xFFFF9F0A), (hx) => hx.warning),
       ),
       _ => (Icons.schedule_rounded, hx.primary),
     };
@@ -247,7 +250,11 @@ class _SessionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: _doneColor, size: 18),
+            Icon(
+              Icons.check_circle_rounded,
+              color: _doneColor(context),
+              size: 18,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

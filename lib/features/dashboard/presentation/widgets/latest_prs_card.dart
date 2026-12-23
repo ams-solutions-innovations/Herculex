@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -24,6 +25,7 @@ class LatestPrsCard extends ConsumerWidget {
 
         return dashboardCard(
           accent: context.hx.domainTraining,
+          block: HxBlock.training,
           onTap: () {
             Haptics.selection();
             context.push(AppRoutes.personalRecords);
@@ -56,10 +58,15 @@ class LatestPrsCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Icon(
-                    Icons.emoji_events_outlined,
-                    size: isCompact ? 16 : 20,
-                    color: context.hx.domainTraining,
+                  cardMark(
+                    context,
+                    HxDoodleId.newPr,
+                    Icon(
+                      Icons.emoji_events_outlined,
+                      size: isCompact ? 16 : 20,
+                      color: context.hx.domainTraining,
+                    ),
+                    size: isCompact ? 32 : 40,
                   ),
                 ],
               ),
@@ -107,7 +114,10 @@ class LatestPrsCard extends ConsumerWidget {
                                                 : theme.textTheme.titleSmall)
                                             ?.copyWith(
                                               fontWeight: FontWeight.bold,
-                                              color: AppColors.primary,
+                                              color: context.hxSwap(
+                                                AppColors.primary,
+                                                (hx) => hx.onSurface,
+                                              ),
                                             ),
                                   ),
                                 ],

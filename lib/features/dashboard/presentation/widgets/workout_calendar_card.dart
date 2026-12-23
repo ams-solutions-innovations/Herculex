@@ -26,7 +26,8 @@ class WorkoutCalendarCard extends ConsumerWidget {
     final selectedDate = ref.watch(calendarSelectedDateProvider);
 
     return dashboardCard(
-      accent: hx.domainTraining,
+      // A dense grid: Sage keeps it a white card.
+      accent: context.hxLook.tintedCards ? null : hx.domainTraining,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

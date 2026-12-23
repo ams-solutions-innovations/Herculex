@@ -121,11 +121,24 @@ class DashboardPill extends ConsumerWidget {
   }
 }
 
-Widget dashboardTitle(BuildContext context, String text) => Row(
+/// A card's title with its mark: [doodle] where the design has drawings, else
+/// an icon picked from the words. [marked] false leaves the mark out.
+Widget dashboardTitle(
+  BuildContext context,
+  String text, {
+  HxDoodleId? doodle,
+  bool marked = true,
+}) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
-    Icon(_dashboardTitleIcon(text), size: 17, color: context.hx.primary),
-    const SizedBox(width: HxSpace.x1),
+    if (marked) ...[
+      if (doodle != null && context.hxLook.showsDoodles) ...[
+        HxDoodle(doodle, size: 32),
+        const SizedBox(width: HxSpace.x1),
+      ] else
+        Icon(_dashboardTitleIcon(text), size: 17, color: context.hx.primary),
+      const SizedBox(width: HxSpace.x1),
+    ],
     Flexible(
       child: Text(
         text,
