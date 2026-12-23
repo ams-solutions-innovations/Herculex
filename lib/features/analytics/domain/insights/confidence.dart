@@ -12,7 +12,7 @@ const solidPatternDays = 42;
 
 /// Different weeks the data has to fall in before a claim is solid, so one
 /// old entry beside a recent burst does not count as a long history.
-const solidPatternWeeks = 4;
+const solidPatternWeeks = 5;
 
 /// The level for data that runs from [first] to [last], in calendar days.
 Confidence confidenceForSpan(DateTime first, DateTime last) {
