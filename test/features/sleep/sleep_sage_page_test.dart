@@ -103,6 +103,69 @@ void main() {
     });
   }
 
+  final block = find.byKey(const ValueKey('sleep-date-block'));
+  final strip = find.byKey(const ValueKey('sleep-week-strip'));
+
+  Finder dayCell(String day) =>
+      find.descendant(of: strip, matching: find.text(day));
+  BoxDecoration cellOf(WidgetTester t, String day) =>
+      t
+              .widget<AnimatedContainer>(
+                find.ancestor(
+                  of: dayCell(day),
+                  matching: find.byType(AnimatedContainer),
+                ),
+              )
+              .decoration!
+          as BoxDecoration;
+
+  for (final b in Brightness.values) {
+    testWidgets('date and week sit in one block, $b', (t) async {
+      await t.runAsync(loadAppFonts);
+      await pumpSageSleep(t, brightness: b, size: const Size(360, 9000));
+      expect(t.takeException(), isNull);
+      final hx = paletteOf(HxDesign.sage, b);
+      expect(find.descendant(of: block, matching: strip), findsOneWidget);
+      expect(
+        find.descendant(
+          of: block,
+          matching: find.byKey(const ValueKey('sleep-open-calendar')),
+        ),
+        findsOneWidget,
+      );
+      final decoration =
+          t.widget<Container>(block).decoration! as BoxDecoration;
+      expect(
+        decoration.color,
+        b == Brightness.dark ? hx.surfaceVariant : hx.surfaceContainerLowest,
+      );
+      expect(decoration.border, isNull);
+      // The block is the only surface: the date bar draws none of its own.
+      expect(boxFills(t, block), isNot(contains(hx.outlineVariant)));
+
+      final selected = cellOf(t, '9');
+      expect(
+        selected.color,
+        (b == Brightness.dark ? HxBlocks.night : HxBlocks.day).sleep,
+      );
+      expect(selected.borderRadius, BorderRadius.circular(16));
+      expect((selected.border! as Border).top.color.a, 0);
+      expect(cellOf(t, '8').color, isNull);
+
+      // A tap on a day still opens it.
+      await t.tap(dayCell('8'));
+      await t.pumpAndSettle();
+      expect(cellOf(t, '8').color, isNotNull);
+      expect(cellOf(t, '9').color, isNull);
+    });
+  }
+
+  testWidgets('standard keeps the date bar and the week apart', (t) async {
+    await pumpSageSleep(t, design: HxDesign.standard);
+    expect(block, findsNothing);
+    expect(strip, findsOneWidget);
+  });
+
   testWidgets('sage keeps every card in its place', (t) async {
     await pumpSageSleep(t, design: HxDesign.standard);
     final standard = _titles(t);

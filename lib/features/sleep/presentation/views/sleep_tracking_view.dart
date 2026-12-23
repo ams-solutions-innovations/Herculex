@@ -342,24 +342,41 @@ class _SleepTrackingViewState extends ConsumerState<SleepTrackingView>
       }
     }
 
+    final navigator = _DateNavigator(
+      date: night.date,
+      isToday: night.isToday,
+      tonightFirst: tonightFirst,
+      onPrevious: previous,
+      onNext: tonightFirst ? null : next,
+      onOpenCalendar: () => _openCalendar(night),
+    );
+    final week = SleepWeekStrip(
+      selected: night.date,
+      latest: night.sleepDay.date,
+      recordsByDay: night.recordsByDay,
+      goalHours: ref.watch(sleepTargetHoursProvider),
+      onSelect: (day) => _selectNight(night, day),
+      firstWeekday: ref.watch(firstWeekdayProvider),
+    );
+
     final children = <Widget>[
-      _DateNavigator(
-        date: night.date,
-        isToday: night.isToday,
-        tonightFirst: tonightFirst,
-        onPrevious: previous,
-        onNext: tonightFirst ? null : next,
-        onOpenCalendar: () => _openCalendar(night),
-      ),
-      const SizedBox(height: HxSpace.x2),
-      SleepWeekStrip(
-        selected: night.date,
-        latest: night.sleepDay.date,
-        recordsByDay: night.recordsByDay,
-        goalHours: ref.watch(sleepTargetHoursProvider),
-        onSelect: (day) => _selectNight(night, day),
-        firstWeekday: ref.watch(firstWeekdayProvider),
-      ),
+      if (context.hxLook.tintedCards)
+        // One block: the date stays put and the week slides inside it.
+        _DateBlock(
+          navigator: navigator,
+          week: ClipRect(
+            child: _DaySlide(
+              animation: _daySlide,
+              from: _slideFrom,
+              child: week,
+            ),
+          ),
+        )
+      else ...[
+        navigator,
+        const SizedBox(height: HxSpace.x2),
+        week,
+      ],
       const SizedBox(height: HxSpace.x4),
       SleepCheckInCard(
         night: night.iso,
