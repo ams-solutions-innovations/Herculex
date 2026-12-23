@@ -19,9 +19,8 @@ class SleepLiftingCorrelation {
   final String rpeInsight;
   final String tonnageInsight;
 
-  /// The first and last session behind [sleepVsRpePoints], the ones drawn.
-  final DateTime? first;
-  final DateTime? last;
+  /// The sessions behind [sleepVsRpePoints], the ones drawn.
+  final List<DateTime> days;
 
   const SleepLiftingCorrelation({
     required this.sleepVsRpePoints,
@@ -30,8 +29,7 @@ class SleepLiftingCorrelation {
     required this.r2Tonnage,
     required this.rpeInsight,
     required this.tonnageInsight,
-    this.first,
-    this.last,
+    this.days = const [],
   });
 
   /// Factory for empty/uninitialized correlation states.
@@ -137,8 +135,7 @@ class SleepLiftingCorrelation {
     rpeDays.sort();
 
     return SleepLiftingCorrelation(
-      first: rpeDays.firstOrNull,
-      last: rpeDays.lastOrNull,
+      days: rpeDays,
       sleepVsRpePoints: sleepVsRpePoints,
       r2Rpe: rpeStats.r2,
       sleepVsTonnagePoints: sleepVsTonnagePoints,

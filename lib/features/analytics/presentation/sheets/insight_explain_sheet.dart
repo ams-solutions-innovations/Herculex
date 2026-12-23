@@ -93,6 +93,10 @@ class _Explain extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(note.howSure, style: muted),
+          if (note.caveat case final caveat?) ...[
+            const SizedBox(height: 4),
+            Text(caveat, style: muted),
+          ],
           const SizedBox(height: 4),
           Text('A link in your own data, not proof of cause.', style: muted),
           if (onOpenChart case final open?) ...[

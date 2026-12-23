@@ -33,6 +33,7 @@ class InsightNote {
     required this.rows,
     this.bars = const [],
     this.trendKey,
+    this.caveat,
   });
 
   final String id;
@@ -48,6 +49,9 @@ class InsightNote {
 
   /// The chart this note reads, for a trend.
   final String? trendKey;
+
+  /// What the numbers cannot be trusted for, said under how sure it is.
+  final String? caveat;
 
   String? get badge => confidence == Confidence.early ? 'Early pattern' : null;
 
@@ -138,6 +142,7 @@ InsightNote? patternNote(PersonalPattern p) {
     evidence: '${weeksLabel(days)}, ${p.nWith} nights after $phrase',
     rows: [for (final b in bars) (label: b.label, value: b.text)],
     bars: bars,
+    caveat: outcome.isEstimate ? 'Stage numbers are estimates.' : null,
   );
 }
 
@@ -164,16 +169,8 @@ InsightNote trendNote(TrendRead read, DateTime now) {
     for (final p in source.points)
       if (!p.date.isBefore(from) && !p.date.isAfter(now)) p.date,
   ]..sort();
-  var span = 0;
-  var confidence = Confidence.hidden;
-  if (days.isNotEmpty) {
-    span = days.first.calendarDaysUntil(days.last);
-    confidence = confidenceForSpan(days.first, days.last);
-    final weeks = {for (final d in days) days.first.calendarDaysUntil(d) ~/ 7};
-    if (confidence == Confidence.solid && weeks.length < solidPatternWeeks) {
-      confidence = Confidence.early;
-    }
-  }
+  final span = days.isEmpty ? 0 : days.first.calendarDaysUntil(days.last);
+  final confidence = confidenceForDays(days);
   final entries = days.length == 1 ? '1 entry' : '${days.length} entries';
   return InsightNote(
     id: 'trend-${source.key}',

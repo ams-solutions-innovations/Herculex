@@ -30,7 +30,7 @@ PersonalPattern _pattern({
   strength: PatternStrength.emerging,
   firstNightIso: first,
   lastNightIso: last,
-  exposedWeeks: 3,
+  solidStretch: false,
 );
 
 /// A weight trend read over [range] from weigh-ins [daysAgo].
@@ -104,12 +104,27 @@ void main() {
     });
   });
 
+  group('a stage pattern', () {
+    test('says its numbers are estimates', () {
+      expect(patternNote(_pattern())!.caveat, 'Stage numbers are estimates.');
+    });
+  });
+
   group('a trend note', () {
     test('one old weigh-in and a recent burst is not solid', () {
       final note = trendNote(_weight([80, 14, 10, 6, 1]), _now);
 
       expect(note.confidence, Confidence.early);
       expect(note.badge, 'Early pattern');
+    });
+
+    test('one old weigh-in and three weeks of daily ones is not solid', () {
+      final note = trendNote(
+        _weight([80, for (var i = 20; i >= 0; i--) i]),
+        _now,
+      );
+
+      expect(note.confidence, Confidence.early);
     });
 
     test('eight weekly weigh-ins are solid', () {

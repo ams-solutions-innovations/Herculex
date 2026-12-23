@@ -15,16 +15,14 @@ class BiometricCorrelationResult {
   final double r2; // R² coefficient of determination
   final int sampleSize;
 
-  /// The first and last session behind [points].
-  final DateTime? first;
-  final DateTime? last;
+  /// The sessions behind [points].
+  final List<DateTime> days;
 
   const BiometricCorrelationResult({
     required this.points,
     required this.r2,
     required this.sampleSize,
-    this.first,
-    this.last,
+    this.days = const [],
   });
 
   String get interpretation {
@@ -89,8 +87,7 @@ class BiometricCorrelations {
       points: points,
       r2: _calculateR2(points),
       sampleSize: points.length,
-      first: days.firstOrNull,
-      last: days.lastOrNull,
+      days: days,
     );
   }
 
@@ -139,8 +136,7 @@ class BiometricCorrelations {
       points: points,
       r2: _calculateR2(points),
       sampleSize: points.length,
-      first: days.firstOrNull,
-      last: days.lastOrNull,
+      days: days,
     );
   }
 

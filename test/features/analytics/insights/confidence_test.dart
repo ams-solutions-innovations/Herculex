@@ -31,4 +31,49 @@ void main() {
       Confidence.hidden,
     );
   });
+
+  /// Entries [daysAfter] days after [first].
+  List<DateTime> on(Iterable<int> daysAfter) => [
+    for (final d in daysAfter) DateTime(2026, 11, 1 + d),
+  ];
+  Iterable<int> run(int from, int count, [int step = 1]) => [
+    for (var i = 0; i < count; i++) from + i * step,
+  ];
+
+  group('entries, not just their ends', () {
+    test('one old entry and a recent burst is not solid', () {
+      expect(confidenceForDays(on([0, 58, 60])), Confidence.early);
+      // Three weeks of daily entries fill four weeks; the old one a fifth.
+      expect(confidenceForDays(on([0, ...run(60, 21)])), Confidence.early);
+      // Given newest first, it reads the same.
+      expect(
+        confidenceForDays(on([0, ...run(60, 21)]).reversed),
+        Confidence.early,
+      );
+    });
+
+    test('an unbroken six weeks is solid', () {
+      expect(confidenceForDays(on(run(0, 8, 7))), Confidence.solid);
+      // Entries three weeks apart are too few weeks to call solid.
+      expect(confidenceForDays(on([0, 21, 42])), Confidence.early);
+    });
+
+    test('a long history survives a break', () {
+      expect(
+        confidenceForDays(on([...run(0, 10, 7), 110, 112])),
+        Confidence.solid,
+      );
+    });
+
+    test('the floors still hold', () {
+      expect(confidenceForDays(on([])), Confidence.hidden);
+      expect(confidenceForDays(on([0, 13])), Confidence.hidden);
+      expect(confidenceForDays(on([0, 14])), Confidence.early);
+    });
+
+    test('two sessions are no link, however far apart', () {
+      expect(confidenceForSessions(on([0, 20])), Confidence.hidden);
+      expect(confidenceForSessions(on([0, 10, 20])), Confidence.early);
+    });
+  });
 }

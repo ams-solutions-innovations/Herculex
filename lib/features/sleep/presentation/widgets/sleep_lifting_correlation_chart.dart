@@ -20,7 +20,7 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final points = correlation.sleepVsRpePoints;
-    final level = insightLevel(context, correlation.first, correlation.last);
+    final level = insightLevel(context, correlation.days);
 
     return GlassContainer(
       padding: const EdgeInsets.all(20),
@@ -113,9 +113,8 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
 
           // Empirical insight message
           InsightFloor(
-            first: correlation.first,
-            last: correlation.last,
-            since: 'with sleep',
+            days: correlation.days,
+            since: 'with sleep and RPE',
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(

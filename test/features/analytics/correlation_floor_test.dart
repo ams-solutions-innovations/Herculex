@@ -24,7 +24,7 @@ import '../../support/card_harness.dart';
 import '../../support/fake_clock.dart';
 import 'daily_brief/brief_fixtures.dart';
 
-const _sleepWait = 'Shown after 2 weeks of sessions with sleep.';
+const _sleepWait = 'Shown after 2 weeks of sessions with sleep and RPE.';
 const _hrWait = 'Shown after 2 weeks of sessions with resting heart rate.';
 
 final _start = DateTime(2026, 10, 1, 10);
@@ -78,6 +78,10 @@ ResolvedSet _set(int id, int daysIn) {
   );
 }
 
+List<DateTime> _dates(List<int> daysIn) => [
+  for (final d in daysIn) _start.add(Duration(days: d)),
+];
+
 HealthSampleData _sample(int id, int daysIn, String kind, double value) {
   final at = _start.add(Duration(days: daysIn));
   final iso =
@@ -86,29 +90,32 @@ HealthSampleData _sample(int id, int daysIn, String kind, double value) {
   return HealthSampleData(id: id, dateIso: iso, kind: kind, value: value);
 }
 
-/// Three sessions, the last [span] days after the first.
-BiometricCorrelationResult _result(int span) => BiometricCorrelationResult(
-  points: const [
-    CorrelationPoint(6, 9),
-    CorrelationPoint(7, 8),
-    CorrelationPoint(8, 7),
-  ],
-  r2: 0.9,
-  sampleSize: 3,
-  first: _start,
-  last: _start.add(Duration(days: span)),
-);
+/// Sessions spread evenly over [span] days.
+List<DateTime> _over(int span) => [
+  for (var i = 0; i <= 6; i++) _start.add(Duration(days: span * i ~/ 6)),
+];
 
-SleepLiftingCorrelation _sleepResult(int span) => SleepLiftingCorrelation(
-  sleepVsRpePoints: _result(span).points,
-  r2Rpe: 0.9,
-  sleepVsTonnagePoints: const [],
-  r2Tonnage: 0,
-  rpeInsight: 'Strong inverse correlation (R² = 0.90).',
-  tonnageInsight: '',
-  first: _start,
-  last: _start.add(Duration(days: span)),
-);
+BiometricCorrelationResult _resultOn(List<DateTime> days) =>
+    BiometricCorrelationResult(
+      points: [
+        for (var i = 0; i < days.length; i++)
+          CorrelationPoint(6 + i * 0.3, 9 - i * 0.3),
+      ],
+      r2: 0.9,
+      sampleSize: days.length,
+      days: days,
+    );
+
+SleepLiftingCorrelation _sleepOn(List<DateTime> days) =>
+    SleepLiftingCorrelation(
+      sleepVsRpePoints: _resultOn(days).points,
+      r2Rpe: 0.9,
+      sleepVsTonnagePoints: const [],
+      r2Tonnage: 0,
+      rpeInsight: 'Strong inverse correlation (R² = 0.90).',
+      tonnageInsight: '',
+      days: days,
+    );
 
 Future<T> _never<T>() => Completer<T>().future;
 
@@ -116,6 +123,7 @@ Future<void> _pumpNumbers(
   WidgetTester t,
   HxDesign design, {
   required int span,
+  List<DateTime>? days,
 }) async {
   t.view.physicalSize = const Size(390, 6000);
   t.view.devicePixelRatio = 1;
@@ -140,8 +148,12 @@ Future<void> _pumpNumbers(
         topOneRmsProvider.overrideWith((ref) => _never()),
         weeklyTonnageProvider.overrideWith((ref) => _never()),
         pushPullBalanceProvider.overrideWith((ref) => _never()),
-        sleepVsRpeProvider.overrideWith((ref) async => _result(span)),
-        hrVsTonnageProvider.overrideWith((ref) async => _result(span)),
+        sleepVsRpeProvider.overrideWith(
+          (ref) async => _resultOn(days ?? _over(span)),
+        ),
+        hrVsTonnageProvider.overrideWith(
+          (ref) async => _resultOn(days ?? _over(span)),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.buildTheme(
@@ -171,7 +183,7 @@ void main() {
         ],
         resolvedSets: sets,
       );
-      expect((rpe.first, rpe.last), (_start, sets.first.session.startedAt));
+      expect(rpe.days, _dates([0, 5, 20]));
 
       // Only the sessions with a reading count.
       final hr = BiometricCorrelations.restingHrVsTonnage(
@@ -181,7 +193,7 @@ void main() {
         ],
         resolvedSets: sets,
       );
-      expect((hr.first, hr.last), (_start, sets.last.session.startedAt));
+      expect(hr.days, _dates([0, 5]));
     });
 
     test('sleep and lifting', () {
@@ -192,9 +204,9 @@ void main() {
         ],
         resolvedSets: sets,
       );
-      expect((both.first, both.last), (_start, sets.first.session.startedAt));
+      expect(both.days, _dates([0, 20]));
 
-      expect(SleepLiftingCorrelation.empty().first, isNull);
+      expect(SleepLiftingCorrelation.empty().days, isEmpty);
     });
   });
 
@@ -261,10 +273,26 @@ void main() {
     });
   }
 
+  testWidgets('sage: one old session and two recent ones is not solid', (
+    t,
+  ) async {
+    await _pumpNumbers(t, HxDesign.sage, span: 0, days: _dates([0, 58, 60]));
+
+    expect(find.text('Early pattern'), findsNWidgets(2));
+  });
+
+  testWidgets('sage: two sessions are no link', (t) async {
+    await _pumpNumbers(t, HxDesign.sage, span: 0, days: _dates([0, 20]));
+
+    expect(find.text(_sleepWait), findsOneWidget);
+    expect(find.text(_hrWait), findsOneWidget);
+    expect(find.textContaining('R² FIT'), findsNothing);
+  });
+
   group('the sleep page chart', () {
     Future<void> pump(WidgetTester t, HxDesign design, int span) => pumpCard(
       t,
-      SleepLiftingCorrelationChart(correlation: _sleepResult(span)),
+      SleepLiftingCorrelationChart(correlation: _sleepOn(_over(span))),
       design: design,
     );
 

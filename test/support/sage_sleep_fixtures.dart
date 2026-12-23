@@ -92,7 +92,7 @@ SleepIntelligenceReport sageReport() => buildSleepReport(
       strength: PatternStrength.consistent,
       firstNightIso: '2026-10-01',
       lastNightIso: '2026-12-09',
-      exposedWeeks: 8,
+      solidStretch: true,
     ),
   ],
   insights: const [

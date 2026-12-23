@@ -22,7 +22,7 @@ import 'intelligence/fixtures.dart';
 PersonalPattern _pattern({
   String? first = '2026-10-01',
   String? last = '2026-12-01',
-  int? weeks = 6,
+  bool stretch = true,
   PatternStrength strength = PatternStrength.consistent,
 }) => PersonalPattern(
   exposure: DayExposure.alcohol,
@@ -39,7 +39,7 @@ PersonalPattern _pattern({
   strength: strength,
   firstNightIso: first,
   lastNightIso: last,
-  exposedWeeks: weeks,
+  solidStretch: stretch,
 );
 
 void main() {
@@ -63,7 +63,27 @@ void main() {
     expect(found.firstNightIso, dates.first);
     expect(found.lastNightIso, dates.last);
     // Once a week for twelve weeks.
-    expect(found.exposedWeeks, 12);
+    expect(found.solidStretch, isTrue);
+  });
+
+  test('one old night and three weeks of them is no stretch', () {
+    final base = syntheticNights(count: 90, endIso: '2026-12-08');
+    // Night 3, then every other night of the last three weeks.
+    final alcohol = {3, for (var k = 70; k < 90; k += 2) k};
+    final nights = [
+      for (var i = 0; i < base.length; i++)
+        alcohol.contains(i) ? adjust(base[i], hrDelta: 6) : base[i],
+    ];
+    final found = findPersonalPatterns(
+      nights: nights,
+      exposuresByNight: {
+        for (var i = 0; i < nights.length; i++)
+          nights[i].dateIso: {if (alcohol.contains(i)) DayExposure.alcohol},
+      },
+      asOfIso: '2026-12-08',
+    ).firstWhere((p) => p.outcome == PatternOutcome.sleepingHr);
+
+    expect(found.solidStretch, isFalse);
   });
 
   group('how sure a pattern is', () {
@@ -96,8 +116,7 @@ void main() {
     });
 
     test('one old night and a recent burst is not solid', () {
-      expect(patternConfidence(_pattern(weeks: 2)), Confidence.early);
-      expect(patternConfidence(_pattern(weeks: null)), Confidence.early);
+      expect(patternConfidence(_pattern(stretch: false)), Confidence.early);
     });
   });
 

@@ -1,4 +1,4 @@
-import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/evidence_stretch.dart';
 import 'package:herculex/features/sleep/domain/intelligence/circular_time.dart';
 import 'package:herculex/features/sleep/domain/intelligence/day_exposure.dart';
 import 'package:herculex/features/sleep/domain/intelligence/intelligence_params.dart';
@@ -59,7 +59,7 @@ class PersonalPattern {
     required this.strength,
     this.firstNightIso,
     this.lastNightIso,
-    this.exposedWeeks,
+    this.solidStretch = false,
   });
 
   final DayExposure exposure;
@@ -86,9 +86,9 @@ class PersonalPattern {
   final String? firstNightIso;
   final String? lastNightIso;
 
-  /// How many different weeks of that span held a night after [exposure], so
-  /// a burst beside one old night can be told from a habit.
-  final int? exposedWeeks;
+  /// Whether the nights after [exposure] hold an unbroken stretch long enough
+  /// to call this solid, so a burst beside one old night is told from a habit.
+  final bool solidStretch;
 
   bool get isWorse => outcome.higherIsBetter ? delta < 0 : delta > 0;
 }
@@ -145,19 +145,18 @@ List<PersonalPattern> findPersonalPatterns({
       final effect = (medianWith - medianWithout) / scale;
       if (effect.abs() < SleepIntelligenceParams.patternMinEffectMads) continue;
       final compared = [for (final o in obs) o.night.dateIso]..sort();
-      final opening = DateTime.parse(compared.first);
-      final weeks = {
+      final exposedOn = [
         for (final o in obs)
           if (exposuresByNight[o.night.dateIso]!.contains(exposure))
-            opening.calendarDaysUntil(DateTime.parse(o.night.dateIso)) ~/ 7,
-      };
+            DateTime.parse(o.night.dateIso),
+      ];
       candidates.add(
         _Candidate(
           exposure: exposure,
           outcome: outcome,
           firstNightIso: compared.first,
           lastNightIso: compared.last,
-          exposedWeeks: weeks.length,
+          solidStretch: hasSolidStretch(exposedOn),
           withIt: withIt,
           without: without,
           medianWith: medianWith,
@@ -203,7 +202,7 @@ List<PersonalPattern> findPersonalPatterns({
         pValue: c.pValue,
         firstNightIso: c.firstNightIso,
         lastNightIso: c.lastNightIso,
-        exposedWeeks: c.exposedWeeks,
+        solidStretch: c.solidStretch,
         strength:
             c.withIt.length >= SleepIntelligenceParams.patternConsistentWith &&
                 consistency >= SleepIntelligenceParams.patternConsistentShare
@@ -228,14 +227,14 @@ class _Candidate {
     required this.pValue,
     required this.firstNightIso,
     required this.lastNightIso,
-    required this.exposedWeeks,
+    required this.solidStretch,
   });
 
   final DayExposure exposure;
   final PatternOutcome outcome;
   final String firstNightIso;
   final String lastNightIso;
-  final int exposedWeeks;
+  final bool solidStretch;
   final List<double> withIt;
   final List<double> without;
   final double medianWith;

@@ -177,9 +177,8 @@ class _SleepVsRpeCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   InsightFloor(
-                    first: res.first,
-                    last: res.last,
-                    since: 'with sleep',
+                    days: res.days,
+                    since: 'with sleep and RPE',
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -398,8 +397,7 @@ class _HrVsTonnageCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   InsightFloor(
-                    first: res.first,
-                    last: res.last,
+                    days: res.days,
                     since: 'with resting heart rate',
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

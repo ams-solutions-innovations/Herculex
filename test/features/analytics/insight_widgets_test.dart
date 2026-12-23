@@ -15,7 +15,9 @@ InsightNote _note({
   Confidence confidence = Confidence.early,
   InsightArea area = InsightArea.sleep,
   bool bars = true,
+  String? caveat,
 }) => InsightNote(
+  caveat: caveat,
   id: 'sleep-alcohol-deep',
   area: area,
   title: 'Alcohol → deep sleep',
@@ -141,6 +143,16 @@ void main() {
     expect(_empty, findsOneWidget);
     // Nothing to open without a chart.
     expect(find.text('Open chart'), findsNothing);
+  });
+
+  testWidgets('the sheet says when its numbers are estimates', (t) async {
+    await _pump(
+      t,
+      InsightNoteCard(note: _note(caveat: 'Stage numbers are estimates.')),
+    );
+    await _openSheet(t);
+
+    expect(find.text('Stage numbers are estimates.'), findsOneWidget);
   });
 
   testWidgets('a solid note fills all three dots', (t) async {

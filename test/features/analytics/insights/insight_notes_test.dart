@@ -28,7 +28,7 @@ PersonalPattern _pattern(
   strength: solid ? PatternStrength.consistent : PatternStrength.emerging,
   firstNightIso: first,
   lastNightIso: '2026-12-09',
-  exposedWeeks: 8,
+  solidStretch: true,
 );
 
 /// Sixteen sessions three days apart, heavier after long nights.
