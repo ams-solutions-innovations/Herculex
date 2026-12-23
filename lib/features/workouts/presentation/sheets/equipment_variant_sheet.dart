@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/presentation/widgets/equipment_icon.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
@@ -195,9 +196,11 @@ class EquipmentPill extends StatelessWidget {
         ? AppColors.primary
         : AppColors.outlineVariant.withValues(alpha: 0.45);
     final fgColor = selected
-        ? Colors.white
+        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
         : (theme.textTheme.titleSmall?.color ?? AppColors.onSurface);
-    final iconColor = selected ? Colors.white : AppColors.primary;
+    final iconColor = selected
+        ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+        : AppColors.primary;
 
     return Material(
       color: Colors.transparent,
@@ -249,14 +252,18 @@ class EquipmentPill extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
+                        ? context
+                              .hxSwap(Colors.white, (hx) => hx.onPrimary)
+                              .withValues(alpha: 0.22)
                         : AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     badge!,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: selected ? Colors.white : AppColors.primary,
+                      color: selected
+                          ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                          : AppColors.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 10,
                     ),
@@ -264,7 +271,11 @@ class EquipmentPill extends StatelessWidget {
                 ),
               ] else if (selected) ...[
                 const SizedBox(width: 6),
-                const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+                ),
               ],
             ],
           ),

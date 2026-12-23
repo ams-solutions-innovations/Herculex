@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/calisthenics_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -608,8 +609,16 @@ class _ProgressionOverrideSheetState
                     OutlinedButton(
                       onPressed: _delete,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.redAccent,
-                        side: const BorderSide(color: Colors.redAccent),
+                        foregroundColor: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
+                        side: BorderSide(
+                          color: context.hxSwap(
+                            Colors.redAccent,
+                            (hx) => hx.danger,
+                          ),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),

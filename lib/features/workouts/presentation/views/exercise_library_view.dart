@@ -224,7 +224,10 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
       ],
       slivers: [
         SliverToBoxAdapter(
-          child: _buildHeaderControls(context, filteredList.asData?.value.length),
+          child: _buildHeaderControls(
+            context,
+            filteredList.asData?.value.length,
+          ),
         ),
         ...filteredList.when(
           loading: () => const [
@@ -481,7 +484,10 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
         'Tap the + button to create your own custom exercise.',
       );
     }
-    return ('No exercises found', 'Try adjusting your search query or filters.');
+    return (
+      'No exercises found',
+      'Try adjusting your search query or filters.',
+    );
   }
 }
 
@@ -538,15 +544,18 @@ class _ExerciseLibraryFilterSheetState
         ref.watch(exerciseUsageCountsProvider).asData?.value ??
         const <int, int>{};
 
-    final previewCount = exercisesAsync.whenData(
-      (list) => _filterAndSortExercises(
-        list: list,
-        filters: _draft,
-        query: widget.query,
-        usageCounts: usageCounts,
-        snapshot: snapshot,
-      ).length,
-    ).asData?.value;
+    final previewCount = exercisesAsync
+        .whenData(
+          (list) => _filterAndSortExercises(
+            list: list,
+            filters: _draft,
+            query: widget.query,
+            usageCounts: usageCounts,
+            snapshot: snapshot,
+          ).length,
+        )
+        .asData
+        ?.value;
 
     return HxSheet(
       title: 'Filter Exercises',
@@ -555,9 +564,8 @@ class _ExerciseLibraryFilterSheetState
       maxSize: 0.92,
       trailing: _draft.hasActiveFilters
           ? TextButton(
-              onPressed: () => setState(
-                () => _draft = const _ExerciseLibraryFilterState(),
-              ),
+              onPressed: () =>
+                  setState(() => _draft = const _ExerciseLibraryFilterState()),
               child: const Text('Reset'),
             )
           : null,
@@ -605,7 +613,8 @@ class _ExerciseLibraryFilterSheetState
                 icon: Icons.person_outline_rounded,
                 selected: _draft.onlyCustom,
                 onTap: () => setState(
-                  () => _draft = _draft.copyWith(onlyCustom: !_draft.onlyCustom),
+                  () =>
+                      _draft = _draft.copyWith(onlyCustom: !_draft.onlyCustom),
                 ),
               ),
             ],
@@ -831,7 +840,8 @@ class _AffinityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon) = ExerciseAffinitySheet.visualFor(affinity);
+    final (category, icon) = ExerciseAffinitySheet.visualFor(affinity);
+    final color = context.hxInk(category);
     final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(

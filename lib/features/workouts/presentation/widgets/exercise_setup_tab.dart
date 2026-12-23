@@ -57,9 +57,8 @@ class _ProgrammingPreferenceCard extends ConsumerWidget {
     final selected =
         ref.watch(exerciseAffinityProvider(exercise.id)).asData?.value ??
         ExerciseAffinity.okay;
-    final (affinityColor, affinityIcon) = ExerciseAffinitySheet.visualFor(
-      selected,
-    );
+    final (category, affinityIcon) = ExerciseAffinitySheet.visualFor(selected);
+    final affinityColor = context.hxInk(category);
     final affinityDesc = ExerciseAffinitySheet.descriptionFor(selected);
 
     return HxCard(

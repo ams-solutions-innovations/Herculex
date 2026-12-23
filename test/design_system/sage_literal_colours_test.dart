@@ -63,6 +63,27 @@ const List<String> swept = [
   // Split out of the pickers
   'lib/features/workouts/presentation/dialogs/full_screen_rpe_picker/_scale.part.dart',
   'lib/features/workouts/presentation/sheets/duration_wheel_sheet/_dial_painter.part.dart',
+  // Workouts, planning and history
+  'lib/features/workouts/presentation/dialogs/exercise_ai_scan_dialog.dart',
+  'lib/features/workouts/presentation/sheets/accessory_tray_sheet.dart',
+  'lib/features/workouts/presentation/sheets/equipment_variant_sheet.dart',
+  'lib/features/workouts/presentation/sheets/exercise_affinity_sheet.dart',
+  'lib/features/workouts/presentation/sheets/exercise_picker_sheet.dart',
+  'lib/features/workouts/presentation/sheets/progression_override_sheet.dart',
+  'lib/features/workouts/presentation/sheets/reorder_exercises_sheet.dart',
+  'lib/features/workouts/presentation/sheets/smart_substitution_sheet.dart',
+  'lib/features/workouts/presentation/views/custom_exercise_builder_view.dart',
+  'lib/features/workouts/presentation/views/set_types_guide_view.dart',
+  'lib/features/workouts/presentation/widgets/equipment_icon.dart',
+  'lib/features/workouts/presentation/widgets/exercise_artwork.dart',
+  'lib/features/workouts/presentation/views/micro_workouts_view.dart',
+  'lib/features/workouts/presentation/views/template_builder_view.dart',
+  'lib/features/workouts/presentation/views/templates_view.dart',
+  'lib/features/workouts/presentation/views/workout_history_view.dart',
+  'lib/features/workouts/presentation/views/workouts_view.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_cards.part.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_photo.part.dart',
+  'lib/features/workouts/presentation/views/workout_finish_view/_share.part.dart',
 ];
 
 final _literal = RegExp(

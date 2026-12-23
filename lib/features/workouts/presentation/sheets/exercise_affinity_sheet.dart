@@ -41,9 +41,12 @@ class ExerciseAffinitySheet extends ConsumerWidget {
 
   static (Color, IconData) visualFor(ExerciseAffinity affinity) =>
       switch (affinity) {
+        // fixed-colour: category colour, inked where shown
         ExerciseAffinity.never => (Colors.redAccent, Icons.block_rounded),
         ExerciseAffinity.okay => (AppColors.secondary, Icons.check_rounded),
+        // fixed-colour: category colour, inked where shown
         ExerciseAffinity.liked => (Colors.pinkAccent, Icons.favorite_rounded),
+        // fixed-colour: category colour, inked where shown
         ExerciseAffinity.core => (Colors.amber.shade800, Icons.star_rounded),
       };
 
@@ -86,7 +89,8 @@ class ExerciseAffinitySheet extends ConsumerWidget {
             itemBuilder: (context, index) {
               final option = options[index];
               final isSelected = selected == option;
-              final (color, icon) = visualFor(option);
+              final (category, icon) = visualFor(option);
+              final color = context.hxInk(category);
 
               return Container(
                 decoration: BoxDecoration(

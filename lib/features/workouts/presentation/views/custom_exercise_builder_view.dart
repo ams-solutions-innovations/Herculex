@@ -4,6 +4,7 @@ import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 
@@ -195,12 +196,12 @@ class _CustomExerciseBuilderViewState
             backgroundColor: AppColors.primary,
           ),
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   height: 20,
                   width: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                   ),
                 )
               : const Text('Save exercise'),

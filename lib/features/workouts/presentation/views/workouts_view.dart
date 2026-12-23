@@ -541,10 +541,13 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                             final weeks = groupByWeek(
                               month.items,
                               startOf: (s) => s.startedAt,
-                              lengthOf: (s) => s.endedAt?.difference(s.startedAt),
+                              lengthOf: (s) =>
+                                  s.endedAt?.difference(s.startedAt),
                             );
                             return SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                              ),
                               sliver: SliverList.builder(
                                 itemCount: weeks.length,
                                 itemBuilder: (_, i) => _buildWeekSection(
@@ -664,9 +667,11 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
+            child: Text(
               'Delete',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+              ),
             ),
           ),
         ],
@@ -1332,7 +1337,9 @@ class _QuickActionTile extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 20,
-                  color: isPrimary ? Colors.white : AppColors.onSurface,
+                  color: isPrimary
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                      : AppColors.onSurface,
                 ),
               ),
               const SizedBox(width: 14),
@@ -1783,7 +1790,10 @@ class _SessionTile extends ConsumerWidget {
       ),
       trailing: deleteMode
           ? IconButton(
-              icon: const Icon(Icons.close, color: Colors.redAccent),
+              icon: Icon(
+                Icons.close,
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+              ),
               tooltip: 'Delete workout',
               onPressed: onDelete,
             )
@@ -1793,7 +1803,9 @@ class _SessionTile extends ConsumerWidget {
     if (!isGrid) {
       return Material(
         color: deleteMode
-            ? Colors.redAccent.withValues(alpha: 0.08)
+            ? context
+                  .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                  .withValues(alpha: 0.08)
             : Colors.transparent,
         child: listTile,
       );
@@ -1805,7 +1817,9 @@ class _SessionTile extends ConsumerWidget {
         borderRadius: HxRadius.mdAll,
         border: Border.all(
           color: deleteMode
-              ? Colors.redAccent.withValues(alpha: 0.65)
+              ? context
+                    .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                    .withValues(alpha: 0.65)
               : hx.outlineVariant.withValues(alpha: hx.isDark ? 0.35 : 0.5),
         ),
       ),

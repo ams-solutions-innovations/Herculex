@@ -183,6 +183,7 @@ class EquipmentGlyph extends StatelessWidget {
     super.key,
     required this.variant,
     this.size = 24,
+    // fixed-colour: default for a dark tile, callers pass their own
     this.color = Colors.white,
   });
 

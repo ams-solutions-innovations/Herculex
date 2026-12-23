@@ -60,8 +60,14 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: hx.domainTraining,
-                foregroundColor: Colors.white,
+                backgroundColor: context.hxSwap(
+                  hx.domainTraining,
+                  (hx) => hx.macroFatText,
+                ),
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -149,7 +155,12 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                         alpha: 0.25,
                       ),
                       valueColor: AlwaysStoppedAnimation(
-                        isAllDone ? const Color(0xFF10B981) : trainingColor,
+                        isAllDone
+                            ? context.hxSwap(
+                                const Color(0xFF10B981),
+                                (hx) => hx.success,
+                              )
+                            : trainingColor,
                       ),
                     ),
                     Column(
@@ -161,7 +172,10 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: isAllDone
-                                ? const Color(0xFF10B981)
+                                ? context.hxSwap(
+                                    const Color(0xFF10B981),
+                                    (hx) => hx.success,
+                                  )
                                 : hx.onSurface,
                           ),
                         ),
@@ -260,7 +274,10 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: setsCount > 0
-                              ? const Color(0xFF10B981)
+                              ? context.hxSwap(
+                                  const Color(0xFF10B981),
+                                  (hx) => hx.success,
+                                )
                               : (isCurrentDay
                                     ? hx.domainTraining.withValues(alpha: 0.15)
                                     : hx.surfaceVariant),
@@ -270,10 +287,13 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                         ),
                         child: Center(
                           child: setsCount > 0
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check,
                                   size: 13,
-                                  color: Colors.white,
+                                  color: context.hxSwap(
+                                    Colors.white,
+                                    (hx) => hx.onPrimary,
+                                  ),
                                 )
                               : (isCurrentDay
                                     ? Container(
@@ -299,26 +319,36 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
+            color: context
+                .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                .withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+              color: context
+                  .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                  .withValues(alpha: 0.4),
               width: 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.local_fire_department_rounded,
-                color: Color(0xFFF59E0B),
+                color: context.hxSwap(
+                  const Color(0xFFF59E0B),
+                  (hx) => hx.warning,
+                ),
                 size: 16,
               ),
               const SizedBox(width: 4),
               Text(
                 '$streak day streak',
-                style: const TextStyle(
-                  color: Color(0xFFF59E0B),
+                style: TextStyle(
+                  color: context.hxSwap(
+                    const Color(0xFFF59E0B),
+                    (hx) => hx.warning,
+                  ),
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),
@@ -493,12 +523,17 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                       height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                        color: context
+                            .hxSwap(const Color(0xFF10B981), (hx) => hx.success)
+                            .withValues(alpha: 0.15),
                       ),
-                      child: const Center(
+                      child: Center(
                         child: Icon(
                           Icons.check_circle_outline_rounded,
-                          color: Color(0xFF10B981),
+                          color: context.hxSwap(
+                            const Color(0xFF10B981),
+                            (hx) => hx.success,
+                          ),
                           size: 20,
                         ),
                       ),
@@ -547,7 +582,10 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                               FilledButton(
                                 onPressed: () => Navigator.pop(ctx, true),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.red,
+                                  backgroundColor: context.hxSwap(
+                                    Colors.red,
+                                    (hx) => hx.danger,
+                                  ),
                                 ),
                                 child: const Text('Delete'),
                               ),
@@ -591,14 +629,18 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: isDone
-            ? const Color(0xFF10B981).withValues(alpha: 0.12)
+            ? context
+                  .hxSwap(const Color(0xFF10B981), (hx) => hx.success)
+                  .withValues(alpha: 0.12)
             : (isPaused
                   ? hx.surfaceContainerLowest.withValues(alpha: 0.5)
                   : hx.surfaceContainerLowest),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDone
-              ? const Color(0xFF10B981).withValues(alpha: 0.4)
+              ? context
+                    .hxSwap(const Color(0xFF10B981), (hx) => hx.success)
+                    .withValues(alpha: 0.4)
               : hx.outlineVariant.withValues(alpha: 0.35),
           width: isDone ? 1.4 : 1.0,
         ),
@@ -795,8 +837,14 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Mini Habit'),
             style: FilledButton.styleFrom(
-              backgroundColor: hx.domainTraining,
-              foregroundColor: Colors.white,
+              backgroundColor: context.hxSwap(
+                hx.domainTraining,
+                (hx) => hx.macroFatText,
+              ),
+              foregroundColor: context.hxSwap(
+                Colors.white,
+                (hx) => hx.onPrimary,
+              ),
             ),
           ),
         ],
@@ -917,9 +965,9 @@ class _MicroWorkoutEditorSheetState
                 ),
                 if (isEditing)
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.delete_outline_rounded,
-                      color: Colors.red,
+                      color: context.hxSwap(Colors.red, (hx) => hx.danger),
                     ),
                     onPressed: _confirmDelete,
                   ),
@@ -1145,8 +1193,14 @@ class _MicroWorkoutEditorSheetState
               child: FilledButton(
                 onPressed: _save,
                 style: FilledButton.styleFrom(
-                  backgroundColor: hx.domainTraining,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.hxSwap(
+                    hx.domainTraining,
+                    (hx) => hx.macroFatText,
+                  ),
+                  foregroundColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.onPrimary,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1249,7 +1303,9 @@ class _MicroWorkoutEditorSheetState
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.hxSwap(Colors.red, (hx) => hx.danger),
+            ),
             child: const Text('Delete'),
           ),
         ],

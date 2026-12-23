@@ -9,6 +9,7 @@ import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
@@ -166,7 +167,10 @@ class WorkoutHistoryView extends ConsumerWidget {
           },
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+          icon: Icon(
+            Icons.delete_outline,
+            color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+          ),
           tooltip: 'Delete Workout',
           onPressed: () async {
             final confirmed = await showDialog<bool>(
@@ -183,9 +187,14 @@ class WorkoutHistoryView extends ConsumerWidget {
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text(
+                    child: Text(
                       'Delete',
-                      style: TextStyle(color: Colors.redAccent),
+                      style: TextStyle(
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -419,12 +428,14 @@ class WorkoutHistoryView extends ConsumerWidget {
                                   children: [
                                     CircleAvatar(
                                       radius: 14,
+                                      // fixed-colour: sits on the photo
                                       backgroundColor: Colors.black54,
                                       child: IconButton(
                                         padding: EdgeInsets.zero,
                                         icon: const Icon(
                                           Icons.camera_alt_rounded,
                                           size: 14,
+                                          // fixed-colour: sits on the photo
                                           color: Colors.white,
                                         ),
                                         onPressed: () => _pickPhoto(
@@ -438,12 +449,14 @@ class WorkoutHistoryView extends ConsumerWidget {
                                     const SizedBox(width: 6),
                                     CircleAvatar(
                                       radius: 14,
+                                      // fixed-colour: sits on the photo
                                       backgroundColor: Colors.black54,
                                       child: IconButton(
                                         padding: EdgeInsets.zero,
                                         icon: const Icon(
                                           Icons.delete_outline_rounded,
                                           size: 14,
+                                          // fixed-colour: sits on the photo
                                           color: Colors.redAccent,
                                         ),
                                         onPressed: () async {

@@ -4,6 +4,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
@@ -1109,7 +1110,9 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isWarmup
-                      ? Colors.orange.withValues(alpha: 0.2)
+                      ? context
+                            .hxSwap(Colors.orange, (hx) => hx.warning)
+                            .withValues(alpha: 0.2)
                       : AppColors.surfaceVariant,
                   shape: BoxShape.circle,
                 ),
@@ -1119,7 +1122,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: isWarmup
-                        ? Colors.orange
+                        ? context.hxSwap(Colors.orange, (hx) => hx.warning)
                         : AppColors.onSurfaceVariant,
                   ),
                 ),
@@ -1152,14 +1155,18 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 decoration: BoxDecoration(
                   color: isWarmup
-                      ? Colors.orange.withValues(alpha: 0.15)
+                      ? context
+                            .hxSwap(Colors.orange, (hx) => hx.warning)
+                            .withValues(alpha: 0.15)
                       : (setType != SetType.standard
                             ? AppColors.primary.withValues(alpha: 0.15)
                             : AppColors.surfaceContainer),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isWarmup
-                        ? Colors.orange.withValues(alpha: 0.4)
+                        ? context
+                              .hxSwap(Colors.orange, (hx) => hx.warning)
+                              .withValues(alpha: 0.4)
                         : (setType != SetType.standard
                               ? AppColors.primary.withValues(alpha: 0.4)
                               : AppColors.outlineVariant.withValues(
@@ -1179,7 +1186,10 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: isWarmup
-                              ? Colors.orange
+                              ? context.hxSwap(
+                                  Colors.orange,
+                                  (hx) => hx.warning,
+                                )
                               : (setType != SetType.standard
                                     ? AppColors.primary
                                     : AppColors.secondary),
@@ -1439,7 +1449,9 @@ class _FolderChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.onSurfaceVariant,
+            color: selected
+                ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                : AppColors.onSurfaceVariant,
           ),
         ),
       ),

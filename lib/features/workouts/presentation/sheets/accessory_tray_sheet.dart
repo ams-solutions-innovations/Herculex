@@ -177,6 +177,7 @@ class AccessoryTraySheet extends ConsumerWidget {
     );
   }
 
+  // fixed-colour-start: the colour of the physical band
   static Color _bandColor(String color) => switch (color) {
     'red' => Colors.redAccent,
     'blue' => Colors.blueAccent,
@@ -186,6 +187,7 @@ class AccessoryTraySheet extends ConsumerWidget {
     'orange' => Colors.orangeAccent,
     _ => AppColors.outline,
   };
+  // fixed-colour-end
 
   void _pickBandMode(BuildContext context, dynamic repo, BandData band) {
     showModalBottomSheet<void>(
