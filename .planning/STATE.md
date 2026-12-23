@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-19T15:30:00.000Z"
+last_updated: "2026-12-23T21:30:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,18 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-23 (Simplified S4b and S5)
+
+Outside the GSD phases; plan: `docs/simplified-sage-plan-2026-12-20.md` ("S4b as built", "S5 as built"). No phase changed status. The sessions between 19 and 23 Dec (Waves 1 to 3.0, Simplified S1 to S4) are recorded in `CONTEXT.md`, not here.
+
+- **Merged to master** (`ea86f7d7`; `feature/simplified-s5` deleted): S4b colour blocks and Home card rebuild, S5 phone-check fixes and the new Sage Insights page, plus the review fixes (`bdc72963`: confidence floors and the sleep-against-lift rule are stricter than the plan).
+- **Founder decisions:** palette C "Colour blocks"; night drawings option B; merge S5 to master locally; put a build on the phone; push at close.
+- **Verified (ran this session):** whole suite on merged master 6,708 passed, 9 skipped, 0 failed; `dart analyze lib test tool scripts docs` 0 errors, 3 old unused-import warnings (2 test files not touched here); `check_structure` 63 (same as the branch base); iOS release build of `ea86f7d7` compiled, Supabase string check 0, installed on the iPhone 15 with `devicectl`.
+- **OWED, on the iPhone:** Sage colours, Home, Sleep, night drawings and Insights in Light and Dark; Standard unchanged. Todoist `6jFcjcrmP9qP3F6P`. The S1 to S4 and wave phone checks are still open in Todoist too.
+- **Found, not fixed:** iOS builds carry no watch app (`58158c00`); three Home defects seen on the phone (DEBT "Sage S4b leftovers"); S5 minors (DEBT "Sage S5 leftovers").
+- **No server changes:** no migration and no Edge Function change in this session.
+- **Next:** `.planning/sessions/2026-12-23-NEXT-PROMPTS.md`.
 
 ## Session update — 2026-12-19 (sleep plan Phase 8: the wake-up alarm)
 

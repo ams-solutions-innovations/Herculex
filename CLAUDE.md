@@ -10,7 +10,7 @@ Flutter 3.44 · Dart 3.12 · Riverpod · go_router · drift
 
 ```bash
 flutter analyze                      # ~30-60s. Must be 0 errors.
-flutter test                         # ~7min. ~4370 pass / 9 skipped.
+flutter test                         # ~15min. ~6700 pass / 9 skipped.
 dart run tool/check_structure.dart   # layout rules (see docs/ARCHITECTURE.md)
 dart format <the files you touched>  # never all of lib/ or test/: see below
 tool/codegen.ps1                     # drift build_runner (or -Watch)
@@ -130,6 +130,10 @@ check `supabase migration list` before assuming anything else is outstanding.
   `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`.
   `flutter install` over Wi-Fi has hung for hours. The same `._*` files in
   `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
+- **iOS builds carry no Apple Watch app** since `58158c00`: the Runner target
+  has no "Embed Watch Content" phase, although the build prints "Watch
+  companion app found". Check that `Runner.app/Watch` exists before assuming
+  the watch was updated.
 - **Gradle:** direct `gradlew` calls need Android Studio's bundled JBR, not the
   system JDK 26. `flutter build` handles this itself.
 - **Edge Functions** are tested from `supabase/functions` with
