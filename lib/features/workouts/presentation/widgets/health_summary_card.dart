@@ -7,10 +7,20 @@ import 'package:intl/intl.dart';
 
 /// What a workout imported from a health store holds, shown where its sets
 /// would be: when, how long, the energy, and the notes the import wrote
-/// (source, recording app, distance).
+/// (source, recording app, distance). From here it can be made a full workout.
 class HealthSummaryCard extends StatelessWidget {
   final WorkoutSessionData session;
-  const HealthSummaryCard({super.key, required this.session});
+  final VoidCallback onAddExercises;
+
+  /// Null hides the button.
+  final VoidCallback? onPasteText;
+
+  const HealthSummaryCard({
+    super.key,
+    required this.session,
+    required this.onAddExercises,
+    this.onPasteText,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +47,22 @@ class HealthSummaryCard extends StatelessWidget {
             for (final line in (session.notes ?? '').split('\n'))
               if (line.isNotEmpty)
                 Text(line, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: HxSpace.x3),
+            Wrap(
+              spacing: HxSpace.x2,
+              runSpacing: HxSpace.x2,
+              children: [
+                FilledButton(
+                  onPressed: onAddExercises,
+                  child: const Text('Add exercises'),
+                ),
+                if (onPasteText != null)
+                  TextButton(
+                    onPressed: onPasteText,
+                    child: const Text('Paste from Hevy'),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

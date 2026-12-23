@@ -17,6 +17,7 @@ import 'package:herculex/features/workout_import/data/handled_health_workouts_st
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
 import 'package:herculex/features/workout_import/presentation/missed_workout_card.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
+import 'package:herculex/features/workouts/presentation/views/workout_history_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_clock.dart';
@@ -32,6 +33,11 @@ GoRouter _router() => GoRouter(
     GoRoute(
       path: '/',
       builder: (_, _) => const Scaffold(body: MissedWorkoutCard()),
+    ),
+    GoRoute(
+      path: AppRoutes.workoutHistory,
+      builder: (_, state) =>
+          WorkoutHistoryView(sessionId: int.parse(state.pathParameters['id']!)),
     ),
     GoRoute(
       path: AppRoutes.workoutImport,
@@ -143,6 +149,29 @@ void main() {
 
       expect((await sessions()).map((s) => s.name), ['Running']);
       expect(find.text(_title), findsNothing);
+    });
+  });
+
+  testWidgets('Choose exercises adds the workout, then opens it', (
+    tester,
+  ) async {
+    health.workouts = [workoutPoint('run', start: DateTime(2026, 12, 6, 7))];
+    await run(tester, () async {
+      await tester.tap(find.text('Choose exercises'));
+      await tester.pumpAndSettle();
+
+      expect((await sessions()).map((s) => s.name), ['Running']);
+      expect(find.byType(WorkoutHistoryView), findsOneWidget);
+      expect(find.text('Add exercises'), findsOneWidget);
+    });
+  });
+
+  testWidgets('with several found there is no Choose exercises', (
+    tester,
+  ) async {
+    await run(tester, () async {
+      expect(find.text('Choose exercises'), findsNothing);
+      expect(find.text('Add all 2'), findsOneWidget);
     });
   });
 

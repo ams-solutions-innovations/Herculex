@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/health_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/health_workout.dart';
 import 'package:herculex/features/workout_import/presentation/health_import_panel.dart';
+import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
 /// More than this and the card only counts the rest.
 const _listed = 3;
@@ -87,6 +90,11 @@ class MissedWorkoutCard extends ConsumerWidget {
                     onPressed: () => context.push(AppRoutes.workoutImport),
                     child: const Text('See all'),
                   ),
+                  if (single)
+                    TextButton(
+                      onPressed: () => _add(context, ref, workouts, open: true),
+                      child: const Text('Choose exercises'),
+                    ),
                   FilledButton(
                     onPressed: () => _add(context, ref, workouts),
                     child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
@@ -103,9 +111,13 @@ class MissedWorkoutCard extends ConsumerWidget {
   Future<void> _add(
     BuildContext context,
     WidgetRef ref,
-    List<HealthWorkout> workouts,
-  ) async {
+    List<HealthWorkout> workouts, {
+    bool open = false,
+  }) async {
     final notices = AppNotice.of(context);
+    // Both are taken now: the card is gone once the workout is added.
+    final router = open ? GoRouter.of(context) : null;
+    final sessions = ref.read(workoutsRepositoryProvider);
     try {
       final entry = await ref.read(healthWorkoutImporterProvider).add([
         for (final w in workouts) w.toImported(),
@@ -115,6 +127,12 @@ class MissedWorkoutCard extends ConsumerWidget {
             ? '1 workout added.'
             : '${entry.workouts} workouts added.';
         notices.show('$added Undo in Profile → Import workouts.');
+      }
+      if (router != null && entry.sessionUuids.length == 1) {
+        final added = await sessions.sessionByUuid(entry.sessionUuids.single);
+        if (added != null) {
+          unawaited(router.push(AppPaths.workoutHistory(added.id)));
+        }
       }
     } on Exception catch (e) {
       notices.show(

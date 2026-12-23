@@ -110,6 +110,16 @@ class WorkoutHistoryView extends ConsumerWidget {
     }
   }
 
+  void _edit(BuildContext context, WorkoutSessionData session) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: ActiveWorkoutView(session: session, isEditMode: true),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -156,14 +166,7 @@ class WorkoutHistoryView extends ConsumerWidget {
           tooltip: 'Edit Workout',
           onPressed: () {
             final session = sessionAsync.valueOrNull;
-            if (session == null) return;
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  body: ActiveWorkoutView(session: session, isEditMode: true),
-                ),
-              ),
-            );
+            if (session != null) _edit(context, session);
           },
         ),
         IconButton(
@@ -212,7 +215,8 @@ class WorkoutHistoryView extends ConsumerWidget {
         ),
       ],
       children: [
-        if (sessionAsync.valueOrNull?.endedAt != null && !isHealthEntry)
+        if (sessionAsync.valueOrNull?.endedAt != null &&
+            !(isHealthEntry && (exercises.valueOrNull?.isEmpty ?? true)))
           Padding(
             padding: const EdgeInsets.all(16),
             child: WorkoutReportCard(sessionId: sessionId),
@@ -222,7 +226,10 @@ class WorkoutHistoryView extends ConsumerWidget {
             if (rows.isEmpty) {
               final entry = sessionAsync.valueOrNull;
               if (isHealthEntry && entry != null) {
-                return HealthSummaryCard(session: entry);
+                return HealthSummaryCard(
+                  session: entry,
+                  onAddExercises: () => _edit(context, entry),
+                );
               }
               return const Center(
                 child: Padding(
