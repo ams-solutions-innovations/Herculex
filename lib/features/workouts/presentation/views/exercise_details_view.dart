@@ -141,7 +141,7 @@ class _ExerciseDetailsBodyState extends ConsumerState<_ExerciseDetailsBody> {
             distance: ref.watch(distanceFormatProvider),
             measure: progress.measure,
           );
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = HxMotion.isReduced(context);
     final animDuration = reduceMotion ? Duration.zero : HxMotion.base;
 
     Widget withProgress(Widget Function() build) {
@@ -155,10 +155,7 @@ class _ExerciseDetailsBodyState extends ConsumerState<_ExerciseDetailsBody> {
       return progress.isEmpty ? const ExerciseNoHistory() : build();
     }
 
-    final tabs = ExerciseDetailTabs(
-      selected: _tab,
-      onSelected: _selectTab,
-    );
+    final tabs = ExerciseDetailTabs(selected: _tab, onSelected: _selectTab);
     final tabContent = switch (_tab) {
       ExerciseDetailTab.overview => withProgress(
         () => ExerciseOverviewTab(
@@ -235,10 +232,7 @@ class _ExerciseDetailsBodyState extends ConsumerState<_ExerciseDetailsBody> {
             switchOutCurve: Curves.easeInCubic,
             layoutBuilder: (currentChild, previousChildren) => Stack(
               alignment: Alignment.topCenter,
-              children: [
-                ...previousChildren,
-                ?currentChild,
-              ],
+              children: [...previousChildren, ?currentChild],
             ),
             transitionBuilder: (child, animation) {
               final isIncoming =

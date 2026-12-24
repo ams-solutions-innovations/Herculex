@@ -525,15 +525,11 @@ class _VariationSummaryCard extends StatelessWidget {
             ? null
             : () => onSelectVariant!(isSelected ? null : summary.variant),
         child: AnimatedContainer(
-          duration: MediaQuery.of(context).disableAnimations
-              ? Duration.zero
-              : HxMotion.fast,
+          duration: HxMotion.isReduced(context) ? Duration.zero : HxMotion.fast,
           curve: HxMotion.emphasized,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected
-                ? hx.primaryContainer
-                : hx.surfaceContainerLowest,
+            color: isSelected ? hx.primaryContainer : hx.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected ? hx.primaryText : hx.outlineVariant,

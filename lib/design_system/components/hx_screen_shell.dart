@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/hx_back_button.dart';
 import 'package:herculex/design_system/components/hx_rail_frame.dart';
+import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Page shell for pushed screens.
@@ -164,9 +165,21 @@ class _HxScreenShellState extends State<HxScreenShell>
         ? headerActionSlotWidth
         : headerActionSlotWidth * widget.actions.length;
 
+    // On a page that is growing out of a card, the blocks come in one after
+    // another.
+    var children = widget.children;
+    if (children != null && HxGrowScope.maybeOf(context) != null) {
+      var order = 0;
+      children = [
+        for (final child in children)
+          child is SizedBox
+              ? child
+              : HxGrowIn(order: math.min(order++, 5), child: child),
+      ];
+    }
     final slivers =
         widget.slivers ??
-        [SliverList(delegate: SliverChildListDelegate(widget.children!))];
+        [SliverList(delegate: SliverChildListDelegate(children!))];
 
     return Scaffold(
       backgroundColor: Colors.transparent,

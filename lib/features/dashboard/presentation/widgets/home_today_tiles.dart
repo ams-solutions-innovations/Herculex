@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/home_today_providers.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
@@ -56,29 +57,46 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hx = context.hx;
-    return HxCard(
-      fill: context.hxBlock(_block),
-      padding: const EdgeInsets.all(HxSpace.x4),
-      onTap: () => onTap(tile.target),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HxDoodle(tile.doodle, size: 56),
-          const SizedBox(height: HxSpace.x2),
-          Text(
-            tile.label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: hx.secondary,
-              letterSpacing: 0.8,
+    return HxLift(
+      child: HxGrowSource(
+        builder: (context, origin) => KeyedSubtree(
+          key: origin,
+          child: HxCard(
+            fill: context.hxBlock(_block),
+            padding: const EdgeInsets.all(HxSpace.x4),
+            onTap: () {
+              // Only a tile that opens a page grows into it; the others
+              // switch tabs.
+              if (tile.target == HomeGreetingTarget.steps &&
+                  context.hxLook.livingMotion) {
+                HxGrowOrigin.set(origin);
+              }
+              onTap(tile.target);
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HxDoodle(tile.doodle, size: 56),
+                const SizedBox(height: HxSpace.x2),
+                Text(
+                  tile.label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: hx.secondary,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: HxSpace.x1),
+                Text(tile.value, style: theme.textTheme.titleLarge),
+                Text(
+                  tile.hint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: hx.secondary,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: HxSpace.x1),
-          Text(tile.value, style: theme.textTheme.titleLarge),
-          Text(
-            tile.hint,
-            style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
-          ),
-        ],
+        ),
       ),
     );
   }

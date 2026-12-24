@@ -195,10 +195,12 @@ class ExerciseDetailTabs extends StatelessWidget {
     final hx = context.hx;
     final tabs = ExerciseDetailTab.values;
     final index = tabs.indexOf(selected);
-    final duration = MediaQuery.of(context).disableAnimations
+    final duration = HxMotion.isReduced(context)
         ? Duration.zero
         : HxMotion.base;
-    final alignX = tabs.length <= 1 ? 0.0 : -1.0 + (2.0 * index) / (tabs.length - 1);
+    final alignX = tabs.length <= 1
+        ? 0.0
+        : -1.0 + (2.0 * index) / (tabs.length - 1);
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -291,7 +293,7 @@ class ExerciseVariantFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final duration = MediaQuery.of(context).disableAnimations
+    final duration = HxMotion.isReduced(context)
         ? Duration.zero
         : HxMotion.fast;
 

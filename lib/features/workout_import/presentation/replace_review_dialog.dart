@@ -49,7 +49,7 @@ class _ReplaceReviewDialogState extends State<ReplaceReviewDialog> {
     setState(() => _choices[pair.summary.sessionId] = choice);
     if (_isLast) return;
     // The slide is a courtesy; with Reduce Motion the page just changes.
-    if (MediaQuery.of(context).disableAnimations) {
+    if (HxMotion.isReduced(context)) {
       _controller.jumpToPage(_page + 1);
     } else {
       _controller.nextPage(

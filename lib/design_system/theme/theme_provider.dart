@@ -109,6 +109,31 @@ class AppDesignNotifier extends StateNotifier<HxDesign> {
   }
 }
 
+/// Calm motion: fades only, for someone who wants a Simplified design to hold
+/// still. Follows the account, like the design itself.
+final calmMotionProvider = StateNotifierProvider<CalmMotionNotifier, bool>((
+  ref,
+) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return CalmMotionNotifier(
+    prefs.getBool(CalmMotionNotifier.prefsKey) ?? false,
+    prefs,
+  );
+});
+
+class CalmMotionNotifier extends StateNotifier<bool> {
+  CalmMotionNotifier(super.initial, this._prefs);
+
+  static const prefsKey = 'calm_motion';
+
+  final SharedPreferences _prefs;
+
+  void set(bool calm) {
+    state = calm;
+    _prefs.setBool(prefsKey, calm);
+  }
+}
+
 /// Keeps the Android home-screen widgets on the app's colour theme and on the
 /// user's Widgets settings (light/dark, transparency, shape). Until the user
 /// picks a widget theme mode, the widgets follow the app's own.

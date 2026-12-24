@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Which way a page change travels.
 enum SlideDirection {
@@ -35,9 +36,7 @@ class OnboardingSlideSwitcher extends StatelessWidget {
     final from = direction == SlideDirection.forward ? 1.0 : -1.0;
     final currentKey = child.key;
     return AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : duration,
+      duration: HxMotion.isReduced(context) ? Duration.zero : duration,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeOutCubic,
       // A fresh closure on every build is deliberate: AnimatedSwitcher

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_tint.dart';
+import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/insights/insight_note.dart';
 import 'package:herculex/features/analytics/presentation/sheets/insight_explain_sheet.dart';
@@ -51,10 +52,13 @@ class InsightNoteCard extends StatelessWidget {
   Widget build(BuildContext context) => HxTint(
     block: insightBlock(note.area),
     // Built under the tint, so it reads the tile it sits on.
-    child: Builder(builder: _card),
+    child: HxGrowSource(
+      builder: (context, origin) =>
+          KeyedSubtree(key: origin, child: _card(context, origin)),
+    ),
   );
 
-  Widget _card(BuildContext context) {
+  Widget _card(BuildContext context, GlobalKey origin) {
     final theme = Theme.of(context);
     final hx = context.hx;
     var top = 0.0;
@@ -121,7 +125,7 @@ class InsightNoteCard extends StatelessWidget {
           ],
           const SizedBox(height: 6),
           TextButton(
-            onPressed: () => showInsightExplain(context, note),
+            onPressed: () => showInsightExplain(context, note, origin: origin),
             child: const Text('What does this mean?'),
           ),
         ],

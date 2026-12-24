@@ -26,7 +26,7 @@ class ConfidenceRangeBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = HxMotion.isReduced(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

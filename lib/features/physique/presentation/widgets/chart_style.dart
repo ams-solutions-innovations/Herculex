@@ -101,7 +101,7 @@ abstract final class PhysiqueChartStyle {
   }
 
   static Duration animationDuration(BuildContext context) =>
-      MediaQuery.disableAnimationsOf(context) ? Duration.zero : HxMotion.slow;
+      HxMotion.isReduced(context) ? Duration.zero : HxMotion.slow;
 
   /// Dashed 1px vertical lines, no labels.
   static ExtraLinesData phaseBoundaries(BuildContext context, List<double> xs) {

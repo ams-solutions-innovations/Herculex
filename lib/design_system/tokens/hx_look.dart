@@ -17,6 +17,7 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.calmHome,
     required this.tintedCards,
     required this.insightNotes,
+    required this.livingMotion,
   });
 
   final HxDesign design;
@@ -38,6 +39,10 @@ class HxLook extends ThemeExtension<HxLook> {
   /// claimed on under two weeks of data.
   final bool insightNotes;
 
+  /// Whether the design moves: cards grow from their tile, numbers roll, and
+  /// there is a Calm motion switch to stop it.
+  final bool livingMotion;
+
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
     fontDisplay: 'SpaceGrotesk',
@@ -48,6 +53,7 @@ class HxLook extends ThemeExtension<HxLook> {
     calmHome: false,
     tintedCards: false,
     insightNotes: false,
+    livingMotion: false,
   );
 
   static const HxLook sage = HxLook(
@@ -60,6 +66,7 @@ class HxLook extends ThemeExtension<HxLook> {
     calmHome: true,
     tintedCards: true,
     insightNotes: true,
+    livingMotion: true,
   );
 
   static HxLook of(HxDesign design) => switch (design) {
