@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:herculex/features/supplements/domain/supplement_presets.dart';
 import 'package:herculex/features/supplements/presentation/supplement_edit_sheet.dart';
 
-const _accent = Color(0xFF9B59B6);
+Color _accent(BuildContext context) => context.hxInk(const Color(0xFF9B59B6));
 
 /// The one way to add a supplement: pick from the list (creatine, omega-3,
 /// multivitamin, ZMA, …) or make a custom one. Presets already on the user's
@@ -21,7 +22,7 @@ class SupplementPickerSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      barrierColor: Colors.black54, // fixed-colour: scrim
       builder: (_) => const SupplementPickerSheet(),
     );
     if (choice == null || !context.mounted) return;
@@ -106,9 +107,12 @@ class SupplementPickerSheet extends ConsumerWidget {
                   const Divider(height: 24),
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0x269B59B6),
-                      child: Icon(Icons.add, color: _accent),
+                    leading: CircleAvatar(
+                      backgroundColor: context.hxSwap(
+                        const Color(0x269B59B6),
+                        (hx) => _accent(context).withValues(alpha: 0.15),
+                      ),
+                      child: Icon(Icons.add, color: _accent(context)),
                     ),
                     title: const Text('Custom supplement'),
                     subtitle: const Text('Name and dose of your own'),
@@ -156,10 +160,12 @@ class _PresetTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: CircleAvatar(
-        backgroundColor: _accent.withValues(alpha: isAdded ? 0.28 : 0.14),
+        backgroundColor: _accent(
+          context,
+        ).withValues(alpha: isAdded ? 0.28 : 0.14),
         child: Icon(
           isAdded ? Icons.check : _iconFor(preset.key),
-          color: _accent,
+          color: _accent(context),
           size: 20,
         ),
       ),
