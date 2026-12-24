@@ -128,6 +128,7 @@ Widget dashboardTitle(
   String text, {
   HxDoodleId? doodle,
   bool marked = true,
+  int maxLines = 1,
 }) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -142,7 +143,7 @@ Widget dashboardTitle(
     Flexible(
       child: Text(
         text,
-        maxLines: 1,
+        maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(
           context,

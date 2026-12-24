@@ -49,98 +49,127 @@ class CycleFocusCard extends ConsumerWidget {
           on: context.hxBlock(HxBlock.sand),
         );
 
+        final title = Text(
+          phase.title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        );
+
+        final sage = context.hxLook.tintedCards;
+        final mark = cardMark(
+          context,
+          HxDoodleId.breathe,
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: phaseColor.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(phase.icon, color: phaseColor, size: 22),
+          ),
+          size: 44,
+        );
+        final day = Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: phaseColor.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            adjustment.isManualOverride
+                ? 'OVERRIDE'
+                : 'DAY ${adjustment.dayOfCycle + 1}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: phaseInk,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+        final status = Text(
+          adjustment.statusLabel,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: phaseInk,
+            fontWeight: FontWeight.bold,
+          ),
+        );
+        final track = Text(
+          'Track & Sync ›',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: phaseInk,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Sage draws the text larger, so both rows may break in two.
+            if (sage)
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [title, day],
+                ),
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [title, day],
+              ),
+            const SizedBox(height: 4),
+            Text(
+              adjustment.trainingRecommendation,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.onSurfaceVariant,
+                height: 1.3,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            if (sage)
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [status, track],
+                ),
+              )
+            else
+              Row(children: [status, const Spacer(), track]),
+          ],
+        );
+        final beside = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            mark,
+            const SizedBox(width: 14),
+            Expanded(child: body),
+          ],
+        );
+
         return dashboardCard(
           accent: phaseColor,
           block: HxBlock.sand,
           onTap: () => context.push(AppRoutes.cycle),
           padding: const EdgeInsets.all(20),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              cardMark(
-                context,
-                HxDoodleId.breathe,
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: phaseColor.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(phase.icon, color: phaseColor, size: 22),
-                ),
-                size: 44,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          phase.title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: phaseColor.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            adjustment.isManualOverride
-                                ? 'OVERRIDE'
-                                : 'DAY ${adjustment.dayOfCycle + 1}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: phaseInk,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      adjustment.trainingRecommendation,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(
-                          adjustment.statusLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: phaseInk,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'Track & Sync ›',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: phaseInk,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          // On half a row the mark leaves no room for words beside it.
+          child: sage
+              ? LayoutBuilder(
+                  builder: (context, constraints) => constraints.maxWidth < 220
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [mark, const SizedBox(height: 10), body],
+                        )
+                      : beside,
+                )
+              : beside,
         );
       },
     );

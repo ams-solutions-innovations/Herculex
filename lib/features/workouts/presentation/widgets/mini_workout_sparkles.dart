@@ -494,7 +494,7 @@ class _MiniWorkoutAllDoneBannerState extends State<MiniWorkoutAllDoneBanner>
                   style: TextStyle(
                     color: context.hxSwap(
                       const Color(0xFF10B981),
-                      (hx) => hx.success,
+                      (hx) => hx.onSurface,
                     ),
                     fontWeight: FontWeight.w800,
                     fontSize: 13,

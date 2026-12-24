@@ -35,6 +35,7 @@ class MiniWorkoutsCard extends ConsumerWidget {
     final title = dashboardTitle(
       context,
       'Mini Workouts',
+      maxLines: context.hxLook.tintedCards ? 2 : 1,
       marked: !context.hxLook.showsDoodles,
     );
 
@@ -105,7 +106,9 @@ class MiniWorkoutsCard extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: isAllDone ? done : open,
+                              color: isAllDone
+                                  ? context.hxSwap(done, (hx) => hx.onSurface)
+                                  : open,
                             ),
                           ),
                         ),

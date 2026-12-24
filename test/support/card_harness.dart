@@ -129,21 +129,40 @@ double contrastOf(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
+/// The colour under [text]: the nearest decorated box above it inside
+/// [scope] (a chip, a row), laid over [paper].
+Color _under(Element text, Element scope, Color paper) {
+  Color? fill;
+  text.visitAncestorElements((e) {
+    if (e.widget case DecoratedBox(decoration: BoxDecoration(:final color?))) {
+      fill = color;
+      return false;
+    }
+    return e != scope;
+  });
+  return fill == null ? paper : Color.alphaBlend(fill!, paper);
+}
+
 /// Every text inside [scope] with an explicit colour that falls under 4.5:1
-/// on [paper], as `"text": ratio`. Text on its own darker surface (a filled
-/// button) must be left out by naming it in [skip].
+/// on what it sits on, as `"text": ratio`. Text on a surface that is not a
+/// decorated box (a filled button) must be left out by naming it in [skip].
 List<String> dimTexts(
   WidgetTester t,
   Finder scope,
   Color paper, {
   Set<String> skip = const {},
-}) => [
-  for (final text in t.widgetList<Text>(
-    find.descendant(of: scope, matching: find.byType(Text)),
-  ))
-    if (text.data != null && !skip.contains(text.data))
-      if (text.style?.color case final color?)
-        if (contrastOf(Color.alphaBlend(color, paper), paper) < 4.5)
-          '"${text.data}": '
-              '${contrastOf(Color.alphaBlend(color, paper), paper).toStringAsFixed(2)}',
-];
+}) {
+  final found = <String>[];
+  for (final element
+      in find.descendant(of: scope, matching: find.byType(Text)).evaluate()) {
+    final text = element.widget as Text;
+    final color = text.style?.color;
+    if (text.data == null || color == null || skip.contains(text.data)) {
+      continue;
+    }
+    final under = _under(element, scope.evaluate().first, paper);
+    final ratio = contrastOf(Color.alphaBlend(color, under), under);
+    if (ratio < 4.5) found.add('"${text.data}": ${ratio.toStringAsFixed(2)}');
+  }
+  return found;
+}

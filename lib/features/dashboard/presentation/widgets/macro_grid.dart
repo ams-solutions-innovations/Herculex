@@ -89,7 +89,8 @@ class LiveMacrosGrid extends ConsumerWidget {
         fill: food,
         label: 'CARBS',
         icon: Icons.bakery_dining,
-        accent: AppColors.macroCarbs,
+        // Sage's carbs yellow is too pale for a bar on the green tile.
+        accent: context.hxSwap(AppColors.macroCarbs, (hx) => hx.warning),
         value: '${totals.carbsG.round()}g',
         secondaryValue: t == null ? null : '/ ${t.carbsG}g',
         progress: t == null ? null : totals.carbsG / t.carbsG,

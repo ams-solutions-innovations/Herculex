@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/clock.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/daily_brief_actions.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/presentation/sheets/swap_day_sheet.dart';
@@ -94,7 +95,8 @@ class _BriefActionButtonState extends ConsumerState<BriefActionButton> {
       action: lighter,
       fallback: BriefActionButton(action: lighter.fallback),
     ),
-    _ => FilledButton.tonal(
+    // The tonal fill vanished into Sage's tinted tiles.
+    _ => (context.hxLook.tintedCards ? FilledButton.new : FilledButton.tonal)(
       onPressed: _busy ? null : _run,
       child: Text(widget.action.label),
     ),

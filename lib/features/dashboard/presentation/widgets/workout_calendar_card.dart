@@ -58,7 +58,7 @@ class WorkoutCalendarCard extends ConsumerWidget {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
-                            maxLines: 1,
+                            maxLines: context.hxLook.tintedCards ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
