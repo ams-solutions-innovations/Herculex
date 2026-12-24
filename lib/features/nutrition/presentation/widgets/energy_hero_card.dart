@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_progress_ring.dart';
+import 'package:herculex/design_system/components/hx_rolling_number.dart';
 import 'package:herculex/design_system/theme/progress_scale.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -92,7 +93,7 @@ class EnergyHeroCard extends StatelessWidget {
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          HxRollingNumber(
                             '$difference',
                             key: const ValueKey('energy-difference'),
                             style: theme.textTheme.displaySmall?.copyWith(

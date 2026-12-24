@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/components/hx_rolling_number.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -87,7 +88,7 @@ class BodyweightMiniCard extends ConsumerWidget {
                       data: (kg) => FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(
+                        child: HxRollingNumber(
                           kg == null
                               ? '—'
                               : ref.watch(weightFormatProvider).format(kg),
@@ -139,7 +140,7 @@ class BodyweightMiniCard extends ConsumerWidget {
                       ),
                     ),
                     bw.when(
-                      data: (kg) => Text(
+                      data: (kg) => HxRollingNumber(
                         kg == null
                             ? '—'
                             : ref.watch(weightFormatProvider).format(kg),
