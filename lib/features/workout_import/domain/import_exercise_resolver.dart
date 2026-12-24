@@ -90,7 +90,8 @@ class ImportExerciseResolver {
     String title,
     List<ImportedSet> sets,
   ) {
-    if (source == ImportSource.hevy) {
+    // Pasted text is mostly copied from Hevy, so it uses the same names.
+    if (source == ImportSource.hevy || source == ImportSource.text) {
       final target = hevyTargetFor(title);
       final hit = target == null ? null : _bySlug[target.slug];
       if (target != null && hit != null) {

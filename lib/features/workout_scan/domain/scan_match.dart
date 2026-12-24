@@ -8,8 +8,13 @@ class ScanMatch {
   /// a new custom exercise under the name as written.
   final String? existingName;
 
-  const ScanMatch.existing(String name) : existingName = name;
-  const ScanMatch.created() : existingName = null;
+  /// Close names to offer in place of creating a new exercise.
+  final List<String> suggestions;
+
+  const ScanMatch.existing(String name)
+    : existingName = name,
+      suggestions = const [];
+  const ScanMatch.created({this.suggestions = const []}) : existingName = null;
 
   bool get isNew => existingName == null;
 }

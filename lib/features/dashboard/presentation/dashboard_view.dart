@@ -268,6 +268,14 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   ],
                 ],
               ),
+              // First, in both designs: a workout waiting to be added.
+              if (!editMode)
+                MissedWorkoutCard(
+                  padding: EdgeInsets.only(
+                    top: HxSpace.x4,
+                    bottom: calmHome ? HxSpace.x4 : 0,
+                  ),
+                ),
               if (calmHome)
                 const HomeMakeoverHeader()
               else
@@ -278,7 +286,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   gapBelow: 24,
                 ),
               const WeeklyReportReadyCard(),
-              if (!editMode) const MissedWorkoutCard(),
               if (!editMode) const TrainingCoachingPanel(),
               if (!editMode) const CoachLineCard(),
               // Config-driven widget grid (§18): each slot is a renderer or a

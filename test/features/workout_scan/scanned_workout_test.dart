@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 
 Map<String, dynamic> _reading({String? unit = 'kg'}) => {
@@ -134,6 +135,46 @@ void main() {
       expect(imported.startedAt.isBefore(end), isTrue);
       final minutes = end.difference(imported.startedAt).inMinutes;
       expect(minutes, inInclusiveRange(15, 120));
+    });
+
+    test('a window gives exact times and calories, no estimate', () {
+      final window = ScanWindow(
+        startedAt: DateTime(2026, 12, 20, 16),
+        endedAt: DateTime(2026, 12, 20, 17, 5),
+        caloriesKcal: 412,
+      );
+      final w = ScannedWorkout.fromResult(
+        _reading(),
+      ).toImportedWorkout(endedAt: end, title: 'Push', window: window);
+      expect(
+        (w.startedAt, w.endedAt, w.caloriesKcal),
+        (window.startedAt, window.endedAt, 412),
+      );
+    });
+
+    test('without a window ten sets are estimated at 25 minutes', () {
+      const draft = ScannedWorkout(
+        exercises: [
+          ScannedExercise(
+            name: 'Row',
+            sets: [
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+              ScannedSet(reps: 1),
+            ],
+          ),
+        ],
+      );
+      final w = draft.toImportedWorkout(endedAt: end, title: 'x');
+      expect(end.difference(w.startedAt), const Duration(minutes: 25));
+      expect(w.caloriesKcal, isNull);
     });
 
     test('a long routine is capped at two hours', () {

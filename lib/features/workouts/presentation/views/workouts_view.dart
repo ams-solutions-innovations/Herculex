@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
-import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_content_width.dart';
@@ -18,16 +17,16 @@ import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/day_detail_sheet.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
+import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/history_months.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
-import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/templates_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/history_month_slivers.dart';
+import 'package:herculex/features/workouts/presentation/widgets/session_tile.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
-import 'package:intl/intl.dart';
 
 /// Widest the live workout grows in a wide window.
 const _kLoggingMaxWidth = 960.0;
@@ -147,6 +146,7 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
               child: HxContentWidth(
                 maxWidth: _kListMaxWidth,
                 child: _RecentTab(
+                  active: _segment == 0,
                   onSelectTab: (i) => setState(() => _segment = i),
                 ),
               ),
@@ -234,16 +234,27 @@ class _PinnedTabsDelegate extends SliverPersistentHeaderDelegate {
 class _RecentTab extends ConsumerStatefulWidget {
   final ValueChanged<int>? onSelectTab;
 
-  const _RecentTab({this.onSelectTab});
+  /// Whether Sessions is the segment on screen.
+  final bool active;
+
+  const _RecentTab({this.onSelectTab, this.active = true});
 
   @override
   ConsumerState<_RecentTab> createState() => _RecentTabState();
 }
 
 class _RecentTabState extends ConsumerState<_RecentTab> {
-  /// Long-pressing any row arms delete mode for the whole list; tapping
-  /// anywhere outside a row disarms it again.
+  /// Long-pressing any row arms delete mode for the whole list. Done, a tap,
+  /// the back button or leaving the list disarms it again.
   bool _deleteMode = false;
+
+  void _exitDeleteMode() => setState(() => _deleteMode = false);
+
+  @override
+  void didUpdateWidget(_RecentTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active) _deleteMode = false;
+  }
 
   /// Weeks expanded in the history list, keyed by `(month, weekStart)` so a
   /// week split across two months expands independently inside each month.
@@ -491,50 +502,143 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
     final canStart = ref.watch(platformCapabilitiesProvider).hasLiveWorkout;
     final now = ref.watch(clockProvider).now();
     _ensureActiveWeekExpanded(now);
+    ref.listen(mainTabIndexProvider, (_, _) {
+      if (_deleteMode) _exitDeleteMode();
+    });
 
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: _deleteMode ? () => setState(() => _deleteMode = false) : null,
-      child: recent.when(
-        data: (sessions) => sessions.isEmpty
-            ? LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= HxBreakpoints.rail;
-                  if (isWide) {
-                    return _DesktopStarterDashboard(
+    return PopScope(
+      canPop: !_deleteMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _exitDeleteMode();
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: _deleteMode ? _exitDeleteMode : null,
+        child: recent.when(
+          data: (sessions) => sessions.isEmpty
+              ? LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= HxBreakpoints.rail;
+                    if (isWide) {
+                      return _DesktopStarterDashboard(
+                        onSelectTab: widget.onSelectTab,
+                        onStartEmptyWorkout: () =>
+                            _startEmptyWorkout(context, ref),
+                        canStart: canStart,
+                      );
+                    }
+                    return _MobileEmptySessions(
                       onSelectTab: widget.onSelectTab,
                       onStartEmptyWorkout: () =>
                           _startEmptyWorkout(context, ref),
                       canStart: canStart,
                     );
-                  }
-                  return _MobileEmptySessions(
-                    onSelectTab: widget.onSelectTab,
-                    onStartEmptyWorkout: () => _startEmptyWorkout(context, ref),
-                    canStart: canStart,
-                  );
-                },
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide =
-                      constraints.maxWidth >= HxBreakpoints.twoColumns;
-                  Widget tile(WorkoutSessionData session) => _SessionTile(
-                    session: session,
-                    deleteMode: _deleteMode,
-                    onLongPress: () => setState(() => _deleteMode = true),
-                    onDelete: () => _confirmDelete(session),
-                    isGrid: isWide,
-                  );
-                  final months = groupByMonth(
-                    sessions,
-                    startOf: (s) => s.startedAt,
-                    lengthOf: (s) => s.endedAt?.difference(s.startedAt),
-                  );
-                  if (!isWide) {
+                  },
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide =
+                        constraints.maxWidth >= HxBreakpoints.twoColumns;
+                    Widget tile(WorkoutSessionData session) => SessionTile(
+                      session: session,
+                      deleteMode: _deleteMode,
+                      onOpen: () =>
+                          context.push(AppPaths.workoutHistory(session.id)),
+                      onEnterDelete: () => setState(() => _deleteMode = true),
+                      onExitDelete: _exitDeleteMode,
+                      onDelete: () => _confirmDelete(session),
+                      isGrid: isWide,
+                    );
+                    final months = groupByMonth(
+                      sessions,
+                      startOf: (s) => s.startedAt,
+                      lengthOf: (s) => s.endedAt?.difference(s.startedAt),
+                    );
+                    if (!isWide) {
+                      return CustomScrollView(
+                        slivers: [
+                          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                          if (_deleteMode)
+                            HistoryDeleteHeading(onDone: _exitDeleteMode),
+                          ...historyMonthSlivers(
+                            months: months,
+                            rows: (month) {
+                              final weeks = groupByWeek(
+                                month.items,
+                                startOf: (s) => s.startedAt,
+                                lengthOf: (s) =>
+                                    s.endedAt?.difference(s.startedAt),
+                              );
+                              return SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                sliver: SliverList.builder(
+                                  itemCount: weeks.length,
+                                  itemBuilder: (_, i) => _buildWeekSection(
+                                    context,
+                                    month: month.month,
+                                    week: weeks[i],
+                                    now: now,
+                                    tile: tile,
+                                    isWide: false,
+                                    crossAxisCount: 1,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height:
+                                  120 + MediaQuery.paddingOf(context).bottom,
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    // Wide window: responsive 2 or 3 columns of history instead of one long
+                    // list down the middle of the screen.
+                    final crossAxisCount = constraints.maxWidth >= 1140 ? 3 : 2;
                     return CustomScrollView(
                       slivers: [
-                        const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                        if (_deleteMode)
+                          HistoryDeleteHeading(onDone: _exitDeleteMode),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                          sliver: SliverToBoxAdapter(
+                            child: Row(
+                              children: [
+                                Text(
+                                  '${sessions.length} Completed ${sessions.length == 1 ? 'Workout' : 'Workouts'}',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (canStart)
+                                  FilledButton.tonalIcon(
+                                    onPressed: () =>
+                                        _startEmptyWorkout(context, ref),
+                                    icon: const Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Start Workout'),
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                         ...historyMonthSlivers(
                           months: months,
                           rows: (month) {
@@ -545,9 +649,7 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                   s.endedAt?.difference(s.startedAt),
                             );
                             return SliverPadding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
                               sliver: SliverList.builder(
                                 itemCount: weeks.length,
                                 itemBuilder: (_, i) => _buildWeekSection(
@@ -556,8 +658,8 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                   week: weeks[i],
                                   now: now,
                                   tile: tile,
-                                  isWide: false,
-                                  crossAxisCount: 1,
+                                  isWide: true,
+                                  crossAxisCount: crossAxisCount,
                                 ),
                               ),
                             );
@@ -570,89 +672,17 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                         ),
                       ],
                     );
-                  }
-                  // Wide window: responsive 2 or 3 columns of history instead of one long
-                  // list down the middle of the screen.
-                  final crossAxisCount = constraints.maxWidth >= 1140 ? 3 : 2;
-                  return CustomScrollView(
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                        sliver: SliverToBoxAdapter(
-                          child: Row(
-                            children: [
-                              Text(
-                                '${sessions.length} Completed ${sessions.length == 1 ? 'Workout' : 'Workouts'}',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const Spacer(),
-                              if (canStart)
-                                FilledButton.tonalIcon(
-                                  onPressed: () =>
-                                      _startEmptyWorkout(context, ref),
-                                  icon: const Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Start Workout'),
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      ...historyMonthSlivers(
-                        months: months,
-                        rows: (month) {
-                          final weeks = groupByWeek(
-                            month.items,
-                            startOf: (s) => s.startedAt,
-                            lengthOf: (s) => s.endedAt?.difference(s.startedAt),
-                          );
-                          return SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-                            sliver: SliverList.builder(
-                              itemCount: weeks.length,
-                              itemBuilder: (_, i) => _buildWeekSection(
-                                context,
-                                month: month.month,
-                                week: weeks[i],
-                                now: now,
-                                tile: tile,
-                                isWide: true,
-                                crossAxisCount: crossAxisCount,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: 120 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-        error: (e, _) => Center(child: HxLoadError(e)),
-        loading: () => const Center(child: CircularProgressIndicator()),
+                  },
+                ),
+          error: (e, _) => Center(child: HxLoadError(e)),
+          loading: () => const Center(child: CircularProgressIndicator()),
+        ),
       ),
     );
   }
 
   Future<void> _confirmDelete(WorkoutSessionData session) async {
-    final label = _displayName(session);
+    final label = sessionDisplayName(session);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1675,160 +1705,3 @@ class _MobileEmptySessions extends StatelessWidget {
 
 /// The session's own name, falling back to the date when it was never named —
 /// so the list reads "Push Day", not the same date twice over.
-String _displayName(WorkoutSessionData session) {
-  final name = session.name?.trim() ?? '';
-  if (name.isNotEmpty) {
-    return name;
-  }
-  return DateFormat('EEE, MMM d').format(session.startedAt);
-}
-
-class _SessionTile extends ConsumerWidget {
-  final WorkoutSessionData session;
-  final bool deleteMode;
-  final VoidCallback onLongPress;
-  final VoidCallback onDelete;
-  final bool isGrid;
-
-  const _SessionTile({
-    required this.session,
-    required this.deleteMode,
-    required this.onLongPress,
-    required this.onDelete,
-    this.isGrid = false,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final hx = context.hx;
-    final duration = session.endedAt?.difference(session.startedAt);
-    final durationStr = duration == null
-        ? ''
-        : duration.inHours > 0
-        ? '${duration.inHours}h ${duration.inMinutes.remainder(60)}m'
-        : '${duration.inMinutes}m';
-
-    final sessionExercisesAsync = ref.watch(
-      sessionExercisesProvider(session.id),
-    );
-    final catalogAsync = ref.watch(
-      exerciseCatalogProvider(const ExerciseCatalogFilter()),
-    );
-
-    final sessionCatalogs = <ExerciseCatalogData>[];
-    if (sessionExercisesAsync.asData?.value != null &&
-        catalogAsync.asData?.value != null) {
-      final rows = sessionExercisesAsync.asData!.value;
-      final catalog = catalogAsync.asData!.value;
-      final catalogById = {for (final e in catalog) e.id: e};
-      for (final r in rows) {
-        final ex = catalogById[r.exerciseId];
-        if (ex != null) {
-          sessionCatalogs.add(ex);
-        }
-      }
-    }
-
-    final displayName = _displayName(session);
-    final sessionIcon = WorkoutIconGenerator.resolveSessionIcon(
-      storedIcon: session.icon,
-      sessionName: displayName,
-      exercises: sessionCatalogs,
-    );
-
-    final listTile = ListTile(
-      contentPadding: EdgeInsets.fromLTRB(
-        isGrid ? 12 : 16,
-        isGrid ? 4 : 6,
-        isGrid ? 14 : 14,
-        isGrid ? 4 : 6,
-      ),
-      onTap: deleteMode
-          ? onDelete
-          : () => context.push(AppPaths.workoutHistory(session.id)),
-      onLongPress: onLongPress,
-      leading: WorkoutIconBadge(
-        icon: sessionIcon,
-        size: isGrid ? 42 : 44,
-        circular: true,
-        tooltip: deleteMode ? null : 'Change icon',
-        onTap: deleteMode
-            ? null
-            : () async {
-                final picked = await WorkoutIconPickerSheet.show(
-                  context,
-                  currentIcon: sessionIcon,
-                  title: 'Workout Icon',
-                  subtitle: displayName,
-                );
-                if (picked != null) {
-                  await ref
-                      .read(workoutsRepositoryProvider)
-                      .updateSessionIcon(session.id, picked);
-                }
-              },
-      ),
-      title: Text(
-        displayName,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: hx.onSurface,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
-        [
-          DateFormat('EEE, MMM d').format(session.startedAt),
-          formatClockTime(context, session.startedAt),
-          if (durationStr.isNotEmpty) durationStr,
-        ].join(' • '),
-        style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: deleteMode
-          ? IconButton(
-              icon: Icon(
-                Icons.close,
-                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
-              ),
-              tooltip: 'Delete workout',
-              onPressed: onDelete,
-            )
-          : Icon(Icons.chevron_right_rounded, size: 20, color: hx.outline),
-    );
-
-    if (!isGrid) {
-      return Material(
-        color: deleteMode
-            ? context
-                  .hxSwap(Colors.redAccent, (hx) => hx.danger)
-                  .withValues(alpha: 0.08)
-            : Colors.transparent,
-        child: listTile,
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: hx.surfaceContainer.withValues(alpha: hx.isDark ? 0.55 : 0.7),
-        borderRadius: HxRadius.mdAll,
-        border: Border.all(
-          color: deleteMode
-              ? context
-                    .hxSwap(Colors.redAccent, (hx) => hx.danger)
-                    .withValues(alpha: 0.65)
-              : hx.outlineVariant.withValues(alpha: hx.isDark ? 0.35 : 0.5),
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: HxRadius.mdAll,
-        clipBehavior: Clip.antiAlias,
-        child: listTile,
-      ),
-    );
-  }
-}

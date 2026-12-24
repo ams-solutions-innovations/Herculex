@@ -7,6 +7,7 @@
 library;
 
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 
 const _kgPerLb = 0.45359237;
 
@@ -86,10 +87,18 @@ class ScannedWorkout {
   /// How many of the images sent the reading is based on.
   final int photosAnalyzed;
 
+  /// When the workout began, if the text it was read from says so.
+  final DateTime? startedAt;
+
+  /// Whether Herculex AI read it, and so may have misread a number.
+  final bool readByAi;
+
   const ScannedWorkout({
     this.title,
     this.exercises = const [],
     this.photosAnalyzed = 0,
+    this.startedAt,
+    this.readByAi = false,
   });
 
   /// Reads the `workout_plan_photo` result. Lenient on purpose: the function
@@ -124,6 +133,7 @@ class ScannedWorkout {
       title: _text(result['title']),
       exercises: List.unmodifiable(exercises),
       photosAnalyzed: _int(result['photosAnalyzed']) ?? 0,
+      readByAi: true,
     );
   }
 
@@ -144,6 +154,8 @@ class ScannedWorkout {
     title: clearTitle ? null : title ?? this.title,
     exercises: exercises ?? this.exercises,
     photosAnalyzed: photosAnalyzed,
+    startedAt: startedAt,
+    readByAi: readByAi,
   );
 
   ScannedWorkout withoutExercise(int index) => copyWith(
@@ -160,13 +172,23 @@ class ScannedWorkout {
     ],
   );
 
-  /// The workout as a finished session ending at [endedAt]. A screenshot
-  /// carries no times, so the start is an estimate from the number of sets,
-  /// between 15 minutes and 2 hours. Sets with nothing in them are left out,
-  /// and so is an exercise that has none left.
+  /// How long the loggable sets likely took, between 15 minutes and 2 hours.
+  Duration get estimatedLength {
+    final sets = exercises.fold(0, (sum, e) => sum + e.loggableSets.length);
+    final length = Duration(minutes: (sets * _minutesPerSet).round());
+    if (length < _shortestWorkout) return _shortestWorkout;
+    return length > _longestWorkout ? _longestWorkout : length;
+  }
+
+  /// The workout as a finished session. With a [window] its times and
+  /// calories are used as they are. Without one it ends at [endedAt], and the
+  /// start is an estimate from the number of sets, between 15 minutes and
+  /// 2 hours. Sets with nothing in them are left out, and so is an exercise
+  /// that has none left.
   ImportedWorkout toImportedWorkout({
     required DateTime endedAt,
     required String title,
+    ScanWindow? window,
   }) {
     final imported = <ImportedExercise>[
       for (final exercise in exercises)
@@ -184,14 +206,11 @@ class ScannedWorkout {
             ],
           ),
     ];
-    final sets = imported.fold(0, (sum, e) => sum + e.sets.length);
-    var duration = Duration(minutes: (sets * _minutesPerSet).round());
-    if (duration < _shortestWorkout) duration = _shortestWorkout;
-    if (duration > _longestWorkout) duration = _longestWorkout;
     return ImportedWorkout(
       title: title,
-      startedAt: endedAt.subtract(duration),
-      endedAt: endedAt,
+      startedAt: window?.startedAt ?? endedAt.subtract(estimatedLength),
+      endedAt: window?.endedAt ?? endedAt,
+      caloriesKcal: window?.caloriesKcal,
       exercises: imported,
     );
   }

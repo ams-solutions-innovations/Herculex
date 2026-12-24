@@ -4,7 +4,31 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:intl/intl.dart';
 
-/// Both pickers must confirm before a time is changed.
+/// Asks for a date, then a time. Null when either picker is closed, so both
+/// must be confirmed before anything changes. Today with a time still to come
+/// can be picked: whoever saves the value refuses it.
+Future<DateTime?> pickPastDateTime(
+  BuildContext context, {
+  required DateTime initial,
+  required DateTime now,
+}) async {
+  final day = await showDatePicker(
+    context: context,
+    currentDate: now,
+    initialDate: initial.isAfter(now) ? now : initial,
+    firstDate: DateTime(1),
+    lastDate: now,
+  );
+  if (!context.mounted || day == null) return null;
+  final time = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initial),
+  );
+  if (time == null) return null;
+  return DateTime(day.year, day.month, day.day, time.hour, time.minute);
+}
+
+/// A date and time shown in one row, both editable.
 class FastTimeTile extends ConsumerWidget {
   const FastTimeTile({
     super.key,
@@ -30,25 +54,13 @@ class FastTimeTile extends ConsumerWidget {
     trailing: const Icon(Icons.edit_outlined, size: 18),
     onTap: onPicked == null
         ? null
-        : () => _pick(context, ref.read(clockProvider).now()),
+        : () async {
+            final picked = await pickPastDateTime(
+              context,
+              initial: time,
+              now: ref.read(clockProvider).now(),
+            );
+            if (picked != null && context.mounted) onPicked?.call(picked);
+          },
   );
-
-  Future<void> _pick(BuildContext context, DateTime now) async {
-    final day = await showDatePicker(
-      context: context,
-      currentDate: now,
-      initialDate: time.isAfter(now) ? now : time,
-      firstDate: DateTime(1),
-      lastDate: now,
-    );
-    if (!context.mounted || day == null) return;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(time),
-    );
-    if (!context.mounted || picked == null) return;
-    onPicked?.call(
-      DateTime(day.year, day.month, day.day, picked.hour, picked.minute),
-    );
-  }
 }

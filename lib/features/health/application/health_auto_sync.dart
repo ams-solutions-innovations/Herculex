@@ -8,6 +8,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/health/application/health_weight_sync.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/application/sleep_outlook_scheduling.dart';
+import 'package:herculex/features/workout_import/application/health_import_providers.dart';
 
 /// How stale the last sync may get before a resume or tick triggers a new one.
 const healthAutoSyncMinInterval = Duration(minutes: 15);
@@ -63,7 +64,11 @@ final healthAutoSyncProvider = Provider<void>((ref) {
     }
   }
 
-  final observer = _ResumeObserver(() => unawaited(sync()));
+  final observer = _ResumeObserver(() {
+    // Outside the sync's limit: the Home card's read is cheap.
+    ref.read(healthWorkoutsRefreshProvider.notifier).state++;
+    unawaited(sync());
+  });
   WidgetsBinding.instance.addObserver(observer);
   final timer = Timer.periodic(healthAutoSyncPeriod, (_) => unawaited(sync()));
   ref.onDispose(() {

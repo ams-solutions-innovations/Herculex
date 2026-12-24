@@ -129,6 +129,7 @@ const hevyExerciseTargets = <String, HevyExerciseTarget>{
   'straight arm lat pulldown (cable)': HevyExerciseTarget(
     'straight-arm-pulldown',
   ),
+  'pullover (dumbbell)': HevyExerciseTarget('dumbbell-pullover'),
   'pull up': HevyExerciseTarget('pull-up'),
   'pull up (weighted)': HevyExerciseTarget('pull-up'),
   'negative pull up': HevyExerciseTarget('negative-pull-up'),
@@ -185,6 +186,9 @@ const hevyExerciseTargets = <String, HevyExerciseTarget>{
   ),
   'skullcrusher (barbell)': HevyExerciseTarget('skullcrusher'),
   'skullcrusher (dumbbell)': HevyExerciseTarget('dumbbell-skullcrusher'),
+  'triceps extension (dumbbell)': HevyExerciseTarget(
+    'overhead-dumbbell-tricep',
+  ),
   'triceps kickback (dumbbell)': HevyExerciseTarget('dumbbell-tricep-kickback'),
   'triceps kickback (cable)': HevyExerciseTarget('cable-tricep-kickback'),
   'seated dip machine': HevyExerciseTarget('seated-dip-machine'),
@@ -195,6 +199,8 @@ const hevyExerciseTargets = <String, HevyExerciseTarget>{
   'pause squat (barbell)': HevyExerciseTarget('paused-squat'),
   'front squat': HevyExerciseTarget('front-squat'),
   'goblet squat': HevyExerciseTarget('goblet-squat'),
+  'kettlebell goblet squat': HevyExerciseTarget('goblet-squat'),
+  'thruster (kettlebell)': HevyExerciseTarget('kettlebell-thruster'),
   'hack squat (machine)': HevyExerciseTarget('hack-squat-machine'),
   'leg press (machine)': HevyExerciseTarget('leg-press'),
   'bulgarian split squat': HevyExerciseTarget('bulgarian-split-squat'),

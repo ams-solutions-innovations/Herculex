@@ -12,6 +12,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
@@ -149,6 +150,14 @@ class TemplatesView extends ConsumerWidget {
               icon: Icons.photo_library_outlined,
               label: 'Photos',
               onTap: () => context.push(AppRoutes.workoutScan),
+            ),
+            _IconPill(
+              icon: Icons.content_paste,
+              label: 'Paste',
+              onTap: () => context.push(
+                AppRoutes.workoutScan,
+                extra: const WorkoutScanArgs(startWithText: true),
+              ),
             ),
           ],
         ),

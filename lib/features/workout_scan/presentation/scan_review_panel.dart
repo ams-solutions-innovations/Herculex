@@ -4,10 +4,13 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/application/workout_scan_controller.dart';
 import 'package:herculex/features/workout_scan/domain/scan_match.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/features/workout_scan/presentation/scan_exercise_sheet.dart';
+import 'package:herculex/features/workout_scan/presentation/scan_suggestions.dart';
+import 'package:herculex/features/workout_scan/presentation/scan_times_row.dart';
 import 'package:intl/intl.dart';
 
 /// Step two: what the AI read, to check and correct. Both buttons at the
@@ -83,6 +86,8 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
     final controller = ref.read(workoutScanControllerProvider.notifier);
     final weight = ref.watch(weightFormatProvider);
     final busy = review.busy;
+    final fromText = review.source == ImportSource.text;
+    final window = review.window;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -91,8 +96,8 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
               ? 'Nothing left to save.'
               : '${_plural(draft.exercises.length, 'exercise')} · '
                     '${_plural(draft.setCount, 'set')}. Check it against your '
-                    'screenshots: Herculex AI can misread a number. Nothing '
-                    'is saved until you choose below.',
+                    '${_source(fromText, draft.readByAi)} Nothing is saved '
+                    'until you choose below.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: HxSpace.x4),
@@ -117,6 +122,15 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
               weight: weight,
               onEdit: busy ? null : () => _edit(i),
               onRemove: busy ? null : () => controller.removeExercise(i),
+              suggestions:
+                  fromText &&
+                      (review.matches.elementAtOrNull(i)?.isNew ?? false)
+                  ? ScanSuggestions(
+                      index: i,
+                      suggestions: review.matches[i].suggestions,
+                      enabled: !busy,
+                    )
+                  : null,
             ),
           ),
         if (review.notice case final notice?) ...[
@@ -126,6 +140,10 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
             key: const ValueKey('scan-notice'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
+        ],
+        if (window != null) ...[
+          const SizedBox(height: HxSpace.x2),
+          ScanTimesRow(review: review, window: window),
         ],
         const SizedBox(height: HxSpace.x4),
         FilledButton(
@@ -141,19 +159,20 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
               : () => controller.logAsWorkout(endedAt: _endedAt),
           child: const Text('Log as workout'),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const ValueKey('scan-when'),
-            onPressed: busy ? null : _pickTime,
-            icon: const Icon(Icons.schedule, size: 18),
-            label: Text(
-              _endedAt == null
-                  ? 'Logged as finished now'
-                  : 'Logged as finished ${DateFormat('d MMM, HH:mm').format(_endedAt!)}',
+        if (window == null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('scan-when'),
+              onPressed: busy ? null : _pickTime,
+              icon: const Icon(Icons.schedule, size: 18),
+              label: Text(
+                _endedAt == null
+                    ? 'Logged as finished now'
+                    : 'Logged as finished ${DateFormat('d MMM, HH:mm').format(_endedAt!)}',
+              ),
             ),
           ),
-        ),
         TextButton(
           onPressed: busy ? null : controller.reset,
           child: const Text('Start over'),
@@ -167,6 +186,12 @@ class _ScanReviewPanelState extends ConsumerState<ScanReviewPanel> {
     );
   }
 
+  /// What to check the draft against, and whether the AI may have slipped.
+  static String _source(bool fromText, bool readByAi) {
+    if (!fromText) return 'screenshots: Herculex AI can misread a number.';
+    return readByAi ? 'text: Herculex AI can misread a number.' : 'text.';
+  }
+
   static String _plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
 }
 
@@ -178,8 +203,10 @@ class _ExerciseCard extends StatelessWidget {
     required this.weight,
     required this.onEdit,
     required this.onRemove,
+    this.suggestions,
   });
 
+  final Widget? suggestions;
   final ScannedExercise exercise;
   final ScanMatch? match;
   final WeightFormat weight;
@@ -227,6 +254,7 @@ class _ExerciseCard extends StatelessWidget {
                   const SizedBox(height: HxSpace.x1),
                   Text(notes, style: theme.textTheme.bodySmall),
                 ],
+                ?suggestions,
               ],
             ),
           ),

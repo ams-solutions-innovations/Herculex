@@ -323,37 +323,45 @@ class WorkoutImportRepository {
     return _ImportPlan(fresh, alreadyImported, overlapping);
   }
 
-  /// Health summaries that [fresh] describes in full: mostly the same time,
-  /// and nothing added to them since. Empty for a health import.
+  /// Imported health summaries with nothing added to them since: no exercise
+  /// and no photo. These are the ones an import may replace.
+  Future<List<WorkoutSessionData>> emptyHealthSummaries() async {
+    final candidates = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.endedAt.isNotNull() & s.deletedAt.isNull())).get();
+    final empty = <WorkoutSessionData>[];
+    for (final session in candidates) {
+      if (!(importSourceOf(session.notes)?.isHealth ?? false)) continue;
+      if (session.photoPath != null) continue;
+      final exercises = await (_db.select(
+        _db.workoutExercises,
+      )..where((e) => e.sessionId.equals(session.id))).get();
+      if (exercises.isEmpty) empty.add(session);
+    }
+    return empty;
+  }
+
+  /// Empty health summaries that [fresh] describes in full: mostly the same
+  /// time. Empty for a health import.
   Future<List<WorkoutSessionData>> _replacedSummaries(
     ImportSource source,
     List<ImportedWorkout> fresh,
   ) async {
     if (source.isHealth || fresh.isEmpty) return const [];
-    final candidates = await (_db.select(
-      _db.workoutSessions,
-    )..where((s) => s.endedAt.isNotNull() & s.deletedAt.isNull())).get();
-    final replaced = <WorkoutSessionData>[];
-    for (final session in candidates) {
-      if (!(importSourceOf(session.notes)?.isHealth ?? false)) continue;
-      if (session.photoPath != null) continue;
-      final covered = fresh.any(
-        (w) =>
-            overlapShare(
-              session.startedAt,
-              session.endedAt!,
-              w.startedAt,
-              w.endedAt,
-            ) >=
-            0.5,
-      );
-      if (!covered) continue;
-      final exercises = await (_db.select(
-        _db.workoutExercises,
-      )..where((e) => e.sessionId.equals(session.id))).get();
-      if (exercises.isEmpty) replaced.add(session);
-    }
-    return replaced;
+    return [
+      for (final session in await emptyHealthSummaries())
+        if (fresh.any(
+          (w) =>
+              overlapShare(
+                session.startedAt,
+                session.endedAt!,
+                w.startedAt,
+                w.endedAt,
+              ) >=
+              0.5,
+        ))
+          session,
+    ];
   }
 
   Future<List<ReplacePair>> _replacePairs(

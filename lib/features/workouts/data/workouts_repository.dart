@@ -823,6 +823,11 @@ class WorkoutsRepository {
     }
   }
 
+  /// The session the importer wrote under [uuid].
+  Future<WorkoutSessionData?> sessionByUuid(String uuid) => (_db.select(
+    _db.workoutSessions,
+  )..where((t) => t.sessionUuid.equals(uuid))).getSingleOrNull();
+
   Future<void> updateSessionPhoto(int sessionId, String? photoPath) async {
     final existing = await (_db.select(
       _db.workoutSessions,

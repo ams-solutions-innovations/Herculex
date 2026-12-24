@@ -90,7 +90,13 @@ class HealthWorkoutImporter {
 /// How far back the Home card looks for a workout Herculex does not have.
 const _suggestionDays = 7;
 
-/// The last week of the health store, read again after each health sync.
+/// Counts the returns to the app. The Home card reads the health store again
+/// on each one: a workout finished just after a sync would otherwise stay
+/// hidden until the next sync, up to 15 minutes later.
+final healthWorkoutsRefreshProvider = StateProvider<int>((ref) => 0);
+
+/// The last week of the health store, read again after each health sync and
+/// each return to the app.
 /// Empty without this account's own grant: the card never prompts.
 final _recentHealthWorkoutsProvider =
     FutureProvider.autoDispose<List<HealthWorkout>>((ref) async {
@@ -99,6 +105,7 @@ final _recentHealthWorkoutsProvider =
       }
       if (!ref.watch(healthServiceProvider).hasOwnGrant) return const [];
       ref.watch(lastHealthSyncTimestampProvider);
+      ref.watch(healthWorkoutsRefreshProvider);
       try {
         final read = await ref
             .watch(healthWorkoutImporterProvider)

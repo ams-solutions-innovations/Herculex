@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -9,6 +10,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/application/fasting_providers.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
 import 'package:herculex/features/fasting/presentation/end_fast_dialog.dart';
+import 'package:herculex/features/fasting/presentation/widgets/fast_time_tile.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
 import 'package:intl/intl.dart';
 
@@ -149,42 +151,22 @@ class ActiveFastPanel extends ConsumerWidget {
   }
 
   Future<void> _editStartTime(BuildContext context, WidgetRef ref) async {
-    final initialTime = TimeOfDay.fromDateTime(active.startedAt);
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
-    );
-    if (pickedTime == null) return;
-
-    var newStartTime = DateTime(
-      active.startedAt.year,
-      active.startedAt.month,
-      active.startedAt.day,
-      pickedTime.hour,
-      pickedTime.minute,
-    );
-    if (newStartTime.isAfter(DateTime.now())) {
-      newStartTime = newStartTime.addDays(-1);
-    }
-
     final repo = ref.read(fastingRepositoryProvider);
-    await repo.updateSessionStartTime(active.id, newStartTime);
-
-    if (!isQuickFastTarget(active.targetSeconds)) {
-      final targetTime = newStartTime.add(
-        Duration(seconds: active.targetSeconds),
-      );
-      final notifEnabled = ref
-          .read(notificationSettingsProvider)
-          .fastingGoalReachedEnabled;
-      await ref
-          .read(fastingNotificationSchedulerProvider)
-          .scheduleFastingGoal(
-            targetTime,
-            planName: 'Fasting',
-            enabled: notifEnabled,
-          );
+    final refreshGoal = ref.read(refreshFastingGoalProvider);
+    final notices = AppNotice.of(context);
+    final picked = await pickPastDateTime(
+      context,
+      initial: active.startedAt,
+      now: ref.read(clockProvider).now(),
+    );
+    if (picked == null) return;
+    try {
+      await repo.updateSessionStartTime(active.id, picked);
+    } on FormatException catch (e) {
+      notices.show(e.message, kind: AppNoticeKind.error);
+      return;
     }
+    await refreshGoal();
   }
 
   Future<void> _editTargetHours(BuildContext context, WidgetRef ref) async {

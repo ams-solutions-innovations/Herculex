@@ -1,6 +1,6 @@
 # Privacy Policy for Herculex
 
-**Last Updated:** December 1, 2026  
+**Last Updated:** December 23, 2026  
 **Publisher:** AMS Solutions, razvoj in inovacije d.o.o.  
 **Application:** Herculex (iOS, Android & Web — herculex.app)
 
@@ -46,7 +46,8 @@ Under GDPR Article 9, data concerning health requires explicit consent and heigh
 
 ### E. Camera Access & Barcode Scanning
 * **Camera stream:** Used in real time exclusively to decode food packaging barcodes (EAN/UPC).
-* The video stream is processed in-memory locally on your device and is discarded instantly. No photos or video recordings are taken or saved.
+* The video stream is processed in-memory locally on your device and is discarded instantly. The live barcode camera takes and saves no photos or video recordings.
+* **Shared product list:** If you photograph a product whose barcode we do not know and save it, its name, brand, barcode and nutrition values are added to a product list that all Herculex users can read. Your photo is not added to it. We record which account added the product so we can limit misuse and review errors; other users cannot see this. If you delete your account, that link is removed and the product stays. Foods you type in yourself, and your workouts, are not added to this list.
 
 ### F. Workout Bubble & "Display Over Other Apps" (Android only)
 * The **Workout Bubble** is an optional, off-by-default floating shortcut you can enable under Settings → App Settings. It requires Android's "Display over other apps" permission, which you grant yourself in system settings and can revoke at any time.
@@ -66,7 +67,7 @@ Under GDPR Article 9, data concerning health requires explicit consent and heigh
 
 1. **Supabase (App Backend & Database)**:
    * Provides authentication and encrypted PostgreSQL database hosting for the Herculex app (`app.herculex.app`, iOS, Android).
-   * All database tables enforce strict **Row Level Security (RLS)**, ensuring that only you (via your authenticated token) can access or edit your data.
+   * All database tables enforce strict **Row Level Security (RLS)**, ensuring that only you (via your authenticated token) can access or edit your data, except the shared product list described in section 2E.
 2. **Cloudflare (Website Hosting, D1 Waitlist Storage, Turnstile Anti-Bot & Cookieless Analytics)**:
    * Hosts `herculex.app`, executes waitlist API endpoints at the edge, and stores waitlist signup records in an isolated Cloudflare D1 database.
    * **Cloudflare Turnstile** protects the waitlist form from automated spam without tracking users across websites.
@@ -84,6 +85,8 @@ Under GDPR Article 9, data concerning health requires explicit consent and heigh
    * If you choose to analyze a Dream Physique goal or a weekly check-in, the photos are transmitted ephemerally, only after your explicit consent, to the API for physique assessment and are not stored by Herculex or used to train public AI models. Only photo metadata syncs to your account; the image files stay on your device.
 8. **AI Weekly Report (Herculex AI, powered by Google Gemini via Supabase Edge Functions)**:
    * Only if you have turned on the opt-in Weekly report, a minimised numeric summary of your week is sent to Herculex AI (powered by Google Gemini) through our Supabase edge function to write a short summary. No raw health samples, photos, notes or identifiers are sent; food names are included but sanitised. The existing daily AI quota applies. The summary is stored in your `weekly_reports` row; the transmitted data is not stored by Herculex or used to train public AI models.
+9. **AI Workout Reading (Google Gemini via Supabase Edge Functions)**:
+   * If you ask Herculex AI to read workout screenshots, or a pasted workout that your phone could not read by itself, those images or that text are transmitted ephemerally to the API to pick out exercises and sets. They are not stored by Herculex or used to train public AI models. Text copied from Hevy is read on your phone and is not sent.
 
 ---
 

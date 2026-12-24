@@ -41,6 +41,7 @@ class SupabaseGeminiBackend
         GeminiBackend,
         FoodPhotosBackend,
         WorkoutPhotosBackend,
+        WorkoutTextBackend,
         PhysiqueCheckInBackend,
         WeeklyReportBackend,
         SleepCoachBackend {
@@ -79,6 +80,12 @@ class SupabaseGeminiBackend
       'images': payload,
       'userNote': userNote,
     });
+    return _resultMap(data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> analyzeWorkoutText(String text) async {
+    final data = await _invoke({'kind': 'workout_plan_text', 'text': text});
     return _resultMap(data);
   }
 

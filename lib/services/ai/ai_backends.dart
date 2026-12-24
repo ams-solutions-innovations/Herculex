@@ -39,6 +39,12 @@ abstract interface class FoodPhotosBackend {
   });
 }
 
+/// Reads a pasted workout the app's own reader did not understand. The reply
+/// has the shape of a screenshot reading, and is a draft the user reviews.
+abstract interface class WorkoutTextBackend {
+  Future<Map<String, dynamic>> analyzeWorkoutText(String text);
+}
+
 /// Reads screenshots of one workout (a routine from another app, a plan from
 /// social media) in a single request. The reading is a draft the user
 /// reviews: the AI never writes to the database.

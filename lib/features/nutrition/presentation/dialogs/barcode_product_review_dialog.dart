@@ -11,6 +11,7 @@ import 'package:herculex/features/nutrition/application/nutrition_providers.dart
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 import 'package:herculex/features/nutrition/data/product_catalogue_repository.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/barcode_review_error.dart';
 
 /// Shown after [GeminiFoodAnalyzerService.analyzeBarcodeProduct] returns for
 /// a barcode the app didn't already know: the model's guess is editable, the
@@ -325,7 +326,7 @@ class _BarcodeProductReviewDialogState
                   ),
                   const SizedBox(height: 16),
                   if (_error != null) ...[
-                    _ErrorPanel(error: _error!),
+                    BarcodeReviewError(error: _error!),
                     const SizedBox(height: 16),
                   ],
                   if (_analyzing) ...[
@@ -483,16 +484,23 @@ class _BarcodeProductReviewDialogState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Verify the data before saving — '
-                      'product will be added to the shared database for all users.',
+                      'Check the values before saving.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.secondary,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
+                    Text(
+                      'Other Herculex users will see this product. Your photo '
+                      'and your name are not shared.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 50,
+                      ),
                       child: FilledButton(
                         onPressed: _saving ? null : _saveAndPublish,
                         style: FilledButton.styleFrom(
@@ -517,46 +525,6 @@ class _BarcodeProductReviewDialogState
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorPanel extends StatelessWidget {
-  const _ErrorPanel({required this.error});
-
-  final String error;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.hxSwap(
-          Colors.red.shade900.withValues(alpha: 0.2),
-          (hx) => hx.danger.withValues(alpha: 0.10),
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline,
-            color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              error,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/fasting/domain/fasting_plan.dart';
+import 'package:herculex/features/fasting/presentation/widgets/fast_time_tile.dart';
 import 'package:herculex/features/fasting/presentation/widgets/fasting_plan_picker_sheet.dart';
 import 'package:intl/intl.dart';
 
@@ -14,7 +16,7 @@ import 'package:intl/intl.dart';
 /// Fast selection (both normal intermittent and prolonged multi-day fasts)
 /// is presented in a modal bottom sheet ([FastingPlanPickerSheet]) to keep the
 /// fasting screen focused and uncluttered.
-class StartFastPanel extends StatelessWidget {
+class StartFastPanel extends ConsumerWidget {
   const StartFastPanel({
     super.key,
     required this.selectedPlan,
@@ -33,7 +35,7 @@ class StartFastPanel extends StatelessWidget {
   final ValueChanged<DateTime?> onCustomStartTimeChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final hx = context.hx;
     final startTimeDisplay = customStartTime != null
@@ -273,7 +275,8 @@ class StartFastPanel extends StatelessWidget {
 
         // ── Start Time Picker ──
         InkWell(
-          onTap: () => _pickCustomStartTime(context),
+          onTap: () =>
+              _pickCustomStartTime(context, ref.read(clockProvider).now()),
           borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -439,26 +442,12 @@ class StartFastPanel extends StatelessWidget {
     if (selected != null) onCustomHoursChanged(selected);
   }
 
-  Future<void> _pickCustomStartTime(BuildContext context) async {
-    final now = DateTime.now();
-    final initialTime = TimeOfDay.fromDateTime(customStartTime ?? now);
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
+  Future<void> _pickCustomStartTime(BuildContext context, DateTime now) async {
+    final picked = await pickPastDateTime(
+      context,
+      initial: customStartTime ?? now,
+      now: now,
     );
-    if (pickedTime == null) return;
-
-    var dt = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      pickedTime.hour,
-      pickedTime.minute,
-    );
-    if (dt.isAfter(now)) {
-      // A time later today can only mean the fast began yesterday at that time.
-      dt = dt.addDays(-1);
-    }
-    onCustomStartTimeChanged(dt);
+    if (picked != null) onCustomStartTimeChanged(picked);
   }
 }

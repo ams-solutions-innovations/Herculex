@@ -65,6 +65,10 @@ import {
   normalizeWorkoutPlanResult,
   workoutPlanPrompt,
 } from "./workout_plan_guard.ts";
+import {
+  maxWorkoutTextChars,
+  workoutPlanTextPrompt,
+} from "./workout_plan_text.ts";
 
 type GeminiKind =
   | "food_photo"
@@ -80,7 +84,8 @@ type GeminiKind =
   | "physique_checkin"
   | "labs_report"
   | "sleep_coach"
-  | "workout_plan_photo";
+  | "workout_plan_photo"
+  | "workout_plan_text";
 
 type GeminiImage = {
   mimeType?: string;
@@ -180,6 +185,9 @@ const kindLimits: Record<GeminiKind, number> = {
   workout_plan_photo: Number(
     Deno.env.get("GEMINI_LIMIT_WORKOUT_PLAN_PHOTO") ?? "15",
   ),
+  workout_plan_text: Number(
+    Deno.env.get("GEMINI_LIMIT_WORKOUT_PLAN_TEXT") ?? "15",
+  ),
 };
 
 /// Vrne dnevno mejo za `kind`; neznan ali manjkajoc `kind` pade nazaj na
@@ -208,6 +216,7 @@ const kindDisplayNames: Record<GeminiKind, string> = {
   labs_report: "Labs explanations",
   sleep_coach: "Sleep coach replies",
   workout_plan_photo: "Workout photo scans",
+  workout_plan_text: "Pasted workout readings",
 };
 
 /// Najvecja base64 dolzina ene slike (~1,9 MB izvirnika, ker je base64
@@ -484,6 +493,19 @@ export async function handleRequest(req: Request): Promise<Response> {
             ...normalizeWorkoutPlanResult(result),
             photosAnalyzed: screenshots.images.length,
           },
+          provenance: { modelVersion },
+        });
+      }
+
+      case "workout_plan_text": {
+        const { result, modelVersion } = await generateJson({
+          budget,
+          images: [],
+          promptText: workoutPlanTextPrompt(payload.text!.trim()),
+          temperature: 0.1,
+        });
+        return json({
+          result: normalizeWorkoutPlanResult(result),
           provenance: { modelVersion },
         });
       }
@@ -854,6 +876,11 @@ function missingInputError(payload: GeminiRequest): string | null {
       return payload.profileInputs && typeof payload.profileInputs === "object"
         ? null
         : "profileInputs is required.";
+    case "workout_plan_text":
+      if (!filled(payload.text)) return "Workout text is required.";
+      return payload.text!.trim().length <= maxWorkoutTextChars
+        ? null
+        : "That text is too long. Paste one workout at a time.";
     default:
       return null;
   }

@@ -11,6 +11,7 @@ import 'package:herculex/features/workout_scan/application/workout_scan_controll
 import 'package:herculex/features/workout_scan/data/workout_scan_repository.dart';
 import 'package:herculex/features/workout_scan/data/workout_scan_service.dart';
 import 'package:herculex/features/workout_scan/domain/scan_match.dart';
+import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/services/ai/ai_backend_exception.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
@@ -43,6 +44,9 @@ class _FakeService implements WorkoutScanService {
   String? note;
 
   @override
+  Future<ScannedWorkout> readText(String text) async => reply;
+
+  @override
   Future<ScannedWorkout> read({
     required List<XFile> images,
     String? userNote,
@@ -62,7 +66,10 @@ class _FakeRepo implements WorkoutScanRepository {
   Object? saveFailure;
 
   @override
-  Future<List<ScanMatch>> match(List<ScannedExercise> exercises) async {
+  Future<List<ScanMatch>> match(
+    List<ScannedExercise> exercises, {
+    ImportSource source = ImportSource.photo,
+  }) async {
     matchCalls.add([for (final e in exercises) e.name]);
     return [
       for (final e in exercises)
@@ -76,6 +83,7 @@ class _FakeRepo implements WorkoutScanRepository {
   Future<SavedScanTemplate> saveAsTemplate(
     ScannedWorkout draft, {
     required String name,
+    ImportSource source = ImportSource.photo,
   }) async {
     if (saveFailure != null) throw saveFailure!;
     templates.add((draft, name));
@@ -90,6 +98,8 @@ class _FakeRepo implements WorkoutScanRepository {
     ScannedWorkout draft, {
     required DateTime endedAt,
     required String title,
+    ImportSource source = ImportSource.photo,
+    ScanWindow? window,
   }) async {
     logged.add((draft, endedAt, title));
     return ImportOutcome(
@@ -100,6 +110,9 @@ class _FakeRepo implements WorkoutScanRepository {
       sessionUuids: loggedWorkouts == 0 ? const [] : const ['uuid-1'],
     );
   }
+
+  @override
+  Future<int?> sessionIdFor(String sessionUuid) async => 42;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
