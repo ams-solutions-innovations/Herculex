@@ -1,6 +1,6 @@
-// The wind-down screen: a slow breathing circle that is the app's only loop.
-// It stops when the screen is left, when the app goes to the background and
-// when the phone asks for no motion; "I'm done" saves nothing.
+// The wind-down screen: the guided breathing, which stops when the screen is
+// left; "I'm done" saves nothing. The guide itself is tested in
+// sleep_breathing_guide_test.dart.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,8 +65,13 @@ Widget _app({bool reduceMotion = false, String start = '/home'}) {
   );
 }
 
-/// Lets a page transition finish. `pumpAndSettle` would wait for ever while
-/// the breathing loop runs.
+Future<void> _startBreathing(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Start'));
+  await tester.tap(find.text('Start'));
+  await tester.pump();
+}
+
+/// Lets a page transition finish, without running the breathing to its end.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -86,15 +91,16 @@ void main() {
   tz.initializeTimeZones();
   tz.setLocalLocation(tz.getLocation('UTC'));
 
-  group('the breathing loop', () {
-    testWidgets('swells over 4 s and settles over 6 s', (tester) async {
+  group('the guide on this screen', () {
+    testWidgets('swells over 4 s, holds 7 and settles over 8', (tester) async {
       await tester.pumpWidget(_app(start: AppRoutes.sleepWindDown));
       await tester.pump();
+      await _startBreathing(tester);
 
       final empty = _scales(tester).last;
       await tester.pump(const Duration(seconds: 4));
       final full = _scales(tester).last;
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 15));
       final settled = _scales(tester).last;
 
       expect(empty, closeTo(SleepBreathingGuide.smallestScale, 0.02));
@@ -102,21 +108,10 @@ void main() {
       expect(settled, closeTo(SleepBreathingGuide.smallestScale, 0.02));
     });
 
-    testWidgets('the cue follows the breath', (tester) async {
-      await tester.pumpWidget(_app(start: AppRoutes.sleepWindDown));
-      await tester.pump();
-      expect(find.text('Breathe in'), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.text('Breathe out'), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.text('Breathe in'), findsOneWidget);
-    });
-
     testWidgets('only transform and opacity move', (tester) async {
       await tester.pumpWidget(_app(start: AppRoutes.sleepWindDown));
       await tester.pump();
+      await _startBreathing(tester);
       final size = tester.getSize(find.byType(SleepBreathingGuide));
 
       await tester.pump(const Duration(seconds: 2));
@@ -130,25 +125,11 @@ void main() {
       );
     });
 
-    testWidgets('stops when the app goes to the background', (tester) async {
-      await tester.pumpWidget(_app(start: AppRoutes.sleepWindDown));
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isTrue);
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
-
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isTrue);
-    });
-
     testWidgets('stops when the screen is left', (tester) async {
       await tester.pumpWidget(_app());
       await tester.tap(find.text('open'));
       await _settle(tester);
-      expect(find.byType(SleepBreathingGuide), findsOneWidget);
+      await _startBreathing(tester);
       expect(tester.hasRunningAnimations, isTrue);
 
       await tester.tap(find.text("I'm done"));
@@ -156,23 +137,6 @@ void main() {
 
       expect(find.byType(SleepBreathingGuide), findsNothing);
       expect(tester.hasRunningAnimations, isFalse);
-    });
-  });
-
-  group('Reduce Motion', () {
-    testWidgets('shows a still circle and a text cue', (tester) async {
-      await tester.pumpWidget(
-        _app(reduceMotion: true, start: AppRoutes.sleepWindDown),
-      );
-      await tester.pump();
-      final first = _scales(tester);
-
-      expect(tester.hasRunningAnimations, isFalse);
-      expect(find.text(SleepBreathingGuide.stillCue), findsOneWidget);
-      expect(find.text('Breathe in'), findsNothing);
-
-      await tester.pump(const Duration(seconds: 5));
-      expect(_scales(tester), first);
     });
   });
 
