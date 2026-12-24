@@ -1,6 +1,6 @@
 # Technical Debt
 
-Last updated: 2026-12-21
+Last updated: 2026-12-24
 
 Known shortcuts, deliberate non-fixes, and cleanup owed. Not blockers — the
 app works with these in place — but worth knowing before building on top of
@@ -68,66 +68,37 @@ them.
   (`Runner.app/Watch` is missing even though the build prints "Watch companion
   app found"). `docs/apple-watch.md` still says Runner embeds it.
 
-## Sage S4 leftovers (Simplified design)
+## Sage leftovers (Simplified design)
 
-S4 (2026-12-23) swept sleep, measurements, nutrition, workouts and profile.
-Still using Standard colours or hard to read in Sage:
+What is left after S7 (2026-12-24). Each was looked at and left for the reason
+given.
 
-- Literal colours in features S4 did not cover: dashboard 37, health 35,
-  buddy 28, fasting 24, programs 20, workout report 18, recovery 3, workout
-  scan 2 (scan of 2026-12-23; some are deliberate).
-- `AppTheme.fontBody` / `fontDisplay` call sites outside the theme (27 lines)
-  keep Manrope / Space Grotesk in Sage.
-- `hxInk` on the tinted preset chip in `duration_wheel_sheet.dart` is about
-  3.2-3.6:1.
-- `domainFasting` text by day (4.44:1) and `domainRecovery` text at night
-  (4.24:1) sit just under 4.5.
-- `hx_sticky_dismissible.dart` still uses `redAccent` with white.
-- `_DurationDialPainter.shouldRepaint` ignores `ring`, `glow`, `knobBorder`.
-- The literal guard accepts any `fixed-colour` reason and lists few shared
-  `design_system` components; only `SleepRingPainter` has a repaint test.
-- Sage `secondary` on the page is 4.02:1 (an S1 palette value).
-
-## Sage S4b leftovers (colour blocks)
-
-Seen while rebuilding the Home cards (2026-12-23). The Standard ones were there
-before and were left alone, because Standard must not change:
-
-- Standard: the workout launcher overflows a 184 px stack by 3 px.
-- Standard: the number cards overflow at text scale 2.0.
-- The fasting card ignores the card-shape setting (its radius is fixed at 28).
-- `dashboard_customize_sheet.dart` is 698 lines.
-
-From the final review, Sage only, not fixed:
-
-- The carbs bar is about 2:1 on the food tile.
-- "3/3 Done" on the mini workouts card is about 3.7:1 by day.
-- `dimTexts` in `test/support/card_harness.dart` measures text against the card,
-  not against the chip it sits on.
-- The cycle card's title row overflows from text scale 1.15, a few pixels more
-  than Standard.
-
-Seen on the founder's phone (2026-12-23), not picked for S5:
-
-- The Calories tile cuts off its target ("1200 / 2200 ...").
-- Rows inside Mini Workouts are dark on the tile.
-- Labs card text is cut off.
-
-## Sage S5 leftovers (Insights)
-
-- The weekly report's correlation sentence, the step-and-lifting chart and the
-  `sleepVsRpeR2` signal keep their own thresholds; they can speak on under two
-  weeks of sessions.
-- `sleep_lifting_correlation_chart.dart` title row overflows at text scale 2.0,
-  in both designs.
-- The Home workout calendar's title is cut to "Workout Cale..." at 390 px.
-- The cards under "See the numbers" that are not the two correlation cards keep
-  their 20 px corners in Sage.
-- If the sleep patterns fail to load, every Insights note disappears with them
-  (trend badges, "What does this mean?", the lift card), and nothing is logged.
-- Bedtime pattern cards draw "earlier" and "later" as bars of the same
-  direction; only the labels say which.
-- The coach button is close in colour to its tile (1.2 to 1.7:1); the label
-  reads, the button's edge is faint.
-- The old trend and correlation sentences still word links as causes ("the sleep
-  that got you here", "Priority recovery shifts targets positively").
+- **The colour guard accepts any `fixed-colour` reason**, and only
+  `SleepRingPainter` has a repaint test. The guard covers all of `lib/` except
+  the palettes and `app_theme.dart`; judging reasons by test is not worth it.
+- **The slider thumb is white** in both designs (`app_theme.dart`). It sits at
+  the end of a coloured track and has a shadow; at zero on a pale track it is
+  faint.
+- **Button themes name no font**, so button labels use the system font in both
+  designs (`app_theme.dart`). Changing it would change Standard.
+- **The Supplements "Habit tracking & consistency" heading wraps to three
+  lines** beside the range chips, in both designs.
+- Standard only, left because Standard must not change: the workout launcher
+  overflows a 184 px stack by 3 px; the number cards overflow at text scale
+  2.0; the cycle card's title row overflows from text scale 1.15; the workout
+  calendar's title is cut at 390 px.
+- **The fasting card ignores the card-shape setting** (its radius is fixed at
+  28). The same in Standard; a behaviour choice, not a Sage one.
+- **`dashboard_customize_sheet.dart` is 698 lines**, already one of the 63 known
+  structure violations.
+- **The weekly report's correlation sentence, the step-and-lifting chart and the
+  `sleepVsRpeR2` signal keep their own thresholds** and can speak on under two
+  weeks of sessions. Changing that changes what the app claims; it needs its own
+  task.
+- **`sleep_lifting_correlation_chart.dart` title row overflows at text scale
+  2.0**, in both designs.
+- **Bedtime pattern cards draw "earlier" and "later" as bars of the same
+  direction**; only the labels say which. It needs a new chart design.
+- **The old trend and correlation sentences word links as causes** ("the sleep
+  that got you here", "Priority recovery shifts targets positively"). Wording,
+  not look; needs the founder's words.

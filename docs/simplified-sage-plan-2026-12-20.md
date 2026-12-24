@@ -38,7 +38,7 @@ Settings → Appearance gets a **Design** choice:
 | **S4b** Colour blocks | Founder, 2026-12-23: the Sage colours are too dim. New day and night palette with tinted area tiles, and every Home card rebuilt in Sage (same cards and data). | S4 | [2026-12-23-simplified-s4b-colour-blocks.md](superpowers/plans/2026-12-23-simplified-s4b-colour-blocks.md) (built, see "S4b as built") |
 | **S5** Insights | Trends cards and the "What does this mean?" sheet with the thinker drawing and the confidence levels (D7). | S2, S4b | [2026-12-23-simplified-s5-insights.md](superpowers/plans/2026-12-23-simplified-s5-insights.md) |
 | **S6** Motion & night | Container-transform open and fold, scroll depth on Home, number roll, set tick, PR moment, breathing ring on Wind down, living figure, Auto day/night at sunset or wind-down, a Calm motion switch. Plus the founder's four workout requests of 2026-12-23. | S3, S5 | [2026-12-23-simplified-s6-motion-night-workouts.md](superpowers/plans/2026-12-23-simplified-s6-motion-night-workouts.md) (A–C built and in master; D night and E review still open) |
-| **S7** Finish Sage | Founder, 2026-12-24: the three phone findings, the screens still in Standard colours, the old fonts, text and bars that are hard to read, and the other Sage leftovers in DEBT. S6 parts D and E stay open and S7 does not wait for them. | S6 A–C | [2026-12-24-simplified-s7-finish-sage.md](superpowers/plans/2026-12-24-simplified-s7-finish-sage.md) (waiting for the founder's OK) |
+| **S7** Finish Sage | Founder, 2026-12-24: the three phone findings, the screens still in Standard colours, the old fonts, text and bars that are hard to read, and the other Sage leftovers in DEBT. S6 parts D and E stay open and S7 does not wait for them. | S6 A–C | [2026-12-24-simplified-s7-finish-sage.md](superpowers/plans/2026-12-24-simplified-s7-finish-sage.md) (built on `feature/simplified-s7`; phone check open) |
 
 Founder priority: Home first. S1 and S2 are the minimum needed under Home, so S3 is the first new screen.
 
@@ -209,6 +209,44 @@ Differences from the plan and limits:
 - **The weekly report sentence, the steps chart and the avatar's sleep signal
   keep their own thresholds** and can still use under 2 weeks (see DEBT "Sage
   S5").
+- **Looked at in rendered images, day and night.** Not yet seen on a phone.
+
+## S7 as built (2026-12-24)
+
+Built as planned (branch `feature/simplified-s7`,
+`superpowers/plans/2026-12-24-simplified-s7-finish-sage.md`), in Sage only.
+Standard looks as it did.
+
+- **Phone findings:** the calorie target shows whole, mini workout rows read at
+  night, and the Labs card shows all its text at half width.
+- **Colour:** health, buddy, fasting, programs, recovery, workout scan, the
+  workout report, steps, supplements, notification banners and the rest take the
+  palette. The colour test now reads every file in `lib/` except the palettes
+  and the theme; a literal that stays says why (`fixed-colour: ...`).
+- **Fonts:** Outfit and Inter on every screen.
+- **Readability:** the carbs bar, the done counts, the duration preset, the
+  switch thumb, the coach buttons, the cycle card on half a row, and the calendar
+  and Mini Workouts titles.
+- **Leftovers:** the "See the numbers" cards have the card corners, a failed
+  pattern search no longer empties the Insights notes (it is logged), and the
+  duration dial repaints when light or dark changes.
+
+Differences from the plan:
+
+- **The macro tiles may grow past 3:2**, so the Home macro block is a little
+  taller on a narrow phone.
+- **Mini workout names and the Mini Workouts title may take two lines.**
+- **The narrow Labs card uses type a size down** and tighter padding.
+- **The cycle card puts its mark above the words** on half a row.
+- **The all-done banner's 100% and the sleep score pill are plain ink**, not an
+  accent.
+- **Apply-lighter's button is filled**, like the coach and brief buttons.
+- **An in-progress session is the training orange**, so it differs from a
+  half-done one.
+- **Steps also fixes three cut-offs** found in the renders (the RPE heading and
+  chip, "RPE 10", the hourly subtitle), and an active fast's start and target
+  times wrap.
+- **Supplements stays purple**, though Home's supplement tracker is green.
 - **Looked at in rendered images, day and night.** Not yet seen on a phone.
 
 ## How this fits the existing plans
