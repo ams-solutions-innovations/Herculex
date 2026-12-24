@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/buddy/application/buddy_providers.dart';
 import 'package:herculex/features/buddy/domain/buddy_join_payload.dart';
 import 'package:herculex/features/profile/presentation/widgets/greek_avatar_badge.dart';
@@ -118,9 +119,9 @@ class _BuddyShareSheetState extends ConsumerState<BuddyShareSheet> {
                 const SizedBox(height: 48),
               ] else if (_errorMessage != null) ...[
                 const SizedBox(height: 24),
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
-                  color: Colors.redAccent,
+                  color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                   size: 48,
                 ),
                 const SizedBox(height: 12),
@@ -134,7 +135,7 @@ class _BuddyShareSheetState extends ConsumerState<BuddyShareSheet> {
                 Text(
                   _errorMessage!,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.redAccent,
+                    color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -190,13 +191,18 @@ class _BuddyShareSheetState extends ConsumerState<BuddyShareSheet> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.2),
+                          color: context
+                              .hxSwap(Colors.green, (hx) => hx.success)
+                              .withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
+                        child: Text(
                           'LIVE',
                           style: TextStyle(
-                            color: Colors.green,
+                            color: context.hxSwap(
+                              Colors.green,
+                              (hx) => hx.success,
+                            ),
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -214,13 +220,19 @@ class _BuddyShareSheetState extends ConsumerState<BuddyShareSheet> {
                     if (context.mounted) Navigator.of(context).pop();
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.redAccent.withValues(alpha: 0.2),
-                    foregroundColor: Colors.redAccent,
+                    backgroundColor: context
+                        .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                        .withValues(alpha: 0.2),
+                    foregroundColor: context.hxSwap(
+                      Colors.redAccent,
+                      (hx) => hx.danger,
+                    ),
                   ),
                   icon: const Icon(Icons.close_rounded),
                   label: const Text('End Shared Session'),
                 ),
               ] else if (buddyState.pendingJoinToken != null) ...[
+                // fixed-colour-start: the QR code stays on white to scan
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -243,6 +255,7 @@ class _BuddyShareSheetState extends ConsumerState<BuddyShareSheet> {
                     backgroundColor: Colors.white,
                   ),
                 ),
+                // fixed-colour-end
                 const SizedBox(height: 20),
                 Text(
                   'Scan to join workout',

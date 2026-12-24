@@ -194,6 +194,11 @@ const List<String> swept = [
   'lib/features/health/presentation/cycle_tracking_view.dart',
   'lib/features/health/presentation/health_integrations_view.dart',
   'lib/features/health/presentation/health_platform_detail_view.dart',
+  // Gym Buddy
+  'lib/features/buddy/presentation/buddy_join_scanner_view.dart',
+  'lib/features/buddy/presentation/buddy_presence_bar.dart',
+  'lib/features/buddy/presentation/buddy_share_sheet.dart',
+  'lib/features/buddy/presentation/gym_buddy_hub_view.dart',
 ];
 
 final _literal = RegExp(

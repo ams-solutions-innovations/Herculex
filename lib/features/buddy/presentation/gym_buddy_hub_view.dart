@@ -856,9 +856,12 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.emoji_events_rounded,
-                color: Color(0xFFFFD54F),
+                color: context.hxSwap(
+                  const Color(0xFFFFD54F),
+                  (hx) => hx.warning,
+                ),
                 size: 24,
               ),
             ],
@@ -1379,9 +1382,12 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.emoji_events_rounded,
-                    color: Color(0xFFFFD54F),
+                    color: context.hxSwap(
+                      const Color(0xFFFFD54F),
+                      (hx) => hx.warning,
+                    ),
                     size: 24,
                   ),
                   const SizedBox(width: 10),
