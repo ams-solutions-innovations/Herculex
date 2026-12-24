@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
@@ -146,8 +147,14 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                                   ? Icons.verified_outlined
                                   : Icons.tune_rounded,
                               iconColor: report.changes.isEmpty
-                                  ? const Color(0xFF30D158)
-                                  : const Color(0xFFFF9F0A),
+                                  ? context.hxSwap(
+                                      const Color(0xFF30D158),
+                                      (hx) => hx.success,
+                                    )
+                                  : context.hxSwap(
+                                      const Color(0xFFFF9F0A),
+                                      (hx) => hx.warning,
+                                    ),
                             ),
                           ),
                         ],
@@ -291,15 +298,31 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                                       decoration: BoxDecoration(
                                         color:
                                             (e.value >= 0
-                                                    ? const Color(0xFF30D158)
-                                                    : const Color(0xFFFF9F0A))
+                                                    ? context.hxSwap(
+                                                        const Color(0xFF30D158),
+                                                        (hx) => hx.success,
+                                                      )
+                                                    : context.hxSwap(
+                                                        const Color(0xFFFF9F0A),
+                                                        (hx) => hx.warning,
+                                                      ))
                                                 .withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(10),
                                         border: Border.all(
                                           color:
                                               (e.value >= 0
-                                                      ? const Color(0xFF30D158)
-                                                      : const Color(0xFFFF9F0A))
+                                                      ? context.hxSwap(
+                                                          const Color(
+                                                            0xFF30D158,
+                                                          ),
+                                                          (hx) => hx.success,
+                                                        )
+                                                      : context.hxSwap(
+                                                          const Color(
+                                                            0xFFFF9F0A,
+                                                          ),
+                                                          (hx) => hx.warning,
+                                                        ))
                                                   .withValues(alpha: 0.3),
                                         ),
                                       ),
@@ -321,17 +344,26 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                                             ),
                                             decoration: BoxDecoration(
                                               color: e.value >= 0
-                                                  ? const Color(0xFF30D158)
-                                                  : const Color(0xFFFF9F0A),
+                                                  ? context.hxSwap(
+                                                      const Color(0xFF30D158),
+                                                      (hx) => hx.success,
+                                                    )
+                                                  : context.hxSwap(
+                                                      const Color(0xFFFF9F0A),
+                                                      (hx) => hx.warning,
+                                                    ),
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
                                             child: Text(
                                               '${e.value > 0 ? '+' : ''}${e.value} sets',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: Colors.black,
+                                                color: context.hxSwap(
+                                                  Colors.black,
+                                                  (hx) => hx.onPrimary,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -362,12 +394,15 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                           FilledButton.icon(
                             onPressed: busy ? null : _preview,
                             icon: busy
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: context.hxSwap(
+                                        Colors.white,
+                                        (hx) => hx.onPrimary,
+                                      ),
                                     ),
                                   )
                                 : const Icon(Icons.auto_fix_high_rounded),
@@ -510,8 +545,14 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
   Widget _modernFindingCard(BuildContext context, ReportFinding finding) {
     final colors = Theme.of(context).colorScheme;
     final toneColor = switch (finding.tone) {
-      ReportTone.positive => const Color(0xFF30D158),
-      ReportTone.caution => const Color(0xFFFF9F0A),
+      ReportTone.positive => context.hxSwap(
+        const Color(0xFF30D158),
+        (hx) => hx.success,
+      ),
+      ReportTone.caution => context.hxSwap(
+        const Color(0xFFFF9F0A),
+        (hx) => hx.warning,
+      ),
       ReportTone.neutral => colors.primary,
     };
     final toneIcon = switch (finding.tone) {
@@ -732,9 +773,12 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                           children: [
                             Text(
                               '${preview.beforeSets[change.scheduleId]} sets',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 decoration: TextDecoration.lineThrough,
-                                color: Colors.grey,
+                                color: context.hxSwap(
+                                  Colors.grey,
+                                  (hx) => hx.onSurfaceVariant,
+                                ),
                                 fontSize: 12.5,
                               ),
                             ),

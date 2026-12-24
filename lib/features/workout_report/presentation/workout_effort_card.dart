@@ -163,9 +163,9 @@ class _WorkoutEffortCardState extends ConsumerState<WorkoutEffortCard> {
   }
 
   /// Brand colour at an easy effort, warming to red at all-out.
-  static Color _tone(HxColors hx, int effort) => Color.lerp(
+  Color _tone(HxColors hx, int effort) => Color.lerp(
     hx.primary,
-    const Color(0xFFFF453A),
+    context.hxSwap(const Color(0xFFFF453A), (hx) => hx.danger),
     (effort - minEffort) / (maxEffort - minEffort),
   )!;
 }

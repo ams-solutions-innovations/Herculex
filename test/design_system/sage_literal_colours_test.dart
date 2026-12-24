@@ -222,6 +222,10 @@ const List<String> swept = [
   'lib/features/programs/presentation/widgets/session_tile.dart',
   'lib/features/recovery/presentation/widgets/recovery_header_card.dart',
   'lib/features/workout_scan/presentation/scan_photos_panel.dart',
+  // Workout report
+  'lib/features/workout_report/presentation/workout_effort_card.dart',
+  'lib/features/workout_report/presentation/workout_report_card.dart',
+  'lib/features/workout_report/presentation/workout_report_details.dart',
 ];
 
 final _literal = RegExp(
