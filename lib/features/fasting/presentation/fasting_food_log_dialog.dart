@@ -117,12 +117,17 @@ Future<bool> confirmEndFastOnFoodLog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              tileColor: Colors.red.withValues(alpha: 0.1),
-              leading: const Icon(Icons.close_rounded, color: Colors.redAccent),
-              title: const Text(
+              tileColor: context
+                  .hxSwap(Colors.red, (hx) => hx.danger)
+                  .withValues(alpha: 0.1),
+              leading: Icon(
+                Icons.close_rounded,
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+              ),
+              title: Text(
                 "Cancel",
                 style: TextStyle(
-                  color: Colors.redAccent,
+                  color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                   fontWeight: FontWeight.bold,
                 ),
               ),

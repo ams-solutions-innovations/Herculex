@@ -73,8 +73,10 @@ class FastDeleteButton extends StatelessWidget {
 
   /// Whichever of white and black has the higher contrast on [background]:
   /// 0.179 is the luminance where the two contrast ratios are equal.
+  // fixed-colour-start: picked by the contrast of the fill itself
   static Color iconOn(Color background) =>
       background.computeLuminance() > 0.179 ? Colors.black : Colors.white;
+  // fixed-colour-end
 
   @override
   Widget build(BuildContext context) {

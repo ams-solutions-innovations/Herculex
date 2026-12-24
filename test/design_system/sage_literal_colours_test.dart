@@ -199,6 +199,15 @@ const List<String> swept = [
   'lib/features/buddy/presentation/buddy_presence_bar.dart',
   'lib/features/buddy/presentation/buddy_share_sheet.dart',
   'lib/features/buddy/presentation/gym_buddy_hub_view.dart',
+  // Fasting
+  'lib/features/fasting/presentation/end_fast_dialog.dart',
+  'lib/features/fasting/presentation/fasting_food_log_dialog.dart',
+  'lib/features/fasting/presentation/fasting_schedule_view.dart',
+  'lib/features/fasting/presentation/widgets/active_fast_panel.dart',
+  'lib/features/fasting/presentation/widgets/fast_detail_bits.dart',
+  'lib/features/fasting/presentation/widgets/fasting_history.dart',
+  'lib/features/fasting/presentation/widgets/fasting_plan_picker_sheet.dart',
+  'lib/features/fasting/presentation/widgets/fasting_schedule_editor_sheet.dart',
 ];
 
 final _literal = RegExp(

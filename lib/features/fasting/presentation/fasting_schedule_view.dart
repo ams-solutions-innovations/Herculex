@@ -164,10 +164,15 @@ class _ScheduleCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
-          color: Colors.redAccent.withValues(alpha: 0.85),
+          color: context
+              .hxSwap(Colors.redAccent, (hx) => hx.danger)
+              .withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: Icon(
+          Icons.delete,
+          color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+        ),
       ),
       confirmDismiss: (_) => _confirmDelete(context),
       onDismissed: (_) => onDismissed(),
@@ -247,10 +252,10 @@ class _ScheduleCard extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
+            child: Text(
               "DELETE",
               style: TextStyle(
-                color: Colors.redAccent,
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                 fontWeight: FontWeight.bold,
               ),
             ),
