@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
 import 'package:herculex/features/health/domain/cycle_adjuster.dart';
 
@@ -83,13 +84,13 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
     Color phaseColor;
     switch (phase) {
       case CyclePhase.menstrual:
-        phaseColor = Colors.redAccent;
+        phaseColor = context.hxSwap(Colors.redAccent, (hx) => hx.danger);
         break;
       case CyclePhase.follicular:
-        phaseColor = Colors.orangeAccent;
+        phaseColor = context.hxSwap(Colors.orangeAccent, (hx) => hx.warning);
         break;
       case CyclePhase.ovulatory:
-        phaseColor = Colors.purpleAccent;
+        phaseColor = context.hxInk(Colors.purpleAccent);
         break;
       case CyclePhase.luteal:
         phaseColor = AppColors.primary;
@@ -261,12 +262,14 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.pinkAccent.withValues(alpha: 0.15),
+                  color: context
+                      .hxInk(Colors.pinkAccent)
+                      .withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.sync,
-                  color: Colors.pinkAccent,
+                  color: context.hxInk(Colors.pinkAccent),
                   size: 20,
                 ),
               ),
@@ -342,7 +345,10 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -705,7 +711,7 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
                   child: Text(
                     'CURRENT',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: Colors.white,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       fontWeight: FontWeight.bold,
                     ),
                   ),

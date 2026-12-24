@@ -190,6 +190,10 @@ const List<String> swept = [
   'lib/features/analytics/presentation/widgets/insight_floor.dart',
   // Review fixes
   'lib/design_system/components/premium_button.dart',
+  // Health
+  'lib/features/health/presentation/cycle_tracking_view.dart',
+  'lib/features/health/presentation/health_integrations_view.dart',
+  'lib/features/health/presentation/health_platform_detail_view.dart',
 ];
 
 final _literal = RegExp(

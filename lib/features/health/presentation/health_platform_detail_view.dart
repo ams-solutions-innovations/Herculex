@@ -67,7 +67,11 @@ class _HealthPlatformDetailViewState
     }
   }
 
-  Color get _accentColor {
+  /// The platform's own colour, readable on the current surface.
+  Color get _accentColor => context.hxInk(_brand);
+
+  // fixed-colour-start: brand marks, read through _accentColor
+  Color get _brand {
     switch (widget.platform) {
       case HealthPlatform.samsung:
         return const Color(0xFF1428A0); // Samsung blue
@@ -77,6 +81,7 @@ class _HealthPlatformDetailViewState
         return const Color(0xFF4285F4); // Google blue
     }
   }
+  // fixed-colour-end
 
   IconData get _icon {
     switch (widget.platform) {
@@ -433,7 +438,10 @@ class _HealthPlatformDetailViewState
               onPressed: _isSyncing ? null : _syncNow,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _accentColor,
-                foregroundColor: Colors.white,
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -441,12 +449,15 @@ class _HealthPlatformDetailViewState
                 elevation: 0,
               ),
               icon: _isSyncing
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.hxSwap(
+                          Colors.white,
+                          (hx) => hx.onPrimary,
+                        ),
                       ),
                     )
                   : const Icon(Icons.sync_rounded, size: 20),
@@ -520,7 +531,9 @@ class _HealthPlatformDetailViewState
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: isConnected ? Colors.green : AppColors.secondary,
+                  color: isConnected
+                      ? context.hxSwap(Colors.green, (hx) => hx.success)
+                      : AppColors.secondary,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -541,9 +554,18 @@ class _HealthPlatformDetailViewState
               Switch(
                 value: isConnected,
                 activeTrackColor: accent,
-                activeThumbColor: Colors.white,
-                inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-                inactiveThumbColor: Colors.white70,
+                activeThumbColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
+                inactiveTrackColor: context.hxSwap(
+                  Colors.white.withValues(alpha: 0.12),
+                  (hx) => hx.surfaceVariant,
+                ),
+                inactiveThumbColor: context.hxSwap(
+                  Colors.white70,
+                  (hx) => hx.onSurfaceVariant,
+                ),
                 trackOutlineColor: const WidgetStatePropertyAll(
                   Colors.transparent,
                 ),
@@ -647,9 +669,18 @@ class _HealthPlatformDetailViewState
           Switch(
             value: value,
             activeTrackColor: _accentColor,
-            activeThumbColor: Colors.white,
-            inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-            inactiveThumbColor: Colors.white70,
+            activeThumbColor: context.hxSwap(
+              Colors.white,
+              (hx) => hx.onPrimary,
+            ),
+            inactiveTrackColor: context.hxSwap(
+              Colors.white.withValues(alpha: 0.12),
+              (hx) => hx.surfaceVariant,
+            ),
+            inactiveThumbColor: context.hxSwap(
+              Colors.white70,
+              (hx) => hx.onSurfaceVariant,
+            ),
             trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             onChanged: (v) => ref.read(item.provider.notifier).state = v,
@@ -701,9 +732,15 @@ class _HealthPlatformDetailViewState
         Switch(
           value: value,
           activeTrackColor: AppColors.primary,
-          activeThumbColor: Colors.white,
-          inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-          inactiveThumbColor: Colors.white70,
+          activeThumbColor: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+          inactiveTrackColor: context.hxSwap(
+            Colors.white.withValues(alpha: 0.12),
+            (hx) => hx.surfaceVariant,
+          ),
+          inactiveThumbColor: context.hxSwap(
+            Colors.white70,
+            (hx) => hx.onSurfaceVariant,
+          ),
           trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
           onChanged: onChanged,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

@@ -154,7 +154,7 @@ class _HealthIntegrationsViewState
           name: 'Apple Health',
           subtitle: 'HealthKit API · iOS / watchOS',
           icon: Icons.health_and_safety_rounded,
-          accentColor: const Color(0xFFFF375F),
+          accentColor: context.hxInk(const Color(0xFFFF375F)),
           isConnected: permissions['apple'] ?? false,
           permKey: 'apple',
           lastSync: lastSyncTime,
@@ -167,7 +167,7 @@ class _HealthIntegrationsViewState
           name: 'Google Health Connect',
           subtitle: 'Health Connect API · Android',
           icon: Icons.monitor_heart_rounded,
-          accentColor: const Color(0xFF4285F4),
+          accentColor: context.hxInk(const Color(0xFF4285F4)),
           isConnected: permissions['google'] ?? false,
           permKey: 'google',
           lastSync: lastSyncTime,
@@ -212,7 +212,10 @@ class _HealthIntegrationsViewState
               child: Switch(
                 value: autoAdjust,
                 activeTrackColor: AppColors.primary,
-                activeThumbColor: Colors.white,
+                activeThumbColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 trackOutlineColor: const WidgetStatePropertyAll(
                   Colors.transparent,
                 ),
@@ -309,7 +312,7 @@ class _HealthIntegrationsViewState
                         height: 6,
                         decoration: BoxDecoration(
                           color: isConnected
-                              ? Colors.green
+                              ? context.hxSwap(Colors.green, (hx) => hx.success)
                               : AppColors.secondary,
                           shape: BoxShape.circle,
                         ),
@@ -350,7 +353,10 @@ class _HealthIntegrationsViewState
             Switch(
               value: isConnected,
               activeTrackColor: accentColor,
-              activeThumbColor: Colors.white,
+              activeThumbColor: context.hxSwap(
+                Colors.white,
+                (hx) => hx.onPrimary,
+              ),
               trackOutlineColor: const WidgetStatePropertyAll(
                 Colors.transparent,
               ),
@@ -502,7 +508,9 @@ class _HealthIntegrationsViewState
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+            color: isSelected
+                ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                : AppColors.onSurfaceVariant,
             fontWeight: FontWeight.bold,
             fontSize: 12,
           ),
@@ -681,7 +689,10 @@ class _HealthIntegrationsViewState
                   label: const Text('Open Tracker'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.hxSwap(
+                      Colors.white,
+                      (hx) => hx.onPrimary,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -764,7 +775,7 @@ class _HealthIntegrationsViewState
           'ACTIVE STEPS',
           steps == null ? null : '${steps.round()} steps',
           Icons.directions_walk,
-          Colors.orange,
+          context.hxInk(Colors.orange),
           theme,
           status: status('steps'),
           onTap: () => context.push(AppRoutes.steps),
@@ -773,7 +784,7 @@ class _HealthIntegrationsViewState
           'SLEEP DEPTH',
           sleep == null ? null : '${sleep.toStringAsFixed(1)} hrs',
           Icons.bedtime,
-          Colors.indigo,
+          context.hxInk(Colors.indigo),
           theme,
           status: status('sleep_hours'),
           onTap: () => context.push(AppRoutes.sleep),
@@ -782,7 +793,7 @@ class _HealthIntegrationsViewState
           'WATER INTAKE',
           water == null ? null : '${water.round()} ml',
           Icons.water_drop,
-          Colors.blue,
+          context.hxInk(Colors.blue),
           theme,
           status: status('water_ml'),
         ),
@@ -790,7 +801,7 @@ class _HealthIntegrationsViewState
           'FOOD ENERGY',
           food == null ? null : '${food.round()} kcal',
           Icons.restaurant,
-          Colors.green,
+          context.hxInk(Colors.green),
           theme,
           status: status('food_kcal'),
         ),
@@ -798,7 +809,7 @@ class _HealthIntegrationsViewState
           'ACTIVE KCAL',
           kcal == null ? null : '${kcal.round()} kcal',
           Icons.local_fire_department,
-          Colors.red,
+          context.hxInk(Colors.red),
           theme,
           status: status('active_kcal'),
         ),
@@ -806,7 +817,7 @@ class _HealthIntegrationsViewState
           'RESTING HR',
           hr == null ? null : '${hr.round()} bpm',
           Icons.favorite,
-          Colors.teal,
+          context.hxInk(Colors.teal),
           theme,
           status: status('resting_hr'),
         ),
