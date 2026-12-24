@@ -162,6 +162,7 @@ class ProgressHeroCard extends ConsumerWidget {
                               ? '—'
                               : '${(fraction * 100).round()}%',
                           style: physiqueDisplay(
+                            context,
                             30,
                             letterSpacing: -1,
                             height: 1,
@@ -197,6 +198,7 @@ class ProgressHeroCard extends ConsumerWidget {
                     Text(
                       headline,
                       style: physiqueDisplay(
+                        context,
                         22,
                         letterSpacing: -0.4,
                         height: 1.15,

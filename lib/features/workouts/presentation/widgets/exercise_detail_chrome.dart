@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/data/local/database.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
@@ -12,7 +11,7 @@ TextStyle exerciseDisplayStyle(
   double size, {
   Color? color,
 }) => TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+  fontFamily: context.hxLook.fontDisplay,
   fontSize: size,
   fontWeight: FontWeight.w700,
   fontVariations: const [FontVariation('wght', 700)],
@@ -27,7 +26,7 @@ TextStyle exerciseTextStyle(
   FontWeight weight = FontWeight.w700,
   Color? color,
 }) => TextStyle(
-  fontFamily: AppTheme.fontBody,
+  fontFamily: context.hxLook.fontBody,
   fontSize: size,
   fontWeight: weight,
   fontVariations: [FontVariation('wght', weight.value.toDouble())],

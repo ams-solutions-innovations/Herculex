@@ -33,7 +33,12 @@ class _ExperimentsTab extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   'Test a single change against your usual routine.',
-                  style: _labsDisplay(22, letterSpacing: -0.4, height: 1.15),
+                  style: _labsDisplay(
+                    context,
+                    22,
+                    letterSpacing: -0.4,
+                    height: 1.15,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -193,7 +198,12 @@ class _RunningExperimentCard extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   title,
-                  style: _labsDisplay(24, letterSpacing: -0.4, height: 1.15),
+                  style: _labsDisplay(
+                    context,
+                    24,
+                    letterSpacing: -0.4,
+                    height: 1.15,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(

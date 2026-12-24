@@ -163,7 +163,7 @@ class OnboardingIntroPage extends StatelessWidget {
           Text(
             pillar.headline,
             style: text.headlineMedium?.copyWith(
-              fontFamily: 'SpaceGrotesk',
+              fontFamily: context.hxLook.fontDisplay,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.6,
               height: 1.1,

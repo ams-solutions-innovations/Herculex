@@ -31,7 +31,7 @@ class OnboardingSummaryStep extends StatelessWidget {
         Text(
           name == null ? "You're set" : "You're set, $name",
           style: text.headlineSmall?.copyWith(
-            fontFamily: 'SpaceGrotesk',
+            fontFamily: context.hxLook.fontDisplay,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             color: hx.onSurface,
@@ -229,7 +229,7 @@ class _MacroRow extends StatelessWidget {
         Text(
           '$grams g',
           style: text.titleSmall?.copyWith(
-            fontFamily: 'SpaceGrotesk',
+            fontFamily: context.hxLook.fontDisplay,
             fontWeight: FontWeight.w700,
             color: hx.onSurface,
           ),
@@ -270,7 +270,7 @@ class _MacroRing extends StatelessWidget {
               Text(
                 '${targets.kcal}',
                 style: text.titleLarge?.copyWith(
-                  fontFamily: 'SpaceGrotesk',
+                  fontFamily: context.hxLook.fontDisplay,
                   fontWeight: FontWeight.w700,
                   color: hx.onSurface,
                 ),

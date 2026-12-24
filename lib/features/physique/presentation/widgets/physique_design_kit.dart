@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 
@@ -10,13 +9,14 @@ import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 
 /// Space Grotesk, the display face the design uses for titles and numbers.
 TextStyle physiqueDisplay(
+  BuildContext context,
   double size, {
   FontWeight weight = FontWeight.w700,
   double letterSpacing = 0,
   double? height,
   Color? color,
 }) => TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+  fontFamily: context.hxLook.fontDisplay,
   fontSize: size,
   fontWeight: weight,
   letterSpacing: letterSpacing,
@@ -104,7 +104,7 @@ class PhysiqueSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: Text(title, style: physiqueDisplay(20))),
+      Expanded(child: Text(title, style: physiqueDisplay(context, 20))),
       if (trailing != null) ...[
         const SizedBox(width: 12),
         Flexible(
@@ -198,6 +198,7 @@ class PhysiqueMiniTile extends StatelessWidget {
             child: Text(
               value,
               style: physiqueDisplay(
+                context,
                 17,
                 weight: FontWeight.w600,
                 color: valueColor,

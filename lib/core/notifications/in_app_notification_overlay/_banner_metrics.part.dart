@@ -20,16 +20,16 @@ const _kWrappedRadius = _kPillHeight / 2;
 // area (56px pill height minus 9px top/bottom padding) despite these
 // variable fonts' generous default line-height metrics. Colours come from the
 // [NotificationPalette] at build time.
-const _kLabelStyle = TextStyle(
-  fontFamily: AppTheme.fontBody,
+TextStyle _labelStyle(BuildContext context) => TextStyle(
+  fontFamily: context.hxLook.fontBody,
   fontWeight: FontWeight.w600,
   fontSize: 11.5,
   letterSpacing: 0.1,
   height: 1.0,
   decoration: TextDecoration.none,
 );
-const _kValueStyle = TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+TextStyle _valueStyle(BuildContext context) => TextStyle(
+  fontFamily: context.hxLook.fontDisplay,
   fontWeight: FontWeight.w700,
   fontSize: 17,
   letterSpacing: -0.3,
@@ -39,30 +39,30 @@ const _kValueStyle = TextStyle(
 
 /// A sentence that doesn't fit on one line: a step smaller, with real line
 /// spacing, so three lines stay readable rather than a block of headline.
-const _kValueWrapStyle = TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+TextStyle _valueWrapStyle(BuildContext context) => TextStyle(
+  fontFamily: context.hxLook.fontDisplay,
   fontWeight: FontWeight.w600,
   fontSize: 15,
   letterSpacing: -0.2,
   height: 1.25,
   decoration: TextDecoration.none,
 );
-const _kDeltaBaseStyle = TextStyle(
-  fontFamily: AppTheme.fontBody,
+TextStyle _deltaBaseStyle(BuildContext context) => TextStyle(
+  fontFamily: context.hxLook.fontBody,
   fontWeight: FontWeight.w700,
   fontSize: 11.5,
   height: 1.0,
   decoration: TextDecoration.none,
 );
-const _kActionStyle = TextStyle(
-  fontFamily: AppTheme.fontBody,
+TextStyle _actionStyle(BuildContext context) => TextStyle(
+  fontFamily: context.hxLook.fontBody,
   fontWeight: FontWeight.w700,
   fontSize: 12,
   letterSpacing: 0.2,
 );
 
 /// The pill's resting size. [wraps] is true when the message needed more
-/// than one line, which also switches it to [_kValueWrapStyle].
+/// than one line, which also switches it to [_valueWrapStyle].
 typedef _BannerSize = ({double width, double height, bool wraps});
 
 double _singleLineWidth(InlineSpan span) => (TextPainter(
@@ -71,17 +71,21 @@ double _singleLineWidth(InlineSpan span) => (TextPainter(
   maxLines: 1,
 )..layout()).width;
 
-_BannerSize _measureBanner(InAppNotificationItem item, double maxAvailable) {
+_BannerSize _measureBanner(
+  BuildContext context,
+  InAppNotificationItem item,
+  double maxAvailable,
+) {
   final labelWidth = _singleLineWidth(
-    TextSpan(text: item.label, style: _kLabelStyle),
+    TextSpan(text: item.label, style: _labelStyle(context)),
   );
   final valueRowWidth = _singleLineWidth(
     TextSpan(
       children: [
-        TextSpan(text: item.value, style: _kValueStyle),
+        TextSpan(text: item.value, style: _valueStyle(context)),
         if (item.delta != null) ...[
           const TextSpan(text: '  '), // approximates the 7px gap
-          TextSpan(text: item.delta, style: _kDeltaBaseStyle),
+          TextSpan(text: item.delta, style: _deltaBaseStyle(context)),
         ],
       ],
     ),
@@ -89,7 +93,7 @@ _BannerSize _measureBanner(InAppNotificationItem item, double maxAvailable) {
   final actionWidth = item.actionLabel == null
       ? 0.0
       : _singleLineWidth(
-              TextSpan(text: item.actionLabel, style: _kActionStyle),
+              TextSpan(text: item.actionLabel, style: _actionStyle(context)),
             ) +
             30.0; // 22px padding + 8px gap
 
@@ -106,11 +110,11 @@ _BannerSize _measureBanner(InAppNotificationItem item, double maxAvailable) {
 
   final textWidth = maxAvailable - chrome - actionWidth;
   final wrapped = TextPainter(
-    text: TextSpan(text: item.value, style: _kValueWrapStyle),
+    text: TextSpan(text: item.value, style: _valueWrapStyle(context)),
     textDirection: TextDirection.ltr,
     maxLines: _kMaxValueLines,
   )..layout(maxWidth: math.max(textWidth, 0));
-  const labelHeight = 11.5; // _kLabelStyle at height 1.0
+  const labelHeight = 11.5; // _labelStyle(context) at height 1.0
   const breathing = 6.0; // a little more than the one-line pill's air
   final height =
       _kPillPadding * 2 + labelHeight + 3 + wrapped.height + breathing;

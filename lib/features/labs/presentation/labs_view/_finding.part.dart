@@ -109,7 +109,7 @@ class LabsFindingView extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             f.title,
-            style: _labsDisplay(24, letterSpacing: -0.4, height: 1.15),
+            style: _labsDisplay(context, 24, letterSpacing: -0.4, height: 1.15),
           ),
           if (headline.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -120,6 +120,7 @@ class LabsFindingView extends ConsumerWidget {
                 headline,
                 maxLines: 1,
                 style: _labsDisplay(
+                  context,
                   52,
                   weight: FontWeight.w600,
                   letterSpacing: -2,
@@ -195,6 +196,7 @@ class LabsFindingView extends ConsumerWidget {
                                 child: Text(
                                   stats[i].$2,
                                   style: _labsDisplay(
+                                    context,
                                     19,
                                     weight: FontWeight.w600,
                                   ),

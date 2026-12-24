@@ -9,7 +9,6 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/components/components.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/presentation/widgets/insights_entry_card.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
@@ -257,7 +256,12 @@ class _LabsViewState extends ConsumerState<LabsView> {
             const SizedBox(height: 10),
             Text(
               'Learn what works for your body.',
-              style: _labsDisplay(26, letterSpacing: -0.5, height: 1.1),
+              style: _labsDisplay(
+                context,
+                26,
+                letterSpacing: -0.5,
+                height: 1.1,
+              ),
             ),
             const SizedBox(height: 10),
             Text(

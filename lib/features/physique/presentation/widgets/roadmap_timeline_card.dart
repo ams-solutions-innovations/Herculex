@@ -272,6 +272,7 @@ class _TimelineRow extends StatelessWidget {
                               range,
                               key: Key('timeline-weights-$index'),
                               style: physiqueDisplay(
+                                context,
                                 20,
                                 weight: FontWeight.w600,
                                 letterSpacing: -0.3,

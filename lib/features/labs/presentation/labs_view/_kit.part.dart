@@ -5,13 +5,14 @@ part of '../labs_view.dart';
 
 /// Space Grotesk, the display face the design uses for titles and numbers.
 TextStyle _labsDisplay(
+  BuildContext context,
   double size, {
   FontWeight weight = FontWeight.w700,
   double letterSpacing = 0,
   double? height,
   Color? color,
 }) => TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+  fontFamily: context.hxLook.fontDisplay,
   fontSize: size,
   fontWeight: weight,
   letterSpacing: letterSpacing,
@@ -106,7 +107,7 @@ class _SectionTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(child: Text(title, style: _labsDisplay(size))),
+        Expanded(child: Text(title, style: _labsDisplay(context, size))),
         if (trailing != null)
           Text(
             trailing!,
@@ -493,7 +494,7 @@ class _AverageStat extends StatelessWidget {
               ),
           ],
         ),
-        style: _labsDisplay(24, weight: FontWeight.w600),
+        style: _labsDisplay(context, 24, weight: FontWeight.w600),
       ),
     ],
   );

@@ -2,13 +2,14 @@ part of '../dream_physique_view.dart';
 
 /// Space Grotesk, the display face the design uses for titles and numbers.
 TextStyle _dpDisplay(
+  BuildContext context,
   double size, {
   FontWeight weight = FontWeight.w700,
   double letterSpacing = 0,
   double? height,
   Color? color,
 }) => TextStyle(
-  fontFamily: AppTheme.fontDisplay,
+  fontFamily: context.hxLook.fontDisplay,
   fontSize: size,
   fontWeight: weight,
   letterSpacing: letterSpacing,
@@ -69,7 +70,7 @@ class _DpSectionTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(child: Text(title, style: _dpDisplay(20))),
+        Expanded(child: Text(title, style: _dpDisplay(context, 20))),
         if (trailing != null)
           Text(
             trailing!,
