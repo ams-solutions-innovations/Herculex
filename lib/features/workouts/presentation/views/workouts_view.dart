@@ -7,6 +7,8 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_content_width.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/components/hx_top_tabs.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -1636,24 +1638,27 @@ class _MobileEmptySessions extends StatelessWidget {
         120 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.outlineVariant.withValues(alpha: 0.3),
+        if (context.hxLook.showsDoodles)
+          const Center(child: HxLivingDoodle(HxDoodleId.stretch, size: 140))
+        else
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Icon(
+                Icons.fitness_center_outlined,
+                size: 36,
+                color: AppColors.primary,
               ),
             ),
-            child: Icon(
-              Icons.fitness_center_outlined,
-              size: 36,
-              color: AppColors.primary,
-            ),
           ),
-        ),
         const SizedBox(height: 20),
         Text(
           'No completed workouts yet',

@@ -16,7 +16,10 @@ class _FinishHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        _Burst(controller: intro),
+        if (context.hxLook.showsDoodles)
+          _FinishFigure(controller: intro)
+        else
+          _Burst(controller: intro),
         const SizedBox(height: 14),
         Text(
           'Workout complete',
@@ -43,6 +46,39 @@ class _FinishHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The figure with raised arms: it pops in and six dots fly out, once.
+class _FinishFigure extends StatelessWidget {
+  const _FinishFigure({required this.controller});
+
+  final AnimationController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    const figure = HxDoodle(HxDoodleId.finished, size: 116);
+    return SizedBox(
+      width: 150,
+      height: 150,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const HxBurst(play: true, wait: Duration(milliseconds: 300)),
+          Center(
+            child: HxMotion.isReduced(context)
+                ? figure
+                : ScaleTransition(
+                    scale: CurvedAnimation(
+                      parent: controller,
+                      curve: const Interval(0, 0.45, curve: Curves.elasticOut),
+                    ),
+                    child: figure,
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
