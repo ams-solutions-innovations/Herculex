@@ -34,15 +34,17 @@ class AppTheme {
     Brightness brightness, [
     AppColorTheme colorTheme = AppColorTheme.classicBlue,
     HxDesign design = HxDesign.standard,
-  ]) => _buildTheme(brightness, colorTheme, design);
+    bool drawings = true,
+  ]) => _buildTheme(brightness, colorTheme, design, drawings);
 
   static ThemeData _buildTheme(
     Brightness brightness, [
     AppColorTheme colorTheme = AppColorTheme.classicBlue,
     HxDesign design = HxDesign.standard,
+    bool drawings = true,
   ]) {
     final p = HxColors.of(brightness, colorTheme, design);
-    final look = HxLook.of(design);
+    final look = HxLook.of(design, drawings: drawings);
     final isDark = p.isDark;
 
     final scheme = isDark

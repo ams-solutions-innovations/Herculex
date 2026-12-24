@@ -58,14 +58,18 @@ class BlockFigure extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          HxDoodle(doodle, size: drawing),
-          ?action,
-        ],
-      ),
-      const SizedBox(height: HxSpace.x2),
+      if (context.hxLook.showsDoodles || action != null) ...[
+        Row(
+          mainAxisAlignment: context.hxLook.showsDoodles
+              ? MainAxisAlignment.spaceBetween
+              : MainAxisAlignment.end,
+          children: [
+            if (context.hxLook.showsDoodles) HxDoodle(doodle, size: drawing),
+            ?action,
+          ],
+        ),
+        const SizedBox(height: HxSpace.x2),
+      ],
       ..._text(context),
       ?_bar(context),
     ],
@@ -73,8 +77,10 @@ class BlockFigure extends StatelessWidget {
 
   Widget _wide(BuildContext context, double drawing) => Row(
     children: [
-      HxDoodle(doodle, size: drawing),
-      const SizedBox(width: HxSpace.x4),
+      if (context.hxLook.showsDoodles) ...[
+        HxDoodle(doodle, size: drawing),
+        const SizedBox(width: HxSpace.x4),
+      ],
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,8 +94,10 @@ class BlockFigure extends StatelessWidget {
 
   Widget _row(BuildContext context, double height) => Row(
     children: [
-      HxDoodle(doodle, size: height.clamp(0, 44)),
-      const SizedBox(width: HxSpace.x3),
+      if (context.hxLook.showsDoodles) ...[
+        HxDoodle(doodle, size: height.clamp(0, 44)),
+        const SizedBox(width: HxSpace.x3),
+      ],
       Expanded(
         child: LayoutBuilder(
           builder: (context, box) => FittedBox(

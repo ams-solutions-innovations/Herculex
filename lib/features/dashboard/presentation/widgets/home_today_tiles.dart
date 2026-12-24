@@ -77,18 +77,20 @@ class _Tile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                HomeDepth(
-                  builder: (context, depth, child) => Transform.translate(
-                    offset: Offset(0, depth.tileDrawingDy),
-                    child: child,
+                if (context.hxLook.showsDoodles) ...[
+                  HomeDepth(
+                    builder: (context, depth, child) => Transform.translate(
+                      offset: Offset(0, depth.tileDrawingDy),
+                      child: child,
+                    ),
+                    child: HxDoodle(
+                      tile.doodle,
+                      key: const ValueKey('home-tile-drawing'),
+                      size: 56,
+                    ),
                   ),
-                  child: HxDoodle(
-                    tile.doodle,
-                    key: const ValueKey('home-tile-drawing'),
-                    size: 56,
-                  ),
-                ),
-                const SizedBox(height: HxSpace.x2),
+                  const SizedBox(height: HxSpace.x2),
+                ],
                 Text(
                   tile.label,
                   style: theme.textTheme.labelSmall?.copyWith(

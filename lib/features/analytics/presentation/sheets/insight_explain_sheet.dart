@@ -58,7 +58,15 @@ class _Explain extends StatelessWidget {
     final filled = note.confidence == Confidence.solid ? 3 : 2;
 
     final parts = <Widget>[
-      const Center(child: HxDoodle(HxDoodleId.whatDoesThisMean, size: 120)),
+      Center(
+        child: context.hxLook.showsDoodles
+            ? const HxDoodle(HxDoodleId.whatDoesThisMean, size: 120)
+            : Icon(
+                Icons.lightbulb_outline_rounded,
+                size: 40,
+                color: hx.secondary,
+              ),
+      ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -1389,6 +1389,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final colorTheme = ref.watch(appColorThemeProvider);
     final design = ref.watch(appDesignProvider);
     // Calm motion belongs to the designs that move; Standard never reads it.
+    final drawings = ref.watch(showDrawingsProvider);
     final calmMotion =
         ref.watch(calmMotionProvider) && HxLook.of(design).livingMotion;
 
@@ -1422,8 +1423,18 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       ), // Rebuild widget tree when theme changes
       title: 'Herculex',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildTheme(Brightness.light, colorTheme, design),
-      darkTheme: AppTheme.buildTheme(Brightness.dark, colorTheme, design),
+      theme: AppTheme.buildTheme(
+        Brightness.light,
+        colorTheme,
+        design,
+        drawings,
+      ),
+      darkTheme: AppTheme.buildTheme(
+        Brightness.dark,
+        colorTheme,
+        design,
+        drawings,
+      ),
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {

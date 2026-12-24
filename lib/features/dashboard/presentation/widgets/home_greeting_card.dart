@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
-import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/home_scroll_depth.dart';
@@ -34,26 +34,28 @@ class HomeGreetingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              // The drawing lifts and tips as Home scrolls past it.
-              HomeDepth(
-                builder: (context, depth, child) => Transform.translate(
-                  offset: Offset(0, depth.drawingDy),
-                  child: Transform.rotate(
-                    angle: depth.drawingDegrees * math.pi / 180,
-                    child: Transform.scale(
-                      scale: depth.drawingScale,
-                      child: child,
+              if (context.hxLook.showsDoodles) ...[
+                // The drawing lifts and tips as Home scrolls past it.
+                HomeDepth(
+                  builder: (context, depth, child) => Transform.translate(
+                    offset: Offset(0, depth.drawingDy),
+                    child: Transform.rotate(
+                      angle: depth.drawingDegrees * math.pi / 180,
+                      child: Transform.scale(
+                        scale: depth.drawingScale,
+                        child: child,
+                      ),
                     ),
                   ),
+                  child: HxLivingDoodle(
+                    greeting.doodle,
+                    key: const ValueKey('home-greeting-drawing'),
+                    size: big ? 72 : 96,
+                    onBrightFill: true,
+                  ),
                 ),
-                child: HxDoodle(
-                  greeting.doodle,
-                  key: const ValueKey('home-greeting-drawing'),
-                  size: big ? 72 : 96,
-                  onBrightFill: true,
-                ),
-              ),
-              const SizedBox(width: HxSpace.x4),
+                const SizedBox(width: HxSpace.x4),
+              ],
               Expanded(
                 child: HomeDepth(
                   builder: (context, depth, child) => Opacity(

@@ -134,6 +134,31 @@ class CalmMotionNotifier extends StateNotifier<bool> {
   }
 }
 
+/// The Drawings switch: off leaves a Simplified design without its figures.
+/// Follows the account, like the design itself.
+final showDrawingsProvider = StateNotifierProvider<ShowDrawingsNotifier, bool>((
+  ref,
+) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return ShowDrawingsNotifier(
+    prefs.getBool(ShowDrawingsNotifier.prefsKey) ?? true,
+    prefs,
+  );
+});
+
+class ShowDrawingsNotifier extends StateNotifier<bool> {
+  ShowDrawingsNotifier(super.initial, this._prefs);
+
+  static const prefsKey = 'show_drawings';
+
+  final SharedPreferences _prefs;
+
+  void set(bool show) {
+    state = show;
+    _prefs.setBool(prefsKey, show);
+  }
+}
+
 /// Keeps the Android home-screen widgets on the app's colour theme and on the
 /// user's Widgets settings (light/dark, transparency, shape). Until the user
 /// picks a widget theme mode, the widgets follow the app's own.

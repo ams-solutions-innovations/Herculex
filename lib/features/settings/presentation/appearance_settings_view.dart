@@ -30,6 +30,10 @@ class AppearanceSettingsView extends ConsumerWidget {
               const CalmMotionTile(),
               const HxSettingsDivider(),
             ],
+            if (HxLook.of(ref.watch(appDesignProvider)).showsDoodles) ...[
+              const DrawingsTile(),
+              const HxSettingsDivider(),
+            ],
             const HxSettingsTile(
               icon: Icons.dark_mode_rounded,
               label: 'Theme',

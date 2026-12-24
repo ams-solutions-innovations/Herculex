@@ -107,11 +107,17 @@ class _PrMomentCardState extends State<PrMomentCard>
                           Center(
                             child: ScaleTransition(
                               scale: scale,
-                              child: const HxDoodle(
-                                HxDoodleId.newPr,
-                                size: 76,
-                                onBrightFill: true,
-                              ),
+                              child: context.hxLook.showsDoodles
+                                  ? const HxDoodle(
+                                      HxDoodleId.newPr,
+                                      size: 76,
+                                      onBrightFill: true,
+                                    )
+                                  : const Icon(
+                                      Icons.emoji_events_rounded,
+                                      size: 48,
+                                      color: ink,
+                                    ),
                             ),
                           ),
                         ],

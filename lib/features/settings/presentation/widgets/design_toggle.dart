@@ -97,3 +97,19 @@ class CalmMotionTile extends ConsumerWidget {
     ),
   );
 }
+
+/// "Drawings", for the designs that have figures.
+class DrawingsTile extends ConsumerWidget {
+  const DrawingsTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => HxSettingsTile(
+    icon: Icons.draw_outlined,
+    label: 'Drawings',
+    subtitle: 'Figures on cards and answers',
+    trailing: Switch(
+      value: ref.watch(showDrawingsProvider),
+      onChanged: ref.read(showDrawingsProvider.notifier).set,
+    ),
+  );
+}

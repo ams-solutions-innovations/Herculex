@@ -165,16 +165,25 @@ void main() {
       );
       final text = _within(tester, drawing.first, HomeGreetingCard);
       final copy = tester.widget<Opacity>(_copy).opacity;
-      final tile = _within(tester, _tileDrawing, HomeTodayTiles);
-      final hero = _within(tester, _drawing, HomeGreetingCard);
+      // Standard has no figures, so there is nothing of theirs to move.
+      final figures = design == HxDesign.sage;
+      expect(_drawing, figures ? findsOneWidget : findsNothing);
+      final tile = figures
+          ? _within(tester, _tileDrawing, HomeTodayTiles)
+          : null;
+      final hero = figures ? _within(tester, _drawing, HomeGreetingCard) : null;
 
       await _scrollTo(tester, controller, 140);
 
       expect(_within(tester, drawing.first, HomeGreetingCard), text);
       expect(tester.widget<Opacity>(_copy).opacity, copy);
       expect(copy, 1);
-      expect(_within(tester, _tileDrawing, HomeTodayTiles), tile);
-      expect(_within(tester, _drawing, HomeGreetingCard), hero);
+      if (figures) {
+        expect(_within(tester, _tileDrawing, HomeTodayTiles), tile);
+      }
+      if (figures) {
+        expect(_within(tester, _drawing, HomeGreetingCard), hero);
+      }
     });
   }
 

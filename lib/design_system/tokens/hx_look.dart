@@ -69,9 +69,23 @@ class HxLook extends ThemeExtension<HxLook> {
     livingMotion: true,
   );
 
-  static HxLook of(HxDesign design) => switch (design) {
+  static const HxLook _sagePlain = HxLook(
+    design: HxDesign.sage,
+    fontDisplay: 'Outfit',
+    fontBody: 'Inter',
+    cardRadius: 26,
+    useGlass: false,
+    showsDoodles: false,
+    calmHome: true,
+    tintedCards: true,
+    insightNotes: true,
+    livingMotion: true,
+  );
+
+  /// [drawings] is the Drawings switch. It can only take figures away.
+  static HxLook of(HxDesign design, {bool drawings = true}) => switch (design) {
     HxDesign.standard => standard,
-    HxDesign.sage => sage,
+    HxDesign.sage => drawings ? sage : _sagePlain,
   };
 
   /// A look is a fixed set per design, so there is nothing to override.

@@ -57,7 +57,8 @@ Future<void> pumpCard(
   await t.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 50)),
   );
-  await t.pump();
+  // Let the figure finish arriving, so it is measured at its own size.
+  await t.pumpAndSettle();
 }
 
 void main() {
