@@ -197,6 +197,16 @@ class MiniWorkoutsCard extends ConsumerWidget {
     );
   }
 
+  /// A row on the tile: the card colour by day. At night that is darker than
+  /// the Sage tile, so the row lifts off the tile's own colour instead.
+  Color _rowFill(BuildContext context, HxColors hx) =>
+      context.hxLook.tintedCards && hx.isDark
+      ? Color.alphaBlend(
+          hx.onSurface.withValues(alpha: 0.10),
+          HxBlocks.night.training,
+        )
+      : hx.surfaceContainerLowest;
+
   Widget _buildRoutineRow(
     BuildContext context,
     MicroWorkoutStatus item,
@@ -205,18 +215,20 @@ class MiniWorkoutsCard extends ConsumerWidget {
   ) {
     final isDone = item.doneForToday;
     final done = context.hxSwap(const Color(0xFF10B981), (hx) => hx.success);
-    // Sage rows are white cards on the tile, so a wash goes over white.
+    // Sage rows are cards on the tile, so a wash goes over the card.
     final doneFill = context.hxSwap(
       done.withValues(alpha: 0.12),
-      (hx) =>
-          Color.alphaBlend(done.withValues(alpha: 0.12), hx.surfaceContainer),
+      (hx) => Color.alphaBlend(
+        done.withValues(alpha: 0.12),
+        hx.isDark ? _rowFill(context, hx) : hx.surfaceContainer,
+      ),
     );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: isDone ? doneFill : hx.surfaceContainerLowest,
+        color: isDone ? doneFill : _rowFill(context, hx),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isDone
@@ -272,13 +284,19 @@ class MiniWorkoutsCard extends ConsumerWidget {
                       color: hx.onSurface,
                       decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
-                    maxLines: 1,
+                    maxLines: context.hxLook.tintedCards ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 1),
                   Text(
                     '${item.microWorkout.targetReps} reps/round • ${item.completedToday}/${item.microWorkout.timesPerDay}',
-                    style: TextStyle(fontSize: 10, color: hx.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 10,
+                      // The grey is too dim on a lifted row's done wash.
+                      color: context.hxLook.tintedCards && hx.isDark
+                          ? hx.onSurface
+                          : hx.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   MiniWorkoutSegmentedProgress(
@@ -314,7 +332,7 @@ class MiniWorkoutsCard extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       decoration: BoxDecoration(
-        color: hx.surfaceContainerLowest,
+        color: _rowFill(context, hx),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.3)),
       ),
