@@ -46,7 +46,7 @@ The bold rows are new to the list. They are in scope because the goal is every s
 
 - **Part D**, automatic night (tasks 17–18). Nothing in S7 waits for it. It is better built after S7, because it puts people in the night palette more often.
 - **Part E**, independent review and docs (task 19). Nothing in S7 waits for it.
-- **Phone check of S6 Part C.** Not done. A build of this branch contains Part C, so one phone pass covers both. Do it before S7 merges.
+- **Phone check of S6 Part C.** Not done. The founder does it at a later stage (2026-12-24); S7 does not wait for it.
 
 ## Part D decisions: every other Sage item in DEBT.md
 
@@ -300,4 +300,4 @@ expect(t.renderObject<RenderParagraph>(find.text('Workout Calendar')).didExceedM
 - [ ] **Step 2:** `dart analyze lib test tool scripts docs` → 0 errors, the 3 known warnings. `dart run tool/check_structure.dart` → no more than 63.
 - [ ] **Step 3:** Delete `test/_standard_guard/`. Update `DEBT.md` (remove fixed and closed items, keep the "Leave" rows with their reason, date it). Add "S7 as built" to the spec. Commit `docs: S7 built`.
 - [ ] **Step 4:** Fresh whole-branch review with the Review Focus above.
-- [ ] **Step 5:** Ask the founder before merge, push or a phone install. **Phone pass:** Home tiles day and night; Labs card half width; each swept screen once; a fast; one workout report; onboarding fonts; and S6 Part C (open and fold Sleep, tick a set, one PR, 4-7-8, Drawings switch, Calm motion).
+- [ ] **Step 5:** Ask the founder before merge, push or a phone install. **Phone pass:** Home tiles day and night; Labs card half width; each swept screen once; a fast; one workout report; onboarding fonts. S6 Part C is checked later, not in this pass.
