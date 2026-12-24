@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
+import 'package:herculex/features/labs/application/labs_providers.dart';
+import 'package:herculex/features/labs/domain/labs_models.dart';
+import 'package:herculex/features/labs/presentation/labs_view.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -56,7 +59,140 @@ Color _under(WidgetTester t, String text) =>
 Color _ink(WidgetTester t, String text) =>
     t.widget<Text>(find.text(text)).style!.color!;
 
+const _labsTitle = 'Herculex Labs';
+const _pitch =
+    'Discover what works for you. Your data, your personal laboratory.';
+const _footer = 'Optional · Private · Science informed';
+const _finding =
+    'You lift noticeably more on the days that follow a night of at least '
+    'seven and a half hours';
+
+final _labsOn = [
+  labsConsentProvider.overrideWithValue(
+    const LabsConsent(enabled: true, categories: {LabsCategory.sleep}),
+  ),
+  labsSnapshotProvider.overrideWith(
+    (ref, days) async => LabsSnapshot(
+      period: LabsPeriod(DateTime(2026, 12), DateTime(2026, 12, 16)),
+      generatedAt: DateTime(2026, 12, 16),
+      findings: const [
+        LabsFinding(
+          id: 'a',
+          category: LabsCategory.sleep,
+          title: _finding,
+          detail: '',
+          support: '',
+          points: [],
+          coverage: 1,
+          delta: 1,
+        ),
+      ],
+    ),
+  ),
+];
+
+/// The texts of [scope] that were cut off.
+List<String> _cut(WidgetTester t, Finder scope) => [
+  for (final p in t.renderObjectList<RenderParagraph>(
+    find.descendant(of: scope, matching: find.byType(RichText)),
+  ))
+    if (p.didExceedMaxLines) p.text.toPlainText(),
+];
+
+/// Fails when [text] is drawn smaller than it was laid out, or breaks inside
+/// a word.
+void _expectReadable(WidgetTester t, String text) {
+  final finder = find.text(text);
+  expect(
+    (t.getTopRight(finder) - t.getTopLeft(finder)).dx,
+    closeTo(t.getSize(finder).width, 0.1),
+    reason: '"$text" is shrunk',
+  );
+  final p = t.renderObject<RenderParagraph>(finder);
+  expect(
+    p.getMinIntrinsicWidth(double.infinity),
+    lessThanOrEqualTo(p.size.width + 0.1),
+    reason: '"$text" breaks inside a word',
+  );
+}
+
 void main() {
+  group('the Labs card', () {
+    final card = find.byType(LabsEntryCard);
+
+    for (final height in [null, 184.0]) {
+      for (final scale in [1.0, 1.15]) {
+        testWidgets('shows its whole text, half width, $height, $scale', (
+          t,
+        ) async {
+          await pumpCard(
+            t,
+            const LabsEntryCard(),
+            width: halfCardWidth,
+            height: height,
+            textScale: scale,
+          );
+          expect(find.text(_pitch), findsOneWidget);
+          expect(find.text(_footer), findsNothing);
+          _expectReadable(t, _labsTitle);
+          _expectReadable(t, _pitch);
+          expect(_cut(t, card), isEmpty);
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('lays out a long finding title, half width', (t) async {
+      await pumpCard(
+        t,
+        const LabsEntryCard(),
+        overrides: _labsOn,
+        width: halfCardWidth,
+      );
+      expect(find.text(_finding), findsOneWidget);
+      expect(_cut(t, card), isEmpty);
+      expect(t.takeException(), isNull);
+    });
+
+    for (final width in [halfCardWidth, 312.0]) {
+      for (final scale in [1.0, 1.15]) {
+        testWidgets('keeps only its name in a low slot, $width, $scale', (
+          t,
+        ) async {
+          await pumpCard(
+            t,
+            const LabsEntryCard(),
+            width: width,
+            height: 76,
+            textScale: scale,
+          );
+          expect(find.text(_labsTitle), findsOneWidget);
+          expect(find.text(_pitch), findsNothing);
+          expect(find.text(_footer), findsNothing);
+          _expectReadable(t, _labsTitle);
+          expect(_cut(t, card), isEmpty);
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('keeps its footer at full width', (t) async {
+      await pumpCard(t, const LabsEntryCard(), width: 312);
+      expect(find.text(_footer), findsOneWidget);
+    });
+
+    testWidgets('is unchanged in Standard, half width', (t) async {
+      await pumpCard(
+        t,
+        const LabsEntryCard(),
+        design: HxDesign.standard,
+        width: halfCardWidth,
+      );
+      expect(find.text(_pitch), findsOneWidget);
+      expect(find.text(_footer), findsOneWidget);
+    });
+  });
+
   group('mini workout rows', () {
     final list = _minis([_mini(1, 'Open one', 1), _mini(2, 'Done one', 3)]);
     const empty = 'No mini workouts for today';

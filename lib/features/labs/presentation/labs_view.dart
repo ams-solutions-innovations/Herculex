@@ -41,34 +41,38 @@ class LabsEntryCard extends ConsumerWidget {
     final data = consent.enabled
         ? ref.watch(labsSnapshotProvider(30)).valueOrNull
         : null;
-    final mark = cardMark(
+    Widget mark({double size = 40}) => cardMark(
       context,
       HxDoodleId.whatDoesThisMean,
       Icon(Icons.science_outlined, color: context.hx.primary),
+      size: size,
     );
     const arrow = Icon(Icons.arrow_forward_rounded, size: 20);
-    final title = Text(
+    final text = Theme.of(context).textTheme;
+    Widget name({required bool narrow}) => Text(
       'Herculex Labs',
-      style: Theme.of(context).textTheme.titleMedium,
+      style: narrow ? text.titleSmall : text.titleMedium,
     );
 
+    // A narrow Sage tile shows its sentence whole, a size down, and drops the
+    // footer: there is no room for both.
     Widget body({required bool narrow}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (narrow) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [mark, arrow],
+            children: [mark(size: 24), arrow],
           ),
           const SizedBox(height: 4),
-          title,
+          name(narrow: true),
           const SizedBox(height: 4),
         ] else ...[
           Row(
             children: [
-              mark,
+              mark(),
               const SizedBox(width: 10),
-              Expanded(child: title),
+              Expanded(child: name(narrow: false)),
               arrow,
             ],
           ),
@@ -82,37 +86,72 @@ class LabsEntryCard extends ConsumerWidget {
                         .firstOrNull
                         ?.title ??
                     "Still learning what's usual for you",
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
+          style: narrow ? text.bodySmall : null,
+          maxLines: narrow ? null : 3,
+          overflow: narrow ? null : TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 8),
-        Text(
-          consent.enabled
-              ? 'Local analysis · ${consent.categories.length} categories'
-              : 'Optional · Private · Science informed',
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
+        if (!narrow) ...[
+          const SizedBox(height: 8),
+          Text(
+            consent.enabled
+                ? 'Local analysis · ${consent.categories.length} categories'
+                : 'Optional · Private · Science informed',
+            style: text.labelSmall,
+          ),
+        ],
       ],
     );
 
-    return dashboardCard(
+    Widget surface(Widget child, {EdgeInsets? padding}) => dashboardCard(
       accent: context.hx.primary,
       block: HxBlock.sand,
+      padding: padding,
       onTap: () => context.push(AppRoutes.labs),
-      child: !context.hxLook.tintedCards
-          ? body(narrow: false)
-          : LayoutBuilder(
-              builder: (context, box) {
-                final card = body(narrow: box.maxWidth < 180);
-                if (!box.hasBoundedHeight) return card;
-                // A stack has a fixed height: shrink rather than overflow it.
-                return FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(width: box.maxWidth, child: card),
-                );
-              },
+      child: child,
+    );
+
+    if (!context.hxLook.tintedCards) return surface(body(narrow: false));
+
+    // A stack has a fixed height: shrink rather than overflow it.
+    Widget fitted(Widget child) => LayoutBuilder(
+      builder: (context, box) => !box.hasBoundedHeight
+          ? child
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: box.maxWidth, child: child),
             ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, slot) {
+        final narrow = slot.maxWidth - 2 * HxSpace.x5 < 180;
+        // The lowest slot has room for the name only.
+        if (slot.hasBoundedHeight && slot.maxHeight < 110) {
+          return surface(
+            fitted(
+              Row(
+                children: [
+                  mark(size: narrow ? 20 : 24),
+                  const SizedBox(width: HxSpace.x1),
+                  Expanded(child: name(narrow: narrow)),
+                  Icon(Icons.arrow_forward_rounded, size: narrow ? 16 : 20),
+                ],
+              ),
+            ),
+            padding: const EdgeInsets.all(HxSpace.x2),
+          );
+        }
+        return surface(
+          fitted(body(narrow: narrow)),
+          padding: narrow
+              ? const EdgeInsets.symmetric(
+                  horizontal: HxSpace.x3,
+                  vertical: HxSpace.x2,
+                )
+              : null,
+        );
+      },
     );
   }
 }
