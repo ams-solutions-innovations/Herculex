@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/domain/program_personalizer.dart';
 
 /// Collapsible dropdown card at the bottom of [ProgramPreviewView] that lets
@@ -302,9 +303,15 @@ class _SwapTile extends StatelessWidget {
     final theme = Theme.of(context);
     final badgeColor = switch (swap.reason) {
       PersonalizationReason.biomechanics => AppColors.primary,
-      PersonalizationReason.disliked => Colors.redAccent,
-      PersonalizationReason.coreLift => Colors.amber.shade800,
-      PersonalizationReason.liked => Colors.pinkAccent,
+      PersonalizationReason.disliked => context.hxSwap(
+        Colors.redAccent,
+        (hx) => hx.danger,
+      ),
+      PersonalizationReason.coreLift => context.hxSwap(
+        Colors.amber.shade800,
+        (hx) => hx.warning,
+      ),
+      PersonalizationReason.liked => context.hxInk(Colors.pinkAccent),
     };
 
     return Padding(

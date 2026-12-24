@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
@@ -10,19 +11,30 @@ import 'package:herculex/features/workout_report/application/workout_report_prov
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 /// Colour of a session that was trained but not to the end.
-const partialSessionColor = Color(0xFFFFCC00);
+Color partialSessionColor(BuildContext context) =>
+    context.hxSwap(const Color(0xFFFFCC00), (hx) => hx.warning);
 
 /// Colour for a scheduled session's status chip and calendar dot. [partial]
 /// is the trained-but-incomplete shade of done.
-Color scheduleStatusColor(String status, {bool partial = false}) =>
-    switch (status) {
-      ScheduleStatus.done when partial => partialSessionColor,
-      ScheduleStatus.done => const Color(0xFF34C759),
-      ScheduleStatus.inProgress => const Color(0xFFFF9F0A),
-      ScheduleStatus.skipped => AppColors.outlineVariant,
-      ScheduleStatus.moved => const Color(0xFFAF52DE),
-      _ => AppColors.primary,
-    };
+Color scheduleStatusColor(
+  BuildContext context,
+  String status, {
+  bool partial = false,
+}) => switch (status) {
+  ScheduleStatus.done when partial => partialSessionColor(context),
+  ScheduleStatus.done => context.hxSwap(
+    const Color(0xFF34C759),
+    (hx) => hx.success,
+  ),
+  // Orange, but not the warning brown that a partial session takes.
+  ScheduleStatus.inProgress => context.hxSwap(
+    const Color(0xFFFF9F0A),
+    (hx) => hx.domainTraining,
+  ),
+  ScheduleStatus.skipped => AppColors.outlineVariant,
+  ScheduleStatus.moved => context.hxInk(const Color(0xFFAF52DE)),
+  _ => AppColors.primary,
+};
 
 /// One scheduled session, as shown on the week board and in the day sheet.
 ///
@@ -54,6 +66,7 @@ class SessionTile extends ConsumerWidget {
         ? (ref.watch(scheduleCompletionProvider).value?[row.id])
         : null;
     final color = scheduleStatusColor(
+      context,
       row.status,
       partial: SessionCompletion.isPartial(completion),
     );

@@ -79,7 +79,9 @@ mixin _SharedHelpersMixin on _BuilderStateBase {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : AppColors.onSurfaceVariant,
+            color: selected
+                ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                : AppColors.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),

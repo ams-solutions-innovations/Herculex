@@ -208,6 +208,20 @@ const List<String> swept = [
   'lib/features/fasting/presentation/widgets/fasting_history.dart',
   'lib/features/fasting/presentation/widgets/fasting_plan_picker_sheet.dart',
   'lib/features/fasting/presentation/widgets/fasting_schedule_editor_sheet.dart',
+  // Programs, recovery and workout scan
+  'lib/features/programs/presentation/sheets/day_detail_sheet.dart',
+  'lib/features/programs/presentation/sheets/rotation_pool_sheet.dart',
+  'lib/features/programs/presentation/views/block_builder_view/shared_helpers.part.dart',
+  'lib/features/programs/presentation/views/block_builder_view/step_schedule_preview.part.dart',
+  'lib/features/programs/presentation/views/program_marketplace_view.dart',
+  'lib/features/programs/presentation/views/rotation_pools_view.dart',
+  'lib/features/programs/presentation/views/training_blocks_view.dart',
+  'lib/features/programs/presentation/widgets/day_column_card.dart',
+  'lib/features/programs/presentation/widgets/month_calendar.dart',
+  'lib/features/programs/presentation/widgets/program_personalization_card.dart',
+  'lib/features/programs/presentation/widgets/session_tile.dart',
+  'lib/features/recovery/presentation/widgets/recovery_header_card.dart',
+  'lib/features/workout_scan/presentation/scan_photos_panel.dart',
 ];
 
 final _literal = RegExp(

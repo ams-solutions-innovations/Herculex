@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
@@ -210,7 +211,7 @@ class _DayCell extends ConsumerWidget {
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: _isToday ? FontWeight.w700 : FontWeight.w500,
                       color: _isToday
-                          ? Colors.white
+                          ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
                           : inMonth
                           ? null
                           : AppColors.outlineVariant,
@@ -230,6 +231,7 @@ class _DayCell extends ConsumerWidget {
                           margin: const EdgeInsets.symmetric(horizontal: 1),
                           decoration: BoxDecoration(
                             color: scheduleStatusColor(
+                              context,
                               row.status,
                               partial: SessionCompletion.isPartial(
                                 completion[row.id],

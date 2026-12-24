@@ -6,6 +6,7 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/presentation/widgets/session_tile.dart';
@@ -79,7 +80,7 @@ class DayColumnCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _header(theme, isToday),
+              _header(context, theme, isToday),
               if (event != null) ...[
                 const SizedBox(height: 8),
                 _eventBanner(theme),
@@ -176,7 +177,7 @@ class DayColumnCard extends ConsumerWidget {
     );
   }
 
-  Widget _header(ThemeData theme, bool isToday) {
+  Widget _header(BuildContext context, ThemeData theme, bool isToday) {
     return Row(
       children: [
         Container(
@@ -196,7 +197,9 @@ class DayColumnCard extends ConsumerWidget {
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontSize: 9,
                   letterSpacing: 0.5,
-                  color: isToday ? Colors.white : AppColors.secondary,
+                  color: isToday
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                      : AppColors.secondary,
                 ),
               ),
               Text(
@@ -204,7 +207,9 @@ class DayColumnCard extends ConsumerWidget {
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   height: 1.1,
-                  color: isToday ? Colors.white : null,
+                  color: isToday
+                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                      : null,
                 ),
               ),
             ],

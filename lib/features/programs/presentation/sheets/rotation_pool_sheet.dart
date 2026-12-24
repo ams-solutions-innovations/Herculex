@@ -5,6 +5,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 
@@ -285,9 +286,9 @@ class _MemberTile extends ConsumerWidget {
           dense: true,
           title: Text(name, style: theme.textTheme.bodyMedium),
           trailing: IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.remove_circle_outline,
-              color: Colors.redAccent,
+              color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
               size: 20,
             ),
             onPressed: onRemove,

@@ -140,7 +140,7 @@ class _VolumeCard extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: completion,
                 minHeight: 7,
-                color: partialSessionColor,
+                color: partialSessionColor(context),
                 backgroundColor: hx.outlineVariant.withValues(alpha: .25),
               ),
             ),
