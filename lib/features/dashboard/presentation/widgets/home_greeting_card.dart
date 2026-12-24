@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/hx_card.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/home_scroll_depth.dart';
 
 /// The Sage Home card: time of day, one drawing, one sentence, one number,
 /// one action, on the yellow block. The block is bright at night too, so its
@@ -31,42 +34,63 @@ class HomeGreetingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              HxDoodle(
-                greeting.doodle,
-                size: big ? 72 : 96,
-                onBrightFill: true,
+              // The drawing lifts and tips as Home scrolls past it.
+              HomeDepth(
+                builder: (context, depth, child) => Transform.translate(
+                  offset: Offset(0, depth.drawingDy),
+                  child: Transform.rotate(
+                    angle: depth.drawingDegrees * math.pi / 180,
+                    child: Transform.scale(
+                      scale: depth.drawingScale,
+                      child: child,
+                    ),
+                  ),
+                ),
+                child: HxDoodle(
+                  greeting.doodle,
+                  key: const ValueKey('home-greeting-drawing'),
+                  size: big ? 72 : 96,
+                  onBrightFill: true,
+                ),
               ),
               const SizedBox(width: HxSpace.x4),
               Expanded(
-                child: Semantics(
-                  container: true,
-                  label: '${greeting.headline} ${greeting.sentence}',
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          greeting.kicker,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: ink,
-                            letterSpacing: 0.8,
+                child: HomeDepth(
+                  builder: (context, depth, child) => Opacity(
+                    key: const ValueKey('home-greeting-copy'),
+                    opacity: depth.greetingOpacity,
+                    child: child,
+                  ),
+                  child: Semantics(
+                    container: true,
+                    label: '${greeting.headline} ${greeting.sentence}',
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            greeting.kicker,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: ink,
+                              letterSpacing: 0.8,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: HxSpace.x1),
-                        Text(
-                          greeting.headline,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: ink,
+                          const SizedBox(height: HxSpace.x1),
+                          Text(
+                            greeting.headline,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: ink,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: HxSpace.x1),
-                        Text(
-                          greeting.sentence,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: ink,
+                          const SizedBox(height: HxSpace.x1),
+                          Text(
+                            greeting.sentence,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: ink,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

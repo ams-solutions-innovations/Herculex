@@ -5,6 +5,7 @@ import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/home_today_providers.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/home_scroll_depth.dart';
 
 /// Four Today tiles in a 2x2 block. Two rows, not a grid, so it sizes to its
 /// content and never scrolls inside the page.
@@ -76,7 +77,17 @@ class _Tile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                HxDoodle(tile.doodle, size: 56),
+                HomeDepth(
+                  builder: (context, depth, child) => Transform.translate(
+                    offset: Offset(0, depth.tileDrawingDy),
+                    child: child,
+                  ),
+                  child: HxDoodle(
+                    tile.doodle,
+                    key: const ValueKey('home-tile-drawing'),
+                    size: 56,
+                  ),
+                ),
                 const SizedBox(height: HxSpace.x2),
                 Text(
                   tile.label,
