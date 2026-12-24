@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-23T21:30:00.000Z"
+last_updated: "2026-12-24T20:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,20 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-24 (Simplified S7: Sage on every screen)
+
+Outside the GSD phases; plan: `docs/superpowers/plans/2026-12-24-simplified-s7-finish-sage.md`, "S7 as built" in `docs/simplified-sage-plan-2026-12-20.md`. No phase changed status.
+
+- **Merged to master** (`bc6abf5e`, review fixes `c6349d8c`): every screen takes the Sage palette and Outfit/Inter; the calorie target, mini workout rows and Labs card cut-offs; hard-to-read text and bars; three small leftovers. Standard is unchanged.
+- **Also on master since the last record** (from git, not re-verified here): S6 parts A to C (`5483d235`, `51469251`, `c613a545`). S6 D (automatic night) and E (review) are open.
+- **Verified (ran this session):** whole suite on the merged tree 6,914 passed, 9 skipped, 0 failed; `dart analyze lib test tool scripts docs` 0 errors, 3 old unused-import warnings; `check_structure` 63 (same as before). One fresh whole-branch review: 4 Important findings, all fixed with a failing test first.
+- **Founder decisions:** no new build this session; S6 Part C phone check comes later.
+- **OWED, on the iPhone (no build of S7 yet):** Todoist `6jFqg2rVRcXQrPQw`. Older phone checks are still open in Todoist.
+- **Server:** S7 changed nothing. `gemini-analyze` is at version 36, deployed 2026-12-24 09:14, after the free-text workout commit (`07eb2d05`); the live source was not compared here.
+- **Todoist:** Sleep + Insights phases 1 to 5 and 7 marked done. Phase 6 and Phase 8 stay open for their phone subtasks.
+- **SSD copy:** `pubspec.lock` is modified there and was left as it is.
+- **Next:** `.planning/sessions/2026-12-24-NEXT-PROMPTS.md`.
 
 ## Session update — 2026-12-23 (Simplified S4b and S5)
 

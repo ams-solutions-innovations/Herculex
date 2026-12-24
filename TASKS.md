@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 Split by whether it's needed for current app functionality (**Now**) or can
 wait (**Later**); see `CONTEXT.md`'s working agreement. Security/active-risk
@@ -12,11 +12,9 @@ items live in `BLOCKERS.md`, not here.
 
 The day-to-day list is in Todoist ("Herculex"); this is the short version.
 
-- [ ] **Phone check: Simplified S4b + S5** (colours day and night, Home, Sleep,
-      night drawings, Insights; Standard unchanged).
-- [ ] **Push `master` to GitHub** (founder's go needed). Martin cannot see the
-      Simplified work until then.
-- [ ] **Simplified S6 (motion and night)**: write the plan first, wait for OK.
+- [ ] **Phone check: Simplified S6 and S7** (needs a new build; Todoist
+      `6jFqg2rVRcXQrPQw`). S4b + S5 are still unticked there too.
+- [ ] **Simplified S6 parts D and E** (automatic night, then the review).
 - [ ] **Put the Apple Watch app back into the iOS build** (detached by
       `58158c00`): re-attach "Embed Watch Content", register the watch for
       signing, install by cable.

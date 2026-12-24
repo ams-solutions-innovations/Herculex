@@ -1,6 +1,15 @@
 # Herculex Context
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
+
+## Simplified S6 and S7 — 2026-12-24
+
+Both are on `master`. S6 parts A to C (workout and fasting fixes, paste a
+workout, motion, drawings) and S7 (every screen reads as Sage, `bc6abf5e`).
+S7: full suite 6,914 passed, 9 skipped. **No build of S7 has been on a phone.**
+Open: S6 D (automatic night) and E, and the phone checks.
+
+The iOS build still carries no Apple Watch app (since `58158c00`).
 
 ## Simplified S4b and S5 — 2026-12-23
 

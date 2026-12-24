@@ -1,5 +1,17 @@
 # Herculex Lessons
 
+## A test that cannot fail for the reason it was written — 2026-12-24
+
+- **A button fix that did nothing passed its test.** `FilledButton.tonal` and
+  `FilledButton` both read `filledButtonTheme`, so swapping them changes no
+  colour; the faint button came from a `Theme` override in the card around it.
+  The test pumped the button alone and was green before the change. Pump the
+  widget the user sees, and watch the test fail on the old code.
+- **`hxInk(colour)` is checked against a plain card only.** Text on a wash of its
+  own colour needs `tint:` (the wash's alpha), or it lands under 4.5:1. The
+  literal-colour guard cannot see this; `test/design_system/sage_wash_text_test.dart`
+  measures the real box under the text.
+
 ## Migration fixtures and invariants that live outside the schema — 2026-08-19
 
 - **A precondition asserted only in the migration step that first needed it

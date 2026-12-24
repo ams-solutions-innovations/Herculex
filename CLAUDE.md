@@ -162,6 +162,11 @@ check `supabase migration list` before assuming anything else is outstanding.
 - Line endings: the repo stores LF, git checks out CRLF. `git diff` reports
   whitespace-only churn after any stash/checkout — use
   `git diff --ignore-all-space` to see whether a change is real.
+- `FilledButton.tonal` takes `filledButtonTheme` like `FilledButton`: the two
+  look the same here. To restyle one button, look for a local `Theme` override.
+- A widget test that renders Sage must pass prefs `{'app_design': 'sage'}`
+  (`test/support/card_harness.dart` sets them): `AppDesignNotifier` otherwise
+  resets the `AppColors` shim to Standard.
 - `git mv` in a tight loop occasionally loses a race on `.git/index.lock`.
   Check that every move landed.
 
