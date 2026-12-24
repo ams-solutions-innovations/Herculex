@@ -5,13 +5,21 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Six dots flying out from the middle, once. Nothing when motion is reduced.
 class HxBurst extends StatefulWidget {
-  const HxBurst({super.key, required this.play});
+  const HxBurst({
+    super.key,
+    required this.play,
+    this.wait = HxBurst.defaultWait,
+    this.length = HxBurst.defaultLength,
+  });
 
   /// The dots go once, each time this turns true.
   final bool play;
 
-  static const wait = Duration(milliseconds: 120);
-  static const length = Duration(milliseconds: 520);
+  final Duration wait;
+  final Duration length;
+
+  static const defaultWait = Duration(milliseconds: 120);
+  static const defaultLength = Duration(milliseconds: 520);
 
   @override
   State<HxBurst> createState() => _HxBurstState();
@@ -20,14 +28,13 @@ class HxBurst extends StatefulWidget {
 class _HxBurstState extends State<HxBurst> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: HxBurst.wait + HxBurst.length,
+    duration: widget.wait + widget.length,
   );
 
   bool _played = false;
 
   double get _from =>
-      HxBurst.wait.inMicroseconds /
-      (HxBurst.wait + HxBurst.length).inMicroseconds;
+      widget.wait.inMicroseconds / (widget.wait + widget.length).inMicroseconds;
 
   @override
   void didChangeDependencies() {

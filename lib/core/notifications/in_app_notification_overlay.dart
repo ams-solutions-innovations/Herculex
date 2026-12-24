@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/in_app_notification_controller.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
+import 'package:herculex/core/notifications/in_app_notification_overlay/pr_moment_card.dart';
 import 'package:herculex/core/notifications/in_app_notification_style.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
@@ -26,25 +27,42 @@ class InAppNotificationHost extends ConsumerWidget {
       context.hx,
     );
 
+    void dismiss() =>
+        ref.read(inAppNotificationControllerProvider.notifier).dismiss();
+    final item = state.current;
+    final moment =
+        item != null && item.type.isRecord && context.hxLook.livingMotion;
+
     return Stack(
       children: [
         child,
-        if (state.current != null)
+        if (item != null)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
             child: Material(
               type: MaterialType.transparency,
-              child: _InAppNotificationBanner(
-                key: ValueKey(state.current!.id),
-                item: state.current!,
-                palette: palette,
-                isDismissing: state.isDismissing,
-                onDismiss: () => ref
-                    .read(inAppNotificationControllerProvider.notifier)
-                    .dismiss(),
-              ),
+              child: moment
+                  ? IgnorePointer(
+                      ignoring: state.isDismissing,
+                      child: AnimatedOpacity(
+                        opacity: state.isDismissing ? 0 : 1,
+                        duration: HxMotion.base,
+                        child: PrMomentCard(
+                          key: ValueKey(item.id),
+                          item: item,
+                          onClose: dismiss,
+                        ),
+                      ),
+                    )
+                  : _InAppNotificationBanner(
+                      key: ValueKey(item.id),
+                      item: item,
+                      palette: palette,
+                      isDismissing: state.isDismissing,
+                      onDismiss: dismiss,
+                    ),
             ),
           ),
       ],

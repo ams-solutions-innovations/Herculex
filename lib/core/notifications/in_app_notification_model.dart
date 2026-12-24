@@ -51,6 +51,21 @@ enum AchievementType {
   custom,
 }
 
+extension AchievementRecord on AchievementType {
+  /// A personal record on an exercise or a muscle: what gets the PR moment.
+  bool get isRecord => switch (this) {
+    AchievementType.weightPr ||
+    AchievementType.repPr ||
+    AchievementType.exerciseTonnagePr ||
+    AchievementType.muscleGroupVolumePr ||
+    AchievementType.accessoryPr => true,
+    _ => false,
+  };
+}
+
+/// How long the PR moment stays up if nobody closes it.
+const kPrMomentHold = Duration(seconds: 6);
+
 /// Entrance-animation total (drop + settle/expand + content reveal) for the
 /// circle->pill notification widget. Kept in sync with
 /// [in_app_notification_overlay.dart]'s `_enterCtrl` duration.
@@ -91,6 +106,10 @@ class InAppNotificationItem {
   /// Optional callback invoked when the user taps the action button.
   final VoidCallback? onAction;
 
+  /// Records earned together (by one set) share a group, so a design that
+  /// shows a moment shows one.
+  final String? group;
+
   const InAppNotificationItem({
     required this.id,
     required this.type,
@@ -110,7 +129,28 @@ class InAppNotificationItem {
     // kAchievementEnterDuration (1160ms) + kAchievementDefaultHold (1800ms):
     // the notifier's auto-dismiss Timer should fire exactly when the hold ends.
     this.duration = const Duration(milliseconds: 2960),
+    this.group,
   });
+
+  InAppNotificationItem inGroup(String group) => InAppNotificationItem(
+    id: id,
+    type: type,
+    badgeText: badgeText,
+    title: title,
+    valueText: valueText,
+    subtitle: subtitle,
+    label: label,
+    value: value,
+    delta: delta,
+    icon: icon,
+    primaryColor: primaryColor,
+    secondaryColor: secondaryColor,
+    onTap: onTap,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    duration: duration,
+    group: group,
+  );
 
   /// Factory helper for Weight / 1RM PR.
   factory InAppNotificationItem.weightPr({

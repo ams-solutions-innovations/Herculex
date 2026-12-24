@@ -136,6 +136,9 @@ class GamificationService {
   /// and re-checking the same set does not replay the same PR pill.
   final Map<int, Set<String>> _announcedKeysBySession = {};
 
+  /// Numbers the batches of records, one batch per finished set.
+  int _batches = 0;
+
   GamificationService(this._ref);
 
   /// Loads the freshly saved set and current session from the database,
@@ -269,10 +272,11 @@ class GamificationService {
     );
     final notifier = _ref.read(inAppNotificationControllerProvider.notifier);
     final wearSync = _ref.read(wearSyncServiceProvider);
+    final group = 'set-records-${++_batches}';
     for (final item in items) {
       final key = _dedupeKey(exerciseId, item);
       if (!announced.add(key)) continue;
-      notifier.show(item);
+      notifier.show(item.inGroup(group));
       wearSync.sendAchievementNotification(item);
     }
   }

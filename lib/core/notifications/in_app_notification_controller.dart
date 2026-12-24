@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 class InAppNotificationState {
   final InAppNotificationItem? current;
@@ -30,7 +32,15 @@ class InAppNotificationState {
 }
 
 class InAppNotificationNotifier extends StateNotifier<InAppNotificationState> {
-  InAppNotificationNotifier() : super(const InAppNotificationState());
+  InAppNotificationNotifier({
+    bool Function(InAppNotificationItem item)? isMoment,
+  }) : _isMoment = isMoment ?? _never,
+       super(const InAppNotificationState());
+
+  /// Whether an item is shown as the PR moment in the current design.
+  final bool Function(InAppNotificationItem item) _isMoment;
+
+  static bool _never(InAppNotificationItem item) => false;
 
   Timer? _autoDismissTimer;
 
@@ -40,6 +50,13 @@ class InAppNotificationNotifier extends StateNotifier<InAppNotificationState> {
 
   /// Post a new in-app notification / achievement.
   void show(InAppNotificationItem item) {
+    // One set, one moment: its other records are on the summary.
+    final group = item.group;
+    if (group != null &&
+        _isMoment(item) &&
+        [?state.current, ...state.queue].any((q) => q.group == group)) {
+      return;
+    }
     if (state.current == null) {
       _display(item);
     } else {
@@ -56,7 +73,8 @@ class InAppNotificationNotifier extends StateNotifier<InAppNotificationState> {
     Haptics.success();
     state = state.copyWith(current: item, isDismissing: false);
 
-    _autoDismissTimer = Timer(item.duration, () {
+    final hold = _isMoment(item) ? kPrMomentHold : item.duration;
+    _autoDismissTimer = Timer(hold, () {
       dismiss();
     });
   }
@@ -102,5 +120,9 @@ final inAppNotificationControllerProvider =
     StateNotifierProvider<InAppNotificationNotifier, InAppNotificationState>((
       ref,
     ) {
-      return InAppNotificationNotifier();
+      return InAppNotificationNotifier(
+        isMoment: (item) =>
+            item.type.isRecord &&
+            HxLook.of(ref.read(appDesignProvider)).livingMotion,
+      );
     });
