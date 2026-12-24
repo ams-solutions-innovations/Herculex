@@ -1,11 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
+import 'package:herculex/features/analytics/application/insight_notes_providers.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_action_button.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
@@ -18,7 +27,11 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/sheets/duration_wheel_sheet.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../features/analytics/daily_brief/brief_fixtures.dart';
 import '../support/card_harness.dart';
+import '../support/fake_clock.dart';
 
 class _NoRepo extends Fake implements MicroWorkoutsRepository {}
 
@@ -199,6 +212,84 @@ void main() {
       );
 
       _expectWhole(t, 'Workout Calendar');
+    });
+  }
+
+  for (final design in [HxDesign.sage, HxDesign.standard]) {
+    testWidgets('"See the numbers" cards have the card corners, $design', (
+      t,
+    ) async {
+      final oldDesign = AppColors.design;
+      AppColors.design = design;
+      addTearDown(() => AppColors.design = oldDesign);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      t.view.physicalSize = const Size(390, 6000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final inputs = fullDay();
+      Future<T> never<T>() => Completer<T>().future;
+
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(FakeClock(now)),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            dailyBriefInputsProvider.overrideWith((ref) async => inputs),
+            dailyBriefProvider.overrideWith(
+              (ref) async => composeDailyBrief(inputs),
+            ),
+            insightNotesProvider.overrideWith((ref) => never()),
+            insightsWeekSummaryProvider.overrideWith((ref) => never()),
+            recoveryV3Provider.overrideWith((ref) => never()),
+            recoveryWarningsProvider.overrideWith((ref) => never()),
+            cnsTrendsProvider.overrideWith((ref) => never()),
+            topOneRmsProvider.overrideWith((ref) => never()),
+            weeklyTonnageProvider.overrideWith((ref) => never()),
+            pushPullBalanceProvider.overrideWith((ref) => never()),
+            sleepVsRpeProvider.overrideWith((ref) => never()),
+            hrVsTonnageProvider.overrideWith((ref) => never()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              design,
+            ),
+            home: const InsightsTrendsView(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+
+      final want = design == HxDesign.sage
+          ? HxLook.of(HxDesign.sage).cardRadius
+          : 20.0;
+      for (final title in [
+        'Estimated 1RM',
+        'Weekly tonnage',
+        'Push / Pull Volume',
+      ]) {
+        final container = t
+            .widgetList<Container>(
+              find.ancestor(
+                of: find.text(title),
+                matching: find.byType(Container),
+              ),
+            )
+            .firstWhere(
+              (c) =>
+                  c.decoration is BoxDecoration &&
+                  (c.decoration! as BoxDecoration).borderRadius != null,
+            );
+        expect(
+          (container.decoration! as BoxDecoration).borderRadius,
+          BorderRadius.circular(want),
+          reason: title,
+        );
+      }
     });
   }
 }

@@ -112,6 +112,9 @@ class _DurationDialPainter extends CustomPainter {
         oldDelegate.minutes != minutes ||
         oldDelegate.isDragging != isDragging ||
         oldDelegate.tick != tick ||
-        oldDelegate.knob != knob;
+        oldDelegate.ring != ring ||
+        oldDelegate.glow != glow ||
+        oldDelegate.knob != knob ||
+        oldDelegate.knobBorder != knobBorder;
   }
 }
