@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/application/workout_scan_controller.dart';
@@ -111,7 +113,7 @@ class _Reading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HxCard(
+    final card = HxCard(
       child: Row(
         children: [
           const SizedBox.square(
@@ -130,6 +132,15 @@ class _Reading extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!context.hxLook.showsDoodles) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Center(child: HxLivingDoodle(HxDoodleId.notebook, size: 112)),
+        const SizedBox(height: HxSpace.x4),
+        card,
+      ],
     );
   }
 }

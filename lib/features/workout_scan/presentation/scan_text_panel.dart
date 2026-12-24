@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_scan/application/workout_scan_controller.dart';
 import 'package:herculex/features/workout_scan/domain/scan_window.dart';
@@ -55,6 +57,10 @@ class _ScanTextPanelState extends ConsumerState<ScanTextPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (context.hxLook.showsDoodles) ...[
+          const Center(child: HxLivingDoodle(HxDoodleId.notebook, size: 112)),
+          const SizedBox(height: HxSpace.x2),
+        ],
         Text(
           'A workout you copied from Hevy or were sent. Hevy text is read on '
           'your phone; anything else is read by Herculex AI. You check it '

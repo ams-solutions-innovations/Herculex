@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
@@ -59,6 +62,9 @@ class FullScreenRestTimerView extends ConsumerWidget {
     required this.onOpenRpe,
     this.onFinishWorkout,
   });
+
+  /// The row of −15s, +30s and +1m.
+  static const double _adjustHeight = 48;
 
   /// `1:04` — minutes are not padded, matching the workout header.
   static String format(int totalSeconds) {
@@ -198,6 +204,18 @@ class FullScreenRestTimerView extends ConsumerWidget {
                         160.0,
                         280.0,
                       );
+                      // The figure sits under the buttons, only where there is
+                      // room left, so the time and buttons never move for it.
+                      final free =
+                          constraints.maxHeight -
+                          22 -
+                          ring -
+                          22 -
+                          _adjustHeight -
+                          HxSpace.x3;
+                      final figure = context.hxLook.showsDoodles && free >= 88
+                          ? math.min(free, 140.0)
+                          : null;
                       return SingleChildScrollView(
                         physics: const ClampingScrollPhysics(),
                         child: Padding(
@@ -248,6 +266,17 @@ class FullScreenRestTimerView extends ConsumerWidget {
                                     ),
                                   ],
                                 ),
+                              if (figure != null) ...[
+                                if (timeUp)
+                                  const SizedBox(height: _adjustHeight),
+                                const SizedBox(height: HxSpace.x3),
+                                // One per rest: it breathes as each begins.
+                                HxLivingDoodle(
+                                  HxDoodleId.rest,
+                                  key: ValueKey(lastCompletedSet?.id),
+                                  size: figure,
+                                ),
+                              ],
                             ],
                           ),
                         ),

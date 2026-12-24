@@ -11,7 +11,13 @@ enum HxDoodleId {
   breathe('breathe', 'Breathe'),
   newPr('new_pr', 'New PR'),
   whatDoesThisMean('what_does_this_mean', 'What does this mean?'),
-  roughNight('rough_night', 'Rough night');
+  roughNight('rough_night', 'Rough night'),
+  foundWorkout('found_workout', 'Found workout'),
+  notebook('notebook', 'Notebook'),
+  rest('rest', 'Rest'),
+  finished('finished', 'Workout finished'),
+  moon('moon', 'Moon and stars'),
+  stretch('stretch', 'Stretch');
 
   const HxDoodleId(this._file, this.label);
 

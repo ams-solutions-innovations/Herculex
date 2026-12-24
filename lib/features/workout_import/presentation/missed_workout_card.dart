@@ -1,11 +1,12 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/hx_doodle.dart';
+import 'package:herculex/design_system/components/hx_living_doodle.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_import/application/health_import_providers.dart';
 import 'package:herculex/features/workout_import/domain/health_workout.dart';
@@ -65,24 +66,21 @@ class MissedWorkoutCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              for (final workout in workouts.take(_listed)) ...[
-                Text(workout.activity, style: theme.textTheme.titleMedium),
-                Text(
-                  healthWorkoutSummary(context, workout.toImported()),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                if (single && workout.appName.isNotEmpty)
-                  Text(
-                    'Recorded by ${workout.appName}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                const SizedBox(height: HxSpace.x2),
-              ],
-              if (workouts.length > _listed)
-                Text(
-                  '+${workouts.length - _listed} more',
-                  style: theme.textTheme.bodySmall,
-                ),
+              if (context.hxLook.showsDoodles)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _details(context, workouts),
+                      ),
+                    ),
+                    const HxLivingDoodle(HxDoodleId.foundWorkout, size: 84),
+                  ],
+                )
+              else
+                ..._details(context, workouts),
               const SizedBox(height: HxSpace.x2),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -113,6 +111,32 @@ class MissedWorkoutCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// What was found: the first few, then how many more.
+  List<Widget> _details(BuildContext context, List<HealthWorkout> workouts) {
+    final theme = Theme.of(context);
+    final single = workouts.length == 1;
+    return [
+      for (final workout in workouts.take(_listed)) ...[
+        Text(workout.activity, style: theme.textTheme.titleMedium),
+        Text(
+          healthWorkoutSummary(context, workout.toImported()),
+          style: theme.textTheme.bodyMedium,
+        ),
+        if (single && workout.appName.isNotEmpty)
+          Text(
+            'Recorded by ${workout.appName}',
+            style: theme.textTheme.bodySmall,
+          ),
+        const SizedBox(height: HxSpace.x2),
+      ],
+      if (workouts.length > _listed)
+        Text(
+          '+${workouts.length - _listed} more',
+          style: theme.textTheme.bodySmall,
+        ),
+    ];
   }
 
   /// Fills the found workout from pasted text, then opens what was logged.
