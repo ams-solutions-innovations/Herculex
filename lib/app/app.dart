@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/app_access.dart';
+import 'package:herculex/app/app_theme_key.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
@@ -15,9 +16,9 @@ import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
-import 'package:herculex/app/app_theme_key.dart';
 import 'package:herculex/design_system/components/hx_layout_scope.dart';
 import 'package:herculex/design_system/components/keyboard_dismisser.dart';
+import 'package:herculex/design_system/motion/hx_motion_scope.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
@@ -1387,6 +1388,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final themeMode = ref.watch(themeModeProvider);
     final colorTheme = ref.watch(appColorThemeProvider);
     final design = ref.watch(appDesignProvider);
+    // Calm motion belongs to the designs that move; Standard never reads it.
+    final drawings = ref.watch(showDrawingsProvider);
+    final calmMotion =
+        ref.watch(calmMotionProvider) && HxLook.of(design).livingMotion;
 
     final platformBrightness = MediaQuery.platformBrightnessOf(context);
     final effectiveBrightness = switch (themeMode) {
@@ -1418,12 +1423,22 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       ), // Rebuild widget tree when theme changes
       title: 'Herculex',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildTheme(Brightness.light, colorTheme, design),
-      darkTheme: AppTheme.buildTheme(Brightness.dark, colorTheme, design),
+      theme: AppTheme.buildTheme(
+        Brightness.light,
+        colorTheme,
+        design,
+        drawings,
+      ),
+      darkTheme: AppTheme.buildTheme(
+        Brightness.dark,
+        colorTheme,
+        design,
+        drawings,
+      ),
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        return Container(
+        final app = Container(
           decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
           // Pushed screens on a wide browser window show the main navigation
           // rail too; the tab state and router live here, not in the
@@ -1484,6 +1499,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             ),
           ),
         );
+        return HxMotionScope(calm: calmMotion, child: app);
       },
     );
   }

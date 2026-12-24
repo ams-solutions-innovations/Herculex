@@ -12,6 +12,7 @@ import 'package:herculex/core/error/app_error_view.dart';
 import 'package:herculex/core/error/error_log_view.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/design_system/components/hx_rail_frame.dart';
+import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/features/admin/presentation/admin_dashboard_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_recipe_view.dart';
 import 'package:herculex/features/admin/presentation/admin_insert_workout_view.dart';
@@ -425,7 +426,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.steps,
-        builder: (_, _) => const StepsTrackingView(),
+        // Grows out of its Home tile; an ordinary page from anywhere else.
+        pageBuilder: (context, state) => HxGrowPage<void>(
+          key: state.pageKey,
+          name: state.name ?? state.path,
+          restorationId: state.pageKey.value,
+          child: const StepsTrackingView(),
+        ),
       ),
       GoRoute(path: AppRoutes.sleep, pageBuilder: openTabPage(MainTab.sleep)),
       GoRoute(

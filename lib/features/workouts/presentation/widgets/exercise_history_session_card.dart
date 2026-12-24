@@ -52,7 +52,7 @@ class ExerciseHistorySessionCard extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: MediaQuery.of(context).disableAnimations
+            duration: HxMotion.isReduced(context)
                 ? Duration.zero
                 : HxMotion.base,
             curve: HxMotion.emphasized,

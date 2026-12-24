@@ -16,11 +16,13 @@ import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dar
 import 'package:herculex/features/coach/presentation/widgets/coach_line_card.dart';
 import 'package:herculex/features/dashboard/application/dashboard_drag_session.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/application/home_greeting_providers.dart';
 import 'package:herculex/features/dashboard/domain/dashboard_config.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_draggable_tile.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/fasting_timer_card.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/home_makeover_header.dart';
+import 'package:herculex/features/dashboard/presentation/widgets/home_scroll_depth.dart';
 import 'package:herculex/features/labs/presentation/labs_view.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -215,181 +217,217 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       // indicator instead of stopping in a strip above it.
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            24 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Personal, left-aligned header in the display face — the
-              // identity prototype for the UI rework (P1).
-              Row(
-                children: [
-                  Expanded(
-                    child: calmHome
-                        ? const SizedBox.shrink()
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _greeting(),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.secondary,
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w600,
+        // Always a stack, so turning edit mode on keeps the scroll position.
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            HomeScrollScope(
+              controller: _scrollController,
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  24,
+                  24,
+                  24 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Personal, left-aligned header in the display face — the
+                    // identity prototype for the UI rework (P1).
+                    Row(
+                      children: [
+                        Expanded(
+                          child: calmHome
+                              ? const SizedBox.shrink()
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _greeting(),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: AppColors.secondary,
+                                            letterSpacing: 1.4,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      name.isEmpty ? "Herculex" : name,
+                                      style: theme.textTheme.headlineMedium,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                name.isEmpty ? "Herculex" : name,
-                                style: theme.textTheme.headlineMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                        ),
+                        if (!editMode) ...[
+                          IconButton(
+                            icon: const Icon(Icons.tune, size: 20),
+                            tooltip: 'Customize dashboard',
+                            onPressed: () => _showCustomizeSheet(context, ref),
                           ),
-                  ),
-                  if (!editMode) ...[
-                    IconButton(
-                      icon: const Icon(Icons.tune, size: 20),
-                      tooltip: 'Customize dashboard',
-                      onPressed: () => _showCustomizeSheet(context, ref),
+                          const SizedBox(width: 4),
+                          _ProfileAvatarButton(
+                            name: name,
+                            avatarId: profile?.avatarId,
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    _ProfileAvatarButton(
-                      name: name,
-                      avatarId: profile?.avatarId,
-                    ),
-                  ],
-                ],
-              ),
-              // First, in both designs: a workout waiting to be added.
-              if (!editMode)
-                MissedWorkoutCard(
-                  padding: EdgeInsets.only(
-                    top: HxSpace.x4,
-                    bottom: calmHome ? HxSpace.x4 : 0,
-                  ),
-                ),
-              if (calmHome)
-                const HomeMakeoverHeader()
-              else
-                const SizedBox(height: 24),
-              if (!editMode)
-                SleepCheckInCard(
-                  night: dateIso(ref.watch(localDayProvider)),
-                  gapBelow: 24,
-                ),
-              const WeeklyReportReadyCard(),
-              if (!editMode) const TrainingCoachingPanel(),
-              if (!editMode) const CoachLineCard(),
-              // Config-driven widget grid (§18): each slot is a renderer or a
-              // stack, two columns, resizable between half and full width.
-              StaggeredGrid.count(
-                crossAxisCount: _gridColumns(context),
-                mainAxisSpacing: 24,
-                crossAxisSpacing: 16,
-                children: [
-                  for (final entry in visibleEntries)
-                    StaggeredGridTile.fit(
-                      // Keyed, so a tile moved mid-drag keeps its state.
-                      key: ValueKey(entry.value.id),
-                      crossAxisCellCount:
-                          entry.value.effectiveSize == DashboardWidgetSize.half
-                          ? 1
-                          : 2,
-                      child: Builder(
-                        builder: (context) {
-                          final w = entry.value;
-                          final index = entry.key;
-                          final validTypes = isFemale
-                              ? w.types
-                              : w.types
-                                    .where(
-                                      (t) => t != DashboardWidgetType.cycle,
-                                    )
-                                    .toList();
-                          if (validTypes.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
+                    // First, in both designs: a workout waiting to be added.
+                    if (!editMode)
+                      MissedWorkoutCard(
+                        padding: EdgeInsets.only(
+                          top: HxSpace.x4,
+                          bottom: calmHome ? HxSpace.x4 : 0,
+                        ),
+                      ),
+                    if (calmHome)
+                      const HomeMakeoverHeader()
+                    else
+                      const SizedBox(height: 24),
+                    if (!editMode)
+                      SleepCheckInCard(
+                        night: dateIso(ref.watch(localDayProvider)),
+                        gapBelow: 24,
+                      ),
+                    const WeeklyReportReadyCard(),
+                    if (!editMode) const TrainingCoachingPanel(),
+                    if (!editMode) const CoachLineCard(),
+                    // Config-driven widget grid (§18): each slot is a renderer or a
+                    // stack, two columns, resizable between half and full width.
+                    StaggeredGrid.count(
+                      crossAxisCount: _gridColumns(context),
+                      mainAxisSpacing: 24,
+                      crossAxisSpacing: 16,
+                      children: [
+                        for (final entry in visibleEntries)
+                          StaggeredGridTile.fit(
+                            // Keyed, so a tile moved mid-drag keeps its state.
+                            key: ValueKey(entry.value.id),
+                            crossAxisCellCount:
+                                entry.value.effectiveSize ==
+                                    DashboardWidgetSize.half
+                                ? 1
+                                : 2,
+                            child: Builder(
+                              builder: (context) {
+                                final w = entry.value;
+                                final index = entry.key;
+                                final validTypes = isFemale
+                                    ? w.types
+                                    : w.types
+                                          .where(
+                                            (t) =>
+                                                t != DashboardWidgetType.cycle,
+                                          )
+                                          .toList();
+                                if (validTypes.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
 
-                          void enterEditMode() {
-                            if (editMode) return;
-                            Haptics.heavy();
-                            ref.read(dashboardEditModeProvider.notifier).state =
-                                true;
-                          }
+                                void enterEditMode() {
+                                  if (editMode) return;
+                                  Haptics.heavy();
+                                  ref
+                                          .read(
+                                            dashboardEditModeProvider.notifier,
+                                          )
+                                          .state =
+                                      true;
+                                }
 
-                          final Widget rendered = validTypes.length > 1
-                              ? StackedDashboardWidget(
-                                  types: validTypes,
-                                  theme: theme,
-                                  renderWidget: (type) =>
-                                      _renderWidget(type, theme),
-                                  onLongPress: enterEditMode,
-                                )
-                              : GestureDetector(
-                                  onLongPress: editMode ? null : enterEditMode,
-                                  child: _renderWidget(validTypes.first, theme),
+                                final Widget rendered = validTypes.length > 1
+                                    ? StackedDashboardWidget(
+                                        types: validTypes,
+                                        theme: theme,
+                                        renderWidget: (type) =>
+                                            _renderWidget(type, theme),
+                                        onLongPress: enterEditMode,
+                                      )
+                                    : GestureDetector(
+                                        onLongPress: editMode
+                                            ? null
+                                            : enterEditMode,
+                                        child: _renderWidget(
+                                          validTypes.first,
+                                          theme,
+                                        ),
+                                      );
+
+                                final tile = AnimatedSwitcher(
+                                  duration: HxMotion.base,
+                                  switchInCurve: HxMotion.emphasized,
+                                  switchOutCurve: Curves.easeIn,
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: Tween<double>(
+                                            begin: 0.97,
+                                            end: 1,
+                                          ).animate(animation),
+                                          child: child,
+                                        ),
+                                      ),
+                                  child: _EditableDashboardTile(
+                                    key: ValueKey(w.id),
+                                    slotIndex: index,
+                                    slot: w,
+                                    editMode: editMode,
+                                    child: rendered,
+                                  ),
                                 );
 
-                          final tile = AnimatedSwitcher(
-                            duration: HxMotion.base,
-                            switchInCurve: HxMotion.emphasized,
-                            switchOutCurve: Curves.easeIn,
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: Tween<double>(
-                                      begin: 0.97,
-                                      end: 1,
-                                    ).animate(animation),
-                                    child: child,
+                                if (!editMode) return tile;
+
+                                // Edit mode: press-and-hold again to drag the tile.
+                                // The others make room as it moves; holding it on
+                                // the middle of one offers a stack.
+                                return KeyedSubtree(
+                                  key: _tileKeys.putIfAbsent(
+                                    w.id,
+                                    GlobalKey.new,
                                   ),
-                                ),
-                            child: _EditableDashboardTile(
-                              key: ValueKey(w.id),
-                              slotIndex: index,
-                              slot: w,
-                              editMode: editMode,
-                              child: rendered,
-                            ),
-                          );
-
-                          if (!editMode) return tile;
-
-                          // Edit mode: press-and-hold again to drag the tile.
-                          // The others make room as it moves; holding it on
-                          // the middle of one offers a stack.
-                          return KeyedSubtree(
-                            key: _tileKeys.putIfAbsent(w.id, GlobalKey.new),
-                            child: DashboardDraggableTile(
-                              id: w.id,
-                              width: _tileWidth(context, w.effectiveSize),
-                              offersStack: _drag.stackTarget == w.id,
-                              onDragStarted: () {
-                                _draggingId = w.id;
-                                Haptics.medium();
+                                  child: DashboardDraggableTile(
+                                    id: w.id,
+                                    width: _tileWidth(context, w.effectiveSize),
+                                    offersStack: _drag.stackTarget == w.id,
+                                    onDragStarted: () {
+                                      _draggingId = w.id;
+                                      Haptics.medium();
+                                    },
+                                    onDragUpdate: _updateDragPosition,
+                                    onDragEnd: _endDrag,
+                                    child: tile,
+                                  ),
+                                );
                               },
-                              onDragUpdate: _updateDragPosition,
-                              onDragEnd: _endDrag,
-                              child: tile,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                      ],
                     ),
-                ],
+                    const SizedBox(height: 76),
+                  ],
+                ),
               ),
-              const SizedBox(height: 76),
-            ],
-          ),
+            ),
+            if (calmHome)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Consumer(
+                  builder: (context, ref, _) => HomeSlimHeader(
+                    controller: _scrollController,
+                    greeting: ref.watch(homeGreetingProvider).headline,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

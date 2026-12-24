@@ -14,6 +14,8 @@ import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/components/hx_plate_bar.dart';
+import 'package:herculex/design_system/components/hx_set_tick.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -265,6 +267,12 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                 ],
               ),
             ),
+          if (context.hxLook.livingMotion)
+            if (sets.valueOrNull case final done? when done.isNotEmpty)
+              HxPlateBar(
+                done: done.where((set) => set.isCompleted).length,
+                total: done.length,
+              ),
           const SizedBox(height: 8),
           _HeaderRow(
             theme: theme,
@@ -2135,37 +2143,39 @@ class _SetRowState extends ConsumerState<_SetRow> {
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isCompleted
-                            ? AppColors.primary
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: isCompleted
-                              ? AppColors.primary
-                              : AppColors.outline,
-                          width: 2,
-                        ),
-                      ),
-                      child: isCompleted
-                          ? Icon(
-                              Icons.check,
-                              size: 18,
-                              color: context.hxSwap(
-                                Colors.white,
-                                (hx) => hx.onPrimary,
+                    child: context.hxLook.livingMotion
+                        ? HxSetTick(done: isCompleted, size: 28)
+                        : AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isCompleted
+                                  ? AppColors.primary
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: isCompleted
+                                    ? AppColors.primary
+                                    : AppColors.outline,
+                                width: 2,
                               ),
-                            )
-                          : Icon(
-                              Icons.check,
-                              size: 16,
-                              color: AppColors.outline,
                             ),
-                    ),
+                            child: isCompleted
+                                ? Icon(
+                                    Icons.check,
+                                    size: 18,
+                                    color: context.hxSwap(
+                                      Colors.white,
+                                      (hx) => hx.onPrimary,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.check,
+                                    size: 16,
+                                    color: AppColors.outline,
+                                  ),
+                          ),
                   ),
                 ),
               ],

@@ -81,3 +81,35 @@ class AppColorsOrStyleTile extends ConsumerWidget {
     );
   }
 }
+
+/// "Calm motion", for the designs that move.
+class CalmMotionTile extends ConsumerWidget {
+  const CalmMotionTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => HxSettingsTile(
+    icon: Icons.self_improvement_rounded,
+    label: 'Calm motion',
+    subtitle: 'Fades only, no growing cards',
+    trailing: Switch(
+      value: ref.watch(calmMotionProvider),
+      onChanged: ref.read(calmMotionProvider.notifier).set,
+    ),
+  );
+}
+
+/// "Drawings", for the designs that have figures.
+class DrawingsTile extends ConsumerWidget {
+  const DrawingsTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => HxSettingsTile(
+    icon: Icons.draw_outlined,
+    label: 'Drawings',
+    subtitle: 'Figures on cards and answers',
+    trailing: Switch(
+      value: ref.watch(showDrawingsProvider),
+      onChanged: ref.read(showDrawingsProvider.notifier).set,
+    ),
+  );
+}

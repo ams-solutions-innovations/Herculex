@@ -1,55 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:herculex/core/notifications/achievement_type.dart';
 
-/// Categories of achievements and records that can trigger an in-app celebration.
-enum AchievementType {
-  /// New 1RM or all-time heaviest weight for an exercise.
-  weightPr,
-
-  /// Most reps ever achieved at a specific weight.
-  repPr,
-
-  /// All-time highest single-session tonnage/volume for an exercise.
-  exerciseTonnagePr,
-
-  /// All-time highest volume for a muscle group (e.g. Chest) in a single workout.
-  muscleGroupVolumePr,
-
-  /// All-time record for a specific accessory combo (e.g. Raw / No Belt).
-  accessoryPr,
-
-  /// All-time highest total session volume/tonnage for a full workout.
-  workoutTonnagePr,
-
-  /// All-time longest workout session completed.
-  longestWorkout,
-
-  /// All-time longest completed fast.
-  longestFast,
-
-  /// Target fasting duration unlocked (e.g. 16:8 goal reached).
-  fastingTarget,
-
-  /// Streak milestone for workouts or fasting.
-  streakMilestone,
-
-  /// Total workout count milestone (e.g. 10th, 50th, 100th workout).
-  workoutMilestone,
-
-  /// Daily protein or macro target reached.
-  proteinGoal,
-
-  /// Minimum calories or protein floor reached for the day.
-  minimumReached,
-
-  /// Exercise substitution or replacement in a workout.
-  exerciseSubstitution,
-
-  /// General workout action notification (e.g. set deleted, target applied).
-  workoutAction,
-
-  /// Extensible custom celebration.
-  custom,
-}
+export 'package:herculex/core/notifications/achievement_type.dart';
 
 /// Entrance-animation total (drop + settle/expand + content reveal) for the
 /// circle->pill notification widget. Kept in sync with
@@ -91,6 +43,10 @@ class InAppNotificationItem {
   /// Optional callback invoked when the user taps the action button.
   final VoidCallback? onAction;
 
+  /// Records earned together (by one set) share a group, so a design that
+  /// shows a moment shows one.
+  final String? group;
+
   const InAppNotificationItem({
     required this.id,
     required this.type,
@@ -110,7 +66,28 @@ class InAppNotificationItem {
     // kAchievementEnterDuration (1160ms) + kAchievementDefaultHold (1800ms):
     // the notifier's auto-dismiss Timer should fire exactly when the hold ends.
     this.duration = const Duration(milliseconds: 2960),
+    this.group,
   });
+
+  InAppNotificationItem inGroup(String group) => InAppNotificationItem(
+    id: id,
+    type: type,
+    badgeText: badgeText,
+    title: title,
+    valueText: valueText,
+    subtitle: subtitle,
+    label: label,
+    value: value,
+    delta: delta,
+    icon: icon,
+    primaryColor: primaryColor,
+    secondaryColor: secondaryColor,
+    onTap: onTap,
+    actionLabel: actionLabel,
+    onAction: onAction,
+    duration: duration,
+    group: group,
+  );
 
   /// Factory helper for Weight / 1RM PR.
   factory InAppNotificationItem.weightPr({

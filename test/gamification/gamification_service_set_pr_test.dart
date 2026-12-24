@@ -59,6 +59,53 @@ void main() {
     return [if (state.current != null) state.current!, ...state.queue];
   }
 
+  test('PR alerts switched off: nothing is announced, so no moment', () async {
+    container.read(livePrAlertProvider.notifier).set(false);
+    final exId = await insertExercise('Bench Press');
+    final repo = container.read(workoutsRepositoryProvider);
+
+    Future<int> session(DateTime at, {bool ended = false}) => db
+        .into(db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            startedAt: at,
+            endedAt: Value(ended ? at : null),
+          ),
+        );
+    Future<int> set(int sessionId, double kg) async {
+      final weId = await db
+          .into(db.workoutExercises)
+          .insert(
+            WorkoutExercisesCompanion.insert(
+              sessionId: sessionId,
+              exerciseId: exId,
+              orderIndex: 0,
+            ),
+          );
+      final id = await db
+          .into(db.setEntries)
+          .insert(
+            SetEntriesCompanion.insert(
+              workoutExerciseId: weId,
+              setIndex: 0,
+              weightKg: kg,
+              reps: 5,
+            ),
+          );
+      await repo.updateSet(setId: id, isCompleted: true);
+      return id;
+    }
+
+    await set(await session(DateTime(2026, 6, 1), ended: true), 100);
+    final heavier = await set(await session(DateTime(2026, 6, 8)), 120);
+
+    await container
+        .read(gamificationServiceProvider)
+        .onSetCompletedById(heavier);
+
+    expect(collectedItems(), isEmpty);
+  });
+
   test(
     'onSetCompletedById reads freshly updated set, triggers volume PR mid-session, and dedupes re-checks',
     () async {

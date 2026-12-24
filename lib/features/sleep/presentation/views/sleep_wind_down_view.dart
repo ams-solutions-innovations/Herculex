@@ -4,8 +4,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_breathing_guide.dart';
 
-/// A quiet full-screen pause before bed: one slow breathing circle and a way
-/// out. It keeps no state and saves nothing, so it reads no providers.
+/// A quiet full-screen pause before bed: the guided breathing and a way out. It keeps no state and saves nothing, so it reads no providers.
 class SleepWindDownView extends StatelessWidget {
   const SleepWindDownView({super.key});
 
@@ -44,10 +43,10 @@ class SleepWindDownView extends StatelessWidget {
                   color: hx.onSurfaceVariant,
                 ),
               ),
+              // Scrolls rather than shrinks, so large text stays large.
               const Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SleepBreathingGuide(),
+                child: Center(
+                  child: SingleChildScrollView(child: SleepBreathingGuide()),
                 ),
               ),
               SizedBox(

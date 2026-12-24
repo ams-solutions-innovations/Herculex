@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/motion/hx_grow_transition.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_trends.dart';
 import 'package:herculex/features/analytics/domain/insights/confidence.dart';
@@ -87,7 +88,8 @@ class _TrendCard extends StatelessWidget {
     // Under two weeks there is nothing to explain.
     final asks = note?.confidence == Confidence.hidden ? null : note;
 
-    return GlassContainer(
+    Widget card(BuildContext context, GlobalKey origin) => GlassContainer(
+      key: origin,
       padding: const EdgeInsets.symmetric(
         horizontal: HxSpace.x5,
         vertical: HxSpace.x2,
@@ -110,8 +112,12 @@ class _TrendCard extends StatelessWidget {
               children: [
                 if (asks.badge case final badge?) InsightBadge(badge),
                 TextButton(
-                  onPressed: () =>
-                      showInsightExplain(context, asks, onOpenChart: open),
+                  onPressed: () => showInsightExplain(
+                    context,
+                    asks,
+                    onOpenChart: open,
+                    origin: origin,
+                  ),
                   child: const Text('What does this mean?'),
                 ),
               ],
@@ -119,5 +125,7 @@ class _TrendCard extends StatelessWidget {
         ],
       ),
     );
+
+    return HxGrowSource(builder: card);
   }
 }

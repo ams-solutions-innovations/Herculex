@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 import 'package:herculex/features/settings/presentation/widgets/design_toggle.dart';
@@ -21,19 +22,27 @@ class AppearanceSettingsView extends ConsumerWidget {
       children: [
         const HxSectionHeader('Look'),
         const SizedBox(height: 10),
-        const HxSettingsCard(
+        HxSettingsCard(
           children: [
-            AppDesignTile(),
-            HxSettingsDivider(),
-            HxSettingsTile(
+            const AppDesignTile(),
+            const HxSettingsDivider(),
+            if (HxLook.of(ref.watch(appDesignProvider)).livingMotion) ...[
+              const CalmMotionTile(),
+              const HxSettingsDivider(),
+            ],
+            if (HxLook.of(ref.watch(appDesignProvider)).showsDoodles) ...[
+              const DrawingsTile(),
+              const HxSettingsDivider(),
+            ],
+            const HxSettingsTile(
               icon: Icons.dark_mode_rounded,
               label: 'Theme',
               trailing: ThemeModeToggle(),
             ),
-            HxSettingsDivider(),
-            AppColorsOrStyleTile(),
-            HxSettingsDivider(),
-            HxSettingsTile(
+            const HxSettingsDivider(),
+            const AppColorsOrStyleTile(),
+            const HxSettingsDivider(),
+            const HxSettingsTile(
               icon: Icons.notifications_active_outlined,
               label: 'Notification Theme',
               trailing: NotificationStyleToggle(),
