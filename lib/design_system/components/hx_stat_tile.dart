@@ -44,6 +44,52 @@ class HxStatTile extends StatelessWidget {
   final double? progress;
   final VoidCallback? onTap;
 
+  /// The value and its target. A tile with its own [fill] shrinks the two
+  /// together, so the target is never cut off.
+  Widget _figures(ThemeData theme, HxColors hx) {
+    final number = Text(
+      value,
+      maxLines: 1,
+      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+    );
+    final target = secondaryValue == null
+        ? null
+        : Text(
+            secondaryValue!,
+            maxLines: 1,
+            overflow: fill == null ? TextOverflow.ellipsis : null,
+            style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
+          );
+    final row = Row(
+      mainAxisSize: fill == null ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (fill == null)
+          Flexible(
+            fit: FlexFit.loose,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: number,
+            ),
+          )
+        else
+          number,
+        if (target != null) ...[
+          const SizedBox(width: HxSpace.x1),
+          if (fill == null) Flexible(child: target) else target,
+        ],
+      ],
+    );
+    if (fill == null) return row;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: row,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -88,39 +134,7 @@ class HxStatTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (secondaryValue != null) ...[
-                    const SizedBox(width: HxSpace.x1),
-                    Flexible(
-                      child: Text(
-                        secondaryValue!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: hx.secondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              _figures(theme, hx),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(

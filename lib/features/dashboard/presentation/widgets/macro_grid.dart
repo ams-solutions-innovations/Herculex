@@ -30,6 +30,10 @@ class LiveMacrosGrid extends ConsumerWidget {
 
     if (visible.isEmpty) return const SizedBox.shrink();
 
+    final tiles = [
+      for (final macro in visible) _tileFor(macro, totals, t, context),
+    ];
+    if (context.hxLook.tintedCards) return _GrowingGrid(tiles);
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -37,9 +41,7 @@ class LiveMacrosGrid extends ConsumerWidget {
       crossAxisSpacing: 16,
       mainAxisSpacing: 16,
       childAspectRatio: 1.5,
-      children: [
-        for (final macro in visible) _tileFor(macro, totals, t, context),
-      ],
+      children: tiles,
     );
   }
 
@@ -57,7 +59,13 @@ class LiveMacrosGrid extends ConsumerWidget {
         icon: Icons.local_fire_department,
         accent: AppColors.macroKcal,
         value: totals.kcal.round().toString(),
-        secondaryValue: t == null ? null : '/ ${t.kcal} kcal',
+        // The Sage tile is narrow for both, and its label already says what
+        // the figures are.
+        secondaryValue: t == null
+            ? null
+            : food == null
+            ? '/ ${t.kcal} kcal'
+            : '/ ${t.kcal}',
         progress: t == null ? null : totals.kcal / t.kcal,
         onTap: () {
           Haptics.selection();
@@ -106,4 +114,47 @@ class LiveMacrosGrid extends ConsumerWidget {
       ),
     };
   }
+}
+
+/// Two tiles to a row in the usual 3:2 shape, taller only when the text needs
+/// it: a fixed shape overflows on a narrow phone.
+class _GrowingGrid extends StatelessWidget {
+  const _GrowingGrid(this.tiles);
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final width = (box.maxWidth - 16) / 2;
+      final shape = BoxConstraints(minHeight: width / 1.5);
+      return Column(
+        children: [
+          for (var i = 0; i < tiles.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 16),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: width,
+                    child: ConstrainedBox(constraints: shape, child: tiles[i]),
+                  ),
+                  const SizedBox(width: 16),
+                  if (i + 1 < tiles.length)
+                    SizedBox(
+                      width: width,
+                      child: ConstrainedBox(
+                        constraints: shape,
+                        child: tiles[i + 1],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 }
