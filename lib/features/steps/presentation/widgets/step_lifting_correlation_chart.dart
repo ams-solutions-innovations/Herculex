@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/domain/step_lifting_correlation.dart';
 
 /// Scatter chart showing empirical correlation between daily step volume and workout RPE.
@@ -17,6 +18,29 @@ class StepLiftingCorrelationChart extends StatelessWidget {
     final theme = Theme.of(context);
     final points = correlation.stepsVsRpePoints;
 
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'STEPS VS. WORKOUT RPE',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: AppColors.secondary,
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.bold,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Daily steps in thousands (X) vs. Session RPE (Y)',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.tertiary,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    );
+
     return GlassContainer(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -25,44 +49,35 @@ class StepLiftingCorrelationChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'STEPS VS. WORKOUT RPE',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.secondary,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Daily steps in thousands (X) vs. Session RPE (Y)',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.tertiary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
+              // Sage gives the chip its room; the heading wraps instead.
+              if (context.hxLook.tintedCards) ...[
+                Expanded(child: heading),
+                const SizedBox(width: 8),
+              ] else
+                heading,
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                  color: context
+                      .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                      .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                    color: context
+                        .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                        .withValues(alpha: 0.35),
                   ),
                 ),
                 child: Text(
                   'R² FIT: ${correlation.r2Rpe.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: Color(0xFFF59E0B),
+                  style: TextStyle(
+                    color: context.hxSwap(
+                      const Color(0xFFF59E0B),
+                      (hx) => hx.warning,
+                    ),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
@@ -87,7 +102,7 @@ class StepLiftingCorrelationChart extends StatelessWidget {
                       ),
                     ),
                   )
-                : _buildScatter(points),
+                : _buildScatter(context, points),
           ),
           const SizedBox(height: 16),
           Container(
@@ -96,16 +111,21 @@ class StepLiftingCorrelationChart extends StatelessWidget {
               color: AppColors.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                color: context
+                    .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                    .withValues(alpha: 0.2),
               ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.auto_awesome_rounded,
                   size: 16,
-                  color: Color(0xFFF59E0B),
+                  color: context.hxSwap(
+                    const Color(0xFFF59E0B),
+                    (hx) => hx.warning,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -126,7 +146,7 @@ class StepLiftingCorrelationChart extends StatelessWidget {
     );
   }
 
-  Widget _buildScatter(List<CorrelationPoint> points) {
+  Widget _buildScatter(BuildContext context, List<CorrelationPoint> points) {
     final minXVal = points.map((p) => p.x).reduce(math.min);
     final maxXVal = points.map((p) => p.x).reduce(math.max);
     final minYVal = points.map((p) => p.y).reduce(math.min);
@@ -153,9 +173,15 @@ class StepLiftingCorrelationChart extends StatelessWidget {
                 p.y,
                 dotPainter: FlDotCirclePainter(
                   radius: 5.5,
-                  color: const Color(0xFFF59E0B),
+                  color: context.hxSwap(
+                    const Color(0xFFF59E0B),
+                    (hx) => hx.warning,
+                  ),
                   strokeWidth: 2,
-                  strokeColor: Colors.white,
+                  strokeColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.surfaceContainer,
+                  ),
                 ),
               ),
             )
@@ -165,12 +191,18 @@ class StepLiftingCorrelationChart extends StatelessWidget {
           horizontalInterval: 2.0,
           verticalInterval: 5.0,
           getDrawingHorizontalLine: (_) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: context.hxSwap(
+              Colors.white.withValues(alpha: 0.05),
+              (hx) => hx.outlineVariant,
+            ),
             strokeWidth: 1,
             dashArray: [4, 4],
           ),
           getDrawingVerticalLine: (_) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: context.hxSwap(
+              Colors.white.withValues(alpha: 0.05),
+              (hx) => hx.outlineVariant,
+            ),
             strokeWidth: 1,
             dashArray: [4, 4],
           ),
@@ -186,7 +218,7 @@ class StepLiftingCorrelationChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
+              reservedSize: context.hxLook.tintedCards ? 36 : 28,
               interval: 2.0,
               getTitlesWidget: (val, _) => Text(
                 'RPE ${val.toInt()}',

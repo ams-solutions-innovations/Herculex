@@ -226,6 +226,14 @@ const List<String> swept = [
   'lib/features/workout_report/presentation/workout_effort_card.dart',
   'lib/features/workout_report/presentation/workout_report_card.dart',
   'lib/features/workout_report/presentation/workout_report_details.dart',
+  // Steps
+  'lib/features/steps/presentation/sheets/manual_step_entry_sheet.dart',
+  'lib/features/steps/presentation/views/steps_tracking_view.dart',
+  'lib/features/steps/presentation/widgets/step_gradient_trend_chart.dart',
+  'lib/features/steps/presentation/widgets/step_hero_progress_ring.dart',
+  'lib/features/steps/presentation/widgets/step_hourly_bar_chart.dart',
+  'lib/features/steps/presentation/widgets/step_lifting_correlation_chart.dart',
+  'lib/features/steps/presentation/widgets/step_weightlifting_impact_card.dart',
 ];
 
 final _literal = RegExp(

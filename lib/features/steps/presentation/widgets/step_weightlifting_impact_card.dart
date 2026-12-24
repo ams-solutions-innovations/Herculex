@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/domain/step_score_engine.dart';
 import 'package:herculex/features/steps/domain/step_weightlifting_impact.dart';
 
@@ -10,20 +11,26 @@ class StepWeightliftingImpactCard extends StatelessWidget {
 
   const StepWeightliftingImpactCard({super.key, required this.impact});
 
-  Color _accentColor(StepActivityZone zone) {
+  Color _accentColor(BuildContext context, StepActivityZone zone) {
     switch (zone) {
       case StepActivityZone.sedentary:
-        return const Color(0xFF64748B); // Slate
+        return context.hxSwap(
+          const Color(0xFF64748B),
+          (hx) => hx.onSurfaceVariant,
+        );
       case StepActivityZone.lightlyActive:
-        return const Color(0xFF38BDF8); // Sky blue
+        return context.hxInk(const Color(0xFF38BDF8));
       case StepActivityZone.optimal:
-        return const Color(0xFF10B981); // Emerald
+        return context.hxSwap(const Color(0xFF10B981), (hx) => hx.success);
       case StepActivityZone.highNeat:
-        return const Color(0xFFF59E0B); // Amber
+        return context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning);
       case StepActivityZone.exhaustive:
-        return const Color(0xFFF97316); // Orange
+        return context.hxSwap(
+          const Color(0xFFF97316),
+          (hx) => hx.domainTraining,
+        );
       case StepActivityZone.extreme:
-        return const Color(0xFFEF4444); // Red
+        return context.hxSwap(const Color(0xFFEF4444), (hx) => hx.danger);
     }
   }
 
@@ -47,7 +54,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = _accentColor(impact.zone);
+    final accent = _accentColor(context, impact.zone);
 
     final lowerDelta = ((impact.lowerBodyVolumeFactor - 1.0) * 100).round();
     final lowerLabel = lowerDelta == 0 ? '100% (Full)' : '$lowerDelta% Sets';
@@ -82,7 +89,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       impact.systemicFatigueStatus.toUpperCase(),
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: accent,
+                        color: context.hxInk(accent, tint: 0.05),
                         letterSpacing: 1.0,
                         fontSize: 11,
                       ),
@@ -121,8 +128,11 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       label: 'LEG VOLUME (SQUAT/DL)',
                       value: lowerLabel,
                       color: lowerDelta < 0
-                          ? Colors.orange
-                          : const Color(0xFF10B981),
+                          ? context.hxSwap(Colors.orange, (hx) => hx.warning)
+                          : context.hxSwap(
+                              const Color(0xFF10B981),
+                              (hx) => hx.success,
+                            ),
                       icon: Icons.fitness_center_rounded,
                     ),
                     _buildMetricTile(
@@ -130,8 +140,11 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       label: 'UPPER BODY VOLUME',
                       value: upperLabel,
                       color: upperDelta < 0
-                          ? Colors.orange
-                          : const Color(0xFF10B981),
+                          ? context.hxSwap(Colors.orange, (hx) => hx.warning)
+                          : context.hxSwap(
+                              const Color(0xFF10B981),
+                              (hx) => hx.success,
+                            ),
                       icon: Icons.sports_gymnastics_rounded,
                     ),
                   ],
@@ -146,7 +159,10 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                           ? '+${impact.recommendedIntraWorkoutCarbsGrams}g Carbs'
                           : 'None needed',
                       color: impact.recommendedIntraWorkoutCarbsGrams > 0
-                          ? Colors.amberAccent
+                          ? context.hxSwap(
+                              Colors.amberAccent,
+                              (hx) => hx.warning,
+                            )
                           : AppColors.secondary,
                       icon: Icons.local_dining_rounded,
                     ),
@@ -154,7 +170,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       theme: theme,
                       label: 'INTER-SET CLEARANCE',
                       value: '${impact.workCapacityScore}%',
-                      color: const Color(0xFF38BDF8),
+                      color: context.hxInk(const Color(0xFF38BDF8)),
                       icon: Icons.speed_rounded,
                     ),
                   ],
@@ -170,7 +186,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
             title: 'LOWER BODY SESSION (LEGS / SQUATS)',
             tip: impact.legDayTacticalTip,
             icon: Icons.arrow_downward_rounded,
-            iconColor: Colors.deepOrangeAccent,
+            iconColor: context.hxInk(Colors.deepOrangeAccent),
           ),
           const SizedBox(height: 10),
           _buildTacticalTip(
@@ -178,7 +194,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
             title: 'UPPER BODY SESSION (BENCH / PRESS)',
             tip: impact.upperDayTacticalTip,
             icon: Icons.arrow_upward_rounded,
-            iconColor: Colors.cyanAccent,
+            iconColor: context.hxInk(Colors.cyanAccent),
           ),
         ],
       ),

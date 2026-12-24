@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/application/steps_providers.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';
 
@@ -126,7 +127,10 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.2,
-                        color: const Color(0xFFF59E0B),
+                        color: context.hxSwap(
+                          const Color(0xFFF59E0B),
+                          (hx) => hx.warning,
+                        ),
                         fontSize: 12,
                       ),
                     ),
@@ -145,13 +149,18 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                    color: context
+                        .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                        .withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '~ $estimatedKm km · $estimatedKcal kcal',
-                    style: const TextStyle(
-                      color: Color(0xFFF59E0B),
+                    style: TextStyle(
+                      color: context.hxSwap(
+                        Color(0xFFF59E0B),
+                        (hx) => hx.warning,
+                      ),
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -173,8 +182,11 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                 ),
                 Text(
                   '${_formatNumber(_steps.round())} steps',
-                  style: const TextStyle(
-                    color: Color(0xFFF59E0B),
+                  style: TextStyle(
+                    color: context.hxSwap(
+                      Color(0xFFF59E0B),
+                      (hx) => hx.warning,
+                    ),
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
@@ -186,7 +198,10 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
               min: 0.0,
               max: 35000.0,
               divisions: 70,
-              activeColor: const Color(0xFFF59E0B),
+              activeColor: context.hxSwap(
+                const Color(0xFFF59E0B),
+                (hx) => hx.warning,
+              ),
               inactiveColor: AppColors.surfaceContainerLowest,
               onChanged: (val) => setState(() => _steps = val),
             ),
@@ -204,8 +219,11 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                 ),
                 Text(
                   '${_formatNumber(_goal.round())} target',
-                  style: const TextStyle(
-                    color: Color(0xFF10B981),
+                  style: TextStyle(
+                    color: context.hxSwap(
+                      Color(0xFF10B981),
+                      (hx) => hx.success,
+                    ),
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -217,7 +235,10 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
               min: 4000.0,
               max: 25000.0,
               divisions: 42,
-              activeColor: const Color(0xFF10B981),
+              activeColor: context.hxSwap(
+                const Color(0xFF10B981),
+                (hx) => hx.success,
+              ),
               inactiveColor: AppColors.surfaceContainerLowest,
               onChanged: (val) => setState(() => _goal = val),
             ),
@@ -230,20 +251,29 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
               child: ElevatedButton(
                 onPressed: _saving ? null : _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF59E0B),
-                  foregroundColor: Colors.black,
+                  backgroundColor: context.hxSwap(
+                    const Color(0xFFF59E0B),
+                    (hx) => hx.warning,
+                  ),
+                  foregroundColor: context.hxSwap(
+                    Colors.black,
+                    (hx) => hx.onPrimary,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: 0,
                 ),
                 child: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.black,
+                          color: context.hxSwap(
+                            Colors.black,
+                            (hx) => hx.onPrimary,
+                          ),
                         ),
                       )
                     : const Text(

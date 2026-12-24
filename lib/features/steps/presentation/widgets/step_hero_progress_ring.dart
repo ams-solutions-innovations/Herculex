@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';
 import 'package:herculex/features/steps/domain/step_score_engine.dart';
 
@@ -53,14 +54,32 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
     super.dispose();
   }
 
-  Color _zoneColor(StepActivityZone zone) => switch (zone) {
-    StepActivityZone.sedentary => const Color(0xFF64748B),
-    StepActivityZone.lightlyActive => const Color(0xFF38BDF8),
-    StepActivityZone.optimal => const Color(0xFF10B981),
-    StepActivityZone.highNeat => const Color(0xFFF59E0B),
-    StepActivityZone.exhaustive => const Color(0xFFF97316),
-    StepActivityZone.extreme => const Color(0xFFEF4444),
-  };
+  Color _zoneColor(BuildContext context, StepActivityZone zone) =>
+      switch (zone) {
+        StepActivityZone.sedentary => context.hxSwap(
+          const Color(0xFF64748B),
+          (hx) => hx.onSurfaceVariant,
+        ),
+        StepActivityZone.lightlyActive => context.hxInk(
+          const Color(0xFF38BDF8),
+        ),
+        StepActivityZone.optimal => context.hxSwap(
+          const Color(0xFF10B981),
+          (hx) => hx.success,
+        ),
+        StepActivityZone.highNeat => context.hxSwap(
+          const Color(0xFFF59E0B),
+          (hx) => hx.warning,
+        ),
+        StepActivityZone.exhaustive => context.hxSwap(
+          const Color(0xFFF97316),
+          (hx) => hx.domainTraining,
+        ),
+        StepActivityZone.extreme => context.hxSwap(
+          const Color(0xFFEF4444),
+          (hx) => hx.danger,
+        ),
+      };
 
   String _formatNumber(int value) => value.toString().replaceAllMapped(
     RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -76,7 +95,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
     final goal = record?.goal ?? 10000;
     final progress = record != null ? record.progressRatio : 0.0;
     final zone = score?.zone ?? StepActivityZone.lightlyActive;
-    final accentColor = _zoneColor(zone);
+    final accentColor = _zoneColor(context, zone);
 
     return GlassContainer(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
@@ -106,7 +125,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
                 child: Text(
                   score?.statusLabel ?? 'ACTIVE',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: accentColor,
+                    color: context.hxInk(accentColor, tint: 0.15),
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.6,
                     fontSize: 10,
@@ -164,7 +183,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
                         Text(
                           '${(record?.progressPercentage ?? 0.0).toStringAsFixed(0)}%',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: accentColor,
+                            color: context.hxInk(accentColor),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -183,7 +202,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
                 label: 'DISTANCE',
                 value: '${(record?.distanceKm ?? 0.0).toStringAsFixed(1)} km',
                 icon: Icons.place_outlined,
-                color: Colors.blueAccent,
+                color: context.hxInk(Colors.blueAccent),
               ),
               const SizedBox(width: 8),
               _buildStatCard(
@@ -191,7 +210,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
                 label: 'ACTIVE KCAL',
                 value: '${(record?.activeKcal ?? 0.0).toStringAsFixed(0)} kcal',
                 icon: Icons.local_fire_department_outlined,
-                color: Colors.orangeAccent,
+                color: context.hxInk(Colors.orangeAccent),
               ),
               const SizedBox(width: 8),
               _buildStatCard(
@@ -199,7 +218,7 @@ class _StepHeroProgressRingState extends State<StepHeroProgressRing>
                 label: 'WALK TIME',
                 value: '${record?.activeMinutes ?? 0} min',
                 icon: Icons.timer_outlined,
-                color: Colors.tealAccent,
+                color: context.hxInk(Colors.tealAccent),
               ),
             ],
           ),
