@@ -356,7 +356,7 @@ class _RecipeTile extends ConsumerWidget {
                       value: '${c}g',
                       color: context.hxSwap(
                         Colors.amber.shade700,
-                        (hx) => hx.warning,
+                        hxWarningInk,
                       ),
                     ),
                     const SizedBox(width: 8),

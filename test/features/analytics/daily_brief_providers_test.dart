@@ -217,4 +217,30 @@ void main() {
     ]);
     expect(result.story, hasLength(4));
   });
+
+  test('Sage sums up the week, counting working sets by day', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_design', 'sage');
+    final squat = await exercise('Back Squat', 'Quads');
+    await trained(-1, squat, 100);
+    await trained(-9, squat, 95);
+
+    final inputs = container.listen(dailyBriefInputsProvider, (_, _) {});
+    addTearDown(inputs.close);
+    final read = await container.read(dailyBriefInputsProvider.future);
+
+    expect(read.weekStory, isTrue);
+    expect(read.setsByDay.map((d) => d.date), [_day(-1), _day(-9)]);
+    expect(read.setsByDay.first.value, greaterThan(0));
+  });
+
+  test('Standard keeps the story it had', () async {
+    final inputs = container.listen(dailyBriefInputsProvider, (_, _) {});
+    addTearDown(inputs.close);
+
+    expect(
+      (await container.read(dailyBriefInputsProvider.future)).weekStory,
+      isFalse,
+    );
+  });
 }

@@ -41,9 +41,11 @@ class HxCard extends StatelessWidget {
     final borderRadius = BorderRadius.circular(radius ?? HxRadius.xl);
     final accent = this.accent;
 
+    // Only a frosted design has sheens and tinted outlines.
+    final glass = context.hxLook.useGlass;
     final cardGradient =
         gradient ??
-        (accent != null && useAccentGradient
+        (accent != null && useAccentGradient && glass
             ? LinearGradient(
                 colors: [
                   accent.withValues(alpha: hx.isDark ? 0.16 : 0.12),
@@ -64,15 +66,20 @@ class HxCard extends StatelessWidget {
                   (accent == null
                       ? hx.surfaceContainerLowest
                       : Color.alphaBlend(
-                          accent.withValues(alpha: hx.isDark ? 0.06 : 0.04),
+                          accent.withValues(
+                            alpha: _washAlpha(
+                              hx.isDark,
+                              sheen: useAccentGradient && !glass,
+                            ),
+                          ),
                           hx.surfaceContainerLowest,
                         )))
             : null,
         borderRadius: borderRadius,
         border: Border.all(
-          color:
-              accent?.withValues(alpha: 0.3) ??
-              hx.outlineVariant.withValues(alpha: 0.3),
+          color: accent != null && glass
+              ? accent.withValues(alpha: 0.3)
+              : hx.outlineVariant.withValues(alpha: 0.3),
         ),
       ),
       child: child,
@@ -90,3 +97,8 @@ class HxCard extends StatelessWidget {
     );
   }
 }
+
+/// How much of the accent a solid card takes: the strength of the sheen it
+/// stands in for, or the faint wash of a card that never had one.
+double _washAlpha(bool isDark, {required bool sheen}) =>
+    sheen ? (isDark ? 0.16 : 0.12) : (isDark ? 0.06 : 0.04);

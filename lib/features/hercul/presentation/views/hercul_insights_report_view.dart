@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/hercul/application/hercul_providers.dart';
 import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
 import 'package:herculex/features/hercul/domain/hercul_rule.dart';
@@ -71,61 +72,69 @@ class _HerculInsightsReportViewState
           ),
         ),
         data: (report) {
-          final messages = report.messages.take(2).toList();
+          // Sage shows everything at once. Its first message is the sentence
+          // the hero card already says, so it is not printed again.
+          final open = context.hxLook.opensDetails;
+          final tiles = <Widget>[
+            _TileGrid(
+              tiles: [
+                _DimensionTile(
+                  label: 'Weight',
+                  assessment: report.bodyweightAssessment,
+                  icon: Icons.monitor_weight_outlined,
+                ),
+                _DimensionTile(
+                  label: 'Lifting',
+                  assessment: report.liftingAssessment,
+                  icon: Icons.fitness_center_rounded,
+                ),
+                _DimensionTile(
+                  label: 'Water',
+                  assessment: report.waterRetentionAssessment,
+                  icon: Icons.water_drop_outlined,
+                ),
+                _DimensionTile(
+                  label: 'Recovery',
+                  assessment: report.regenerationAssessment,
+                  icon: Icons.battery_charging_full_rounded,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            _SectionTitle('Drivers'),
+            const SizedBox(height: 8),
+            _DriversCard(factors: report.factors),
+          ];
+          List<Widget> cards(Iterable<HerculMessage> messages) => [
+            for (final msg in messages) ...[
+              _ReportMessageCard(message: msg),
+              const SizedBox(height: 8),
+            ],
+          ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 48),
             children: [
-              _OverallStatusHeroCard(report: report),
+              _OverallStatusHeroCard(report: report, whole: open),
               const SizedBox(height: 16),
-              for (final msg in messages) ...[
-                _ReportMessageCard(message: msg),
+              if (open) ...[
+                ...cards(report.messages.skip(1)),
                 const SizedBox(height: 8),
-              ],
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  key: const Key('hercul-insights-details'),
-                  tilePadding: EdgeInsets.zero,
-                  title: const Text('Details'),
-                  subtitle: const Text(
-                    'Weight, lifting, water, recovery and drivers',
-                  ),
-                  children: [
-                    _TileGrid(
-                      tiles: [
-                        _DimensionTile(
-                          label: 'Weight',
-                          assessment: report.bodyweightAssessment,
-                          icon: Icons.monitor_weight_outlined,
-                        ),
-                        _DimensionTile(
-                          label: 'Lifting',
-                          assessment: report.liftingAssessment,
-                          icon: Icons.fitness_center_rounded,
-                        ),
-                        _DimensionTile(
-                          label: 'Water',
-                          assessment: report.waterRetentionAssessment,
-                          icon: Icons.water_drop_outlined,
-                        ),
-                        _DimensionTile(
-                          label: 'Recovery',
-                          assessment: report.regenerationAssessment,
-                          icon: Icons.battery_charging_full_rounded,
-                        ),
-                      ],
+                ...tiles,
+              ] else ...[
+                ...cards(report.messages.take(2)),
+                Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: const Key('hercul-insights-details'),
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Details'),
+                    subtitle: const Text(
+                      'Weight, lifting, water, recovery and drivers',
                     ),
-                    const SizedBox(height: 24),
-                    _SectionTitle('Drivers'),
-                    const SizedBox(height: 8),
-                    _DriversCard(factors: report.factors),
-                    for (final msg in report.messages.skip(2)) ...[
-                      _ReportMessageCard(message: msg),
-                      const SizedBox(height: 8),
-                    ],
-                  ],
+                    children: [...tiles, ...cards(report.messages.skip(2))],
+                  ),
                 ),
-              ),
+              ],
             ],
           );
         },
@@ -187,32 +196,39 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _OverallStatusHeroCard extends StatelessWidget {
+class _OverallStatusHeroCard extends ConsumerWidget {
   final HerculInsightsReport report;
 
-  const _OverallStatusHeroCard({required this.report});
+  /// The sentence in full, and tapping the card does what its message offers.
+  final bool whole;
+
+  const _OverallStatusHeroCard({required this.report, this.whole = false});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final first = whole ? report.messages.firstOrNull : null;
+    final cta = first?.cta;
     final theme = Theme.of(context);
     final hx = context.hx;
     final statusColor = herculStatusColor(context, report.overallStatus);
 
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            statusColor.withValues(alpha: hx.isDark ? 0.22 : 0.14),
-            hx.surfaceContainerLowest,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: statusColor.withValues(alpha: 0.45),
-          width: 1.5,
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              statusColor.withValues(alpha: hx.isDark ? 0.22 : 0.14),
+              hx.surfaceContainerLowest,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: statusColor.withValues(alpha: 0.45),
+            width: 1.5,
+          ),
         ),
       ),
       child: Column(
@@ -269,17 +285,49 @@ class _OverallStatusHeroCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text(
-            report.glanceHeadline,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  report.glanceHeadline,
+                  maxLines: whole ? null : 3,
+                  overflow: whole ? null : TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+              if (cta?.type == 'route')
+                Icon(
+                  Icons.chevron_right_rounded,
+                  key: const ValueKey('hercul-headline-go'),
+                  color: hx.onSurfaceVariant,
+                ),
+            ],
           ),
         ],
       ),
+    );
+
+    if (first == null || cta == null) return card;
+    return Stack(
+      children: [
+        card,
+        // Above the card: its solid fill would hide the ripple underneath.
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(26),
+              onTap: () {
+                if (cta.type == 'route') context.push(cta.value);
+                ref.read(herculLogFiredProvider)(first.ruleId);
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -648,7 +696,11 @@ class _ReportMessageCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: hx.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+          border: Border.all(
+            color: context.hxLook.useGlass
+                ? statusColor.withValues(alpha: 0.35)
+                : hx.outlineVariant,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

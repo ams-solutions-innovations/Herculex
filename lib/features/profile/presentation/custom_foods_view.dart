@@ -267,10 +267,7 @@ class _CustomFoodTile extends StatelessWidget {
                 _MacroBadge(
                   label: 'C',
                   value: '${c}g',
-                  color: context.hxSwap(
-                    Colors.amber.shade700,
-                    (hx) => hx.warning,
-                  ),
+                  color: context.hxSwap(Colors.amber.shade700, hxWarningInk),
                 ),
                 _MacroBadge(
                   label: 'F',

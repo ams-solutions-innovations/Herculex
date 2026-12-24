@@ -105,17 +105,19 @@ class _MacroTrendViewState extends ConsumerState<MacroTrendView> {
 
         // ── 1. 7-Day Average Header Card ──
         Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                accent.withValues(alpha: 0.14),
-                hx.surfaceContainerLowest,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+          decoration: context.hxFlat(
+            BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.14),
+                  hx.surfaceContainerLowest,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: accent.withValues(alpha: 0.3)),
             ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: accent.withValues(alpha: 0.3)),
           ),
           padding: const EdgeInsets.all(HxSpace.x5),
           child: Column(
@@ -258,7 +260,7 @@ class _MacroTrendViewState extends ConsumerState<MacroTrendView> {
                     label: 'Furthest from target',
                     day: rangeStats.worst!,
                     unit: unit,
-                    accent: hx.warning,
+                    accent: context.hxWarningText,
                   ),
                 ],
               ],

@@ -60,7 +60,7 @@ class LabsFindingView extends ConsumerWidget {
       headlineColor = f.delta! > 0
           ? hx.success
           : f.delta! < 0
-          ? hx.warning
+          ? context.hxWarningText
           : hx.secondary;
     } else {
       headline = '';

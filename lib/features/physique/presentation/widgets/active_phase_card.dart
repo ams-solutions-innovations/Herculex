@@ -67,14 +67,16 @@ class ActivePhaseCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: accent.withValues(alpha: 0.4)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0, 0.55],
-          colors: [accent.withValues(alpha: 0.16), hx.surfaceContainerLowest],
+      decoration: context.hxFlat(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: const [0, 0.55],
+            colors: [accent.withValues(alpha: 0.16), hx.surfaceContainerLowest],
+          ),
         ),
       ),
       child: body,

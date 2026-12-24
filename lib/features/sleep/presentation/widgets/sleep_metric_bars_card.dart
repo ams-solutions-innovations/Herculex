@@ -84,7 +84,7 @@ class SleepMetricBarsCard extends StatelessWidget {
                   child: Text(
                     state,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: worse ? hx.warning : hx.success,
+                      color: worse ? context.hxWarningText : hx.success,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

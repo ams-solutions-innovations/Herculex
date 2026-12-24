@@ -92,7 +92,7 @@ class _Summary extends StatelessWidget {
         ? null
         : switch (change.direction) {
             1 => hx.success,
-            -1 => hx.warning,
+            -1 => context.hxWarningText,
             _ => hx.onSurfaceVariant,
           };
 

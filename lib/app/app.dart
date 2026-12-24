@@ -21,6 +21,7 @@ import 'package:herculex/design_system/components/keyboard_dismisser.dart';
 import 'package:herculex/design_system/motion/hx_motion_scope.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/theme/system_ui.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
@@ -1404,19 +1405,6 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     AppColors.colorTheme = colorTheme;
     AppColors.design = design;
 
-    final isDark = effectiveBrightness == Brightness.dark;
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarIconBrightness: isDark
-            ? Brightness.light
-            : Brightness.dark,
-      ),
-    );
-
     return MaterialApp.router(
       key: ValueKey(
         appThemeKey(themeMode, effectiveBrightness, colorTheme, design),
@@ -1499,7 +1487,9 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             ),
           ),
         );
-        return HxMotionScope(calm: calmMotion, child: app);
+        return ThemedSystemBars(
+          child: HxMotionScope(calm: calmMotion, child: app),
+        );
       },
     );
   }

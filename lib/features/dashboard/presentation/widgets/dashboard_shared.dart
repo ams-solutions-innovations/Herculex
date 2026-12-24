@@ -78,10 +78,12 @@ class DashboardPill extends ConsumerWidget {
     final block = this.block;
     final tint = block == null ? null : context.hxBlock(block);
     final color = tint == null ? this.color : null;
+    // Only a frosted design has sheens and tinted outlines.
+    final glass = context.hxLook.useGlass;
 
     final pillGradient =
         (tint == null ? gradient : null) ??
-        (color != null
+        (color != null && glass
             ? LinearGradient(
                 colors: [
                   color.withValues(alpha: hx.isDark ? 0.16 : 0.12),
@@ -99,13 +101,19 @@ class DashboardPill extends ConsumerWidget {
       decoration: BoxDecoration(
         gradient: pillGradient,
         color: pillGradient == null
-            ? (tint ?? hx.surfaceContainerLowest)
+            ? (tint ??
+                  (color == null
+                      ? hx.surfaceContainerLowest
+                      : Color.alphaBlend(
+                          color.withValues(alpha: hx.isDark ? 0.16 : 0.12),
+                          hx.surfaceContainerLowest,
+                        )))
             : null,
         borderRadius: BorderRadius.circular(effectiveRadius),
         border: Border.all(
-          color:
-              color?.withValues(alpha: 0.3) ??
-              hx.outlineVariant.withValues(alpha: 0.3),
+          color: color != null && glass
+              ? color.withValues(alpha: 0.3)
+              : hx.outlineVariant.withValues(alpha: 0.3),
         ),
       ),
       clipBehavior: Clip.antiAlias,

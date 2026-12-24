@@ -258,7 +258,7 @@ class CnsLoadMiniCard extends ConsumerWidget {
                               '${(t.readiness * 100).round()}%',
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: color,
+                                color: context.hxTextOn(color),
                               ),
                             ),
                           ),
@@ -281,7 +281,7 @@ class CnsLoadMiniCard extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
-                                color: color,
+                                color: context.hxTextOn(color),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -304,7 +304,7 @@ class CnsLoadMiniCard extends ConsumerWidget {
                         '${(t.readiness * 100).round()}%',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: color,
+                          color: context.hxTextOn(color),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -324,7 +324,7 @@ class CnsLoadMiniCard extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: color,
+                            color: context.hxTextOn(color),
                           ),
                         ),
                       ),

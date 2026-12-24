@@ -44,19 +44,21 @@ class _ProfileActiveTargetSquircleCard extends ConsumerWidget {
         : '${activePlan.kcalDelta > 0 ? '+' : ''}${activePlan.kcalDelta} kcal / day (${activePlan.phase.label})';
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            phaseColor.withValues(alpha: hx.isDark ? 0.20 : 0.14),
-            hx.surfaceContainerLowest,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: phaseColor.withValues(alpha: 0.35),
-          width: 1.5,
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              phaseColor.withValues(alpha: hx.isDark ? 0.20 : 0.14),
+              hx.surfaceContainerLowest,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: phaseColor.withValues(alpha: 0.35),
+            width: 1.5,
+          ),
         ),
       ),
       child: Material(

@@ -336,17 +336,19 @@ class _FastingStageCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: hx.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withValues(alpha: 0.3)),
-        gradient: LinearGradient(
-          colors: [
-            accent.withValues(alpha: hx.isDark ? 0.12 : 0.08),
-            hx.surfaceContainerLowest,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      decoration: context.hxFlat(
+        BoxDecoration(
+          color: hx.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: accent.withValues(alpha: 0.3)),
+          gradient: LinearGradient(
+            colors: [
+              accent.withValues(alpha: hx.isDark ? 0.12 : 0.08),
+              hx.surfaceContainerLowest,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
       ),
       child: Column(

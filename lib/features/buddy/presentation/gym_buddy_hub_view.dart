@@ -435,7 +435,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
       deltaColor = hx.primary;
     } else if (delta > 0) {
       deltaText = '+${delta.toStringAsFixed(1)} $unit ahead of you';
-      deltaColor = hx.warning;
+      deltaColor = context.hxWarningText;
     } else if (delta < 0) {
       deltaText = '${delta.abs().toStringAsFixed(1)} $unit behind you';
       deltaColor = hx.domainRecovery;

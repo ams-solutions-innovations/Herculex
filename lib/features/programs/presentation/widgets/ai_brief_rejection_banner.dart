@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_geometry.dart';
+import 'package:herculex/design_system/tokens/hx_sage_swap.dart';
 
 /// Presentational banner shown when Herculex AI's suggested program design
 /// brief could not be used (Phase 27, D-05) — a rejected/unparseable brief,
@@ -50,7 +51,7 @@ class AiBriefRejectionBanner extends StatelessWidget {
                     heading,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: hx.warning,
+                      color: context.hxWarningText,
                     ),
                   ),
                 ),

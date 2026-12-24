@@ -465,33 +465,35 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
                       children: [
                         // Body stats
                         _bodyStatsSection(
-                          _buildDesktopBodyStats(isMetric, latest),
+                          context.hxLook.foldsProfile
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildDesktopBodyStats(isMetric, latest),
+                                    const SizedBox(height: 20),
+                                    _sexPills(),
+                                    const SizedBox(height: 14),
+                                    _activitySection(),
+                                  ],
+                                )
+                              : _buildDesktopBodyStats(isMetric, latest),
                         ),
                         const SizedBox(height: 28),
 
-                        // Biological Sex
-                        _SectionHeader('Biological Sex'),
-                        const SizedBox(height: 14),
-                        _SexSelectorPills(
-                          selected: _sex,
-                          onChanged: (s) {
-                            setState(() => _sex = s);
-                            _onFieldChanged();
-                          },
-                        ),
-                        const SizedBox(height: 28),
+                        if (!context.hxLook.foldsProfile) ...[
+                          // Biological Sex
+                          _SectionHeader('Biological Sex'),
+                          const SizedBox(height: 14),
+                          _sexPills(),
+                          const SizedBox(height: 28),
 
-                        // Activity Level
-                        _SectionHeader('Activity Level'),
-                        const SizedBox(height: 14),
-                        ActivityLevelSection(
-                          selected: _activityLevel,
-                          onChanged: (a) {
-                            setState(() => _activityLevel = a);
-                            _onFieldChanged();
-                          },
-                        ),
-                        const SizedBox(height: 28),
+                          // Activity Level
+                          _SectionHeader('Activity Level'),
+                          const SizedBox(height: 14),
+                          _activitySection(),
+                          const SizedBox(height: 28),
+                        ],
 
                         // Active Target & Goals
                         _SectionHeader('Active Goal & Targets'),
@@ -530,32 +532,35 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
         const SizedBox(height: 32),
 
         // ── Body stats ────────────────────────────────────────────────────
-        _bodyStatsSection(_buildMobileBodyStats(isMetric, latest)),
-        const SizedBox(height: 28),
-
-        // ── Biological sex ────────────────────────────────────────────────
-        _SectionHeader('Biological Sex'),
-        const SizedBox(height: 12),
-        _SexDropdown(
-          selected: _sex,
-          onChanged: (s) {
-            setState(() => _sex = s);
-            _onFieldChanged();
-          },
+        _bodyStatsSection(
+          context.hxLook.foldsProfile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildMobileBodyStats(isMetric, latest),
+                    const SizedBox(height: 20),
+                    _sexDropdown(),
+                    const SizedBox(height: 12),
+                    _activitySection(),
+                  ],
+                )
+              : _buildMobileBodyStats(isMetric, latest),
         ),
         const SizedBox(height: 28),
 
-        // ── Activity level ────────────────────────────────────────────────
-        _SectionHeader('Activity Level'),
-        const SizedBox(height: 12),
-        ActivityLevelSection(
-          selected: _activityLevel,
-          onChanged: (a) {
-            setState(() => _activityLevel = a);
-            _onFieldChanged();
-          },
-        ),
-        const SizedBox(height: 20),
+        if (!context.hxLook.foldsProfile) ...[
+          // ── Biological sex ──────────────────────────────────────────────
+          _SectionHeader('Biological Sex'),
+          const SizedBox(height: 12),
+          _sexDropdown(),
+          const SizedBox(height: 28),
+
+          // ── Activity level ──────────────────────────────────────────────
+          _SectionHeader('Activity Level'),
+          const SizedBox(height: 12),
+          _activitySection(),
+          const SizedBox(height: 20),
+        ],
 
         // ── Active Target & Dieting Phase (Gradient Squircle) ──
         const _ProfileLevelCard(),
@@ -575,6 +580,30 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
       ],
     );
   }
+
+  Widget _sexDropdown() => _SexDropdown(
+    selected: _sex,
+    onChanged: (s) {
+      setState(() => _sex = s);
+      _onFieldChanged();
+    },
+  );
+
+  Widget _sexPills() => _SexSelectorPills(
+    selected: _sex,
+    onChanged: (s) {
+      setState(() => _sex = s);
+      _onFieldChanged();
+    },
+  );
+
+  Widget _activitySection() => ActivityLevelSection(
+    selected: _activityLevel,
+    onChanged: (a) {
+      setState(() => _activityLevel = a);
+      _onFieldChanged();
+    },
+  );
 
   /// Body Stats under a heading that opens and closes it. Both the section
   /// and its "Show more" are remembered across visits.

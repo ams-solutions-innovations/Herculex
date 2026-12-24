@@ -33,18 +33,20 @@ BoxDecoration physiqueCard(
   Color? tint,
 }) {
   final hx = context.hx;
-  return BoxDecoration(
-    color: tint == null ? hx.surfaceContainerLowest : null,
-    gradient: tint == null
-        ? null
-        : LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.55],
-            colors: [tint.withValues(alpha: 0.14), hx.surfaceContainerLowest],
-          ),
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: border ?? hx.outlineVariant),
+  return context.hxFlat(
+    BoxDecoration(
+      color: tint == null ? hx.surfaceContainerLowest : null,
+      gradient: tint == null
+          ? null
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              stops: const [0, 0.55],
+              colors: [tint.withValues(alpha: 0.14), hx.surfaceContainerLowest],
+            ),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: border ?? hx.outlineVariant),
+    ),
   );
 }
 

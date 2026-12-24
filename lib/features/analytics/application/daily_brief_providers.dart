@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/units.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
+import 'package:herculex/design_system/tokens/hx_look.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
@@ -111,6 +113,9 @@ final dailyBriefInputsProvider = FutureProvider.autoDispose<DailyBriefInputs>((
       ],
     ),
     lifts: _lifts(snapshot, now),
+    setsByDay: _setsByDay(snapshot, now),
+    // Sage sums up the week in the story; Standard keeps its cards.
+    weekStory: HxLook.of(ref.watch(appDesignProvider)).insightNotes,
     restingHr: [
       for (final s in samples)
         if (s.kind == 'resting_hr')
@@ -293,6 +298,22 @@ Future<BriefTraining> _training(Ref ref, DateTime now) async {
         ),
     ],
   );
+}
+
+/// Working sets per day over the last two weeks, for "this week against the
+/// one before".
+List<DayValue> _setsByDay(TrainingSnapshot snapshot, DateTime now) {
+  final days = <DateTime, int>{};
+  for (final s in snapshot.sets) {
+    final at = s.set.completedAt;
+    if (at == null || s.set.isWarmup) continue;
+    final ago = at.calendarDaysUntil(now);
+    if (ago < 0 || ago > 13) continue;
+    days.update(at.dateOnly, (n) => n + 1, ifAbsent: () => 1);
+  }
+  return [
+    for (final e in days.entries) (date: e.key, value: e.value.toDouble()),
+  ];
 }
 
 /// Estimated one-rep max per exercise per day, the lifts trained most lately

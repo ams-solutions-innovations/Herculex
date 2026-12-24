@@ -58,12 +58,35 @@ void main() {
         p.macroFatText,
         p.danger,
         p.success,
+        // Still used as text in places the ink swap does not reach.
         p.warning,
       ]) {
         expect(contrast(fg, p.background), greaterThanOrEqualTo(4.5));
         expect(contrast(fg, p.surfaceContainer), greaterThanOrEqualTo(4.5));
       }
       expect(contrast(p.onPrimary, p.primary), greaterThanOrEqualTo(4.5));
+    }
+  });
+
+  test('sage warning is a clear orange by day, not brown, and reads as a '
+      'shape on the page, a card and every tile', () {
+    final p = HxColors.of(
+      Brightness.light,
+      AppColorTheme.classicBlue,
+      HxDesign.sage,
+    );
+    final hsl = HSLColor.fromColor(p.warning);
+    // Brown is a dark orange: this one stays saturated and bright.
+    expect(hsl.hue, inInclusiveRange(10, 40));
+    expect(hsl.saturation, greaterThan(0.7));
+    expect(hsl.lightness, greaterThan(0.38));
+    for (final paper in [
+      p.background,
+      p.surfaceContainer,
+      for (final block in HxBlock.values)
+        if (block != HxBlock.hero) HxBlocks.day.fill(block),
+    ]) {
+      expect(contrast(p.warning, paper), greaterThanOrEqualTo(3));
     }
   });
 
@@ -74,10 +97,10 @@ void main() {
         ('primary', p.primary),
         ('danger', p.danger),
         ('success', p.success),
-        ('warning', p.warning),
         ('domainRecovery', p.domainRecovery),
         ('domainNutrition', p.domainNutrition),
         ('macroFatText', p.macroFatText),
+        ('warning', p.warning),
       ]) {
         expect(
           contrast(p.onPrimary, fill),

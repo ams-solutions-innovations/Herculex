@@ -157,16 +157,25 @@ class _RunningExperimentCard extends ConsumerWidget {
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: purple.withValues(alpha: 0.35)),
+        side: BorderSide(
+          color: context.hxLook.useGlass
+              ? purple.withValues(alpha: 0.35)
+              : hx.outlineVariant,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.55],
-            colors: [purple.withValues(alpha: 0.18), hx.surfaceContainerLowest],
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              stops: const [0, 0.55],
+              colors: [
+                purple.withValues(alpha: 0.18),
+                hx.surfaceContainerLowest,
+              ],
+            ),
           ),
         ),
         child: InkWell(
@@ -285,7 +294,9 @@ class _RunningExperimentCard extends ConsumerWidget {
                         delta: relative == null
                             ? null
                             : '${relative >= 0 ? '+' : '−'}${relative.abs().toStringAsFixed(1)}%',
-                        deltaColor: towardTarget ? hx.success : hx.warning,
+                        deltaColor: towardTarget
+                            ? hx.success
+                            : context.hxWarningText,
                       ),
                     ),
                   ],
@@ -309,7 +320,7 @@ class _RunningExperimentCard extends ConsumerWidget {
                         child: Text(
                           notice,
                           style: TextStyle(
-                            color: hx.warning,
+                            color: context.hxWarningText,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             height: 1.45,

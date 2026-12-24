@@ -404,9 +404,7 @@ class _ErrorBanner extends StatelessWidget {
     ),
     child: Text(
       message,
-      style: TextStyle(
-        color: context.hxSwap(Colors.orange, (hx) => hx.warning),
-      ),
+      style: TextStyle(color: context.hxSwap(Colors.orange, hxWarningInk)),
     ),
   );
 }

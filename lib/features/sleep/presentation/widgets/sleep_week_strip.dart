@@ -12,7 +12,14 @@ Color sleepHeatColor(BuildContext context, SleepHeat heat) {
   return switch (heat) {
     SleepHeat.short => hx.danger,
     SleepHeat.low => hx.warning,
-    SleepHeat.near => Color.lerp(hx.warning, hx.success, 0.6)!,
+    SleepHeat.near =>
+      hx.blendsStatus
+          ? Color.lerp(hx.warning, hx.success, 0.6)!
+          : Color.alphaBlend(
+              // Opaque: the month calendar replaces the alpha with its own.
+              hx.success.withValues(alpha: 0.55),
+              hx.surfaceContainerLowest,
+            ),
     SleepHeat.met => hx.success,
   };
 }

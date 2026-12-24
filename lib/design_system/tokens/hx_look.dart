@@ -18,6 +18,8 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.tintedCards,
     required this.insightNotes,
     required this.livingMotion,
+    required this.foldsProfile,
+    required this.opensDetails,
   });
 
   final HxDesign design;
@@ -43,6 +45,14 @@ class HxLook extends ThemeExtension<HxLook> {
   /// there is a Calm motion switch to stop it.
   final bool livingMotion;
 
+  /// Whether the profile's rarely changed answers (sex, activity level) sit
+  /// inside Body Stats and close with it.
+  final bool foldsProfile;
+
+  /// Whether Insights and Labs show what they know without a tap: details
+  /// open, sentences whole, results of every category up front.
+  final bool opensDetails;
+
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
     fontDisplay: 'SpaceGrotesk',
@@ -54,6 +64,8 @@ class HxLook extends ThemeExtension<HxLook> {
     tintedCards: false,
     insightNotes: false,
     livingMotion: false,
+    foldsProfile: false,
+    opensDetails: false,
   );
 
   static const HxLook sage = HxLook(
@@ -67,6 +79,8 @@ class HxLook extends ThemeExtension<HxLook> {
     tintedCards: true,
     insightNotes: true,
     livingMotion: true,
+    foldsProfile: true,
+    opensDetails: true,
   );
 
   static const HxLook _sagePlain = HxLook(
@@ -80,6 +94,8 @@ class HxLook extends ThemeExtension<HxLook> {
     tintedCards: true,
     insightNotes: true,
     livingMotion: true,
+    foldsProfile: true,
+    opensDetails: true,
   );
 
   /// [drawings] is the Drawings switch. It can only take figures away.

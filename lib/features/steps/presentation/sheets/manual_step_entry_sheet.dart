@@ -129,7 +129,7 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                         letterSpacing: 1.2,
                         color: context.hxSwap(
                           const Color(0xFFF59E0B),
-                          (hx) => hx.warning,
+                          hxWarningInk,
                         ),
                         fontSize: 12,
                       ),
@@ -157,10 +157,7 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                   child: Text(
                     '~ $estimatedKm km · $estimatedKcal kcal',
                     style: TextStyle(
-                      color: context.hxSwap(
-                        Color(0xFFF59E0B),
-                        (hx) => hx.warning,
-                      ),
+                      color: context.hxSwap(Color(0xFFF59E0B), hxWarningInk),
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -183,10 +180,7 @@ class _ManualStepEntrySheetState extends ConsumerState<ManualStepEntrySheet> {
                 Text(
                   '${_formatNumber(_steps.round())} steps',
                   style: TextStyle(
-                    color: context.hxSwap(
-                      Color(0xFFF59E0B),
-                      (hx) => hx.warning,
-                    ),
+                    color: context.hxSwap(Color(0xFFF59E0B), hxWarningInk),
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),

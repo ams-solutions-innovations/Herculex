@@ -233,7 +233,7 @@ class _VitalRow extends StatelessWidget {
         Text(
           _status,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: statusColor,
+            color: context.hxTextOn(statusColor),
             fontSize: 11,
             fontWeight: off ? FontWeight.bold : FontWeight.normal,
           ),

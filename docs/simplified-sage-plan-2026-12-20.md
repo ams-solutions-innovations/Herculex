@@ -253,6 +253,25 @@ Differences from the plan:
 - **Looked at in rendered images, day and night**, before the review fixes, which
   are tested in code only. Not yet seen on a phone.
 
+## S7 phone check fixes (2026-12-24)
+
+Found on the founder's iPhone; fixed the same day.
+
+- **No glass.** Cards that painted their own gradient and tinted outline are
+  solid in Sage (`hxFlat`, `HxCard`, `DashboardPill`). Charts and the
+  breathing ring keep gradients.
+- **No brown.** Day Sage warning is orange; warning-coloured text and numbers
+  are plain ink by day (`hxWarningText`). Status colours step instead of
+  blending (`HxColors.blendsStatus`).
+- **Today's story** shows the last 7 days and what they mean from logged data
+  (`brief_week.dart`); plan rows only when there is a plan.
+- **Profile:** sex and activity level fold into Body Stats
+  (`HxLook.foldsProfile`).
+- **Insights and Labs** open without extra taps; Labs lists the top 3 changed
+  findings per category (`HxLook.opensDetails`, `labs_headline.dart`).
+- **Both designs:** status bar icons follow the theme (`ThemedSystemBars`), and
+  a long avatar title wraps.
+
 ## How this fits the existing plans
 
 - **Feedback batch, Wave 3** (`superpowers/plans/2026-12-20-todoist-feedback-batch.md`) is being run by

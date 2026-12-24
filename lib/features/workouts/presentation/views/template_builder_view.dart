@@ -1122,7 +1122,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: isWarmup
-                        ? context.hxSwap(Colors.orange, (hx) => hx.warning)
+                        ? context.hxSwap(Colors.orange, hxWarningInk)
                         : AppColors.onSurfaceVariant,
                   ),
                 ),
@@ -1186,10 +1186,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: isWarmup
-                              ? context.hxSwap(
-                                  Colors.orange,
-                                  (hx) => hx.warning,
-                                )
+                              ? context.hxSwap(Colors.orange, hxWarningInk)
                               : (setType != SetType.standard
                                     ? AppColors.primary
                                     : AppColors.secondary),

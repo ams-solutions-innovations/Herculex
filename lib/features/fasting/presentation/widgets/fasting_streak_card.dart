@@ -20,23 +20,25 @@ class FastingStreakCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        gradient: hasStreak
-            ? LinearGradient(
-                colors: [
-                  hx.warning.withValues(alpha: hx.isDark ? 0.18 : 0.12),
-                  hx.surfaceContainerLowest,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
-        color: hasStreak ? null : hx.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: hasStreak
-              ? hx.warning.withValues(alpha: 0.35)
-              : hx.outlineVariant.withValues(alpha: 0.3),
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: hasStreak
+              ? LinearGradient(
+                  colors: [
+                    hx.warning.withValues(alpha: hx.isDark ? 0.18 : 0.12),
+                    hx.surfaceContainerLowest,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: hasStreak ? null : hx.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: hasStreak
+                ? hx.warning.withValues(alpha: 0.35)
+                : hx.outlineVariant.withValues(alpha: 0.3),
+          ),
         ),
       ),
       child: Row(
@@ -64,7 +66,7 @@ class FastingStreakCard extends ConsumerWidget {
                     Text(
                       "INTERMITTENT FASTING STREAK",
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: hasStreak ? hx.warning : hx.secondary,
+                        color: hasStreak ? context.hxWarningText : hx.secondary,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.8,
                         fontSize: 10,
@@ -114,7 +116,7 @@ class FastingStreakCard extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: hx.warning,
+                      color: context.hxWarningText,
                     ),
                   ),
                 ],

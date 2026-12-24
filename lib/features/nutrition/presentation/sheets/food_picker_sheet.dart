@@ -697,43 +697,45 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
     final hasQuery = _queryCtrl.text.isNotEmpty;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              hx.primary.withValues(alpha: isDark ? 0.16 : 0.08),
-              hx.surfaceContainer,
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                hx.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+                hx.surfaceContainer,
+              ),
+              Color.alphaBlend(
+                hx.primary.withValues(alpha: isDark ? 0.06 : 0.03),
+                isDark ? hx.surfaceContainerLowest : hx.surfaceVariant,
+              ),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: hx.primary.withValues(alpha: isDark ? 0.35 : 0.25),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: hx.primary.withValues(alpha: isDark ? 0.18 : 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+              spreadRadius: 0.5,
             ),
-            Color.alphaBlend(
-              hx.primary.withValues(alpha: isDark ? 0.06 : 0.03),
-              isDark ? hx.surfaceContainerLowest : hx.surfaceVariant,
+            BoxShadow(
+              color: isDark
+                  // fixed-colour: shadow
+                  ? Colors.black.withValues(alpha: 0.40)
+                  // fixed-colour: shadow
+                  : Colors.black.withValues(alpha: 0.08),
+              blurRadius: isDark ? 14 : 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: hx.primary.withValues(alpha: isDark ? 0.35 : 0.25),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: hx.primary.withValues(alpha: isDark ? 0.18 : 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-            spreadRadius: 0.5,
-          ),
-          BoxShadow(
-            color: isDark
-                // fixed-colour: shadow
-                ? Colors.black.withValues(alpha: 0.40)
-                // fixed-colour: shadow
-                : Colors.black.withValues(alpha: 0.08),
-            blurRadius: isDark ? 14 : 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: TextField(
         controller: _queryCtrl,
@@ -1463,11 +1465,13 @@ class _FoodTile extends ConsumerWidget {
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: Ink(
-          decoration: BoxDecoration(
-            color: style.gradient == null ? style.color : null,
-            gradient: style.gradient,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: style.borderColor),
+          decoration: context.hxFlat(
+            BoxDecoration(
+              color: style.gradient == null ? style.color : null,
+              gradient: style.gradient,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: style.borderColor),
+            ),
           ),
           child: InkWell(
             onTap: onTap,

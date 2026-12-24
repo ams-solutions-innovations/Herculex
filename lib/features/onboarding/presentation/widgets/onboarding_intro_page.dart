@@ -135,16 +135,18 @@ class OnboardingIntroPage extends StatelessWidget {
           Container(
             height: 230,
             width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(color: accent.withValues(alpha: 0.3)),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  accent.withValues(alpha: 0.18),
-                  hx.surfaceContainerLowest,
-                ],
+            decoration: context.hxFlat(
+              BoxDecoration(
+                borderRadius: BorderRadius.circular(36),
+                border: Border.all(color: accent.withValues(alpha: 0.3)),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    accent.withValues(alpha: 0.18),
+                    hx.surfaceContainerLowest,
+                  ],
+                ),
               ),
             ),
             alignment: Alignment.center,

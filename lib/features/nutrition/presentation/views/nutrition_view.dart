@@ -2460,11 +2460,13 @@ class _EntryTile extends ConsumerWidget {
               borderRadius: BorderRadius.circular(18),
               clipBehavior: Clip.antiAlias,
               child: Ink(
-                decoration: BoxDecoration(
-                  color: style.gradient == null ? style.color : null,
-                  gradient: style.gradient,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: style.borderColor),
+                decoration: context.hxFlat(
+                  BoxDecoration(
+                    color: style.gradient == null ? style.color : null,
+                    gradient: style.gradient,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: style.borderColor),
+                  ),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),

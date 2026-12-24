@@ -62,7 +62,7 @@ class _SetHeadline extends StatelessWidget {
             which,
             style: workoutKicker(
               context,
-              color: set.isWarmup ? hx.warning : hx.onSurface,
+              color: set.isWarmup ? context.hxWarningText : hx.onSurface,
               size: 12,
             ),
           ),

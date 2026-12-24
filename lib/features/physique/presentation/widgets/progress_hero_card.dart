@@ -129,17 +129,19 @@ class ProgressHeroCard extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
-        gradient: RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.3,
-          stops: const [0, 0.65],
-          colors: [
-            hx.primary.withValues(alpha: 0.32),
-            hx.surfaceContainerLowest,
-          ],
+      decoration: context.hxFlat(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.3,
+            stops: const [0, 0.65],
+            colors: [
+              hx.primary.withValues(alpha: 0.32),
+              hx.surfaceContainerLowest,
+            ],
+          ),
         ),
       ),
       child: Column(

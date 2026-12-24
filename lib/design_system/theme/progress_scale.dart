@@ -24,6 +24,7 @@ abstract final class HxProgressScale {
     if (ratio > 1) return hx.danger;
     if (ratio <= greenUntil) return hx.success;
     final t = ((ratio - greenUntil) / (amberFrom - greenUntil)).clamp(0.0, 1.0);
+    if (!hx.blendsStatus) return t < 0.5 ? hx.success : hx.warning;
     return Color.lerp(hx.success, hx.warning, t)!;
   }
 

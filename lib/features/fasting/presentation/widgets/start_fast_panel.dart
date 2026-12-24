@@ -91,19 +91,21 @@ class StartFastPanel extends ConsumerWidget {
           borderRadius: BorderRadius.circular(20),
           child: Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  hx.domainFasting.withValues(alpha: hx.isDark ? 0.22 : 0.15),
-                  hx.surfaceContainerLowest,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: hx.domainFasting.withValues(alpha: 0.6),
-                width: 1.5,
+            decoration: context.hxFlat(
+              BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    hx.domainFasting.withValues(alpha: hx.isDark ? 0.22 : 0.15),
+                    hx.surfaceContainerLowest,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: hx.domainFasting.withValues(alpha: 0.6),
+                  width: 1.5,
+                ),
               ),
             ),
             child: Column(

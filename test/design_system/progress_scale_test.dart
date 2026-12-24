@@ -9,6 +9,20 @@ void main() {
   final hx = HxColors.of(Brightness.dark, AppColorTheme.values.first);
 
   group('HxProgressScale', () {
+    test('day Sage steps from green to orange, never through brown', () {
+      final sage = HxColors.of(
+        Brightness.light,
+        AppColorTheme.values.first,
+        HxDesign.sage,
+      );
+      for (var i = 0; i <= 20; i++) {
+        final c = HxProgressScale.colorOfRatio(sage, i / 20);
+        expect(c, anyOf(sage.success, sage.warning), reason: 'ratio ${i / 20}');
+      }
+      expect(HxProgressScale.colorOfRatio(sage, 0.6), sage.success);
+      expect(HxProgressScale.colorOfRatio(sage, 0.9), sage.warning);
+    });
+
     test('red means over, and only over', () {
       expect(HxProgressScale.isOver(2093, 2093), isFalse);
       expect(HxProgressScale.isOver(2094, 2093), isTrue);

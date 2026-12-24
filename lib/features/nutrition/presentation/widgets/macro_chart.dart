@@ -234,10 +234,7 @@ class MacroTrendChart extends StatelessWidget {
                           alignment: Alignment.bottomRight,
                           padding: const EdgeInsets.only(right: 8, top: 2),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: context.hxSwap(
-                              _minLineColor,
-                              (hx) => hx.warning,
-                            ),
+                            color: context.hxSwap(_minLineColor, hxWarningInk),
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),

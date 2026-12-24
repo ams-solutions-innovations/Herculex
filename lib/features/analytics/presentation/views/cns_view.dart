@@ -130,7 +130,7 @@ class _CnsReadinessHeaderCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: statusColor,
+                        color: context.hxTextOn(statusColor),
                       ),
                     ),
                   ],
@@ -147,7 +147,7 @@ class _CnsReadinessHeaderCard extends StatelessWidget {
                 '$readinessPct%',
                 style: theme.textTheme.displayMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: statusColor,
+                  color: context.hxTextOn(statusColor),
                   letterSpacing: -1.0,
                 ),
               ),
@@ -999,7 +999,9 @@ class _TopCnsExercisesCard extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: _cnsScoreColor(hx, ex.cnsScore),
+                              color: context.hxTextOn(
+                                _cnsScoreColor(hx, ex.cnsScore),
+                              ),
                             ),
                           ),
                         ),

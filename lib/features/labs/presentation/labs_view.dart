@@ -17,6 +17,7 @@ import 'package:herculex/features/labs/application/labs_providers.dart';
 import 'package:herculex/features/labs/data/labs_ai_service.dart';
 import 'package:herculex/features/labs/domain/labs_engine.dart';
 import 'package:herculex/features/labs/domain/labs_experiment_templates.dart';
+import 'package:herculex/features/labs/domain/labs_headline.dart';
 import 'package:herculex/features/labs/domain/labs_models.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';

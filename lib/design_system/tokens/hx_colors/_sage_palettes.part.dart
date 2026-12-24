@@ -36,7 +36,10 @@ const HxColors _sageDay = HxColors(
   macroFat: Color(0xFFF25C05),
   macroFatText: Color(0xFFA84300),
   success: Color(0xFF0D6B34),
-  warning: Color(0xFF8A5200),
+  // A clear orange for bars, rings and icons; numbers beside it are ink
+  // (context.hxWarningText).
+  warning: Color(0xFFC9430C),
+  blendsStatus: false,
   danger: Color(0xFFB3261E),
   glassFill: Color(0xFFFFFFFF),
   glassBorder: Color(0x00000000),

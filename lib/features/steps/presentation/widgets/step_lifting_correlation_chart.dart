@@ -76,7 +76,7 @@ class StepLiftingCorrelationChart extends StatelessWidget {
                   style: TextStyle(
                     color: context.hxSwap(
                       const Color(0xFFF59E0B),
-                      (hx) => hx.warning,
+                      hxWarningInk,
                     ),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,

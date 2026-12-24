@@ -931,7 +931,7 @@ class _SquircleSetTypeTileState extends State<_SquircleSetTypeTile> {
                                   style: TextStyle(
                                     color: context.hxSwap(
                                       Colors.orange,
-                                      (hx) => hx.warning,
+                                      hxWarningInk,
                                     ),
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,

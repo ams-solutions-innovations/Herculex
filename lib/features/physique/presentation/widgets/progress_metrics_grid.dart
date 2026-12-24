@@ -70,7 +70,7 @@ class ProgressMetricsGrid extends ConsumerWidget {
         ? hx.secondary
         : (delta < 0) == lower
         ? hx.success
-        : hx.warning;
+        : context.hxWarningText;
 
     final losing = dreamKg != null && startKg != null && dreamKg < startKg;
     final weightTile = _Metric(
@@ -141,7 +141,7 @@ class ProgressMetricsGrid extends ConsumerWidget {
       deltaColor: leanNow == null || leanStart == null
           ? hx.secondary
           : (leanNow - leanStart) < -0.5
-          ? hx.warning
+          ? context.hxWarningText
           : (leanNow - leanStart) > 0.5
           ? hx.success
           : hx.secondary,

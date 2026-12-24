@@ -304,7 +304,7 @@ class _SawRow extends StatelessWidget {
             Text(
               status,
               style: theme.textTheme.titleSmall?.copyWith(
-                color: statusColor,
+                color: context.hxTextOn(statusColor),
                 fontWeight: FontWeight.w700,
               ),
             ),

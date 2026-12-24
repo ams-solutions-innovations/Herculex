@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/sync_service.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/gamification/application/gamification_providers.dart';
 import 'package:herculex/features/measurements/data/measurements_repository.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
@@ -44,8 +46,9 @@ ProviderContainer _container(SharedPreferences prefs) {
 
 Future<ProviderContainer> _openProfile(
   WidgetTester tester,
-  SharedPreferences prefs,
-) async {
+  SharedPreferences prefs, {
+  HxDesign design = HxDesign.standard,
+}) async {
   tester.view.physicalSize = const Size(1080, 4800);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -62,7 +65,14 @@ Future<ProviderContainer> _openProfile(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: ProfileView()),
+      child: MaterialApp(
+        theme: AppTheme.buildTheme(
+          Brightness.light,
+          AppColorTheme.classicBlue,
+          design,
+        ),
+        home: const ProfileView(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -168,6 +178,38 @@ void main() {
   });
 
   group('Profile screen', () {
+    testWidgets('in Sage, sex and activity level fold away with Body Stats', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({'app_design': 'sage'});
+      final prefs = await SharedPreferences.getInstance();
+      final container = await _openProfile(
+        tester,
+        prefs,
+        design: HxDesign.sage,
+      );
+      expect(find.text('Biological sex'), findsOneWidget);
+      expect(find.text('Activity level'), findsOneWidget);
+
+      await tester.tap(find.text('Body Stats'));
+      await tester.pumpAndSettle();
+      expect(find.text('Biological sex'), findsNothing);
+      expect(find.text('Activity level'), findsNothing);
+      await _leave(tester, container);
+    });
+
+    testWidgets('in Standard they stay outside Body Stats', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = await _openProfile(tester, prefs);
+
+      await tester.tap(find.text('Body Stats'));
+      await tester.pumpAndSettle();
+      expect(find.text('Biological sex'), findsOneWidget);
+      expect(find.text('Activity level'), findsOneWidget);
+      await _leave(tester, container);
+    });
+
     testWidgets('a closed Body Stats stays closed on the next visit', (
       tester,
     ) async {

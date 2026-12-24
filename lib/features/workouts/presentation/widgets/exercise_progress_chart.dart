@@ -113,7 +113,7 @@ class _ExerciseProgressChartCardState extends State<ExerciseProgressChartCard> {
                           color: delta.$2 > 0
                               ? hx.success
                               : delta.$2 < 0
-                              ? hx.warning
+                              ? context.hxWarningText
                               : hx.secondary,
                         ),
                       ),

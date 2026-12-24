@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -162,6 +163,7 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: Colors.black,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
         actions: [
@@ -238,6 +240,7 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
       ),

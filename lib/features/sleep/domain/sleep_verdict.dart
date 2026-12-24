@@ -11,7 +11,7 @@ const _aboutUsualMinutes = 10;
 
 /// Below this many minutes under the goal the night counts as long enough
 /// (heuristic).
-const _shortByMinutes = 30;
+const sleepShortByMinutes = 30;
 
 /// Debt from which tonight is for paying some of it back (heuristic).
 const _debtWorthRepaying = 1.0;
@@ -76,7 +76,7 @@ class SleepVerdict {
 
 SleepVerdict composeSleepVerdict(SleepVerdictInput input) {
   final shortBy = ((input.needHours - input.sleptHours) * 60).round();
-  final isShort = shortBy >= _shortByMinutes;
+  final isShort = shortBy >= sleepShortByMinutes;
   final tone = _tone(input, isShort);
   return SleepVerdict(
     headline: _headline(input, shortBy, isShort),
@@ -148,9 +148,7 @@ String _today(SleepVerdictInput input) {
           ? "You're recovered. Nothing is planned today."
           : "You're recovered. $title is a go.",
     LiftingReadinessLevel.cautious =>
-      title == null
-          ? 'Ease back a little today.'
-          : '$title: fewer sets today.',
+      title == null ? 'Ease back a little today.' : '$title: fewer sets today.',
     LiftingReadinessLevel.compromised =>
       title == null ? 'Keep today easy.' : 'Go easy on $title: cut the volume.',
   };

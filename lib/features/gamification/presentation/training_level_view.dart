@@ -122,7 +122,7 @@ class _HeroCard extends StatelessWidget {
                     Text(
                       level.band.label.toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: bandColor,
+                        color: context.hxTextOn(bandColor),
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.2,
                       ),

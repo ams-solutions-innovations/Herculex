@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/theme/page_transitions.dart';
+import 'package:herculex/design_system/theme/system_ui.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_design.dart';
 import 'package:herculex/design_system/tokens/hx_geometry.dart';
@@ -99,6 +100,9 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
+        // Set, so Flutter never guesses it from the bar's colour: it reads a
+        // transparent bar as black and draws white icons on a light page.
+        systemOverlayStyle: overlayStyleForBrightness(brightness),
         titleTextStyle: TextStyle(
           fontFamily: look.fontDisplay,
           fontSize: 18,

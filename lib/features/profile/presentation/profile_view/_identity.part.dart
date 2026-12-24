@@ -102,31 +102,10 @@ class _AvatarHeader extends StatelessWidget {
           const SizedBox(height: 6),
           GestureDetector(
             onTap: onPickAvatar,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: accent.withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.bolt_rounded,
-                    size: 14,
-                    color: context.hxInk(accent),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${avatar.name} · ${avatar.title}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: context.hxInk(accent),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+            child: AvatarTitlePill(
+              name: avatar.name,
+              title: avatar.title,
+              accent: accent,
             ),
           ),
         ] else ...[
@@ -329,7 +308,7 @@ class _BmiChip extends StatelessWidget {
             Text(
               'BMI · check your height',
               style: TextStyle(
-                color: warn,
+                color: context.hxTextOn(warn),
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
@@ -368,7 +347,7 @@ class _BmiChip extends StatelessWidget {
           Text(
             'BMI ${bmi.toStringAsFixed(1)} · $label',
             style: TextStyle(
-              color: color,
+              color: context.hxTextOn(color),
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -894,31 +873,11 @@ class _DesktopIdentityCard extends StatelessWidget {
         if (avatar != null)
           GestureDetector(
             onTap: onPickAvatar,
-            child: Container(
+            child: AvatarTitlePill(
+              name: avatar.name,
+              title: avatar.title,
+              accent: accent,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: accent.withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.bolt_rounded,
-                    size: 14,
-                    color: context.hxInk(accent),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${avatar.name} · ${avatar.title}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: context.hxInk(accent),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
             ),
           )
         else

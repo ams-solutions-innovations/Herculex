@@ -508,7 +508,12 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
             Expanded(
               child: DecoratedBox(
                 decoration: divider,
-                child: cell('FAT', signed(-r.fatLossKg), hx.warning, 'to lose'),
+                child: cell(
+                  'FAT',
+                  signed(-r.fatLossKg),
+                  context.hxWarningText,
+                  'to lose',
+                ),
               ),
             ),
           ],
@@ -712,20 +717,22 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
 
     return Container(
       padding: const EdgeInsets.all(HxSpace.x4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: hx.success.withValues(alpha: 0.3)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              hx.success.withValues(alpha: 0.12),
+      decoration: context.hxFlat(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: hx.success.withValues(alpha: 0.3)),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                hx.success.withValues(alpha: 0.12),
+                hx.surfaceContainerLowest,
+              ),
               hx.surfaceContainerLowest,
-            ),
-            hx.surfaceContainerLowest,
-          ],
-          stops: const [0, 0.55],
+            ],
+            stops: const [0, 0.55],
+          ),
         ),
       ),
       child: Column(

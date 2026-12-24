@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_geometry.dart';
+import 'package:herculex/design_system/tokens/hx_sage_swap.dart';
 import 'package:herculex/features/programs/domain/program_muscle_volume.dart';
 import 'package:herculex/features/programs/domain/volume_bands.dart';
 
@@ -44,13 +45,15 @@ class SpecializationVolumeFloorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (final item in items) _buildMuscleRow(theme, hx, item, maxSets),
+          for (final item in items)
+            _buildMuscleRow(context, theme, hx, item, maxSets),
         ],
       ),
     );
   }
 
   Widget _buildMuscleRow(
+    BuildContext context,
     ThemeData theme,
     HxColors hx,
     MuscleVolumeEntry item,
@@ -71,7 +74,7 @@ class SpecializationVolumeFloorCard extends StatelessWidget {
               Text(
                 item.muscle,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isLow ? hx.warning : null,
+                  color: isLow ? context.hxWarningText : null,
                 ),
               ),
               Text('${item.formattedSets} sets'),
@@ -103,7 +106,9 @@ class SpecializationVolumeFloorCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '${verdict.label} — ${verdict.blurb}',
-              style: theme.textTheme.bodySmall?.copyWith(color: hx.warning),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: context.hxWarningText,
+              ),
             ),
           ],
         ],

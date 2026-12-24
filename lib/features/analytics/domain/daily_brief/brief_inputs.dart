@@ -166,6 +166,8 @@ class DailyBriefInputs {
     this.weight = const BriefWeight(),
     this.lifts = const [],
     this.restingHr = const [],
+    this.setsByDay = const [],
+    this.weekStory = false,
   });
 
   final DateTime now;
@@ -180,4 +182,10 @@ class DailyBriefInputs {
   /// The lifts trained most, most first.
   final List<BriefLift> lifts;
   final List<DayValue> restingHr;
+
+  /// Working sets per training day, the last two weeks.
+  final List<DayValue> setsByDay;
+
+  /// Whether the story sums up the last 7 days.
+  final bool weekStory;
 }

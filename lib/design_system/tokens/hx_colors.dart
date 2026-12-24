@@ -68,9 +68,14 @@ class HxColors extends ThemeExtension<HxColors> {
     required this.glassFill,
     required this.glassBorder,
     required this.quickAdd,
+    this.blendsStatus = true,
   });
 
   final Brightness brightness;
+
+  /// Whether a colour may be mixed between [success] and [warning]. False
+  /// where the two mix to a muddy brown; step from one to the other instead.
+  final bool blendsStatus;
 
   // ── Page background ──
   final Color gradientTop;
@@ -550,6 +555,7 @@ class HxColors extends ThemeExtension<HxColors> {
     if (other is! HxColors) return this;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
     return HxColors(
+      blendsStatus: t < 0.5 ? blendsStatus : other.blendsStatus,
       brightness: t < 0.5 ? brightness : other.brightness,
       gradientTop: c(gradientTop, other.gradientTop),
       gradientMid: c(gradientMid, other.gradientMid),

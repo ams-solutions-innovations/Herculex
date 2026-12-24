@@ -107,10 +107,7 @@ class StepHourlyBarChart extends StatelessWidget {
                         'Peak $peakHourLabel',
                         maxLines: 1,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: context.hxSwap(
-                            Colors.orange,
-                            (hx) => hx.warning,
-                          ),
+                          color: context.hxSwap(Colors.orange, hxWarningInk),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),

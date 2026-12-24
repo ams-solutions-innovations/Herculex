@@ -33,7 +33,7 @@ class InsightBadge extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: context.hxInk(hx.warning, tint: 0.15, on: on),
+          color: context.hxWarningText,
           fontWeight: FontWeight.bold,
         ),
       ),

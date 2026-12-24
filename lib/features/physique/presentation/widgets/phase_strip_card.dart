@@ -63,12 +63,17 @@ class PhaseStripCard extends ConsumerWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.55],
-            colors: [color.withValues(alpha: 0.12), hx.surfaceContainerLowest],
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              stops: const [0, 0.55],
+              colors: [
+                color.withValues(alpha: 0.12),
+                hx.surfaceContainerLowest,
+              ],
+            ),
           ),
         ),
         child: InkWell(

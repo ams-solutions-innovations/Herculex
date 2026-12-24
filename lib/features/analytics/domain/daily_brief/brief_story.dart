@@ -7,6 +7,7 @@ import 'package:herculex/features/analytics/domain/daily_brief/brief_calls.dart'
 import 'package:herculex/features/analytics/domain/daily_brief/brief_inputs.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_regions.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/brief_week.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
 
 const _barsShown = 6;
@@ -23,13 +24,43 @@ List<StoryCard> buildStory(
     rows: [for (final c in calls) (label: _domain(c.domain), value: c.title)],
     text: calls.isEmpty ? const ['Keep doing what you did.'] : const [],
   );
-  return switch (subject.kind) {
-    SubjectKind.recovery => [..._recovery(inputs, calls), todo],
-    SubjectKind.sleep => [..._sleep(inputs, calls), todo],
-    SubjectKind.protein => [..._protein(inputs), todo],
-    SubjectKind.win => [..._win(wins.first), todo],
+  final cards = switch (subject.kind) {
+    SubjectKind.recovery => _recovery(inputs, calls),
+    SubjectKind.sleep => _sleep(inputs, calls),
+    SubjectKind.protein => _protein(inputs),
+    SubjectKind.win => _win(wins.first),
   };
+  if (!inputs.weekStory) return [...cards, todo];
+
+  // Today's numbers, then what the week was; a plan only when there is one.
+  final workout = calls
+      .where((c) => c.domain == CallDomain.workout)
+      .firstOrNull;
+  final hasPlan = inputs.training.hasPlan;
+  return [
+    subject.kind == SubjectKind.recovery
+        ? _withRows(cards.first, [
+            ?_deepSleep(inputs),
+            ?_proteinRow(inputs, ago: 1, label: 'Protein yesterday'),
+          ])
+        : cards.first,
+    ...weekCards(
+      inputs,
+      subject.kind,
+      planRows: hasPlan ? _planRows(inputs, calls) : const [],
+      planLine: hasPlan ? workout?.line : null,
+    ),
+    todo,
+  ];
 }
+
+StoryCard _withRows(StoryCard card, List<StoryRow> rows) => StoryCard(
+  title: card.title,
+  text: card.text,
+  rows: rows,
+  bars: card.bars,
+  note: card.note,
+);
 
 String _domain(CallDomain domain) => switch (domain) {
   CallDomain.sleep => 'Sleep',
@@ -154,7 +185,7 @@ List<StoryCard> _win(Win win) => [
 ];
 
 /// Today and the next days, as they would stand after the suggested swap.
-StoryCard _planCard(DailyBriefInputs inputs, List<DailyCall> calls) {
+List<StoryRow> _planRows(DailyBriefInputs inputs, List<DailyCall> calls) {
   final swap = calls
       .map((c) => c.action)
       .whereType<SwapToUpper>()
@@ -171,7 +202,7 @@ StoryCard _planCard(DailyBriefInputs inputs, List<DailyCall> calls) {
     return leaving ? null : day.title;
   }
 
-  final rows = [
+  return [
     for (final day in inputs.training.nextDays.take(3))
       (
         label: day.date.calendarDaysUntil(inputs.now) == 0
@@ -180,12 +211,15 @@ StoryCard _planCard(DailyBriefInputs inputs, List<DailyCall> calls) {
         value: titleOn(day) ?? 'Rest',
       ),
   ];
+}
+
+StoryCard _planCard(DailyBriefInputs inputs, List<DailyCall> calls) {
   final workout = calls
       .where((c) => c.domain == CallDomain.workout)
       .firstOrNull;
   return StoryCard(
     title: 'What it means',
-    rows: inputs.training.hasPlan ? rows : const [],
+    rows: inputs.training.hasPlan ? _planRows(inputs, calls) : const [],
     text: [
       if (workout != null)
         workout.line

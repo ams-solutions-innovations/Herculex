@@ -21,7 +21,42 @@ extension HxSageSwap on BuildContext {
       hxLook.design.isSimplified
       ? inkedOnPaper(data, hx, tint: tint, on: on)
       : data;
+
+  /// The colour of a number that is a warning. Day Sage prints it in ink: its
+  /// orange is for bars and icons, and a darker one reads as brown.
+  Color get hxWarningText => hxSwap(hx.warning, hxWarningInk);
+
+  /// [status] as a colour for words and numbers: warning turns to ink, the
+  /// other status colours stay.
+  Color hxTextOn(Color status) => status == hx.warning ? hxWarningText : status;
+
+  /// [sheen], a card's diagonal tint, as one solid colour with no tinted
+  /// outline where surfaces are not frosted glass. Standard gets it back as
+  /// it is. Pass [keepBorder] when the outline marks a selection.
+  BoxDecoration hxFlat(BoxDecoration sheen, {bool keepBorder = false}) {
+    final gradient = sheen.gradient;
+    if (hxLook.useGlass || gradient == null) return sheen;
+    var tint = gradient.colors.first;
+    // A wash that fades out can start strong; spread solid it would swamp
+    // the text.
+    if (tint.a < 1 && tint.a > _flatTintMax) {
+      tint = tint.withValues(alpha: _flatTintMax);
+    }
+    return BoxDecoration(
+      color: Color.alphaBlend(tint, hx.surfaceContainerLowest),
+      shape: sheen.shape,
+      borderRadius: sheen.borderRadius,
+      border: keepBorder ? sheen.border : null,
+      boxShadow: sheen.boxShadow,
+    );
+  }
 }
+
+const _flatTintMax = 0.14;
+
+/// The Sage side of [HxSageSwap.hxWarningText], for a call that keeps its own
+/// Standard colour: `context.hxSwap(Colors.orange, hxWarningInk)`.
+Color hxWarningInk(HxColors hx) => hx.isDark ? hx.warning : hx.onSurface;
 
 /// Darkens (or at night lightens) [data] toward ink until it reads on a card,
 /// or on [on].

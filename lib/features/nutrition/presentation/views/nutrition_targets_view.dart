@@ -242,19 +242,21 @@ class _QuickPhasePlannerSectionState
     final phaseSubtitle = _effectivePhase.subtitle;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            phaseColor.withValues(alpha: hx.isDark ? 0.16 : 0.12),
-            hx.surfaceContainerLowest,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: phaseColor.withValues(alpha: 0.35),
-          width: 1.5,
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              phaseColor.withValues(alpha: hx.isDark ? 0.16 : 0.12),
+              hx.surfaceContainerLowest,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: phaseColor.withValues(alpha: 0.35),
+            width: 1.5,
+          ),
         ),
       ),
       padding: const EdgeInsets.all(20),

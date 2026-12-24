@@ -130,7 +130,9 @@ class _SleepCoachCardState extends ConsumerState<SleepCoachCard> {
             Text(
               _failure!.message,
               key: const Key('sleep_coach_failure'),
-              style: theme.textTheme.bodySmall?.copyWith(color: hx.warning),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: context.hxWarningText,
+              ),
             ),
           ],
           const SizedBox(height: 12),

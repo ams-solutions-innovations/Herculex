@@ -142,7 +142,7 @@ class CalendarProviderCard extends StatelessWidget {
                   child: Text(
                     warning!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: hx.warning,
+                      color: context.hxWarningText,
                     ),
                   ),
                 ),

@@ -153,7 +153,7 @@ class _WorkoutReportDetailsState extends ConsumerState<WorkoutReportDetails> {
                                     )
                                   : context.hxSwap(
                                       const Color(0xFFFF9F0A),
-                                      (hx) => hx.warning,
+                                      hxWarningInk,
                                     ),
                             ),
                           ),

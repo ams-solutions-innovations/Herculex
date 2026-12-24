@@ -158,10 +158,15 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
     final theme = Theme.of(context);
     final snapshot = widget.snapshot;
     final consent = widget.consent;
-    final all = snapshot.findings;
+    // Sage opens with the best of every category; Standard with four.
+    final open = context.hxLook.opensDetails;
+    final all = open ? movedFirst(snapshot.findings) : snapshot.findings;
+    final best = open ? headlineFindings(all) : const <LabsFinding>[];
+    // Nothing logged anywhere yet still shows what is being collected.
+    final headline = best.isEmpty ? all.take(_headline).toList() : best;
     final shown = showAll
         ? all.where((f) => category == null || f.category == category).toList()
-        : all.take(_headline).toList();
+        : headline;
     final running = snapshot.experiments
         .where((e) => e['status'] == 'active')
         .firstOrNull;
@@ -178,9 +183,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
         const SizedBox(height: 24),
         _SectionTitle(
           'What we found',
-          trailing: all.isEmpty
-              ? null
-              : '${min(_headline, all.length)} of ${all.length}',
+          trailing: all.isEmpty ? null : '${headline.length} of ${all.length}',
         ),
         const SizedBox(height: 12),
         if (all.isEmpty)
@@ -212,7 +215,7 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
             padding: const EdgeInsets.only(bottom: 10),
             child: _FindingCard(finding: f, snapshot: snapshot),
           ),
-        if (all.length > _headline)
+        if (all.length > headline.length)
           TextButton(
             onPressed: () => setState(() {
               showAll = !showAll;
@@ -351,7 +354,7 @@ class _FindingCard extends StatelessWidget {
       headlineColor = f.delta! > 0
           ? hx.success
           : f.delta! < 0
-          ? hx.warning
+          ? context.hxWarningText
           : hx.secondary;
     } else {
       headline = '';
@@ -472,16 +475,25 @@ class _ExperimentTeaser extends ConsumerWidget {
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: purple.withValues(alpha: 0.35)),
+        side: BorderSide(
+          color: context.hxLook.useGlass
+              ? purple.withValues(alpha: 0.35)
+              : hx.outlineVariant,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            stops: const [0, 0.6],
-            colors: [purple.withValues(alpha: 0.14), hx.surfaceContainerLowest],
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              stops: const [0, 0.6],
+              colors: [
+                purple.withValues(alpha: 0.14),
+                hx.surfaceContainerLowest,
+              ],
+            ),
           ),
         ),
         child: InkWell(

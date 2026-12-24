@@ -77,7 +77,7 @@ class SleepHrvExplainer extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            reading('Below usual', 'Go easier', hx.warning),
+            reading('Below usual', 'Go easier', context.hxWarningText),
             const SizedBox(width: 6),
             reading('Usual', 'Train as planned', hx.domainRecovery),
             const SizedBox(width: 6),

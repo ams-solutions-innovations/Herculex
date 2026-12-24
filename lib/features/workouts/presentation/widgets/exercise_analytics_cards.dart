@@ -121,17 +121,21 @@ class StatBox extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              hx.primary.withValues(alpha: 0.12),
-              hx.tertiary.withValues(alpha: 0.06),
-            ],
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                hx.primary.withValues(alpha: 0.12),
+                hx.tertiary.withValues(alpha: 0.06),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: hx.outlineVariant.withValues(alpha: 0.45),
+            ),
           ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: hx.outlineVariant.withValues(alpha: 0.45)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -269,18 +269,20 @@ class _SelectedAvatarShowcase extends StatelessWidget {
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.20),
-            context.hx.surfaceContainer,
-            context.hx.surfaceContainer,
-          ],
+      decoration: context.hxFlat(
+        BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              accent.withValues(alpha: 0.20),
+              context.hx.surfaceContainer,
+              context.hx.surfaceContainer,
+            ],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
         ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
       ),
       child: Row(
         children: [

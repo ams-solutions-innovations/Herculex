@@ -27,22 +27,24 @@ class FastingTimerWidget extends ConsumerWidget {
     final sand = context.hxBlock(HxBlock.sand);
     final ink = context.hxInk(accent, tint: 0.18, on: sand);
     final onAccent = context.hxSwap(Colors.white, (hx) => hx.onPrimary);
-    final surface = BoxDecoration(
-      color: sand,
-      gradient: sand != null
-          ? null
-          : LinearGradient(
-              colors: [
-                accent.withValues(alpha: context.hx.isDark ? 0.16 : 0.12),
-                context.hx.surfaceContainerLowest,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-      borderRadius: BorderRadius.circular(28),
-      border: sand != null
-          ? null
-          : Border.all(color: accent.withValues(alpha: 0.3)),
+    final surface = context.hxFlat(
+      BoxDecoration(
+        color: sand,
+        gradient: sand != null
+            ? null
+            : LinearGradient(
+                colors: [
+                  accent.withValues(alpha: context.hx.isDark ? 0.16 : 0.12),
+                  context.hx.surfaceContainerLowest,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        borderRadius: BorderRadius.circular(28),
+        border: sand != null
+            ? null
+            : Border.all(color: accent.withValues(alpha: 0.3)),
+      ),
     );
     final mark = cardMark(
       context,

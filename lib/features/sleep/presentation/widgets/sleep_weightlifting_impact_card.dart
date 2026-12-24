@@ -144,10 +144,7 @@ class SleepWeightliftingImpactCard extends StatelessWidget {
                   label: 'TARGET RPE',
                   value: '≤ ${impact.maxRecommendedRpe.toStringAsFixed(1)}',
                   subtitle: 'Exertion cap',
-                  color: context.hxSwap(
-                    const Color(0xFFF59E0B),
-                    (hx) => hx.warning,
-                  ),
+                  color: context.hxSwap(const Color(0xFFF59E0B), hxWarningInk),
                   theme: theme,
                 ),
               ],

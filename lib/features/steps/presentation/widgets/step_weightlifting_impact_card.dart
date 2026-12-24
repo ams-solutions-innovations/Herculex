@@ -128,7 +128,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       label: 'LEG VOLUME (SQUAT/DL)',
                       value: lowerLabel,
                       color: lowerDelta < 0
-                          ? context.hxSwap(Colors.orange, (hx) => hx.warning)
+                          ? context.hxSwap(Colors.orange, hxWarningInk)
                           : context.hxSwap(
                               const Color(0xFF10B981),
                               (hx) => hx.success,
@@ -140,7 +140,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                       label: 'UPPER BODY VOLUME',
                       value: upperLabel,
                       color: upperDelta < 0
-                          ? context.hxSwap(Colors.orange, (hx) => hx.warning)
+                          ? context.hxSwap(Colors.orange, hxWarningInk)
                           : context.hxSwap(
                               const Color(0xFF10B981),
                               (hx) => hx.success,
@@ -159,10 +159,7 @@ class StepWeightliftingImpactCard extends StatelessWidget {
                           ? '+${impact.recommendedIntraWorkoutCarbsGrams}g Carbs'
                           : 'None needed',
                       color: impact.recommendedIntraWorkoutCarbsGrams > 0
-                          ? context.hxSwap(
-                              Colors.amberAccent,
-                              (hx) => hx.warning,
-                            )
+                          ? context.hxSwap(Colors.amberAccent, hxWarningInk)
                           : AppColors.secondary,
                       icon: Icons.local_dining_rounded,
                     ),

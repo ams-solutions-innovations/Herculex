@@ -345,10 +345,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
               Text(
                 '$streak day streak',
                 style: TextStyle(
-                  color: context.hxSwap(
-                    const Color(0xFFF59E0B),
-                    (hx) => hx.warning,
-                  ),
+                  color: context.hxSwap(const Color(0xFFF59E0B), hxWarningInk),
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),

@@ -170,25 +170,30 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [
-                    hx.domainFasting.withValues(alpha: hx.isDark ? 0.20 : 0.14),
-                    hx.surfaceContainerLowest,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isSelected ? null : hx.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? hx.domainFasting
-                : hx.outlineVariant.withValues(alpha: 0.3),
-            width: isSelected ? 1.5 : 1.0,
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: isSelected
+                ? LinearGradient(
+                    colors: [
+                      hx.domainFasting.withValues(
+                        alpha: hx.isDark ? 0.20 : 0.14,
+                      ),
+                      hx.surfaceContainerLowest,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: isSelected ? null : hx.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? hx.domainFasting
+                  : hx.outlineVariant.withValues(alpha: 0.3),
+              width: isSelected ? 1.5 : 1.0,
+            ),
           ),
+          keepBorder: true,
         ),
         child: Row(
           children: [
@@ -299,25 +304,30 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [
-                    hx.domainFasting.withValues(alpha: hx.isDark ? 0.20 : 0.14),
-                    hx.surfaceContainerLowest,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: isSelected ? null : hx.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? hx.domainFasting
-                : hx.outlineVariant.withValues(alpha: 0.3),
-            width: isSelected ? 1.5 : 1.0,
+        decoration: context.hxFlat(
+          BoxDecoration(
+            gradient: isSelected
+                ? LinearGradient(
+                    colors: [
+                      hx.domainFasting.withValues(
+                        alpha: hx.isDark ? 0.20 : 0.14,
+                      ),
+                      hx.surfaceContainerLowest,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: isSelected ? null : hx.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? hx.domainFasting
+                  : hx.outlineVariant.withValues(alpha: 0.3),
+              width: isSelected ? 1.5 : 1.0,
+            ),
           ),
+          keepBorder: true,
         ),
         child: Row(
           children: [

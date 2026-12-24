@@ -409,28 +409,30 @@ class _MiniWorkoutAllDoneBannerState extends State<MiniWorkoutAllDoneBanner>
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              colors: [
-                successColor.withValues(alpha: 0.18 + glow * 0.08),
-                hx.surfaceContainerLowest,
-                successColor.withValues(alpha: 0.08 + glow * 0.05),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(
-              color: successColor.withValues(alpha: 0.4 + glow * 0.35),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: successColor.withValues(alpha: 0.15 + glow * 0.15),
-                blurRadius: 16 + glow * 8,
-                spreadRadius: glow * 2,
+          decoration: context.hxFlat(
+            BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(
+                colors: [
+                  successColor.withValues(alpha: 0.18 + glow * 0.08),
+                  hx.surfaceContainerLowest,
+                  successColor.withValues(alpha: 0.08 + glow * 0.05),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
+              border: Border.all(
+                color: successColor.withValues(alpha: 0.4 + glow * 0.35),
+                width: 1.4,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: successColor.withValues(alpha: 0.15 + glow * 0.15),
+                  blurRadius: 16 + glow * 8,
+                  spreadRadius: glow * 2,
+                ),
+              ],
+            ),
           ),
           child: Row(
             children: [

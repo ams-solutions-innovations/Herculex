@@ -41,18 +41,20 @@ class _HeroCard extends StatelessWidget {
     final hx = context.hx;
     return Container(
       padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
-        gradient: RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.4,
-          stops: const [0, 0.35, 0.75],
-          colors: [
-            hx.primary.withValues(alpha: 0.35),
-            hx.primary.withValues(alpha: 0.14),
-            hx.surfaceContainerLowest,
-          ],
+      decoration: context.hxFlat(
+        BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: hx.primary.withValues(alpha: 0.35)),
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: 1.4,
+            stops: const [0, 0.35, 0.75],
+            colors: [
+              hx.primary.withValues(alpha: 0.35),
+              hx.primary.withValues(alpha: 0.14),
+              hx.surfaceContainerLowest,
+            ],
+          ),
         ),
       ),
       child: child,
@@ -164,7 +166,7 @@ class _SupportBadge extends StatelessWidget {
     final exploratory = support == 'Exploratory association';
     return _Pill(
       _supportLabel(support),
-      color: exploratory ? hx.warning : hx.onSurfaceVariant,
+      color: exploratory ? context.hxWarningText : hx.onSurfaceVariant,
       background: exploratory
           ? hx.warning.withValues(alpha: 0.14)
           : hx.secondary.withValues(alpha: 0.14),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -180,6 +181,7 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
           style: TextStyle(color: Colors.white),
         ),
         backgroundColor: Colors.black,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
         actions: [
@@ -336,6 +338,7 @@ class _BarcodeScannerViewState extends State<BarcodeScannerView>
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
       ),

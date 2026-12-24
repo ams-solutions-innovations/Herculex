@@ -38,18 +38,21 @@ class _VolumeCard extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-      decoration: BoxDecoration(
-        borderRadius: HxRadius.xlAll,
-        border: Border.all(color: hx.outlineVariant),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0, 0.6],
-          colors: [
-            Color.lerp(hx.surfaceContainerLowest, hx.primary, 0.12)!,
-            hx.surfaceContainerLowest,
-          ],
+      decoration: context.hxFlat(
+        BoxDecoration(
+          borderRadius: HxRadius.xlAll,
+          border: Border.all(color: hx.outlineVariant),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            stops: const [0, 0.6],
+            colors: [
+              Color.lerp(hx.surfaceContainerLowest, hx.primary, 0.12)!,
+              hx.surfaceContainerLowest,
+            ],
+          ),
         ),
+        keepBorder: true,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,7 +201,7 @@ class _ChangeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final hx = context.hx;
     final pct = (change * 100).round();
-    final color = pct >= 0 ? hx.success : hx.warning;
+    final color = pct >= 0 ? hx.success : context.hxWarningText;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
@@ -284,17 +287,19 @@ class _RecordsSection extends StatelessWidget {
         if (hero != null)
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: gold.withValues(alpha: 0.35)),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  gold.withValues(alpha: 0.16),
-                  hx.warning.withValues(alpha: 0.06),
-                  hx.surfaceContainerLowest,
-                ],
+            decoration: context.hxFlat(
+              BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: gold.withValues(alpha: 0.35)),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    gold.withValues(alpha: 0.16),
+                    hx.warning.withValues(alpha: 0.06),
+                    hx.surfaceContainerLowest,
+                  ],
+                ),
               ),
             ),
             child: Column(
