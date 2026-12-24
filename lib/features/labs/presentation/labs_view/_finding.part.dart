@@ -297,10 +297,9 @@ class LabsFindingView extends ConsumerWidget {
             height: 52,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: Color.lerp(
-                  hx.domainRecovery,
-                  Colors.white,
-                  0.4,
+                foregroundColor: context.hxSwap(
+                  Color.lerp(hx.domainRecovery, Colors.white, 0.4)!,
+                  (hx) => context.hxInk(hx.domainRecovery, tint: 0.12),
                 ),
                 backgroundColor: hx.domainRecovery.withValues(alpha: 0.12),
                 side: BorderSide(

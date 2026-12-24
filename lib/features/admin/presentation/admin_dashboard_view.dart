@@ -6,6 +6,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/sync/sync_service.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Developer-only content tooling. Reachable only in debug builds (the routes
 /// are excluded from release in the router).
@@ -48,7 +49,12 @@ class AdminDashboardView extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.adminRecipe),
           ),
           const SizedBox(height: 32),
-          Divider(color: Colors.grey.withValues(alpha: 0.2)),
+          Divider(
+            color: context.hxSwap(
+              Colors.grey.withValues(alpha: 0.2),
+              (hx) => hx.outlineVariant,
+            ),
+          ),
           const SizedBox(height: 32),
           Text("Cloud Sync", style: theme.textTheme.displayMedium),
           const SizedBox(height: 16),
@@ -59,7 +65,12 @@ class AdminDashboardView extends ConsumerWidget {
             onTap: () => _confirmReupload(context, ref),
           ),
           const SizedBox(height: 32),
-          Divider(color: Colors.grey.withValues(alpha: 0.2)),
+          Divider(
+            color: context.hxSwap(
+              Colors.grey.withValues(alpha: 0.2),
+              (hx) => hx.outlineVariant,
+            ),
+          ),
           const SizedBox(height: 32),
           Text("Diagnostics", style: theme.textTheme.displayMedium),
           const SizedBox(height: 16),
@@ -70,7 +81,12 @@ class AdminDashboardView extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.diagnosticsErrors),
           ),
           const SizedBox(height: 32),
-          Divider(color: Colors.grey.withValues(alpha: 0.2)),
+          Divider(
+            color: context.hxSwap(
+              Colors.grey.withValues(alpha: 0.2),
+              (hx) => hx.outlineVariant,
+            ),
+          ),
           const SizedBox(height: 32),
           Text("App Previews", style: theme.textTheme.displayMedium),
           const SizedBox(height: 16),

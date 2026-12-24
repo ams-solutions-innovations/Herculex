@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
+// fixed-colour-start: doodle artwork palette
+
 /// Swaps the colours the drawings are authored in for the current palette.
 ///
 /// Day and night show the same character: cream paper, dark face and the day
@@ -95,3 +97,5 @@ class HxDoodleColors extends ColorMapper {
     Object.hashAll(_map.entries.expand((e) => [e.key, e.value])),
   );
 }
+
+// fixed-colour-end

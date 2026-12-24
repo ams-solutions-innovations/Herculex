@@ -50,6 +50,7 @@ class DashboardDraggableTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(28),
                 boxShadow: [
                   BoxShadow(
+                    // fixed-colour: shadow
                     color: Colors.black.withValues(alpha: 0.35),
                     blurRadius: 24,
                     spreadRadius: 4,
@@ -119,21 +120,25 @@ class _StackHint extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: Colors.black.withValues(alpha: 0.3), // fixed-colour: shadow
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.layers_outlined, size: 14, color: Colors.white),
-          SizedBox(width: 4),
+          Icon(
+            Icons.layers_outlined,
+            size: 14,
+            color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+          ),
+          const SizedBox(width: 4),
           Text(
             'Drop to Stack',
             style: TextStyle(
-              color: Colors.white,
+              color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),

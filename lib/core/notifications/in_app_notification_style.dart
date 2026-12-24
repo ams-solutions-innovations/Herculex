@@ -4,6 +4,8 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// fixed-colour-start: the banner is dark or light by the user's own choice
+
 /// How the top-dropping in-app notification pill is coloured.
 enum NotificationStyle {
   /// Always the dark pill.
@@ -109,3 +111,5 @@ class NotificationStyleNotifier extends StateNotifier<NotificationStyle> {
     _prefs?.setString(_kPrefKey, style.name);
   }
 }
+
+// fixed-colour-end

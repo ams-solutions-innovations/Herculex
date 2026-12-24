@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+// fixed-colour-start: each avatar's identity colour
+
 /// Categories of Greek mythological profile avatars.
 enum GreekAvatarCategory {
   gods('Olympian Gods', Icons.bolt_rounded),
@@ -215,3 +217,5 @@ abstract final class GreekAvatars {
   static List<GreekAvatar> byCategory(GreekAvatarCategory? category) =>
       GreekAvatar.byCategory(category);
 }
+
+// fixed-colour-end

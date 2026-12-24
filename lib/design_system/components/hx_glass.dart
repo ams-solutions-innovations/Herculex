@@ -48,7 +48,7 @@ class HxGlass extends StatelessWidget {
 
   /// The Sage card shadow: ink-tinted and soft, never coloured.
   static const BoxShadow paperShadow = BoxShadow(
-    color: Color(0x1A1C2B22),
+    color: Color(0x1A1C2B22), // fixed-colour: shadow
     blurRadius: 20,
     offset: Offset(0, 8),
     spreadRadius: -14,

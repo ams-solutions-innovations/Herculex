@@ -99,7 +99,10 @@ class _RunningExperimentCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hx = context.hx;
     final purple = hx.domainRecovery;
-    final purpleText = Color.lerp(purple, Colors.white, 0.4)!;
+    final purpleText = context.hxSwap(
+      Color.lerp(purple, Colors.white, 0.4)!,
+      (_) => context.hxInk(purple),
+    );
     final e = experiment;
     final phase = _ExperimentPhase.of(e, now);
     final unit = '${e['unit'] ?? ''}';
@@ -337,7 +340,10 @@ class _RunningExperimentCard extends ConsumerWidget {
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: purple,
-                            foregroundColor: Colors.white,
+                            foregroundColor: context.hxSwap(
+                              Colors.white,
+                              (hx) => hx.onPrimary,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: HxRadius.mdAll,
                             ),

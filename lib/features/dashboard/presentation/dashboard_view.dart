@@ -949,6 +949,7 @@ class _UnstackButton extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
+              // fixed-colour: shadow
               color: Colors.black.withValues(alpha: 0.25),
               blurRadius: 4,
             ),
@@ -987,7 +988,7 @@ class _RemoveButton extends StatelessWidget {
         width: 28,
         height: 28,
         decoration: BoxDecoration(
-          color: Colors.redAccent,
+          color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
           shape: BoxShape.circle,
           border: Border.all(
             color: Theme.of(context).scaffoldBackgroundColor,
@@ -995,12 +996,17 @@ class _RemoveButton extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
+              // fixed-colour: shadow
               color: Colors.black.withValues(alpha: 0.25),
               blurRadius: 4,
             ),
           ],
         ),
-        child: const Icon(Icons.remove, size: 16, color: Colors.white),
+        child: Icon(
+          Icons.remove,
+          size: 16,
+          color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+        ),
       ),
     );
   }
@@ -1035,6 +1041,7 @@ class _ResizeButton extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
+              // fixed-colour: shadow
               color: Colors.black.withValues(alpha: 0.3),
               blurRadius: 6,
               offset: const Offset(0, 2),
@@ -1049,13 +1056,13 @@ class _ResizeButton extends StatelessWidget {
                   ? Icons.open_in_full_rounded
                   : Icons.close_fullscreen_rounded,
               size: 12,
-              color: Colors.white,
+              color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
             ),
             const SizedBox(width: 4),
             Text(
               isHalf ? 'Full' : '1/2',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
                 letterSpacing: 0.5,

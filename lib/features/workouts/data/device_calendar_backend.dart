@@ -105,7 +105,7 @@ class DeviceCalendarBackend implements CalendarBackend {
     try {
       final created = await _plugin.createCalendar(
         herculexCalendarName,
-        calendarColor: Colors.deepPurple,
+        calendarColor: Colors.deepPurple, // fixed-colour: calendar identity
         localAccountName: googleCal?.accountName ?? 'Herculex',
       );
       if (created.isSuccess && (created.data?.isNotEmpty ?? false)) {

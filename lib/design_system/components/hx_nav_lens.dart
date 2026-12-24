@@ -77,6 +77,7 @@ class HxNavLens extends StatelessWidget {
         color: fill.withValues(alpha: 1 - 0.2 * grab),
         border: glass
             ? Border.all(
+                // fixed-colour: glass highlight
                 color: Colors.white.withValues(alpha: 0.5 * grab),
                 width: 1.2,
               )
@@ -86,7 +87,9 @@ class HxNavLens extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
+                  // fixed-colour: glass highlight
                   Colors.white.withValues(alpha: 0.28 * grab),
+                  // fixed-colour: glass highlight
                   Colors.white.withValues(alpha: 0),
                 ],
               )
