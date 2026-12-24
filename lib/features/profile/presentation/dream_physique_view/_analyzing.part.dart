@@ -54,7 +54,7 @@ extension _DreamPhysiqueAnalyzing on _DreamPhysiqueViewState {
             Text(
               'Comparing physiques',
               textAlign: TextAlign.center,
-              style: _dpDisplay(26, letterSpacing: -0.5),
+              style: _dpDisplay(context, 26, letterSpacing: -0.5),
             ),
             const SizedBox(height: HxSpace.x1),
             Text(
@@ -85,8 +85,8 @@ extension _DreamPhysiqueAnalyzing on _DreamPhysiqueViewState {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  textStyle: const TextStyle(
-                    fontFamily: AppTheme.fontBody,
+                  textStyle: TextStyle(
+                    fontFamily: context.hxLook.fontBody,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),

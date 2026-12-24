@@ -147,14 +147,23 @@ mixin _StepSchedulePreviewMixin on _BuilderStateBase {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.orange.withValues(alpha: .12),
+        color: context
+            .hxSwap(Colors.orange, (hx) => hx.warning)
+            .withValues(alpha: .12),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.orange.withValues(alpha: .45)),
+        border: Border.all(
+          color: context
+              .hxSwap(Colors.orange, (hx) => hx.warning)
+              .withValues(alpha: .45),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.health_and_safety_outlined, color: Colors.orange),
+          Icon(
+            Icons.health_and_safety_outlined,
+            color: context.hxSwap(Colors.orange, (hx) => hx.warning),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

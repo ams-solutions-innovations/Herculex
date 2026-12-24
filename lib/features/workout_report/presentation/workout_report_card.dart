@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
@@ -90,8 +91,14 @@ class WorkoutReportCard extends ConsumerWidget {
                             color:
                                 value.changes.isEmpty &&
                                     value.completedSets >= value.plannedSets
-                                ? const Color(0xFF30D158)
-                                : const Color(0xFFFF9F0A),
+                                ? context.hxSwap(
+                                    const Color(0xFF30D158),
+                                    (hx) => hx.success,
+                                  )
+                                : context.hxSwap(
+                                    const Color(0xFFFF9F0A),
+                                    (hx) => hx.warning,
+                                  ),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -116,6 +123,7 @@ class WorkoutReportCard extends ConsumerWidget {
                               _toneIcon(value.highlights.first.tone),
                               size: 18,
                               color: _toneColor(
+                                context,
                                 value.highlights.first.tone,
                                 colors,
                               ),
@@ -197,11 +205,18 @@ class WorkoutReportCard extends ConsumerWidget {
       ? finding.title
       : '${finding.exerciseName}: ${finding.title}';
 
-  Color _toneColor(ReportTone tone, ColorScheme colors) => switch (tone) {
-    ReportTone.positive => const Color(0xFF30D158),
-    ReportTone.caution => const Color(0xFFFF9F0A),
-    ReportTone.neutral => colors.primary,
-  };
+  Color _toneColor(BuildContext context, ReportTone tone, ColorScheme colors) =>
+      switch (tone) {
+        ReportTone.positive => context.hxSwap(
+          const Color(0xFF30D158),
+          (hx) => hx.success,
+        ),
+        ReportTone.caution => context.hxSwap(
+          const Color(0xFFFF9F0A),
+          (hx) => hx.warning,
+        ),
+        ReportTone.neutral => colors.primary,
+      };
 
   IconData _toneIcon(ReportTone tone) => switch (tone) {
     ReportTone.positive => Icons.check_rounded,

@@ -211,7 +211,12 @@ class _Header extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 GoalDisplayCopy.title(goal.targetAestheticStyle),
-                style: physiqueDisplay(24, letterSpacing: -0.5, height: 1.1),
+                style: physiqueDisplay(
+                  context,
+                  24,
+                  letterSpacing: -0.5,
+                  height: 1.1,
+                ),
               ),
               if (summary.isNotEmpty) ...[
                 const SizedBox(height: 2),

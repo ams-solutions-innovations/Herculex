@@ -24,7 +24,7 @@ extension _DreamPhysiqueSetup on _DreamPhysiqueViewState {
               ),
             ],
           ),
-          style: _dpDisplay(30, letterSpacing: -0.7, height: 1.05),
+          style: _dpDisplay(context, 30, letterSpacing: -0.7, height: 1.05),
         ),
         const SizedBox(height: HxSpace.x2),
         Text(
@@ -124,7 +124,7 @@ extension _DreamPhysiqueSetup on _DreamPhysiqueViewState {
               : null,
         ),
         const SizedBox(width: 10),
-        Expanded(child: Text(title, style: _dpDisplay(18))),
+        Expanded(child: Text(title, style: _dpDisplay(context, 18))),
         Text(
           count,
           style: TextStyle(

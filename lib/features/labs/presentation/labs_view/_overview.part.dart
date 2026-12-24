@@ -505,7 +505,10 @@ class _ExperimentTeaser extends ConsumerWidget {
                     Expanded(
                       child: _Kicker(
                         text: 'EXPERIMENT · ${phase.label.toUpperCase()}',
-                        color: Color.lerp(purple, Colors.white, 0.4),
+                        color: context.hxSwap(
+                          Color.lerp(purple, Colors.white, 0.4)!,
+                          (_) => context.hxInk(purple),
+                        ),
                       ),
                     ),
                     Text(

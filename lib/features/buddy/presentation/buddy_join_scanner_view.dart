@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/buddy/application/buddy_providers.dart';
 import 'package:herculex/features/buddy/domain/buddy_join_payload.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -141,6 +142,7 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
 
   @override
   Widget build(BuildContext context) {
+    // fixed-colour-start: camera screen, black in every design
     if (_permissionStatus == null) {
       return const Scaffold(
         backgroundColor: Colors.black,
@@ -282,7 +284,10 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
                     : _requestPermission,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: context.hxSwap(
+                    Colors.white,
+                    (hx) => hx.onPrimary,
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 18),
                 ),
                 child: Text(
@@ -297,4 +302,6 @@ class _BuddyJoinScannerViewState extends ConsumerState<BuddyJoinScannerView>
       ),
     );
   }
+
+  // fixed-colour-end
 }

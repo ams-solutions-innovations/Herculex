@@ -19,7 +19,7 @@ class OnboardingHeading extends StatelessWidget {
         Text(
           title,
           style: text.headlineMedium?.copyWith(
-            fontFamily: 'SpaceGrotesk',
+            fontFamily: context.hxLook.fontDisplay,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             color: hx.onSurface,

@@ -392,7 +392,7 @@ class _DurationWheelSheetState extends State<DurationWheelSheet> {
                     color: isSelected
                         ? context.hxSwap(
                             Colors.tealAccent.shade400,
-                            (hx) => hx.domainFasting,
+                            (hx) => hx.onSurface,
                           )
                         : AppColors.onSurface,
                     fontWeight: isSelected

@@ -292,7 +292,9 @@ class _BlockMenuButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasCalendar = ref.watch(platformCapabilitiesProvider).hasDeviceCalendar;
+    final hasCalendar = ref
+        .watch(platformCapabilitiesProvider)
+        .hasDeviceCalendar;
     final calendarOn = ref.watch(calendarSyncEnabledProvider);
     final syncing = ref.watch(calendarSyncControllerProvider).isSyncing;
 
@@ -323,9 +325,7 @@ class _BlockMenuButton extends ConsumerWidget {
                 res.success
                     ? 'Calendar synced (${res.pushedCount} sent, ${res.pulledCount} updated here)'
                     : 'Sync failed: ${res.error}',
-                kind: res.success
-                    ? AppNoticeKind.success
-                    : AppNoticeKind.error,
+                kind: res.success ? AppNoticeKind.success : AppNoticeKind.error,
               );
             }
           case _BlockMenuAction.edit:
@@ -529,7 +529,7 @@ class _ViewModeBar extends ConsumerWidget {
                       option == BlocksViewMode.week ? 'Week' : 'Month',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: mode == option
-                            ? Colors.white
+                            ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
                             : AppColors.onSurfaceVariant,
                       ),
                     ),

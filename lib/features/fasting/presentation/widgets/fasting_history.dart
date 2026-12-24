@@ -161,10 +161,10 @@ class _FastingHistoryState extends ConsumerState<FastingHistory> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
+            child: Text(
               "DELETE",
               style: TextStyle(
-                color: Colors.redAccent,
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -384,8 +384,13 @@ class _HistoryTile extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        color: Colors.redAccent.withValues(alpha: 0.85),
-        child: const Icon(Icons.delete, color: Colors.white),
+        color: context
+            .hxSwap(Colors.redAccent, (hx) => hx.danger)
+            .withValues(alpha: 0.85),
+        child: Icon(
+          Icons.delete,
+          color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+        ),
       ),
       confirmDismiss: (_) => onSwipeConfirm(),
       onDismissed: (_) => onSwipeDismissed(),
@@ -402,7 +407,9 @@ class _HistoryTile extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: deleteMode
-                      ? Colors.redAccent.withValues(alpha: 0.15)
+                      ? context
+                            .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                            .withValues(alpha: 0.15)
                       : session.completed
                       ? hx.domainFasting.withValues(alpha: 0.1)
                       : hx.surfaceVariant,
@@ -415,7 +422,7 @@ class _HistoryTile extends StatelessWidget {
                       ? Icons.check_circle_outline
                       : Icons.close,
                   color: deleteMode
-                      ? Colors.redAccent
+                      ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
                       : session.completed
                       ? hx.domainFasting
                       : hx.secondary,

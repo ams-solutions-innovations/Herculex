@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/marketplace_providers.dart';
 import 'package:herculex/features/programs/domain/preset_program.dart';
 import 'package:herculex/features/programs/presentation/views/program_preview_view.dart';
@@ -178,7 +179,9 @@ class _FilterChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : AppColors.onSurfaceVariant,
+              color: selected
+                  ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                  : AppColors.onSurfaceVariant,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),

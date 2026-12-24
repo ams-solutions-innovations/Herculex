@@ -164,6 +164,7 @@ class QuickAddMenuState extends ConsumerState<QuickAddMenu>
             builder: (context, child) => GestureDetector(
               onTap: _close,
               child: Container(
+                // fixed-colour: scrim
                 color: Colors.black.withValues(alpha: 0.45 * _controller.value),
               ),
             ),
@@ -293,7 +294,11 @@ class _QuickAddItem extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-      child: Icon(icon, color: Colors.white, size: 20),
+      child: Icon(
+        icon,
+        color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+        size: 20,
+      ),
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

@@ -6,7 +6,6 @@ import 'package:herculex/core/notifications/in_app_notification_controller.dart'
 import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/core/notifications/in_app_notification_overlay/pr_moment_card.dart';
 import 'package:herculex/core/notifications/in_app_notification_style.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
@@ -228,7 +227,11 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
     final topPadding = math.max(mediaQuery.padding.top, 14.0);
     final screenWidth = mediaQuery.size.width;
 
-    final size = _size ??= _measureBanner(widget.item, screenWidth - 32.0);
+    final size = _size ??= _measureBanner(
+      context,
+      widget.item,
+      screenWidth - 32.0,
+    );
     final targetWidth = size.width;
 
     // Spec values (-104 / 54 / -120) assume a ~48px status bar; translate them
@@ -239,10 +242,11 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
 
     final primaryColor = widget.item.primaryColor;
     final palette = widget.palette;
-    final labelStyle = _kLabelStyle.copyWith(color: palette.label);
-    final valueStyle = (size.wraps ? _kValueWrapStyle : _kValueStyle).copyWith(
-      color: palette.value,
-    );
+    final labelStyle = _labelStyle(context).copyWith(color: palette.label);
+    final valueStyle =
+        (size.wraps ? _valueWrapStyle(context) : _valueStyle(context)).copyWith(
+          color: palette.value,
+        );
 
     return AnimatedBuilder(
       animation: Listenable.merge([_enterCtrl, _exitCtrl]),
@@ -427,10 +431,9 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                                               const SizedBox(width: 7),
                                               Text(
                                                 widget.item.delta!,
-                                                style: _kDeltaBaseStyle
-                                                    .copyWith(
-                                                      color: primaryColor,
-                                                    ),
+                                                style: _deltaBaseStyle(
+                                                  context,
+                                                ).copyWith(color: primaryColor),
                                                 maxLines: 1,
                                               ),
                                             ],
@@ -472,7 +475,7 @@ class _InAppNotificationBannerState extends State<_InAppNotificationBanner>
                                     ),
                                     child: Text(
                                       widget.item.actionLabel!,
-                                      style: _kActionStyle.copyWith(
+                                      style: _actionStyle(context).copyWith(
                                         height: 1.0,
                                         color: primaryColor,
                                         decoration: TextDecoration.none,

@@ -177,6 +177,7 @@ class _Body extends ConsumerWidget {
               TextSpan(
                 text: 'Week ${eval.weekInPhase}',
                 style: physiqueDisplay(
+                  context,
                   52,
                   weight: FontWeight.w600,
                   letterSpacing: -2,
@@ -186,6 +187,7 @@ class _Body extends ConsumerWidget {
                   TextSpan(
                     text: '  / ${eval.plannedWeeks}',
                     style: physiqueDisplay(
+                      context,
                       20,
                       weight: FontWeight.w600,
                       color: hx.secondary,

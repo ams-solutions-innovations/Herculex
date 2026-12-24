@@ -75,7 +75,7 @@ class _ReportsTab extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Text(
                   _periodTitle(latest.period),
-                  style: _labsDisplay(26, letterSpacing: -0.5),
+                  style: _labsDisplay(context, 26, letterSpacing: -0.5),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -96,7 +96,11 @@ class _ReportsTab extends ConsumerWidget {
                           children: [
                             Text(
                               v,
-                              style: _labsDisplay(22, weight: FontWeight.w600),
+                              style: _labsDisplay(
+                                context,
+                                22,
+                                weight: FontWeight.w600,
+                              ),
                             ),
                             Text(
                               l,

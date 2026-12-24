@@ -15,7 +15,6 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/components/hx_top_tabs.dart';
 import 'package:herculex/design_system/motion/hx_burst.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';

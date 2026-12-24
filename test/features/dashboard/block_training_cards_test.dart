@@ -163,7 +163,17 @@ void main() {
         overrides: _minis([_mini(1)]),
         brightness: b,
       );
-      expect(boxFills(t, _card), contains(hx.surfaceContainer));
+      expect(
+        boxFills(t, _card),
+        contains(
+          b == Brightness.dark
+              ? Color.alphaBlend(
+                  hx.onSurface.withValues(alpha: 0.10),
+                  blocks.training,
+                )
+              : hx.surfaceContainer,
+        ),
+      );
       expect(
         contrastOf(
           t.widget<Text>(find.text('1/3 Done')).style!.color!,

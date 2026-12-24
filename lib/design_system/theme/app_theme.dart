@@ -222,7 +222,12 @@ class AppTheme {
         // An off switch keeps an outline-coloured thumb: a white thumb on a
         // pale track vanished against the light themes' white cards.
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Colors.white : p.outline,
+          (s) => !s.contains(WidgetState.selected)
+              ? p.outline
+              // Sage's night green is bright: white would not show on it.
+              : design.isSimplified
+              ? p.onPrimary
+              : Colors.white,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (s) =>

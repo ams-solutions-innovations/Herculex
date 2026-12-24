@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/rotation_pool_sheet.dart';
 
@@ -126,10 +127,13 @@ class RotationPoolsView extends ConsumerWidget {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
                                 size: 20,
-                                color: Colors.redAccent,
+                                color: context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                ),
                               ),
                               tooltip: 'Delete',
                               onPressed: () => _confirmDelete(
@@ -187,7 +191,12 @@ class RotationPoolsView extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            style: TextButton.styleFrom(
+              foregroundColor: context.hxSwap(
+                Colors.redAccent,
+                (hx) => hx.danger,
+              ),
+            ),
             child: const Text('Delete'),
           ),
         ],

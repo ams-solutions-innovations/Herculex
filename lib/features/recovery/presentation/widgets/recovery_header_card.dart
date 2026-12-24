@@ -53,7 +53,7 @@ class RecoveryHeaderCard extends ConsumerWidget {
                     context,
                     count: groups.where((g) => g.status == 'RECOVERED').length,
                     label: 'Recovered',
-                    color: Colors.green,
+                    color: context.hxSwap(Colors.green, (hx) => hx.success),
                   ),
                 ),
                 Expanded(
@@ -61,7 +61,7 @@ class RecoveryHeaderCard extends ConsumerWidget {
                     context,
                     count: groups.where((g) => g.status == 'RECOVERING').length,
                     label: 'Recovering',
-                    color: Colors.amber,
+                    color: context.hxSwap(Colors.amber, (hx) => hx.warning),
                   ),
                 ),
                 Expanded(
@@ -69,7 +69,7 @@ class RecoveryHeaderCard extends ConsumerWidget {
                     context,
                     count: groups.where((g) => g.status == 'FATIGUED').length,
                     label: 'Fatigued',
-                    color: Colors.red,
+                    color: context.hxSwap(Colors.red, (hx) => hx.danger),
                   ),
                 ),
               ],

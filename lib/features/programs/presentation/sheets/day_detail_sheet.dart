@@ -12,6 +12,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
@@ -188,7 +189,7 @@ class _SessionCard extends ConsumerWidget {
         ? (ref.watch(scheduleCompletionProvider).value?[row.id])
         : null;
     final partial = SessionCompletion.isPartial(completion);
-    final color = scheduleStatusColor(row.status, partial: partial);
+    final color = scheduleStatusColor(context, row.status, partial: partial);
     final adaptationReason = ref
         .watch(acceptedAdaptationReasonProvider(row.id))
         .valueOrNull;
@@ -231,7 +232,9 @@ class _SessionCard extends ConsumerWidget {
                   partial
                       ? '${row.statusLabel} · ${SessionCompletion.label(completion!)}'
                       : row.statusLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(color: color),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: context.hxInk(color, tint: 0.15),
+                  ),
                 ),
               ),
             ],
@@ -640,7 +643,9 @@ class _ActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? Colors.redAccent : AppColors.onSurfaceVariant;
+    final color = destructive
+        ? context.hxSwap(Colors.redAccent, (hx) => hx.danger)
+        : AppColors.onSurfaceVariant;
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: () {

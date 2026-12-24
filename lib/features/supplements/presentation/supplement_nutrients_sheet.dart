@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
 
 /// Lets the user say what one dose of a supplement contains, in the same
@@ -242,7 +243,10 @@ class _SupplementNutrientsSheetState extends State<SupplementNutrientsSheet> {
               onPressed: _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: context.hxSwap(
+                  Colors.white,
+                  (hx) => hx.onPrimary,
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 elevation: 0,
                 shape: const StadiumBorder(),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/buddy/application/buddy_providers.dart';
 import 'package:herculex/features/buddy/presentation/buddy_share_sheet.dart';
 
@@ -41,8 +42,8 @@ class BuddyPresenceBar extends ConsumerWidget {
                     Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
-                        color: Colors.green,
+                      decoration: BoxDecoration(
+                        color: context.hxSwap(Colors.green, (hx) => hx.success),
                         shape: BoxShape.circle,
                       ),
                     ),

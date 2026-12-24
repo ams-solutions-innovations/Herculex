@@ -24,18 +24,20 @@ class GlassContainer extends StatelessWidget {
     this.borderRadius = HxRadius.xl,
     this.padding = const EdgeInsets.all(HxSpace.x4),
     this.blur = 15.0,
-    this.color = Colors.white10,
+    this.color = Colors.white10, // fixed-colour: unset sentinel
     this.border,
   });
 
   @override
   Widget build(BuildContext context) {
     // Inside an HxTint a card with no colour of its own takes the tile's.
+    // fixed-colour: unset sentinel
     final tint = color == Colors.white10 ? HxTint.fillOf(context) : null;
     return HxGlass(
       borderRadius: BorderRadius.circular(borderRadius),
       padding: padding,
       blur: blur,
+      // fixed-colour: unset sentinel
       fill: color == Colors.white10 ? tint : color,
       flat: tint != null,
       borderColor: border?.top.color,

@@ -156,17 +156,18 @@ class _ShareCard extends StatelessWidget {
       ? [Shadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 14)]
       : null;
 
-  TextStyle _display(double size, {Color? color}) => TextStyle(
-    fontFamily: AppTheme.fontDisplay,
-    color: color ?? _fg,
-    fontSize: size,
-    fontWeight: FontWeight.w600,
-    shadows: _shadow,
-    fontFeatures: const [FontFeature.tabularFigures()],
-  );
+  TextStyle _display(BuildContext context, double size, {Color? color}) =>
+      TextStyle(
+        fontFamily: context.hxLook.fontDisplay,
+        color: color ?? _fg,
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        shadows: _shadow,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 
-  TextStyle _label(double size) => TextStyle(
-    fontFamily: AppTheme.fontBody,
+  TextStyle _label(BuildContext context, double size) => TextStyle(
+    fontFamily: context.hxLook.fontBody,
     color: _muted,
     fontSize: size,
     fontWeight: FontWeight.w800,
@@ -209,10 +210,10 @@ class _ShareCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             'HERCULEX',
             style: TextStyle(
-              fontFamily: AppTheme.fontBody,
+              fontFamily: context.hxLook.fontBody,
               color: _brand,
               fontSize: 10,
               fontWeight: FontWeight.w800,
@@ -223,11 +224,12 @@ class _ShareCard extends StatelessWidget {
           Text(
             '${summary.icon} ${summary.name}',
             textAlign: TextAlign.center,
-            style: _display(22).copyWith(fontWeight: FontWeight.w700),
+            style: _display(context, 22).copyWith(fontWeight: FontWeight.w700),
           ),
           Text(
             DateFormat('EEEE, d MMM').format(summary.startedAt),
             style: _label(
+              context,
               11.5,
             ).copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
           ),
@@ -246,22 +248,32 @@ class _ShareCard extends StatelessWidget {
                             weightFormat.toDisplay(summary.tonnageKg).round(),
                           )
                         : '0',
-                    style: _display(52).copyWith(letterSpacing: -2, height: 1),
+                    style: _display(
+                      context,
+                      52,
+                    ).copyWith(letterSpacing: -2, height: 1),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              Text(weightFormat.suffix, style: _display(18, color: _muted)),
+              Text(
+                weightFormat.suffix,
+                style: _display(context, 18, color: _muted),
+              ),
             ],
           ),
           const SizedBox(height: 2),
-          Text('VOLUME', style: _label(9.5)),
+          Text('VOLUME', style: _label(context, 9.5)),
           const SizedBox(height: 16),
           Row(
             children: [
-              _stat(WorkoutElapsedText.format(summary.duration), 'TIME'),
-              _stat('${summary.totalSets}', 'SETS'),
-              _stat('${summary.totalReps}', 'REPS'),
+              _stat(
+                context,
+                WorkoutElapsedText.format(summary.duration),
+                'TIME',
+              ),
+              _stat(context, '${summary.totalSets}', 'SETS'),
+              _stat(context, '${summary.totalReps}', 'REPS'),
             ],
           ),
           if (photo != null && photo.existsSync()) ...[
@@ -318,7 +330,7 @@ class _ShareCard extends StatelessWidget {
                           ? '1 new PR'
                           : '${records.length} new PRs',
                       style: TextStyle(
-                        fontFamily: AppTheme.fontBody,
+                        fontFamily: context.hxLook.fontBody,
                         color: _fg,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -334,7 +346,7 @@ class _ShareCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                        fontFamily: AppTheme.fontBody,
+                        fontFamily: context.hxLook.fontBody,
                         color: background == ShareCardBackground.light
                             ? const Color(0xFFB45309)
                             : _gold,
@@ -353,15 +365,15 @@ class _ShareCard extends StatelessWidget {
     );
   }
 
-  Widget _stat(String value, String label) => Expanded(
+  Widget _stat(BuildContext context, String value, String label) => Expanded(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(value, style: _display(19)),
+          child: Text(value, style: _display(context, 19)),
         ),
-        Text(label, style: _label(9).copyWith(letterSpacing: 1.2)),
+        Text(label, style: _label(context, 9).copyWith(letterSpacing: 1.2)),
       ],
     ),
   );

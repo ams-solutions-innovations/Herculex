@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// A swipe-to-dismiss widget that mimics the tactile physics of modern Android
 /// notification shades:
@@ -253,7 +254,10 @@ class _HxStickyDismissibleState extends State<HxStickyDismissible>
 
     final defaultRadius = widget.borderRadius ?? BorderRadius.circular(16);
     final bgColor =
-        widget.backgroundColor ?? Colors.redAccent.withValues(alpha: 0.90);
+        widget.backgroundColor ??
+        context
+            .hxSwap(Colors.redAccent, (hx) => hx.danger)
+            .withValues(alpha: 0.90);
     final iconData = widget.icon ?? Icons.delete_rounded;
 
     final backgroundWidget =
@@ -275,7 +279,11 @@ class _HxStickyDismissibleState extends State<HxStickyDismissible>
                 scale: scale,
                 child: Opacity(
                   opacity: (0.4 + 0.6 * progress).clamp(0.0, 1.0),
-                  child: Icon(iconData, color: Colors.white, size: 22),
+                  child: Icon(
+                    iconData,
+                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+                    size: 22,
+                  ),
                 ),
               );
             },

@@ -5,6 +5,7 @@ import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/decimal_input.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/domain/nutrient_definitions.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
@@ -13,7 +14,7 @@ import 'package:herculex/features/supplements/presentation/supplement_nutrients_
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
-const _accent = Color(0xFF9B59B6);
+Color _accent(BuildContext context) => context.hxInk(const Color(0xFF9B59B6));
 
 /// Bottom sheet to configure a single supplement: dose, optional creatine
 /// loading phase, reminder. New supplements arrive pre-filled from a
@@ -37,7 +38,7 @@ class SupplementEditSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      barrierColor: Colors.black54, // fixed-colour: scrim
       builder: (_) =>
           SupplementEditSheet(existing: existing, isNewDraft: isNewDraft),
     );
@@ -414,8 +415,16 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
                             icon: const Icon(Icons.delete_outline, size: 18),
                             label: const Text('Delete'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.redAccent,
-                              side: const BorderSide(color: Colors.redAccent),
+                              foregroundColor: context.hxSwap(
+                                Colors.redAccent,
+                                (hx) => hx.danger,
+                              ),
+                              side: BorderSide(
+                                color: context.hxSwap(
+                                  Colors.redAccent,
+                                  (hx) => hx.danger,
+                                ),
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
                                 vertical: 14,
@@ -430,7 +439,10 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
                             onPressed: _save,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: context.hxSwap(
+                                Colors.white,
+                                (hx) => hx.onPrimary,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               elevation: 0,
                               shape: const StadiumBorder(),
@@ -467,10 +479,10 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       decoration: BoxDecoration(
-        color: _accent.withValues(alpha: _loading ? 0.10 : 0.05),
+        color: _accent(context).withValues(alpha: _loading ? 0.10 : 0.05),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _accent.withValues(alpha: _loading ? 0.45 : 0.2),
+          color: _accent(context).withValues(alpha: _loading ? 0.45 : 0.2),
         ),
       ),
       child: Column(
@@ -479,7 +491,7 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _loading,
-            activeThumbColor: _accent,
+            activeThumbColor: _accent(context),
             title: const Text('Loading phase'),
             subtitle: Text(
               'Higher dose for the first days, then the daily dose above.',
@@ -536,7 +548,7 @@ class _SupplementEditSheetState extends ConsumerState<SupplementEditSheet> {
                   ChoiceChip(
                     label: Text('$days days'),
                     selected: _loadingDays == days,
-                    selectedColor: _accent.withValues(alpha: 0.25),
+                    selectedColor: _accent(context).withValues(alpha: 0.25),
                     onSelected: (_) {
                       Haptics.selection();
                       setState(() => _loadingDays = days);

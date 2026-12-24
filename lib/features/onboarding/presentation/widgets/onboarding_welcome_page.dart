@@ -186,7 +186,7 @@ class OnboardingWelcomePage extends StatelessWidget {
           Text(
             'HERCULEX',
             style: text.headlineSmall?.copyWith(
-              fontFamily: 'SpaceGrotesk',
+              fontFamily: context.hxLook.fontDisplay,
               fontWeight: FontWeight.w700,
               letterSpacing: 4,
               color: hx.onSurface,

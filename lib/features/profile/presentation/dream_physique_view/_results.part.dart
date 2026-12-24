@@ -60,6 +60,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
               Text(
                 timeframe.$1,
                 style: _dpDisplay(
+                  context,
                   76,
                   weight: FontWeight.w600,
                   letterSpacing: -3.5,
@@ -71,6 +72,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                 Text(
                   timeframe.$2,
                   style: _dpDisplay(
+                    context,
                     24,
                     weight: FontWeight.w600,
                     color: hx.secondary,
@@ -149,8 +151,8 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
             style: TextButton.styleFrom(
               foregroundColor: hx.secondary,
               minimumSize: const Size(double.infinity, 46),
-              textStyle: const TextStyle(
-                fontFamily: AppTheme.fontBody,
+              textStyle: TextStyle(
+                fontFamily: context.hxLook.fontBody,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -292,7 +294,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
             color: eyebrowColor,
           ),
         ),
-        Text(value, style: _dpDisplay(22, color: valueColor)),
+        Text(value, style: _dpDisplay(context, 22, color: valueColor)),
       ],
     );
   }
@@ -341,7 +343,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                     text,
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    style: _dpDisplay(14, color: color),
+                    style: _dpDisplay(context, 14, color: color),
                   ),
                 );
               }
@@ -449,7 +451,12 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: _dpDisplay(22, weight: FontWeight.w600, color: color),
+                style: _dpDisplay(
+                  context,
+                  22,
+                  weight: FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
             const SizedBox(height: 2),
@@ -740,6 +747,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                 Text(
                   NumberFormat.decimalPattern().format(targets.kcal),
                   style: _dpDisplay(
+                    context,
                     38,
                     weight: FontWeight.w600,
                     letterSpacing: -1.2,
@@ -865,7 +873,7 @@ extension _DreamPhysiqueResults on _DreamPhysiqueViewState {
                   width: 18,
                   child: Text(
                     '${i + 1}',
-                    style: _dpDisplay(13.5, color: hx.primaryText),
+                    style: _dpDisplay(context, 13.5, color: hx.primaryText),
                   ),
                 ),
                 const SizedBox(width: 6),

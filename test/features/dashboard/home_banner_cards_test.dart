@@ -244,10 +244,10 @@ void main() {
               )
               .first,
         );
-        expect(button.color, hx.surfaceContainer, reason: domain.name);
+        expect(button.color, hx.primary, reason: domain.name);
         expect(
           DefaultTextStyle.of(t.element(find.text('Open'))).style.color,
-          hx.onSurface,
+          hx.onPrimary,
         );
       }
     });

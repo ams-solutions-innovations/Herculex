@@ -1,0 +1,317 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/app/providers.dart';
+import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/components/components.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
+import 'package:herculex/features/analytics/application/insight_notes_providers.dart';
+import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
+import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
+import 'package:herculex/features/coach/application/coach_providers.dart';
+import 'package:herculex/features/coach/domain/coach_day.dart';
+import 'package:herculex/features/coach/domain/coach_item.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_line_card.dart';
+import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
+import 'package:herculex/features/health/application/cycle_providers.dart';
+import 'package:herculex/features/health/domain/cycle_adjuster.dart';
+import 'package:herculex/features/nutrition/domain/daily_totals.dart';
+import 'package:herculex/features/nutrition/domain/macro_targets.dart';
+import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
+import 'package:herculex/features/workouts/presentation/sheets/duration_wheel_sheet.dart';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../features/analytics/daily_brief/brief_fixtures.dart';
+import '../support/card_harness.dart';
+import '../support/fake_clock.dart';
+
+class _NoRepo extends Fake implements MicroWorkoutsRepository {}
+
+final _doneMinis = <Override>[
+  microWorkoutsRepositoryProvider.overrideWith((ref) => _NoRepo()),
+  microWorkoutsTodayProvider.overrideWith(
+    (ref) => Stream.value([
+      MicroWorkoutStatus(
+        MicroWorkoutData(
+          id: 1,
+          name: '20 Push-ups',
+          exerciseId: 1,
+          targetReps: 20,
+          timesPerDay: 3,
+          active: true,
+          createdAt: DateTime(2026, 12),
+        ),
+        3,
+      ),
+    ]),
+  ),
+];
+
+final _cycle = <Override>[
+  cycleAdjustmentProvider.overrideWith(
+    (ref) async => const CycleAdjustmentResult(
+      phase: CyclePhase.follicular,
+      volumeFactor: 1,
+      statusLabel: 'Normal volume',
+      trainingRecommendation: 'Train as planned.',
+      nutritionRecommendation: '',
+      dayOfCycle: 11,
+      totalCycleDays: 28,
+      daysUntilNextPeriod: 16,
+    ),
+  ),
+];
+
+void _expectWhole(WidgetTester t, String text) {
+  final p = t.renderObject<RenderParagraph>(find.text(text));
+  expect(p.didExceedMaxLines, isFalse, reason: '"$text" is cut off');
+}
+
+void main() {
+  for (final b in Brightness.values) {
+    final blocks = b == Brightness.dark ? HxBlocks.night : HxBlocks.day;
+    final hx = paletteOf(HxDesign.sage, b);
+
+    testWidgets('the carbs bar shows on the food tile, $b', (t) async {
+      await pumpCard(
+        t,
+        const LiveMacrosGrid(
+          totals: DailyTotals(kcal: 1200, proteinG: 80, carbsG: 100, fatG: 40),
+          targets: MacroTargets(
+            kcal: 2200,
+            proteinG: 160,
+            carbsG: 220,
+            fatG: 70,
+          ),
+        ),
+        brightness: b,
+        width: 312,
+      );
+      final carbs = t
+          .widgetList<HxStatTile>(find.byType(HxStatTile))
+          .singleWhere((x) => x.label == 'CARBS');
+
+      expect(contrastOf(carbs.accent, blocks.food), greaterThanOrEqualTo(3));
+    });
+
+    testWidgets('finished mini workouts read on their tile, $b', (t) async {
+      await pumpCard(
+        t,
+        const MiniWorkoutsCard(),
+        overrides: _doneMinis,
+        brightness: b,
+        width: 312,
+      );
+
+      expect(
+        dimTexts(t, find.byType(MiniWorkoutsCard), blocks.training),
+        isEmpty,
+      );
+    });
+
+    testWidgets('the mini workouts title is whole, $b', (t) async {
+      await pumpCard(
+        t,
+        const MiniWorkoutsCard(),
+        overrides: _doneMinis,
+        brightness: b,
+        width: 312,
+        textScale: 1.15,
+      );
+
+      _expectWhole(t, 'Mini Workouts');
+    });
+
+    testWidgets('the chosen duration preset reads, $b', (t) async {
+      await pumpCard(
+        t,
+        const DurationWheelSheet(initialSeconds: 30),
+        brightness: b,
+        width: 390,
+        height: 844,
+      );
+      final chosen = t
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .singleWhere((c) => c.selected);
+
+      expect(chosen.labelStyle!.color, hx.onSurface);
+    });
+
+    test('a switch that is on has a thumb in the on-accent ink, $b', () {
+      Color? thumb(HxDesign design) => AppTheme.buildTheme(
+        b,
+        AppColorTheme.classicBlue,
+        design,
+      ).switchTheme.thumbColor!.resolve({WidgetState.selected});
+
+      expect(thumb(HxDesign.sage), hx.onPrimary);
+      expect(thumb(HxDesign.standard), Colors.white);
+    });
+
+    for (final domain in CoachDomain.values) {
+      testWidgets('the ${domain.name} coach button stands out, $b', (t) async {
+        final tile = switch (domain) {
+          CoachDomain.sleep => blocks.sleep,
+          CoachDomain.food => blocks.food,
+          CoachDomain.training => blocks.training,
+          CoachDomain.body => blocks.body,
+          CoachDomain.labs => blocks.sand,
+        };
+        await pumpCard(
+          t,
+          const CoachLineCard(),
+          brightness: b,
+          overrides: [
+            coachDayProvider.overrideWith(
+              (ref) async => CoachDay(
+                subject: CoachItem(
+                  id: domain.name,
+                  domain: domain,
+                  kind: CoachKind.tip,
+                  priority: 80,
+                  certainty: CoachCertainty.measured,
+                  headline: 'Go to bed early',
+                  body: 'You slept 6h.',
+                  cooldownKey: domain.name,
+                  action: const CoachOpenRoute('Open food', '/food'),
+                ),
+              ),
+            ),
+            coachShownRecorderProvider.overrideWithValue((_) async {}),
+          ],
+        );
+        final fill = t
+            .widget<Material>(
+              find
+                  .descendant(
+                    of: find.byType(FilledButton),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .color!;
+
+        expect(contrastOf(fill, tile), greaterThanOrEqualTo(3));
+      });
+    }
+
+    for (final scale in [1.15, 1.3]) {
+      testWidgets('the cycle card fits half a row at $scale, $b', (t) async {
+        await pumpCard(
+          t,
+          const CycleFocusCard(),
+          overrides: _cycle,
+          brightness: b,
+          width: halfCardWidth,
+          textScale: scale,
+        );
+
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the calendar title is whole, $b', (t) async {
+      await pumpCard(
+        t,
+        const WorkoutCalendarCard(),
+        brightness: b,
+        width: 342,
+        overrides: [
+          weekCalendarSummaryProvider.overrideWith(
+            (ref, date) => const AsyncLoading(),
+          ),
+        ],
+      );
+
+      _expectWhole(t, 'Workout Calendar');
+    });
+  }
+
+  for (final design in [HxDesign.sage, HxDesign.standard]) {
+    testWidgets('"See the numbers" cards have the card corners, $design', (
+      t,
+    ) async {
+      final oldDesign = AppColors.design;
+      AppColors.design = design;
+      addTearDown(() => AppColors.design = oldDesign);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      t.view.physicalSize = const Size(390, 6000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final inputs = fullDay();
+      Future<T> never<T>() => Completer<T>().future;
+
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(FakeClock(now)),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            dailyBriefInputsProvider.overrideWith((ref) async => inputs),
+            dailyBriefProvider.overrideWith(
+              (ref) async => composeDailyBrief(inputs),
+            ),
+            insightNotesProvider.overrideWith((ref) => never()),
+            insightsWeekSummaryProvider.overrideWith((ref) => never()),
+            recoveryV3Provider.overrideWith((ref) => never()),
+            recoveryWarningsProvider.overrideWith((ref) => never()),
+            cnsTrendsProvider.overrideWith((ref) => never()),
+            topOneRmsProvider.overrideWith((ref) => never()),
+            weeklyTonnageProvider.overrideWith((ref) => never()),
+            pushPullBalanceProvider.overrideWith((ref) => never()),
+            sleepVsRpeProvider.overrideWith((ref) => never()),
+            hrVsTonnageProvider.overrideWith((ref) => never()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              design,
+            ),
+            home: const InsightsTrendsView(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+
+      final want = design == HxDesign.sage
+          ? HxLook.of(HxDesign.sage).cardRadius
+          : 20.0;
+      for (final title in [
+        'Estimated 1RM',
+        'Weekly tonnage',
+        'Push / Pull Volume',
+      ]) {
+        final container = t
+            .widgetList<Container>(
+              find.ancestor(
+                of: find.text(title),
+                matching: find.byType(Container),
+              ),
+            )
+            .firstWhere(
+              (c) =>
+                  c.decoration is BoxDecoration &&
+                  (c.decoration! as BoxDecoration).borderRadius != null,
+            );
+        expect(
+          (container.decoration! as BoxDecoration).borderRadius,
+          BorderRadius.circular(want),
+          reason: title,
+        );
+      }
+    });
+  }
+}

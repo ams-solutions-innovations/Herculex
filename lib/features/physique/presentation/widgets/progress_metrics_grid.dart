@@ -231,6 +231,7 @@ class _Metric extends StatelessWidget {
               TextSpan(
                 text: value,
                 style: physiqueDisplay(
+                  context,
                   26,
                   weight: FontWeight.w600,
                   letterSpacing: -0.6,

@@ -172,12 +172,17 @@ class _EndFastDialogState extends ConsumerState<_EndFastDialog> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            tileColor: Colors.red.withValues(alpha: 0.1),
-            leading: const Icon(Icons.delete_outline, color: Colors.redAccent),
-            title: const Text(
+            tileColor: context
+                .hxSwap(Colors.red, (hx) => hx.danger)
+                .withValues(alpha: 0.1),
+            leading: Icon(
+              Icons.delete_outline,
+              color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+            ),
+            title: Text(
               "Discard",
               style: TextStyle(
-                color: Colors.redAccent,
+                color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                 fontWeight: FontWeight.bold,
               ),
             ),

@@ -191,8 +191,10 @@ class NotificationStyleToggle extends ConsumerWidget {
 
   static Color _swatch(BuildContext context, NotificationStyle s) =>
       switch (s) {
-        NotificationStyle.dark => const Color(0xFF1C1C1E),
-        NotificationStyle.light => Colors.white,
+        NotificationStyle.dark => const Color(
+          0xFF1C1C1E,
+        ), // fixed-colour: style preview
+        NotificationStyle.light => Colors.white, // fixed-colour: style preview
         NotificationStyle.app => context.hx.primary,
       };
 

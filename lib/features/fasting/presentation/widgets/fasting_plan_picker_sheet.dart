@@ -105,10 +105,7 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
                   p != FastingPlan.quickFast &&
                   !p.isProlonged &&
                   p != FastingPlan.custom,
-            )) ...[
-              _planTile(context, plan: plan),
-              const SizedBox(height: 10),
-            ],
+            )) ...[_planTile(context, plan: plan), const SizedBox(height: 10)],
             _customPlanTile(context, isProlonged: false),
           ] else ...[
             Row(
@@ -144,10 +141,9 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            for (final plan in FastingPlan.values.where((p) => p.isProlonged)) ...[
-              _planTile(context, plan: plan),
-              const SizedBox(height: 10),
-            ],
+            for (final plan in FastingPlan.values.where(
+              (p) => p.isProlonged,
+            )) ...[_planTile(context, plan: plan), const SizedBox(height: 10)],
             _customPlanTile(context, isProlonged: true),
           ],
           const SizedBox(height: HxSpace.x4),
@@ -277,9 +273,9 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
                       ),
               ),
               child: isSelected
-                  ? const Icon(
+                  ? Icon(
                       Icons.check_rounded,
-                      color: Colors.white,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       size: 16,
                     )
                   : null,
@@ -379,9 +375,9 @@ class _FastingPlanPickerSheetState extends State<FastingPlanPickerSheet> {
                       ),
               ),
               child: isSelected
-                  ? const Icon(
+                  ? Icon(
                       Icons.check_rounded,
-                      color: Colors.white,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                       size: 16,
                     )
                   : null,

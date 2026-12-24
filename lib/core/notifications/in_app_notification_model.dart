@@ -3,6 +3,8 @@ import 'package:herculex/core/notifications/achievement_type.dart';
 
 export 'package:herculex/core/notifications/achievement_type.dart';
 
+// fixed-colour-start: PR identity colours
+
 /// Entrance-animation total (drop + settle/expand + content reveal) for the
 /// circle->pill notification widget. Kept in sync with
 /// [in_app_notification_overlay.dart]'s `_enterCtrl` duration.
@@ -555,3 +557,5 @@ class InAppNotificationItem {
     );
   }
 }
+
+// fixed-colour-end

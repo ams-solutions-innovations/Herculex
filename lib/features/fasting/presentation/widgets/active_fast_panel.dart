@@ -283,7 +283,11 @@ class _TimeDetailCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                    overflow: TextOverflow.ellipsis,
+                    // Half a phone is too narrow for a time and a date: Sage
+                    // wraps them instead of cutting them off.
+                    overflow: context.hxLook.tintedCards
+                        ? null
+                        : TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -573,7 +577,10 @@ class _FastingStageCard extends ConsumerWidget {
                                         Icons.check,
                                         size: 18,
                                         color: isCurrent
-                                            ? Colors.white
+                                            ? context.hxSwap(
+                                                Colors.white,
+                                                (hx) => hx.onPrimary,
+                                              )
                                             : accent,
                                       )
                                     : Text(
@@ -582,7 +589,10 @@ class _FastingStageCard extends ConsumerWidget {
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: isCurrent
-                                              ? Colors.white
+                                              ? context.hxSwap(
+                                                  Colors.white,
+                                                  (hx) => hx.onPrimary,
+                                                )
                                               : hx.onSurface,
                                         ),
                                       ),
@@ -619,10 +629,13 @@ class _FastingStageCard extends ConsumerWidget {
                                               8,
                                             ),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             "NOW",
                                             style: TextStyle(
-                                              color: Colors.white,
+                                              color: context.hxSwap(
+                                                Colors.white,
+                                                (hx) => hx.onPrimary,
+                                              ),
                                               fontSize: 9,
                                               fontWeight: FontWeight.bold,
                                             ),

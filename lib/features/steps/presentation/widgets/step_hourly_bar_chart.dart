@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';
 
 /// Animated gradient bar chart displaying hourly step distribution across the day.
@@ -62,7 +63,7 @@ class StepHourlyBarChart extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Activity pacing throughout the day',
-                      maxLines: 1,
+                      maxLines: context.hxLook.tintedCards ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.tertiary,
@@ -80,22 +81,36 @@ class StepHourlyBarChart extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.15),
+                    color: context
+                        .hxSwap(Colors.orange, (hx) => hx.warning)
+                        .withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Colors.orange.withValues(alpha: 0.3),
+                      color: context
+                          .hxSwap(Colors.orange, (hx) => hx.warning)
+                          .withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.bolt, size: 12, color: Colors.orange),
+                      Icon(
+                        Icons.bolt,
+                        size: 12,
+                        color: context.hxSwap(
+                          Colors.orange,
+                          (hx) => hx.warning,
+                        ),
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Peak $peakHourLabel',
                         maxLines: 1,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.orange,
+                          color: context.hxSwap(
+                            Colors.orange,
+                            (hx) => hx.warning,
+                          ),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -118,14 +133,19 @@ class StepHourlyBarChart extends StatelessWidget {
                       ),
                     ),
                   )
-                : _buildBarChart(intervals, theme, maxStepsInInterval),
+                : _buildBarChart(context, intervals, theme, maxStepsInInterval),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBarChart(List<int> intervals, ThemeData theme, int maxSteps) {
+  Widget _buildBarChart(
+    BuildContext context,
+    List<int> intervals,
+    ThemeData theme,
+    int maxSteps,
+  ) {
     const labels = ['00h', '03h', '06h', '09h', '12h', '15h', '18h', '21h'];
     final maxY = (maxSteps * 1.25).clamp(500, 100000).toDouble();
 
@@ -133,6 +153,7 @@ class StepHourlyBarChart extends StatelessWidget {
       BarChartData(
         alignment: BarChartAlignment.spaceAround,
         maxY: maxY,
+        // fixed-colour-start: chart tooltip, own background and text
         barTouchData: BarTouchData(
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (_) => const Color(0xFF1E293B),
@@ -149,6 +170,7 @@ class StepHourlyBarChart extends StatelessWidget {
             },
           ),
         ),
+        // fixed-colour-end
         titlesData: FlTitlesData(
           show: true,
           rightTitles: const AxisTitles(
@@ -196,12 +218,12 @@ class StepHourlyBarChart extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(6),
                 ),
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
                   colors: [
-                    Color(0xFFF59E0B), // Amber
-                    Color(0xFF06B6D4), // Cyan
+                    context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning),
+                    context.hxInk(const Color(0xFF06B6D4)),
                   ],
                 ),
               ),

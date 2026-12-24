@@ -217,6 +217,8 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
                   _pillText((score!.score * _count.value).round())!,
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    // Sage's track is dark enough to wash out the softer ink.
+                    color: context.hxTrack == null ? null : hx.onSurface,
                   ),
                 ),
               ),

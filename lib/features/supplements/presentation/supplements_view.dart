@@ -12,8 +12,15 @@ import 'package:herculex/features/supplements/presentation/supplement_edit_sheet
 import 'package:herculex/features/supplements/presentation/supplement_picker_sheet.dart';
 import 'package:intl/intl.dart';
 
-const _accent = Color(0xFF9B59B6);
-const _perfectGreen = Color(0xFF2ECC71);
+/// The page's purple. Pass [tint] for text on a chip washed with it.
+Color _accent(BuildContext context, {double tint = 0}) =>
+    context.hxInk(const Color(0xFF9B59B6), tint: tint);
+
+Color _streak(BuildContext context) =>
+    context.hxSwap(Colors.orange, (hx) => hx.warning);
+
+Color _perfectGreen(BuildContext context) =>
+    context.hxSwap(const Color(0xFF2ECC71), (hx) => hx.success);
 
 /// Full supplements page: a day checklist you can scroll back through (arrows,
 /// swipe, week strip or date picker) to log a missed day, a per-supplement
@@ -107,8 +114,11 @@ class _Body extends ConsumerWidget {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add supplement'),
             style: FilledButton.styleFrom(
-              backgroundColor: _accent,
-              foregroundColor: Colors.white,
+              backgroundColor: _accent(context),
+              foregroundColor: context.hxSwap(
+                Colors.white,
+                (hx) => hx.onPrimary,
+              ),
               shape: const StadiumBorder(),
               minimumSize: const Size(double.infinity, 50),
             ),
@@ -191,50 +201,36 @@ class _DateNavigator extends ConsumerWidget {
         ? 'Yesterday'
         : DateFormat('EEE, d MMM').format(selectedDate);
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _NavArrow(
-          icon: Icons.chevron_left,
-          tooltip: 'Previous day',
-          onPressed: () => _shiftDay(ref, selectedDate, today, -1),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: selectedDate,
-              firstDate: DateTime(2020),
-              lastDate: today,
-            );
-            if (picked != null) {
-              ref.read(supplementSelectedDateProvider.notifier).state =
-                  DateUtils.dateOnly(picked);
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Text(
-              label.toUpperCase(),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: _accent,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-              ),
-            ),
+    final sage = context.hxLook.tintedCards;
+    final dateLabel = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: selectedDate,
+          firstDate: DateTime(2020),
+          lastDate: today,
+        );
+        if (picked != null) {
+          ref.read(supplementSelectedDateProvider.notifier).state =
+              DateUtils.dateOnly(picked);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: _accent(context),
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
           ),
         ),
-        _NavArrow(
-          icon: Icons.chevron_right,
-          tooltip: 'Next day',
-          onPressed: isToday
-              ? null
-              : () => _shiftDay(ref, selectedDate, today, 1),
-        ),
-        if (!isToday) ...[
-          const SizedBox(width: 6),
-          InkWell(
+      ),
+    );
+    final back = isToday
+        ? null
+        : InkWell(
             onTap: () {
               Haptics.selection();
               ref.read(supplementSelectedDateProvider.notifier).state = today;
@@ -243,21 +239,44 @@ class _DateNavigator extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: _accent.withValues(alpha: 0.15),
+                color: _accent(context).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text(
+              child: Text(
                 'Back to today',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: _accent,
+                  color: _accent(context, tint: 0.15),
                 ),
               ),
             ),
-          ),
-        ],
+          );
+    final arrows = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _NavArrow(
+          icon: Icons.chevron_left,
+          tooltip: 'Previous day',
+          onPressed: () => _shiftDay(ref, selectedDate, today, -1),
+        ),
+        if (sage) Flexible(child: dateLabel) else dateLabel,
+        _NavArrow(
+          icon: Icons.chevron_right,
+          tooltip: 'Next day',
+          onPressed: isToday
+              ? null
+              : () => _shiftDay(ref, selectedDate, today, 1),
+        ),
+        if (back != null && !sage) ...[const SizedBox(width: 6), back],
       ],
+    );
+    if (back == null || !sage) return arrows;
+    // Beside the streak pill there is no room for both on one line.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [arrows, back],
     );
   }
 }
@@ -278,7 +297,7 @@ class _NavArrow extends StatelessWidget {
     return IconButton(
       icon: Icon(icon),
       tooltip: tooltip,
-      color: _accent,
+      color: _accent(context),
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -312,7 +331,7 @@ class _DayHeaderCard extends ConsumerWidget {
     final stripPoints = ref.watch(supplementWeekPointsProvider);
 
     return HxCard(
-      accent: _accent,
+      accent: _accent(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -345,12 +364,12 @@ class _DayHeaderCard extends ConsumerWidget {
                   ),
                   decoration: BoxDecoration(
                     color: habitStats.currentStreak > 0
-                        ? Colors.orange.withValues(alpha: 0.14)
+                        ? _streak(context).withValues(alpha: 0.14)
                         : AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: habitStats.currentStreak > 0
-                          ? Colors.orange.withValues(alpha: 0.4)
+                          ? _streak(context).withValues(alpha: 0.4)
                           : AppColors.outlineVariant.withValues(alpha: 0.3),
                     ),
                   ),
@@ -361,7 +380,7 @@ class _DayHeaderCard extends ConsumerWidget {
                         Icons.local_fire_department_rounded,
                         size: 18,
                         color: habitStats.currentStreak > 0
-                            ? Colors.orange
+                            ? _streak(context)
                             : AppColors.secondary,
                       ),
                       const SizedBox(width: 4),
@@ -370,7 +389,7 @@ class _DayHeaderCard extends ConsumerWidget {
                         style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: habitStats.currentStreak > 0
-                              ? Colors.orange
+                              ? _streak(context)
                               : AppColors.secondary,
                         ),
                       ),
@@ -391,7 +410,7 @@ class _DayHeaderCard extends ConsumerWidget {
                   value: value,
                   minHeight: 8,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    done ? _perfectGreen : _accent,
+                    done ? _perfectGreen(context) : _accent(context),
                   ),
                 ),
               ),
@@ -461,14 +480,14 @@ class _WeekStripCell extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             color: isSelected
-                ? _accent.withValues(alpha: 0.16)
+                ? _accent(context).withValues(alpha: 0.16)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? _accent
+                  ? _accent(context)
                   : isToday
-                  ? _accent.withValues(alpha: 0.35)
+                  ? _accent(context).withValues(alpha: 0.35)
                   : Colors.transparent,
               width: 1.2,
             ),
@@ -480,7 +499,9 @@ class _WeekStripCell extends StatelessWidget {
                 dayLabel,
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontSize: 10,
-                  color: isSelected ? _accent : AppColors.secondary,
+                  color: isSelected
+                      ? _accent(context, tint: 0.16)
+                      : AppColors.secondary,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
               ),
@@ -498,11 +519,11 @@ class _WeekStripCell extends StatelessWidget {
                         alpha: 0.25,
                       ),
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        isPerfect ? _perfectGreen : _accent,
+                        isPerfect ? _perfectGreen(context) : _accent(context),
                       ),
                     ),
                     if (isPerfect)
-                      const Icon(Icons.check, size: 13, color: _perfectGreen)
+                      Icon(Icons.check, size: 13, color: _perfectGreen(context))
                     else
                       Text(
                         '${point.date.day}',
@@ -588,14 +609,20 @@ class _Row extends ConsumerWidget {
               height: 28,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isTaken ? _accent : Colors.transparent,
+                color: isTaken ? _accent(context) : Colors.transparent,
                 border: Border.all(
-                  color: isTaken ? _accent : theme.colorScheme.outlineVariant,
+                  color: isTaken
+                      ? _accent(context)
+                      : theme.colorScheme.outlineVariant,
                   width: 1.8,
                 ),
               ),
               child: isTaken
-                  ? const Icon(Icons.check, size: 18, color: Colors.white)
+                  ? Icon(
+                      Icons.check,
+                      size: 18,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
+                    )
                   : null,
             ),
             const SizedBox(width: HxSpace.x3),
@@ -627,16 +654,16 @@ class _Row extends ConsumerWidget {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: _accent.withValues(alpha: 0.16),
+                            color: _accent(context).withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
+                          child: Text(
                             'LOADING',
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.6,
-                              color: _accent,
+                              color: _accent(context, tint: 0.16),
                             ),
                           ),
                         ),
@@ -649,15 +676,15 @@ class _Row extends ConsumerWidget {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.14),
+                            color: _streak(context).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '🔥 ${streak}d',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange,
+                              color: _streak(context),
                             ),
                           ),
                         ),
@@ -691,7 +718,7 @@ class _Row extends ConsumerWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: taken
-                                  ? _accent
+                                  ? _accent(context)
                                   : theme.colorScheme.outlineVariant.withValues(
                                       alpha: 0.35,
                                     ),
@@ -742,13 +769,13 @@ class _HabitAnalyticsSection extends ConsumerWidget {
         // Section Header + Range Selector (7D / 30D / 90D)
         Row(
           children: [
-            const Icon(Icons.insights_rounded, size: 18, color: _accent),
+            Icon(Icons.insights_rounded, size: 18, color: _accent(context)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'HABIT TRACKING & CONSISTENCY',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: _accent,
+                  color: _accent(context),
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.9,
                 ),
@@ -766,17 +793,19 @@ class _HabitAnalyticsSection extends ConsumerWidget {
                     ref.read(supplementHabitRangeDaysProvider.notifier).state =
                         days;
                   },
-                  selectedColor: _accent.withValues(alpha: 0.2),
+                  selectedColor: _accent(context).withValues(alpha: 0.2),
                   labelStyle: TextStyle(
                     fontSize: 11,
                     fontWeight: rangeDays == days
                         ? FontWeight.bold
                         : FontWeight.w500,
-                    color: rangeDays == days ? _accent : AppColors.secondary,
+                    color: rangeDays == days
+                        ? _accent(context, tint: 0.2)
+                        : AppColors.secondary,
                   ),
                   side: BorderSide(
                     color: rangeDays == days
-                        ? _accent
+                        ? _accent(context)
                         : AppColors.outlineVariant.withValues(alpha: 0.35),
                   ),
                   shape: const StadiumBorder(),
@@ -793,7 +822,7 @@ class _HabitAnalyticsSection extends ConsumerWidget {
             Expanded(
               child: _KpiTile(
                 icon: Icons.verified_outlined,
-                iconColor: _accent,
+                iconColor: _accent(context),
                 label: 'Consistency (${rangeDays}D)',
                 value: '${(stats.consistencyRate * 100).round()}%',
                 subtitle: stats.effectiveWindowDays > 0
@@ -805,7 +834,7 @@ class _HabitAnalyticsSection extends ConsumerWidget {
             Expanded(
               child: _KpiTile(
                 icon: Icons.local_fire_department_rounded,
-                iconColor: Colors.orange,
+                iconColor: _streak(context),
                 label: 'Current Streak',
                 value: '${stats.currentStreak} days',
                 subtitle: 'Best: ${stats.bestStreak} days',
@@ -819,7 +848,7 @@ class _HabitAnalyticsSection extends ConsumerWidget {
             Expanded(
               child: _KpiTile(
                 icon: Icons.check_circle_outline_rounded,
-                iconColor: _perfectGreen,
+                iconColor: _perfectGreen(context),
                 label: 'Perfect Days',
                 value: '${stats.perfectDays} / ${stats.rangeDays}',
                 subtitle: '100% of all supplements',
@@ -829,7 +858,7 @@ class _HabitAnalyticsSection extends ConsumerWidget {
             Expanded(
               child: _KpiTile(
                 icon: Icons.medication_liquid_rounded,
-                iconColor: Colors.cyanAccent,
+                iconColor: context.hxInk(Colors.cyanAccent),
                 label: 'Doses Taken',
                 value: '${stats.totalDosesTaken}',
                 subtitle: 'Active days: ${stats.activeDays}d',
@@ -965,15 +994,15 @@ class _AdherenceTrendChartCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.14),
+                  color: _accent(context).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   'Avg. ${(stats.consistencyRate * 100).round()}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: _accent,
+                    color: _accent(context, tint: 0.14),
                   ),
                 ),
               ),
@@ -985,15 +1014,19 @@ class _AdherenceTrendChartCard extends StatelessWidget {
             child: points.isEmpty
                 ? const Center(child: Text('No data'))
                 : stats.rangeDays <= 7
-                ? _build7DayBarChart(theme, points)
-                : _buildMultiDayLineChart(theme, points),
+                ? _build7DayBarChart(context, theme, points)
+                : _buildMultiDayLineChart(context, theme, points),
           ),
         ],
       ),
     );
   }
 
-  Widget _build7DayBarChart(ThemeData theme, List<SupplementDayPoint> points) {
+  Widget _build7DayBarChart(
+    BuildContext context,
+    ThemeData theme,
+    List<SupplementDayPoint> points,
+  ) {
     return BarChart(
       BarChartData(
         maxY: 100,
@@ -1062,8 +1095,8 @@ class _AdherenceTrendChartCard extends StatelessWidget {
               final dStr = DateFormat('MMM d').format(p.date);
               return BarTooltipItem(
                 '$dStr\n${p.takenCount}/${p.totalCount} (${(p.completionRatio * 100).round()}%)',
-                const TextStyle(
-                  color: Colors.white,
+                TextStyle(
+                  color: context.hxSwap(Colors.white, (hx) => hx.onSurface),
                   fontWeight: FontWeight.bold,
                   fontSize: 11.5,
                 ),
@@ -1080,7 +1113,9 @@ class _AdherenceTrendChartCard extends StatelessWidget {
                   toY: (points[i].completionRatio * 100).clamp(0, 100),
                   width: 18,
                   borderRadius: BorderRadius.circular(6),
-                  color: points[i].isPerfect ? _perfectGreen : _accent,
+                  color: points[i].isPerfect
+                      ? _perfectGreen(context)
+                      : _accent(context),
                   backDrawRodData: BackgroundBarChartRodData(
                     show: true,
                     toY: 100,
@@ -1095,6 +1130,7 @@ class _AdherenceTrendChartCard extends StatelessWidget {
   }
 
   Widget _buildMultiDayLineChart(
+    BuildContext context,
     ThemeData theme,
     List<SupplementDayPoint> points,
   ) {
@@ -1123,7 +1159,7 @@ class _AdherenceTrendChartCard extends StatelessWidget {
           horizontalLines: [
             HorizontalLine(
               y: 100,
-              color: _perfectGreen.withValues(alpha: 0.45),
+              color: _perfectGreen(context).withValues(alpha: 0.45),
               strokeWidth: 1.2,
               dashArray: [4, 4],
             ),
@@ -1189,8 +1225,8 @@ class _AdherenceTrendChartCard extends StatelessWidget {
                 final dStr = DateFormat('MMM d').format(p.date);
                 return LineTooltipItem(
                   '$dStr\n${p.takenCount}/${p.totalCount} (${spot.y.round()}%)',
-                  const TextStyle(
-                    color: Colors.white,
+                  TextStyle(
+                    color: context.hxSwap(Colors.white, (hx) => hx.onSurface),
                     fontWeight: FontWeight.bold,
                     fontSize: 11.5,
                   ),
@@ -1204,7 +1240,7 @@ class _AdherenceTrendChartCard extends StatelessWidget {
             spots: spots,
             isCurved: true,
             preventCurveOverShooting: true,
-            color: _accent,
+            color: _accent(context),
             barWidth: 2.8,
             isStrokeCapRound: true,
             dotData: FlDotData(
@@ -1212,14 +1248,19 @@ class _AdherenceTrendChartCard extends StatelessWidget {
               getDotPainter: (spot, percent, barData, index) =>
                   FlDotCirclePainter(
                     radius: 2.5,
-                    color: spot.y >= 100 ? _perfectGreen : _accent,
+                    color: spot.y >= 100
+                        ? _perfectGreen(context)
+                        : _accent(context),
                     strokeWidth: 1,
-                    strokeColor: Colors.white,
+                    strokeColor: context.hxSwap(
+                      Colors.white,
+                      (hx) => hx.surfaceContainer,
+                    ),
                   ),
             ),
             belowBarData: BarAreaData(
               show: true,
-              color: _accent.withValues(alpha: 0.16),
+              color: _accent(context).withValues(alpha: 0.16),
             ),
           ),
         ],
@@ -1243,11 +1284,15 @@ class _HabitHeatmapCard extends StatelessWidget {
   final DateTime today;
   final ValueChanged<DateTime> onSelectDate;
 
-  Color _cellColor(SupplementDayPoint p) {
-    if (p.isPerfect) return _perfectGreen;
+  /// Only a full day is a solid fill; the washes take the page's ink.
+  Color _onCell(HxColors hx, SupplementDayPoint p) =>
+      p.isPerfect ? hx.onPrimary : hx.onSurface;
+
+  Color _cellColor(BuildContext context, SupplementDayPoint p) {
+    if (p.isPerfect) return _perfectGreen(context);
     final r = p.completionRatio;
-    if (r >= 0.5) return _accent.withValues(alpha: 0.75);
-    if (r > 0) return _accent.withValues(alpha: 0.38);
+    if (r >= 0.5) return _accent(context).withValues(alpha: 0.75);
+    if (r > 0) return _accent(context).withValues(alpha: 0.38);
     return AppColors.surfaceVariant.withValues(alpha: 0.65);
   }
 
@@ -1304,13 +1349,13 @@ class _HabitHeatmapCard extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _cellColor(p),
+                    color: _cellColor(context, p),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isSelected
-                          ? Colors.white
+                          ? context.hxSwap(Colors.white, (hx) => hx.onSurface)
                           : isToday
-                          ? _accent
+                          ? _accent(context)
                           : Colors.transparent,
                       width: isSelected ? 2 : 1.2,
                     ),
@@ -1326,16 +1371,22 @@ class _HabitHeatmapCard extends StatelessWidget {
                               ? FontWeight.bold
                               : FontWeight.w600,
                           color: p.hasAnyTaken
-                              ? Colors.white
+                              ? context.hxSwap(
+                                  Colors.white,
+                                  (hx) => _onCell(hx, p),
+                                )
                               : AppColors.secondary,
                         ),
                       ),
                       if (p.totalCount > 0 && p.hasAnyTaken)
                         Text(
                           '${p.takenCount}/${p.totalCount}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 8.5,
-                            color: Colors.white70,
+                            color: context.hxSwap(
+                              Colors.white70,
+                              (hx) => _onCell(hx, p),
+                            ),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1355,13 +1406,16 @@ class _HabitHeatmapCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               _LegendDot(
-                color: _accent.withValues(alpha: 0.4),
+                color: _accent(context).withValues(alpha: 0.4),
                 label: 'Partial',
               ),
               const SizedBox(width: 10),
-              _LegendDot(color: _accent.withValues(alpha: 0.78), label: '50%+'),
+              _LegendDot(
+                color: _accent(context).withValues(alpha: 0.78),
+                label: '50%+',
+              ),
               const SizedBox(width: 10),
-              const _LegendDot(color: _perfectGreen, label: '100%'),
+              _LegendDot(color: _perfectGreen(context), label: '100%'),
             ],
           ),
         ],
@@ -1453,10 +1507,10 @@ class _PerSupplementItemRow extends StatelessWidget {
     final theme = Theme.of(context);
     final pct = (item.adherenceRate * 100).round();
     final barColor = pct >= 85
-        ? _perfectGreen
+        ? _perfectGreen(context)
         : pct >= 50
-        ? _accent
-        : Colors.amber;
+        ? _accent(context)
+        : context.hxSwap(Colors.amber, (hx) => hx.warning);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1476,10 +1530,10 @@ class _PerSupplementItemRow extends StatelessWidget {
             if (item.currentStreak > 0) ...[
               Text(
                 '🔥 ${item.currentStreak}d',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Colors.orange,
+                  color: _streak(context),
                 ),
               ),
               const SizedBox(width: 8),

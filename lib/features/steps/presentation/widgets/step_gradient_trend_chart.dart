@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/steps/domain/step_record.dart';
 import 'package:intl/intl.dart';
 
@@ -101,12 +102,12 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFF59E0B)
+              ? context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
               : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFFF59E0B)
+                ? context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
                 : AppColors.outlineVariant.withValues(alpha: 0.2),
           ),
         ),
@@ -115,7 +116,9 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.black : AppColors.secondary,
+            color: isSelected
+                ? context.hxSwap(Colors.black, (hx) => hx.onPrimary)
+                : AppColors.secondary,
           ),
         ),
       ),
@@ -141,6 +144,7 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
         maxX: math.max(1.0, (records.length - 1).toDouble()),
         minY: 0,
         maxY: maxY,
+        // fixed-colour-start: chart tooltip, own background and text
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => const Color(0xFF1E293B),
@@ -174,6 +178,7 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
             },
           ),
         ),
+        // fixed-colour-end
         gridData: FlGridData(
           show: true,
           horizontalInterval: 5.0,
@@ -181,13 +186,18 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
           getDrawingHorizontalLine: (val) {
             if ((val - targetInK).abs() < 0.2) {
               return FlLine(
-                color: const Color(0xFF10B981).withValues(alpha: 0.6),
+                color: context
+                    .hxSwap(const Color(0xFF10B981), (hx) => hx.success)
+                    .withValues(alpha: 0.6),
                 strokeWidth: 1.5,
                 dashArray: [6, 4],
               );
             }
             return FlLine(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: context.hxSwap(
+                Colors.white.withValues(alpha: 0.05),
+                (hx) => hx.outlineVariant,
+              ),
               strokeWidth: 1,
             );
           },
@@ -250,8 +260,11 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
             isCurved: true,
             curveSmoothness: 0.35,
             preventCurveOverShooting: true,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF59E0B), Color(0xFF06B6D4)],
+            gradient: LinearGradient(
+              colors: [
+                context.hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning),
+                context.hxInk(const Color(0xFF06B6D4)),
+              ],
             ),
             barWidth: 3.5,
             isStrokeCapRound: true,
@@ -260,9 +273,12 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
               getDotPainter: (spot, percent, barData, index) {
                 return FlDotCirclePainter(
                   radius: 3.5,
-                  color: const Color(0xFF06B6D4),
+                  color: context.hxInk(const Color(0xFF06B6D4)),
                   strokeWidth: 2,
-                  strokeColor: const Color(0xFF0F172A),
+                  strokeColor: context.hxSwap(
+                    const Color(0xFF0F172A),
+                    (hx) => hx.surfaceContainer,
+                  ),
                 );
               },
             ),
@@ -272,8 +288,10 @@ class _StepGradientTrendChartState extends State<StepGradientTrendChart> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFFF59E0B).withValues(alpha: 0.25),
-                  const Color(0xFF06B6D4).withValues(alpha: 0.0),
+                  context
+                      .hxSwap(const Color(0xFFF59E0B), (hx) => hx.warning)
+                      .withValues(alpha: 0.25),
+                  context.hxInk(const Color(0xFF06B6D4)).withValues(alpha: 0.0),
                 ],
               ),
             ),

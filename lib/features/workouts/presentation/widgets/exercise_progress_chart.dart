@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
-import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/domain/exercise_progress.dart';
@@ -346,6 +345,7 @@ class _Plot extends StatelessWidget {
             record: hx.macroFat,
             ring: hx.surfaceContainer,
             textScaler: MediaQuery.textScalerOf(context),
+            fontFamily: context.hxLook.fontBody,
           );
           void select(Offset position) =>
               onSelect(painter.nearestIndex(position.dx, size));
@@ -376,6 +376,7 @@ class _ProgressPainter extends CustomPainter {
     required this.record,
     required this.ring,
     required this.textScaler,
+    required this.fontFamily,
   });
 
   final List<ProgressPoint> points;
@@ -384,6 +385,7 @@ class _ProgressPainter extends CustomPainter {
   final String Function(double) axisLabel;
   final Color line, fill, onFill, grid, muted, record, ring;
   final TextScaler textScaler;
+  final String fontFamily;
 
   static const _top = 32.0;
   static const _bottom = 24.0;
@@ -394,7 +396,7 @@ class _ProgressPainter extends CustomPainter {
         text: TextSpan(
           text: text,
           style: TextStyle(
-            fontFamily: AppTheme.fontBody,
+            fontFamily: fontFamily,
             fontSize: size,
             fontWeight: FontWeight.w700,
             color: color,
@@ -553,5 +555,6 @@ class _ProgressPainter extends CustomPainter {
       old.selected != selected ||
       old.tag != tag ||
       old.line != line ||
-      old.ring != ring;
+      old.ring != ring ||
+      old.fontFamily != fontFamily;
 }

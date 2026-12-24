@@ -379,9 +379,11 @@ final _cycleSync = Provider<void>((ref) {
   }
   // Same phase colours as CycleFocusCard.
   final Color color = switch (a.phase) {
+    // fixed-colour-start: cycle phase identity, read by the widget
     CyclePhase.menstrual => Colors.redAccent,
     CyclePhase.follicular => Colors.orangeAccent,
     CyclePhase.ovulatory => Colors.purpleAccent,
+    // fixed-colour-end
     CyclePhase.luteal => AppColors.primary,
   };
   final pct = ((a.volumeFactor - 1) * 100).round();

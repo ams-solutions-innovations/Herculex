@@ -83,9 +83,12 @@ class _SyncDetailSheetState extends ConsumerState<SyncDetailSheet> {
     final Color statusColor = switch (syncState.phase) {
       SyncPhase.disabled => context.hx.onSurfaceVariant,
       SyncPhase.syncing => context.hx.primary,
-      SyncPhase.pending => Colors.orangeAccent,
+      SyncPhase.pending => context.hxSwap(
+        Colors.orangeAccent,
+        (hx) => hx.warning,
+      ),
       SyncPhase.synced => context.hx.primary,
-      SyncPhase.error => Colors.redAccent,
+      SyncPhase.error => context.hxSwap(Colors.redAccent, (hx) => hx.danger),
     };
 
     final String statusLabel = switch (syncState.phase) {
@@ -204,7 +207,10 @@ class _SyncDetailSheetState extends ConsumerState<SyncDetailSheet> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.redAccent.shade200,
+                      color: context.hxSwap(
+                        Colors.redAccent.shade200,
+                        (hx) => hx.danger,
+                      ),
                     ),
                   ),
                 ],
@@ -216,27 +222,34 @@ class _SyncDetailSheetState extends ConsumerState<SyncDetailSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.redAccent.withValues(alpha: 0.1),
+                color: context
+                    .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                    .withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.redAccent.withValues(alpha: 0.3),
+                  color: context
+                      .hxSwap(Colors.redAccent, (hx) => hx.danger)
+                      .withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline,
                     size: 18,
-                    color: Colors.redAccent,
+                    color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       syncState.lastError!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.redAccent,
+                        color: context.hxSwap(
+                          Colors.redAccent,
+                          (hx) => hx.danger,
+                        ),
                       ),
                     ),
                   ),
@@ -259,12 +272,12 @@ class _SyncDetailSheetState extends ConsumerState<SyncDetailSheet> {
           FilledButton.icon(
             onPressed: _busy ? null : _syncNow,
             icon: _busy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
                     ),
                   )
                 : const Icon(Icons.sync_rounded),

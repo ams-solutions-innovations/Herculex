@@ -168,12 +168,20 @@ class _Thumb extends StatelessWidget {
                       snapshot.data!,
                       fit: BoxFit.cover,
                       cacheWidth: 360,
-                      errorBuilder: (_, _, _) => const ColoredBox(
-                        color: Colors.black12,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: context.hxSwap(
+                          Colors.black12,
+                          (hx) => hx.surfaceVariant,
+                        ),
                         child: Icon(Icons.broken_image_outlined),
                       ),
                     )
-                  : const ColoredBox(color: Colors.black12),
+                  : ColoredBox(
+                      color: context.hxSwap(
+                        Colors.black12,
+                        (hx) => hx.surfaceVariant,
+                      ),
+                    ),
             ),
             Positioned(
               top: 2,

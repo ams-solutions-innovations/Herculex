@@ -97,10 +97,15 @@ class _FastingScheduleEditorSheetState
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _delete,
-                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                label: const Text(
+                icon: Icon(
+                  Icons.delete_outline,
+                  color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+                ),
+                label: Text(
                   'DELETE',
-                  style: TextStyle(color: Colors.redAccent),
+                  style: TextStyle(
+                    color: context.hxSwap(Colors.redAccent, (hx) => hx.danger),
+                  ),
                 ),
               ),
             ),
@@ -278,7 +283,9 @@ class _FastingScheduleEditorSheetState
           kWeekdayAbbrev[weekday - 1].substring(0, 1),
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: selected ? Colors.white : hx.secondary,
+            color: selected
+                ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                : hx.secondary,
           ),
         ),
       ),
