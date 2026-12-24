@@ -44,7 +44,7 @@ class _Line extends StatelessWidget {
     final (name, color) = coachLook(context, item);
     final tile = context.hxBlock(coachBlock(item.domain));
 
-    final card = HxCard(
+    return HxCard(
       accent: tile == null ? color : null,
       fill: tile,
       padding: const EdgeInsets.all(HxSpace.x4),
@@ -88,20 +88,6 @@ class _Line extends StatelessWidget {
           ],
         ],
       ),
-    );
-    if (tile == null) return card;
-
-    // The mint tonal button would melt into the food tile: paper instead.
-    return Theme(
-      data: theme.copyWith(
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: hx.surfaceContainer,
-            foregroundColor: hx.onSurface,
-          ).merge(theme.filledButtonTheme.style),
-        ),
-      ),
-      child: card,
     );
   }
 }

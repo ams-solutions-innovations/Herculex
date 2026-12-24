@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/programs/application/lighter_session.dart';
 import 'package:herculex/features/programs/domain/recovery_adjustment.dart';
@@ -43,28 +42,24 @@ class _ApplyLighterButtonState extends ConsumerState<ApplyLighterButton> {
   Widget build(BuildContext context) {
     final action = widget.action;
     final async = ref.watch(lighterSessionStateProvider(action.scheduleId));
-    // The tonal fill vanished into Sage's tinted tiles.
-    final button = context.hxLook.tintedCards
-        ? FilledButton.new
-        : FilledButton.tonal;
 
     // The same button, waiting, so the label does not change under a finger.
     if (async.isLoading && !async.hasValue) {
-      return button(onPressed: null, child: Text(action.label));
+      return FilledButton.tonal(onPressed: null, child: Text(action.label));
     }
     final RecoveryAdjustmentState? state = async.valueOrNull;
     if (state == null || (!state.canAdjust && !state.isApplied)) {
       return widget.fallback;
     }
     if (state.isApplied) {
-      return button(
+      return FilledButton.tonal(
         onPressed: _busy
             ? null
             : () => _run(() => undoLighterSession(context, ref, state: state)),
         child: const Text('Undo lighter session'),
       );
     }
-    return button(
+    return FilledButton.tonal(
       onPressed: _busy
           ? null
           : () => _run(

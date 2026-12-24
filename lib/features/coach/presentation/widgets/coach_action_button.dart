@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_action_button.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
 
@@ -13,11 +12,9 @@ class CoachActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (action) {
     CoachBriefAction(:final brief) => BriefActionButton(action: brief),
-    CoachOpenRoute(:final label, :final path) =>
-      // The tonal fill vanished into Sage's tinted tiles.
-      (context.hxLook.tintedCards ? FilledButton.new : FilledButton.tonal)(
-        onPressed: () => context.push(path),
-        child: Text(label),
-      ),
+    CoachOpenRoute(:final label, :final path) => FilledButton.tonal(
+      onPressed: () => context.push(path),
+      child: Text(label),
+    ),
   };
 }

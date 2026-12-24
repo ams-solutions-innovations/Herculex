@@ -86,7 +86,8 @@ given.
 - Standard only, left because Standard must not change: the workout launcher
   overflows a 184 px stack by 3 px; the number cards overflow at text scale
   2.0; the cycle card's title row overflows from text scale 1.15; the workout
-  calendar's title is cut at 390 px.
+  calendar's title is cut at 390 px; the Supplements date header runs off its
+  card on a past day.
 - **The fasting card ignores the card-shape setting** (its radius is fixed at
   28). The same in Standard; a behaviour choice, not a Sage one.
 - **`dashboard_customize_sheet.dart` is 698 lines**, already one of the 63 known
@@ -99,6 +100,19 @@ given.
   2.0**, in both designs.
 - **Bedtime pattern cards draw "earlier" and "later" as bars of the same
   direction**; only the labels say which. It needs a new chart design.
+- **The day-Sage orange is 3.3:1 on a card** and is still small text in the Gym
+  Buddy hub, Trends ("THIS WEEK"), the top three record ranks and the Home steps
+  value. A palette choice from S4b; `hxInk` fixes a single use.
+- **`AppColors.tertiary` is about 2.4:1 in day Sage** and is used as text for a
+  rest or vacation day and an empty session (`day_column_card.dart`,
+  `day_detail_sheet.dart`).
+- **A very long mini workout name still ends in "…"** after two lines (46
+  characters on a narrow phone or at large text).
+- **The cycle card in a 184 px stack overflows at the bottom** at text scale 1.3
+  (1 px at 330 px wide, 34 px at 300 px). Before S7 it overflowed further,
+  sideways.
+- **The scanner's `fixed-colour` region wraps the whole `build`** in
+  `buddy_join_scanner_view.dart`, so a new literal there would not be caught.
 - **The old trend and correlation sentences word links as causes** ("the sleep
   that got you here", "Priority recovery shifts targets positively"). Wording,
   not look; needs the founder's words.

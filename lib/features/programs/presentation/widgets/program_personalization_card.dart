@@ -337,7 +337,7 @@ class _SwapTile extends StatelessWidget {
                       child: Text(
                         swap.reason.label,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: badgeColor,
+                          color: context.hxInk(badgeColor, tint: 0.14),
                           fontWeight: FontWeight.w700,
                           fontSize: 10,
                         ),

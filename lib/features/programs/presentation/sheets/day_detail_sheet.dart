@@ -232,7 +232,9 @@ class _SessionCard extends ConsumerWidget {
                   partial
                       ? '${row.statusLabel} · ${SessionCompletion.label(completion!)}'
                       : row.statusLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(color: color),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: context.hxInk(color, tint: 0.15),
+                  ),
                 ),
               ),
             ],

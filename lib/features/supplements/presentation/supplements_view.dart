@@ -12,7 +12,9 @@ import 'package:herculex/features/supplements/presentation/supplement_edit_sheet
 import 'package:herculex/features/supplements/presentation/supplement_picker_sheet.dart';
 import 'package:intl/intl.dart';
 
-Color _accent(BuildContext context) => context.hxInk(const Color(0xFF9B59B6));
+/// The page's purple. Pass [tint] for text on a chip washed with it.
+Color _accent(BuildContext context, {double tint = 0}) =>
+    context.hxInk(const Color(0xFF9B59B6), tint: tint);
 
 Color _streak(BuildContext context) =>
     context.hxSwap(Colors.orange, (hx) => hx.warning);
@@ -199,50 +201,36 @@ class _DateNavigator extends ConsumerWidget {
         ? 'Yesterday'
         : DateFormat('EEE, d MMM').format(selectedDate);
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _NavArrow(
-          icon: Icons.chevron_left,
-          tooltip: 'Previous day',
-          onPressed: () => _shiftDay(ref, selectedDate, today, -1),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: selectedDate,
-              firstDate: DateTime(2020),
-              lastDate: today,
-            );
-            if (picked != null) {
-              ref.read(supplementSelectedDateProvider.notifier).state =
-                  DateUtils.dateOnly(picked);
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Text(
-              label.toUpperCase(),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: _accent(context),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-              ),
-            ),
+    final sage = context.hxLook.tintedCards;
+    final dateLabel = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () async {
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: selectedDate,
+          firstDate: DateTime(2020),
+          lastDate: today,
+        );
+        if (picked != null) {
+          ref.read(supplementSelectedDateProvider.notifier).state =
+              DateUtils.dateOnly(picked);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: _accent(context),
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
           ),
         ),
-        _NavArrow(
-          icon: Icons.chevron_right,
-          tooltip: 'Next day',
-          onPressed: isToday
-              ? null
-              : () => _shiftDay(ref, selectedDate, today, 1),
-        ),
-        if (!isToday) ...[
-          const SizedBox(width: 6),
-          InkWell(
+      ),
+    );
+    final back = isToday
+        ? null
+        : InkWell(
             onTap: () {
               Haptics.selection();
               ref.read(supplementSelectedDateProvider.notifier).state = today;
@@ -259,13 +247,36 @@ class _DateNavigator extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: _accent(context),
+                  color: _accent(context, tint: 0.15),
                 ),
               ),
             ),
-          ),
-        ],
+          );
+    final arrows = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _NavArrow(
+          icon: Icons.chevron_left,
+          tooltip: 'Previous day',
+          onPressed: () => _shiftDay(ref, selectedDate, today, -1),
+        ),
+        if (sage) Flexible(child: dateLabel) else dateLabel,
+        _NavArrow(
+          icon: Icons.chevron_right,
+          tooltip: 'Next day',
+          onPressed: isToday
+              ? null
+              : () => _shiftDay(ref, selectedDate, today, 1),
+        ),
+        if (back != null && !sage) ...[const SizedBox(width: 6), back],
       ],
+    );
+    if (back == null || !sage) return arrows;
+    // Beside the streak pill there is no room for both on one line.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [arrows, back],
     );
   }
 }
@@ -488,7 +499,9 @@ class _WeekStripCell extends StatelessWidget {
                 dayLabel,
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontSize: 10,
-                  color: isSelected ? _accent(context) : AppColors.secondary,
+                  color: isSelected
+                      ? _accent(context, tint: 0.16)
+                      : AppColors.secondary,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
               ),
@@ -650,7 +663,7 @@ class _Row extends ConsumerWidget {
                               fontSize: 9.5,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.6,
-                              color: _accent(context),
+                              color: _accent(context, tint: 0.16),
                             ),
                           ),
                         ),
@@ -787,7 +800,7 @@ class _HabitAnalyticsSection extends ConsumerWidget {
                         ? FontWeight.bold
                         : FontWeight.w500,
                     color: rangeDays == days
-                        ? _accent(context)
+                        ? _accent(context, tint: 0.2)
                         : AppColors.secondary,
                   ),
                   side: BorderSide(
@@ -989,7 +1002,7 @@ class _AdherenceTrendChartCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: _accent(context),
+                    color: _accent(context, tint: 0.14),
                   ),
                 ),
               ),
@@ -1271,9 +1284,9 @@ class _HabitHeatmapCard extends StatelessWidget {
   final DateTime today;
   final ValueChanged<DateTime> onSelectDate;
 
-  /// Sage cells run from a pale wash to a solid fill; the number follows.
+  /// Only a full day is a solid fill; the washes take the page's ink.
   Color _onCell(HxColors hx, SupplementDayPoint p) =>
-      p.isPerfect || p.completionRatio >= 0.5 ? hx.onPrimary : hx.onSurface;
+      p.isPerfect ? hx.onPrimary : hx.onSurface;
 
   Color _cellColor(BuildContext context, SupplementDayPoint p) {
     if (p.isPerfect) return _perfectGreen(context);

@@ -15,8 +15,10 @@ import 'package:herculex/features/analytics/application/daily_brief_providers.da
 import 'package:herculex/features/analytics/application/insight_notes_providers.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
 import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
+import 'package:herculex/features/coach/application/coach_providers.dart';
+import 'package:herculex/features/coach/domain/coach_day.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
-import 'package:herculex/features/coach/presentation/widgets/coach_action_button.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_line_card.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:herculex/features/health/application/cycle_providers.dart';
@@ -156,32 +158,52 @@ void main() {
       expect(thumb(HxDesign.standard), Colors.white);
     });
 
-    testWidgets('the coach button stands out from its tile, $b', (t) async {
-      await pumpCard(
-        t,
-        const CoachActionButton(action: CoachOpenRoute('Open food', '/food')),
-        brightness: b,
-      );
-      final fill = t
-          .widget<Material>(
-            find
-                .descendant(
-                  of: find.byType(FilledButton),
-                  matching: find.byType(Material),
-                )
-                .first,
-          )
-          .color!;
+    for (final domain in CoachDomain.values) {
+      testWidgets('the ${domain.name} coach button stands out, $b', (t) async {
+        final tile = switch (domain) {
+          CoachDomain.sleep => blocks.sleep,
+          CoachDomain.food => blocks.food,
+          CoachDomain.training => blocks.training,
+          CoachDomain.body => blocks.body,
+          CoachDomain.labs => blocks.sand,
+        };
+        await pumpCard(
+          t,
+          const CoachLineCard(),
+          brightness: b,
+          overrides: [
+            coachDayProvider.overrideWith(
+              (ref) async => CoachDay(
+                subject: CoachItem(
+                  id: domain.name,
+                  domain: domain,
+                  kind: CoachKind.tip,
+                  priority: 80,
+                  certainty: CoachCertainty.measured,
+                  headline: 'Go to bed early',
+                  body: 'You slept 6h.',
+                  cooldownKey: domain.name,
+                  action: const CoachOpenRoute('Open food', '/food'),
+                ),
+              ),
+            ),
+            coachShownRecorderProvider.overrideWithValue((_) async {}),
+          ],
+        );
+        final fill = t
+            .widget<Material>(
+              find
+                  .descendant(
+                    of: find.byType(FilledButton),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .color!;
 
-      for (final tile in [
-        blocks.food,
-        blocks.training,
-        blocks.sleep,
-        blocks.sand,
-      ]) {
         expect(contrastOf(fill, tile), greaterThanOrEqualTo(3));
-      }
-    });
+      });
+    }
 
     for (final scale in [1.15, 1.3]) {
       testWidgets('the cycle card fits half a row at $scale, $b', (t) async {

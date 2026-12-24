@@ -168,7 +168,7 @@ class _CycleTrackingViewState extends ConsumerState<CycleTrackingView> {
                       ? 'OVERRIDE'
                       : 'DAY ${adjustment.dayOfCycle + 1}',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: phaseColor,
+                    color: context.hxInk(phaseColor, tint: 0.2),
                     fontWeight: FontWeight.bold,
                   ),
                 ),

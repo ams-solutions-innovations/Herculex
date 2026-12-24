@@ -225,8 +225,10 @@ Standard looks as it did.
   and the theme; a literal that stays says why (`fixed-colour: ...`).
 - **Fonts:** Outfit and Inter on every screen.
 - **Readability:** the carbs bar, the done counts, the duration preset, the
-  switch thumb, the coach buttons, the cycle card on half a row, and the calendar
-  and Mini Workouts titles.
+  switch thumb, the coach button on Home (solid green), the cycle card on half a
+  row, the calendar and Mini Workouts titles, the planned-day status chips, the
+  Supplements chips and calendar numbers, and the Supplements date header on a
+  past day.
 - **Leftovers:** the "See the numbers" cards have the card corners, a failed
   pattern search no longer empties the Insights notes (it is logged), and the
   duration dial repaints when light or dark changes.
@@ -240,14 +242,16 @@ Differences from the plan:
 - **The cycle card puts its mark above the words** on half a row.
 - **The all-done banner's 100% and the sleep score pill are plain ink**, not an
   accent.
-- **Apply-lighter's button is filled**, like the coach and brief buttons.
 - **An in-progress session is the training orange**, so it differs from a
   half-done one.
 - **Steps also fixes three cut-offs** found in the renders (the RPE heading and
   chip, "RPE 10", the hourly subtitle), and an active fast's start and target
   times wrap.
 - **Supplements stays purple**, though Home's supplement tracker is green.
-- **Looked at in rendered images, day and night.** Not yet seen on a phone.
+- **The review found the first coach button change did nothing**; the cause was
+  a paper override in `coach_line_card.dart`, now removed.
+- **Looked at in rendered images, day and night**, before the review fixes, which
+  are tested in code only. Not yet seen on a phone.
 
 ## How this fits the existing plans
 
