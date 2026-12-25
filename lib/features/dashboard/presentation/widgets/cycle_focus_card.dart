@@ -101,8 +101,9 @@ class CycleFocusCard extends ConsumerWidget {
             fontWeight: FontWeight.w600,
           ),
         );
-        final body = Column(
+        Widget body(int adviceLines) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             // Sage draws the text larger, so both rows may break in two.
             if (sage)
@@ -127,7 +128,7 @@ class CycleFocusCard extends ConsumerWidget {
                 color: AppColors.onSurfaceVariant,
                 height: 1.3,
               ),
-              maxLines: 2,
+              maxLines: adviceLines,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 6),
@@ -145,31 +146,51 @@ class CycleFocusCard extends ConsumerWidget {
               Row(children: [status, const Spacer(), track]),
           ],
         );
-        final beside = Row(
+        Widget beside(int adviceLines) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             mark,
             const SizedBox(width: 14),
-            Expanded(child: body),
+            Expanded(child: body(adviceLines)),
           ],
         );
+
+        final big = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.15;
 
         return dashboardCard(
           accent: phaseColor,
           block: HxBlock.sand,
           onTap: () => context.push(AppRoutes.cycle),
           padding: const EdgeInsets.all(20),
-          // On half a row the mark leaves no room for words beside it.
           child: sage
               ? LayoutBuilder(
-                  builder: (context, constraints) => constraints.maxWidth < 220
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [mark, const SizedBox(height: 10), body],
-                        )
-                      : beside,
+                  builder: (context, box) {
+                    final stacked = box.hasBoundedHeight;
+                    final lines = stacked && big ? 1 : 2;
+                    // On half a row the mark leaves no room for words beside
+                    // it.
+                    final content = box.maxWidth < 220
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              mark,
+                              const SizedBox(height: 10),
+                              body(lines),
+                            ],
+                          )
+                        : beside(lines);
+                    if (!stacked) return content;
+                    // A stack has a fixed height: shrink rather than
+                    // overflow it.
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(width: box.maxWidth, child: content),
+                    );
+                  },
                 )
-              : beside,
+              : beside(2),
         );
       },
     );

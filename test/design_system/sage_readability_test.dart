@@ -73,6 +73,35 @@ final _cycle = <Override>[
   ),
 ];
 
+/// The longest advice the app gives.
+const _lutealAdvice =
+    'Progesterone rises, increasing body temperature and metabolic demand. '
+    'Emphasize steady-state cardio, moderate resistance, and active recovery.';
+
+List<Override> _luteal({required bool manual}) => [
+  cycleAdjustmentProvider.overrideWith(
+    (ref) async => CycleAdjustmentResult(
+      phase: CyclePhase.luteal,
+      volumeFactor: 0.85,
+      statusLabel: manual
+          ? 'MANUAL OVERRIDE (VOLUME -15%)'
+          : 'VOLUME REDUCED 15%',
+      trainingRecommendation: _lutealAdvice,
+      nutritionRecommendation: '',
+      dayOfCycle: 20,
+      totalCycleDays: 28,
+      daysUntilNextPeriod: 8,
+      isManualOverride: manual,
+    ),
+  ),
+];
+
+/// A box that shrinks the cycle card to fit its slot.
+Finder _shrinker() => find.ancestor(
+  of: find.text(_lutealAdvice),
+  matching: find.byType(FittedBox),
+);
+
 void _expectWhole(WidgetTester t, String text) {
   final p = t.renderObject<RenderParagraph>(find.text(text));
   expect(p.didExceedMaxLines, isFalse, reason: '"$text" is cut off');
@@ -292,6 +321,66 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('the cycle card fits its stack, $b', (t) async {
+      for (final manual in [false, true]) {
+        for (final width in [260.0, 300.0, 312.0, 330.0, 345.0]) {
+          for (final scale in [1.0, 1.15, 1.3, 2.0]) {
+            await pumpCard(
+              t,
+              const CycleFocusCard(),
+              overrides: _luteal(manual: manual),
+              brightness: b,
+              width: width,
+              // A stack of cards has a fixed height.
+              height: 184,
+              textScale: scale,
+            );
+            final at = '$width px at $scale, manual $manual';
+
+            expect(t.takeException(), isNull, reason: at);
+            expect(
+              t.widget<Text>(find.text(_lutealAdvice)).maxLines,
+              scale > 1.15 ? 1 : 2,
+              reason: at,
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('the cycle card outside a stack keeps two lines, $b', (
+      t,
+    ) async {
+      await pumpCard(
+        t,
+        const CycleFocusCard(),
+        overrides: _luteal(manual: false),
+        brightness: b,
+        width: 345,
+        textScale: 1.3,
+      );
+
+      expect(t.takeException(), isNull);
+      expect(t.widget<Text>(find.text(_lutealAdvice)).maxLines, 2);
+      expect(_shrinker(), findsNothing);
+    });
+
+    testWidgets('the standard cycle card is as it was, $b', (t) async {
+      await pumpCard(
+        t,
+        const CycleFocusCard(),
+        design: HxDesign.standard,
+        overrides: _luteal(manual: false),
+        brightness: b,
+        width: 345,
+        height: 184,
+      );
+      t.takeException();
+
+      expect(t.widget<Text>(find.text(_lutealAdvice)).maxLines, 2);
+      expect(_shrinker(), findsNothing);
+    });
 
     testWidgets('the calendar title is whole, $b', (t) async {
       await pumpCard(
