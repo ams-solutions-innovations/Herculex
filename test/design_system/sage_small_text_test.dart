@@ -20,7 +20,11 @@ import 'package:herculex/features/buddy/domain/gym_buddy_social.dart';
 import 'package:herculex/features/buddy/presentation/gym_buddy_hub_view.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_subject_card.dart';
+import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/presentation/dashboard_widgets.dart';
 import 'package:herculex/features/programs/presentation/widgets/day_column_card.dart';
+import 'package:herculex/features/steps/application/steps_providers.dart';
+import 'package:herculex/features/steps/domain/step_record.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/views/micro_workouts_view.dart';
@@ -372,6 +376,33 @@ void main() {
 
       expect(find.text('Vacation'), findsOneWidget);
       expect(dimTexts(t, find.byType(DayColumnCard), hx.background), isEmpty);
+    });
+
+    testWidgets('the steps value reads on its tile, $b', (t) async {
+      await pumpCard(
+        t,
+        const StepsDashboardCard(),
+        brightness: b,
+        overrides: [
+          todayStepsProvider.overrideWith(
+            (ref) => Stream.value(
+              const StepRecord(
+                dateIso: '2026-12-25',
+                stepCount: 6420,
+                goal: 9000,
+                distanceKm: 4,
+                activeKcal: 200,
+                activeMinutes: 40,
+              ),
+            ),
+          ),
+          stepGoalProvider.overrideWith((ref) => 9000),
+        ],
+      );
+      final tile = (b == Brightness.dark ? HxBlocks.night : HxBlocks.day).body;
+
+      expect(find.text('6,420'), findsOneWidget);
+      expect(dimTexts(t, find.byType(StepsDashboardCard), tile), isEmpty);
     });
 
     testWidgets('the mini workouts screen reads, $b', (t) async {

@@ -70,7 +70,7 @@ them.
 
 ## Sage leftovers (Simplified design)
 
-What is left after S7 (2026-12-24). Each was looked at and left for the reason
+What is left after S9 (2026-12-25). Each was looked at and left for the reason
 given.
 
 - **The colour guard accepts any `fixed-colour` reason**, and only
@@ -100,17 +100,18 @@ given.
   2.0**, in both designs.
 - **Bedtime pattern cards draw "earlier" and "later" as bars of the same
   direction**; only the labels say which. It needs a new chart design.
-- **The day-Sage orange is 3.3:1 on a card** and is still small text in the Gym
-  Buddy hub, Trends ("THIS WEEK"), the top three record ranks and the Home steps
-  value. A palette choice from S4b; `hxInk` fixes a single use.
-- **`AppColors.tertiary` is about 2.4:1 in day Sage** and is used as text for a
-  rest or vacation day and an empty session (`day_column_card.dart`,
-  `day_detail_sheet.dart`).
-- **A very long mini workout name still ends in "…"** after two lines (46
-  characters on a narrow phone or at large text).
-- **The cycle card in a 184 px stack overflows at the bottom** at text scale 1.3
-  (1 px at 330 px wide, 34 px at 300 px). Before S7 it overflowed further,
-  sideways.
+- **The day-Sage orange is 3.3:1 on a card.** S9 printed the small words it
+  found in ink (`context.hxTextOn`) and darkened the fill under white words
+  (`context.hxTrainingFill`). The sweep was by search, so a colour passed
+  through a variable may still be missed. Other white-on-orange buttons outside
+  Gym Buddy and Mini Workouts were not looked for.
+- **`AppColors.tertiary` is under 4.5:1 on tinted tiles** (2.8 to 4.3) since S9
+  darkened it for cards and the page. Words on a tile should use
+  `hx.secondary`.
+- **The Mini Workouts card header overflows by 22 px** at 260 px wide (a 320 pt
+  phone) and text scale 1.3.
+- **The Gym Buddy "Lifts comparison" header row may be a few px too wide** on a
+  390 pt phone: it has no flexible child.
 - **The scanner's `fixed-colour` region wraps the whole `build`** in
   `buddy_join_scanner_view.dart`, so a new literal there would not be caught.
 - **The old trend and correlation sentences word links as causes** ("the sleep
