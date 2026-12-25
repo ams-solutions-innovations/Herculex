@@ -287,8 +287,12 @@ class MiniWorkoutsCard extends ConsumerWidget {
                       color: hx.onSurface,
                       decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
-                    maxLines: context.hxLook.tintedCards ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
+                    // Sage shows the whole name. An ellipsis with no
+                    // maxLines would cut it at one line, so it has neither.
+                    maxLines: context.hxLook.tintedCards ? null : 1,
+                    overflow: context.hxLook.tintedCards
+                        ? null
+                        : TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 1),
                   Text(
