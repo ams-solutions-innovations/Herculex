@@ -7,6 +7,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/cns_trends.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
+import 'package:herculex/features/dashboard/application/home_greeting_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
@@ -74,6 +75,7 @@ ProviderContainer container({
       todaysScheduledWorkoutsProvider.overrideWith(
         (ref) => Stream.value(<TodaysScheduledWorkout>[]),
       ),
+      trainedOnProvider.overrideWith((ref, day) => Stream.value(false)),
       ...overrides,
     ],
   );

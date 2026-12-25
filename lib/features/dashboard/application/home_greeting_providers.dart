@@ -1,13 +1,38 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/dashboard/domain/home_greeting.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
+
+/// Whether a workout was finished on [day], planned or not: one added from the
+/// health store or logged on the spot counts. Mini workouts do not; a set of
+/// push-ups leaves a rest day a rest day.
+Stream<bool> watchTrainedOn(AppDatabase db, DateTime day) =>
+    (db.select(db.workoutSessions)
+          ..where(
+            (t) =>
+                t.endedAt.isNotNull() &
+                t.deletedAt.isNull() &
+                t.microWorkoutId.isNull() &
+                t.startedAt.isBiggerOrEqualValue(day) &
+                t.startedAt.isSmallerThanValue(day.addDays(1)),
+          )
+          ..limit(1))
+        .watch()
+        .map((rows) => rows.isNotEmpty)
+        .distinct();
+
+final trainedOnProvider = StreamProvider.autoDispose.family<bool, DateTime>(
+  (ref, day) => watchTrainedOn(ref.watch(appDatabaseProvider), day),
+);
 
 /// What the Home card is written from, read out of providers the app already
 /// has. A loading or failed source counts as "no data" for its field: this
@@ -46,6 +71,7 @@ final homeGreetingInputProvider = Provider.autoDispose<HomeGreetingInput>((
           .where((w) => !(w.programDay?.isRest ?? false))
           .toList();
   final pending = scheduled.where((w) => !w.isDone).firstOrNull;
+  final trained = ref.watch(trainedOnProvider(today)).valueOrNull ?? false;
 
   final remaining = ref.watch(remainingCaloriesProvider);
   final targets =
@@ -62,7 +88,7 @@ final homeGreetingInputProvider = Provider.autoDispose<HomeGreetingInput>((
     sleepMinutes: sleepMinutes,
     readiness: readiness,
     plannedWorkout: pending?.title,
-    workoutDone: pending == null && scheduled.any((w) => w.isDone),
+    workoutDone: pending == null && (trained || scheduled.any((w) => w.isDone)),
     kcalLeft: remaining?.remaining,
     proteinLeftG: proteinLeft,
   );
