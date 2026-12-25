@@ -122,7 +122,9 @@ void main() {
       final rows = await sets();
       expect(rows.map((s) => s.reps), [8, 6]);
       expect(rows.every((s) => s.isCompleted), isTrue);
-      expect(rows.every((s) => s.completedAt == null), isTrue);
+      // Recovery and weekly figures skip a set without a time.
+      final end = start.add(const Duration(minutes: 40));
+      expect(rows.map((s) => s.completedAt), [end, end]);
       final row = await session(id);
       expect(row.name, 'Running');
       expect(row.endedAt, start.add(const Duration(minutes: 40)));
@@ -139,6 +141,31 @@ void main() {
 
     expect(await sets(), isEmpty);
     expect(await db.select(db.workoutExercises).get(), isEmpty);
-    expect((await session(id)).endedAt, isNotNull);
+    final row = await session(id);
+    expect(row.endedAt, isNotNull);
+    expect(row.caloriesBurned, isNull);
+  });
+
+  // "0 kcal" would read as a measurement; nothing was measured.
+  test('without typed calories or sets, none are stored', () async {
+    final id = await log();
+
+    expect((await session(id)).caloriesBurned, isNull);
+  });
+
+  test('ticking filled sets leaves the empty ones to the editor', () async {
+    final id = await log();
+    final we = await exerciseIn(id);
+    await set(we, 0, reps: 8);
+    await set(we, 1);
+
+    await repo.tickFilledSets(id);
+
+    final rows = await sets();
+    expect(rows.map((s) => s.isCompleted), [true, false]);
+    expect(rows.map((s) => s.completedAt), [
+      start.add(const Duration(minutes: 40)),
+      null,
+    ]);
   });
 }

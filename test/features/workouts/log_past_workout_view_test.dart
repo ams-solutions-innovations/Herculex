@@ -149,6 +149,44 @@ void main() {
     await t.pump(const Duration(seconds: 8));
   });
 
+  // iOS may end an app in the background without asking it again.
+  testWidgets('filled sets count already when the app is left', (t) async {
+    await open(t);
+    await t.ensureVisible(find.text('Add exercises and sets'));
+    await t.tap(find.text('Add exercises and sets'));
+    await settle(t);
+    final row = (await complete(t, saved())).single;
+
+    final repo = WorkoutsRepository(db, FakeClock(now));
+    final exercise = await complete(
+      t,
+      (db.select(db.exerciseCatalog)..limit(1)).getSingle(),
+    );
+    final added = await complete(
+      t,
+      repo.addExerciseToSession(sessionId: row.id, exerciseId: exercise.id),
+    );
+    await complete(
+      t,
+      repo.addSet(workoutExerciseId: added, weightKg: 60, reps: 8),
+    );
+    await settle(t);
+
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await settle(t);
+    final sets = await complete(t, db.select(db.setEntries).get());
+    expect(sets.where((s) => s.reps == 8).single.isCompleted, isTrue);
+
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.tap(find.text('Done'));
+    await untilClosed(t);
+    // Reading back also lets the closing writes finish before the teardown.
+    final closed = await complete(t, db.select(db.setEntries).get());
+    expect(closed.single.completedAt, row.endedAt);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 8));
+  });
+
   // Distance has no save on focus loss: the field saves as it leaves the
   // screen, which is after the editor has already been popped.
   testWidgets('a distance typed just before swiping back is kept', (t) async {

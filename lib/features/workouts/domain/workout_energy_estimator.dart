@@ -129,7 +129,13 @@ abstract final class WorkoutEnergyEstimator {
       profile: profile,
       bodyFatPercent: bodyFatPercent,
     );
-    final inferred = sets.any((s) => s.set.completedAt == null);
+    // Sets all dated at the session's own end were filled in afterwards (a
+    // logged or imported workout): those times say nothing about the order.
+    final datedAfterwards =
+        sets.length > 1 &&
+        sets.every((s) => s.set.completedAt == s.session.endedAt);
+    final inferred =
+        datedAfterwards || sets.any((s) => s.set.completedAt == null);
     sets.sort((a, b) {
       if (!inferred) return a.set.completedAt!.compareTo(b.set.completedAt!);
       final byExercise = a.workoutExercise.orderIndex.compareTo(

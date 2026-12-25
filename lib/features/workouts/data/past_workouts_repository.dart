@@ -12,7 +12,7 @@ class PastWorkoutsRepository {
   final WorkoutsRepository _workouts;
 
   /// Writes the session already finished, so it never shows up as the live
-  /// one. Without [caloriesKcal] the usual estimate is stored.
+  /// one.
   Future<int> log({
     required WorkoutStyle style,
     required DateTime startedAt,
@@ -37,6 +37,7 @@ class PastWorkoutsRepository {
         endedAt: endedAt,
         caloriesBurned: caloriesKcal,
       );
+      if (caloriesKcal == null) await _leaveCaloriesOpen(id);
     } catch (_) {
       // Whoever retries must not end up with the workout twice.
       await _workouts.deleteSession(id);
@@ -45,23 +46,17 @@ class PastWorkoutsRepository {
     return id;
   }
 
-  /// Closes the editor's work on a logged workout.
+  /// Counts every set with a value as done, dated to the end of the workout.
   ///
-  /// Nobody ticks off the sets of a workout that is over, so every set with a
-  /// value counts as done; empty ones are dropped. Set times are cleared: a
-  /// tick made today would put the set on the wrong day.
-  Future<void> closeExercises(int sessionId, {int? caloriesKcal}) async {
-    final session = await (_db.select(
-      _db.workoutSessions,
-    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
-    final endedAt = session?.endedAt;
+  /// Nobody ticks off the sets of a workout that is over, and a tick made
+  /// today would put a set on the wrong day. Recovery and weekly figures skip
+  /// a set without a time.
+  Future<void> tickFilledSets(int sessionId) async {
+    final endedAt = (await _session(sessionId))?.endedAt;
     if (endedAt == null) return;
-    final exerciseIds = _db.selectOnly(_db.workoutExercises)
-      ..addColumns([_db.workoutExercises.id])
-      ..where(_db.workoutExercises.sessionId.equals(sessionId));
     await (_db.update(_db.setEntries)..where(
           (s) =>
-              s.workoutExerciseId.isInQuery(exerciseIds) &
+              _inSession(s, sessionId) &
               (s.reps.isBiggerThanValue(0) |
                   s.durationSeconds.isBiggerThanValue(0) |
                   s.distanceM.isBiggerThanValue(0) |
@@ -69,12 +64,40 @@ class PastWorkoutsRepository {
         ))
         .write(const SetEntriesCompanion(isCompleted: Value(true)));
     await (_db.update(_db.setEntries)
-          ..where((s) => s.workoutExerciseId.isInQuery(exerciseIds)))
-        .write(const SetEntriesCompanion(completedAt: Value(null)));
+          ..where((s) => _inSession(s, sessionId) & s.isCompleted.equals(true)))
+        .write(SetEntriesCompanion(completedAt: Value(endedAt)));
+  }
+
+  /// Closes the editor's work on a logged workout: empty sets are dropped.
+  Future<void> closeExercises(int sessionId, {int? caloriesKcal}) async {
+    final endedAt = (await _session(sessionId))?.endedAt;
+    if (endedAt == null) return;
+    await tickFilledSets(sessionId);
     await _workouts.endSession(
       sessionId,
       endedAt: endedAt,
       caloriesBurned: caloriesKcal,
     );
+    if (caloriesKcal == null) await _leaveCaloriesOpen(sessionId);
   }
+
+  /// Without a single set there is nothing to estimate from, and "0 kcal"
+  /// would read as a measurement.
+  Future<void> _leaveCaloriesOpen(int sessionId) async {
+    final sets = await (_db.select(
+      _db.setEntries,
+    )..where((s) => _inSession(s, sessionId))).get();
+    if (sets.isEmpty) await _workouts.updateSessionCalories(sessionId, null);
+  }
+
+  Future<WorkoutSessionData?> _session(int id) => (_db.select(
+    _db.workoutSessions,
+  )..where((s) => s.id.equals(id))).getSingleOrNull();
+
+  Expression<bool> _inSession($SetEntriesTable set, int sessionId) =>
+      set.workoutExerciseId.isInQuery(
+        _db.selectOnly(_db.workoutExercises)
+          ..addColumns([_db.workoutExercises.id])
+          ..where(_db.workoutExercises.sessionId.equals(sessionId)),
+      );
 }

@@ -159,6 +159,22 @@ void main() {
     },
   );
 
+  // A logged or imported workout: every set carries the session's end.
+  test('sets all dated at the session end count as untimed', () {
+    final end = start.add(const Duration(hours: 1));
+    final sets = [
+      for (final id in [1, 2])
+        entry(id: id, atSeconds: 3600, sessionEndedAt: end),
+    ];
+
+    final result = estimate(sets);
+
+    expect(result.inferredTiming, isTrue);
+    expect(result.workSeconds, 60);
+    // Still true while History is making the workout longer.
+    expect(estimate(sets, seconds: 7200).workSeconds, 60);
+  });
+
   test('negative or absent work cannot create a calorie estimate', () {
     expect(estimate([entry(reps: -5)]).workKcal, 0);
     expect(estimate([entry(metric: 'time', duration: -10)]).workKcal, 0);

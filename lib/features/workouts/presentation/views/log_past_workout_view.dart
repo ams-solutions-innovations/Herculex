@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/past_workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/past_workout.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
@@ -134,7 +137,7 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
     var closed = true;
     if (addExercises) {
       try {
-        await _editExercises(navigator, id);
+        await _editExercises(navigator, repo, id);
         await repo.closeExercises(id, caloriesKcal: kcal);
       } catch (_) {
         closed = false;
@@ -153,7 +156,11 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
 
   /// Opens the editor History uses and returns once it has left the screen: its
   /// fields save as they are taken down, which is after the pop.
-  Future<void> _editExercises(NavigatorState navigator, int sessionId) async {
+  Future<void> _editExercises(
+    NavigatorState navigator,
+    PastWorkoutsRepository repo,
+    int sessionId,
+  ) async {
     final session = await ref
         .read(workoutsRepositoryProvider)
         .watchSession(sessionId)
@@ -162,8 +169,16 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
       builder: (_) =>
           Scaffold(body: ActiveWorkoutView(session: session, isEditMode: true)),
     );
-    await navigator.push(editor);
-    await editor.completed;
+    // iOS may end an app in the background without asking it again.
+    final leaving = AppLifecycleListener(
+      onInactive: () => unawaited(repo.tickFilledSets(sessionId)),
+    );
+    try {
+      await navigator.push(editor);
+      await editor.completed;
+    } finally {
+      leaving.dispose();
+    }
   }
 
   @override
@@ -230,7 +245,7 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
           decoration: const InputDecoration(
             labelText: 'Calories (optional)',
             suffixText: 'kcal',
-            helperText: 'Left empty, Herculex estimates it.',
+            helperText: 'Left empty, it is estimated from your sets.',
           ),
         ),
         if (_problem != null) ...[
@@ -260,8 +275,8 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
         ),
         const SizedBox(height: HxSpace.x2),
         Text(
-          'This saves the workout and opens the editor. Every set you leave '
-          'there counts as done.',
+          'This saves the workout and opens the editor. Every set you give '
+          'reps, time or distance counts as done.',
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
           textAlign: TextAlign.center,
         ),

@@ -36,8 +36,13 @@ ResolvedSet entry({
   bool completed = true,
   bool warmup = false,
   int? atSeconds = 60,
+  DateTime? sessionEndedAt,
 }) => ResolvedSet(
-  session: WorkoutSessionData(id: sessionId, startedAt: start),
+  session: WorkoutSessionData(
+    id: sessionId,
+    startedAt: start,
+    endedAt: sessionEndedAt,
+  ),
   workoutExercise: WorkoutExerciseData(
     id: id,
     sessionId: sessionId,
