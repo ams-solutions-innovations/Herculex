@@ -83,6 +83,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('Log past workout'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('history-month-December 2026')),

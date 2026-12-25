@@ -41,6 +41,7 @@ void main() {
     );
     expect(find.text('Quick workout'), findsOneWidget);
     expect(find.text('Gym Buddy'), findsOneWidget);
+    expect(find.text('Log past workout'), findsOneWidget);
   });
 
   testWidgets('on the web there is no way to start a workout from the menu', (
@@ -50,6 +51,7 @@ void main() {
     expect(find.text('Quick workout'), findsNothing);
     expect(find.text('Gym Buddy'), findsNothing);
     // Logging stays.
+    expect(find.text('Log past workout'), findsOneWidget);
     expect(find.text('Log food'), findsOneWidget);
     expect(find.text('Log weight'), findsOneWidget);
     expect(find.text('Start Quick Fast'), findsOneWidget);

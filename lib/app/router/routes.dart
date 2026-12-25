@@ -81,6 +81,9 @@ abstract final class AppRoutes {
   static const workoutImport = '/workout-import';
   static const workoutScan = '/workout-scan';
 
+  // A workout that already happened, typed in by hand
+  static const logWorkout = '/log-workout';
+
   // The month view behind the Home calendar card
   static const workoutCalendar = '/workout-calendar';
 

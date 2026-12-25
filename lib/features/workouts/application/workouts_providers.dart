@@ -14,6 +14,7 @@ import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/workouts/data/exercise_ergonomics_repository.dart';
 import 'package:herculex/features/workouts/data/media_sync_service.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
+import 'package:herculex/features/workouts/data/past_workouts_repository.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 import 'package:herculex/features/workouts/data/template_supersets_repository.dart';
@@ -57,6 +58,13 @@ final workoutsRepositoryProvider = Provider<WorkoutsRepository>((ref) {
     },
   );
 });
+
+final pastWorkoutsRepositoryProvider = Provider<PastWorkoutsRepository>(
+  (ref) => PastWorkoutsRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(workoutsRepositoryProvider),
+  ),
+);
 
 final workoutEnergyServiceProvider = Provider<WorkoutEnergyService>((ref) {
   return WorkoutEnergyService(

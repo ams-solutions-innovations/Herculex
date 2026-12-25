@@ -5,10 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/night_switch.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/insights_routes.dart';
-import 'package:herculex/app/router/settings_routes.dart';
 import 'package:herculex/app/router/phone_gate.dart';
 import 'package:herculex/app/router/rail_tool_page.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/app/router/settings_routes.dart';
 import 'package:herculex/core/error/app_error_view.dart';
 import 'package:herculex/core/error/error_log_view.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
@@ -83,6 +83,7 @@ import 'package:herculex/features/workout_import/presentation/workout_import_vie
 import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/presentation/views/exercise_details_view.dart';
 import 'package:herculex/features/workouts/presentation/views/exercise_library_view.dart';
+import 'package:herculex/features/workouts/presentation/views/log_past_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/views/micro_workouts_view.dart';
 import 'package:herculex/features/workouts/presentation/views/planned_workout_preview_view.dart';
 import 'package:herculex/features/workouts/presentation/views/set_types_guide_view.dart';
@@ -411,6 +412,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.workoutImport,
         builder: (_, _) => const WorkoutImportView(),
+      ),
+      GoRoute(
+        path: AppRoutes.logWorkout,
+        builder: (_, _) => const LogPastWorkoutView(),
       ),
       GoRoute(
         path: AppRoutes.workoutScan,

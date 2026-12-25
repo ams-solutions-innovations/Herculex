@@ -27,6 +27,7 @@ import 'package:herculex/features/workouts/presentation/views/active_workout_vie
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:herculex/features/workouts/presentation/views/templates_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/history_month_slivers.dart';
+import 'package:herculex/features/workouts/presentation/widgets/log_past_workout_button.dart';
 import 'package:herculex/features/workouts/presentation/widgets/session_tile.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
@@ -561,7 +562,17 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                         slivers: [
                           const SliverToBoxAdapter(child: SizedBox(height: 8)),
                           if (_deleteMode)
-                            HistoryDeleteHeading(onDone: _exitDeleteMode),
+                            HistoryDeleteHeading(onDone: _exitDeleteMode)
+                          else
+                            const SliverToBoxAdapter(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 16),
+                                  child: LogPastWorkoutButton(),
+                                ),
+                              ),
+                            ),
                           ...historyMonthSlivers(
                             months: months,
                             rows: (month) {
@@ -618,6 +629,8 @@ class _RecentTabState extends ConsumerState<_RecentTab> {
                                   ),
                                 ),
                                 const Spacer(),
+                                const LogPastWorkoutButton(),
+                                const SizedBox(width: 8),
                                 if (canStart)
                                   FilledButton.tonalIcon(
                                     onPressed: () =>
@@ -859,6 +872,8 @@ class _DesktopStarterDashboard extends ConsumerWidget {
             subtitle: 'Structured periodization blocks with scheduled splits.',
             onTap: () => onSelectTab?.call(2),
           ),
+          const SizedBox(height: 10),
+          const Center(child: LogPastWorkoutButton()),
         ],
       ),
     );
@@ -1703,6 +1718,8 @@ class _MobileEmptySessions extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        const Center(child: LogPastWorkoutButton()),
       ],
     );
   }

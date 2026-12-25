@@ -127,6 +127,14 @@ class QuickAddMenuState extends ConsumerState<QuickAddMenu>
                 .startSession(gymId: gym.gymId);
           }),
         ),
+      _QuickAddItem(
+        icon: Icons.history_rounded,
+        label: 'Log past workout',
+        accent: hx.domainTraining,
+        onTap: () => _run((ctx, ref) async {
+          ctx.push(AppRoutes.logWorkout);
+        }),
+      ),
       // Joining a session scans a QR code with the phone; not on the web.
       if (caps.isNative)
         _QuickAddItem(
