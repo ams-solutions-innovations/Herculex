@@ -51,7 +51,18 @@ class _ThisWeekHero extends ConsumerWidget {
                         Text(
                           'THIS WEEK',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: hx.domainTraining,
+                            // The chip sits on a washed card, so at night
+                            // the orange needs lifting.
+                            color: context.hxInk(
+                              context.hxTextOn(hx.domainTraining),
+                              tint: 0.15,
+                              on: Color.alphaBlend(
+                                hx.domainTraining.withValues(
+                                  alpha: hx.isDark ? 0.16 : 0.12,
+                                ),
+                                hx.surfaceContainerLowest,
+                              ),
+                            ),
                             letterSpacing: 1.2,
                             fontWeight: FontWeight.w800,
                           ),

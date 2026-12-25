@@ -48,6 +48,15 @@ void main() {
     }
   });
 
+  testWidgets('training orange is ink as text in day sage only', (t) async {
+    final day = await _contextFor(t, Brightness.light, design: HxDesign.sage);
+    expect(day.hxTextOn(day.hx.domainTraining), day.hx.onSurface);
+    final night = await _contextFor(t, Brightness.dark, design: HxDesign.sage);
+    expect(night.hxTextOn(night.hx.domainTraining), night.hx.domainTraining);
+    final std = await _contextFor(t, Brightness.light);
+    expect(std.hxTextOn(std.hx.domainTraining), std.hx.domainTraining);
+  });
+
   testWidgets('sage takes the palette colour', (tester) async {
     final day = await _contextFor(
       tester,

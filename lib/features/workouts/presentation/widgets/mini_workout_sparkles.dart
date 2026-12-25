@@ -240,7 +240,7 @@ class _MiniWorkoutCheckButtonState extends State<MiniWorkoutCheckButton>
                       ? Text(
                           '+1',
                           style: TextStyle(
-                            color: primaryColor,
+                            color: context.hxTextOn(hx.domainTraining),
                             fontWeight: FontWeight.bold,
                             fontSize: widget.size * 0.36,
                           ),

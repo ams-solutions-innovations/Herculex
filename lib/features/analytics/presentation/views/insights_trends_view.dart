@@ -150,7 +150,7 @@ class _Group extends StatelessWidget {
         Text(
           name,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: color,
+            color: context.hxTextOn(color),
             letterSpacing: 1,
             fontWeight: FontWeight.w800,
           ),

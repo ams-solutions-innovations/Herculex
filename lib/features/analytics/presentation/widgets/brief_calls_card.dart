@@ -42,7 +42,7 @@ class _CallCard extends StatelessWidget {
           Text(
             name.toUpperCase(),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
+              color: context.hxTextOn(color),
               letterSpacing: 1,
               fontWeight: FontWeight.w800,
             ),

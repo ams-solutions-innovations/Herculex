@@ -263,7 +263,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                               ? FontWeight.bold
                               : FontWeight.normal,
                           color: isCurrentDay
-                              ? hx.domainTraining
+                              ? context.hxTextOn(hx.domainTraining)
                               : hx.onSurfaceVariant,
                         ),
                       ),

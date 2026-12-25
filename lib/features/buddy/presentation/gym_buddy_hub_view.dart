@@ -123,7 +123,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
             Text(
               'Dream Physique',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: hx.domainTraining,
+                color: context.hxTextOn(hx.domainTraining),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -220,7 +220,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   '$percent%',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: hx.domainTraining,
+                    color: context.hxTextOn(hx.domainTraining),
                   ),
                 ),
                 if (profile.currentWeightKg != null &&
@@ -592,7 +592,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                         fontWeight: FontWeight.bold,
                         color: sorted[i].isUser
                             ? hx.primary
-                            : hx.domainTraining,
+                            : context.hxTextOn(hx.domainTraining),
                       ),
                     ),
                   ],
@@ -902,7 +902,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   '${item.weightKg.toStringAsFixed(1)} kg',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: hx.domainTraining,
+                    color: context.hxTextOn(hx.domainTraining),
                   ),
                 ),
               ],
@@ -1583,7 +1583,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                           : weightFmt.format(entry.value),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: ctx.hx.domainTraining,
+                        color: ctx.hxTextOn(ctx.hx.domainTraining),
                       ),
                     ),
                   ],

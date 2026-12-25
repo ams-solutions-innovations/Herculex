@@ -14,6 +14,7 @@ import 'package:herculex/features/analytics/application/analytics_providers.dart
 import 'package:herculex/features/analytics/application/daily_brief_providers.dart';
 import 'package:herculex/features/analytics/application/insight_notes_providers.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/daily_brief_composer.dart';
+import 'package:herculex/features/analytics/domain/insights_week_summary.dart';
 import 'package:herculex/features/analytics/presentation/views/insights_trends_view.dart';
 import 'package:herculex/features/coach/application/coach_providers.dart';
 import 'package:herculex/features/coach/domain/coach_day.dart';
@@ -76,6 +77,78 @@ void _expectWhole(WidgetTester t, String text) {
   final p = t.renderObject<RenderParagraph>(find.text(text));
   expect(p.didExceedMaxLines, isFalse, reason: '"$text" is cut off');
 }
+
+/// The Trends screen with a day of brief data and every chart still loading.
+Future<void> _pumpTrends(
+  WidgetTester t, {
+  required HxDesign design,
+  Brightness brightness = Brightness.light,
+  Size size = const Size(390, 6000),
+  InsightsWeekSummary? week,
+}) async {
+  final (oldBrightness, oldDesign) = (AppColors.brightness, AppColors.design);
+  AppColors.brightness = brightness;
+  AppColors.design = design;
+  addTearDown(() {
+    AppColors.brightness = oldBrightness;
+    AppColors.design = oldDesign;
+  });
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  t.view.physicalSize = size;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final inputs = fullDay();
+  Future<T> never<T>() => Completer<T>().future;
+
+  await t.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        clockProvider.overrideWithValue(FakeClock(now)),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        dailyBriefInputsProvider.overrideWith((ref) async => inputs),
+        dailyBriefProvider.overrideWith(
+          (ref) async => composeDailyBrief(inputs),
+        ),
+        insightNotesProvider.overrideWith((ref) => never()),
+        insightsWeekSummaryProvider.overrideWith(
+          (ref) => week == null ? never() : Future.value(week),
+        ),
+        recoveryV3Provider.overrideWith((ref) => never()),
+        recoveryWarningsProvider.overrideWith((ref) => never()),
+        cnsTrendsProvider.overrideWith((ref) => never()),
+        topOneRmsProvider.overrideWith((ref) => never()),
+        weeklyTonnageProvider.overrideWith((ref) => never()),
+        pushPullBalanceProvider.overrideWith((ref) => never()),
+        sleepVsRpeProvider.overrideWith((ref) => never()),
+        hrVsTonnageProvider.overrideWith((ref) => never()),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.buildTheme(
+          brightness,
+          AppColorTheme.classicBlue,
+          design,
+        ),
+        themeAnimationDuration: Duration.zero,
+        home: const InsightsTrendsView(),
+      ),
+    ),
+  );
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+const _week = InsightsWeekSummary(
+  sessions: 3,
+  tonnageKg: 1000,
+  lastWeekTonnageKg: 900,
+  readiness: 0.8,
+  leastRecoveredMuscle: null,
+  leastRecoveredScore: null,
+  advice: 'Train as planned.',
+);
 
 void main() {
   for (final b in Brightness.values) {
@@ -237,54 +310,50 @@ void main() {
     });
   }
 
+  for (final b in Brightness.values) {
+    final hx = paletteOf(HxDesign.sage, b);
+
+    testWidgets('the Trends headings read, $b', (t) async {
+      await _pumpTrends(t, design: HxDesign.sage, brightness: b);
+
+      for (final heading in ['TRAINING', 'BODY']) {
+        final color = t.widget<Text>(find.text(heading)).style!.color!;
+        expect(
+          contrastOf(color, hx.background),
+          greaterThanOrEqualTo(4.5),
+          reason: heading,
+        );
+      }
+    });
+
+    testWidgets('the Trends week chip reads on a wide screen, $b', (t) async {
+      await _pumpTrends(
+        t,
+        design: HxDesign.sage,
+        brightness: b,
+        size: const Size(900, 6000),
+        week: _week,
+      );
+
+      // The chip's wash over the hero card's wash.
+      final card = Color.alphaBlend(
+        hx.domainTraining.withValues(alpha: hx.isDark ? 0.16 : 0.12),
+        hx.surfaceContainerLowest,
+      );
+      final chip = Color.alphaBlend(
+        hx.domainTraining.withValues(alpha: 0.15),
+        card,
+      );
+      final color = t.widget<Text>(find.text('THIS WEEK')).style!.color!;
+      expect(contrastOf(color, chip), greaterThanOrEqualTo(4.5));
+    });
+  }
+
   for (final design in [HxDesign.sage, HxDesign.standard]) {
     testWidgets('"See the numbers" cards have the card corners, $design', (
       t,
     ) async {
-      final oldDesign = AppColors.design;
-      AppColors.design = design;
-      addTearDown(() => AppColors.design = oldDesign);
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      t.view.physicalSize = const Size(390, 6000);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      final inputs = fullDay();
-      Future<T> never<T>() => Completer<T>().future;
-
-      await t.pumpWidget(
-        ProviderScope(
-          overrides: [
-            clockProvider.overrideWithValue(FakeClock(now)),
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            dailyBriefInputsProvider.overrideWith((ref) async => inputs),
-            dailyBriefProvider.overrideWith(
-              (ref) async => composeDailyBrief(inputs),
-            ),
-            insightNotesProvider.overrideWith((ref) => never()),
-            insightsWeekSummaryProvider.overrideWith((ref) => never()),
-            recoveryV3Provider.overrideWith((ref) => never()),
-            recoveryWarningsProvider.overrideWith((ref) => never()),
-            cnsTrendsProvider.overrideWith((ref) => never()),
-            topOneRmsProvider.overrideWith((ref) => never()),
-            weeklyTonnageProvider.overrideWith((ref) => never()),
-            pushPullBalanceProvider.overrideWith((ref) => never()),
-            sleepVsRpeProvider.overrideWith((ref) => never()),
-            hrVsTonnageProvider.overrideWith((ref) => never()),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.buildTheme(
-              Brightness.light,
-              AppColorTheme.classicBlue,
-              design,
-            ),
-            home: const InsightsTrendsView(),
-          ),
-        ),
-      );
-      for (var i = 0; i < 10; i++) {
-        await t.pump(const Duration(milliseconds: 100));
-      }
+      await _pumpTrends(t, design: design);
 
       final want = design == HxDesign.sage
           ? HxLook.of(HxDesign.sage).cardRadius

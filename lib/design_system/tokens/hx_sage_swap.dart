@@ -26,9 +26,14 @@ extension HxSageSwap on BuildContext {
   /// orange is for bars and icons, and a darker one reads as brown.
   Color get hxWarningText => hxSwap(hx.warning, hxWarningInk);
 
-  /// [status] as a colour for words and numbers: warning turns to ink, the
-  /// other status colours stay.
-  Color hxTextOn(Color status) => status == hx.warning ? hxWarningText : status;
+  /// [status] as a colour for words and numbers: warning, and in day Sage the
+  /// training orange, turn to ink. The other colours stay. Icons, bars and
+  /// washes keep [status] itself.
+  Color hxTextOn(Color status) {
+    if (status == hx.warning) return hxWarningText;
+    if (status != hx.domainTraining) return status;
+    return hxSwap(status, (hx) => hx.isDark ? status : hx.onSurface);
+  }
 
   /// [sheen], a card's diagonal tint, as one solid colour with no tinted
   /// outline where surfaces are not frosted glass. Standard gets it back as
