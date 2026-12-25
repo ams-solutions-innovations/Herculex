@@ -58,6 +58,8 @@ void main() {
         p.macroFatText,
         p.danger,
         p.success,
+        // The quiet grey is text in about 45 files.
+        p.tertiary,
         // Still used as text in places the ink swap does not reach.
         p.warning,
       ]) {

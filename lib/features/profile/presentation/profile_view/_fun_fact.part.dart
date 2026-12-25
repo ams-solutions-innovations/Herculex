@@ -33,7 +33,7 @@ class _ProfileFunFactCard extends ConsumerWidget {
                   Text(
                     'FUN FACT',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: context.hxInk(hx.domainTraining),
+                      color: context.hxTextOn(hx.domainTraining),
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
                     ),

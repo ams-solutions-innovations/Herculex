@@ -234,7 +234,7 @@ class _ModeBadge extends StatelessWidget {
         Text(
           register ? 'New account' : 'Returning member',
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: color,
+            color: context.hxTextOn(color),
             fontWeight: FontWeight.w700,
             letterSpacing: 0.3,
           ),

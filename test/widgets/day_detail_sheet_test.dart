@@ -7,6 +7,9 @@ import 'package:herculex/core/notifications/in_app_notification_overlay.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
@@ -16,6 +19,7 @@ import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/card_harness.dart';
 import '../support/go_router_test_harness.dart';
 import '../support/test_database.dart';
 
@@ -515,4 +519,72 @@ void main() {
     expect(find.text('View workout'), findsOneWidget);
     expect(fakeService.startCalls, 0);
   });
+
+  for (final design in [HxDesign.sage, HxDesign.standard]) {
+    testWidgets('an empty session is readable, $design', (tester) async {
+      final (oldBrightness, oldDesign) = (
+        AppColors.brightness,
+        AppColors.design,
+      );
+      AppColors.brightness = Brightness.light;
+      AppColors.design = design;
+      addTearDown(() {
+        AppColors.brightness = oldBrightness;
+        AppColors.design = oldDesign;
+      });
+      final full = await createTestRow(
+        scheduleId: 303,
+        status: ScheduleStatus.planned,
+      );
+      final row = ScheduledWorkoutRow(
+        schedule: full.schedule,
+        day: full.day,
+        week: full.week,
+        program: full.program,
+      );
+      final range = ScheduleRange.week(date, programId: row.program!.id);
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          scheduledWorkoutServiceProvider.overrideWithValue(fakeService),
+          scheduleByDateProvider(range).overrideWith(
+            (ref) => Stream.value({
+              iso: [row],
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              design,
+            ),
+            home: Scaffold(
+              body: DayDetailSheet(date: date, programId: row.program!.id),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final want = design == HxDesign.sage
+          ? paletteOf(design, Brightness.light).secondary
+          : AppColors.tertiary;
+      final note = find.text(
+        'No exercises yet — attach a template to fill this session.',
+      );
+      expect(tester.widget<Text>(note).style!.color, want);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.error_outline_rounded)).color,
+        want,
+      );
+    });
+  }
 }

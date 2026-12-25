@@ -69,7 +69,12 @@ class _WeekCardState extends ConsumerState<_WeekCard> {
                 child: Text(
                   isDeload ? 'Deload' : _phaseLabel(widget.week.blockPhase),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: isDeload ? AppColors.tertiary : AppColors.primary,
+                    color: isDeload
+                        ? context.hxSwap(
+                            AppColors.tertiary,
+                            (hx) => hx.secondary,
+                          )
+                        : AppColors.primary,
                   ),
                 ),
               ),

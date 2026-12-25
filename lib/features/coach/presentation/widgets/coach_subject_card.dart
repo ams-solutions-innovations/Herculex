@@ -26,7 +26,7 @@ class CoachSubjectCard extends StatelessWidget {
           Text(
             "TODAY'S SUBJECT · ${name.toUpperCase()}",
             style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
+              color: context.hxTextOn(color),
               letterSpacing: 1,
               fontWeight: FontWeight.w800,
             ),

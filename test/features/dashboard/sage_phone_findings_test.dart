@@ -256,15 +256,56 @@ void main() {
       );
     });
 
-    testWidgets('wrap a long name in Sage, narrow phone', (t) async {
+    // A long exercise name, and one word with nowhere to break.
+    const names = [
+      'Incline Dumbbell Bench Press Paused Repetitions',
+      'Abcdefghijabcdefghijabcdefghijabcdefghij',
+    ];
+    for (final (i, name) in names.indexed) {
+      testWidgets('show a long name whole in Sage, name $i', (t) async {
+        for (final width in [312.0, 260.0]) {
+          for (final scale in [1.0, 1.3]) {
+            for (final height in [null, 184.0]) {
+              await pumpCard(
+                t,
+                const MiniWorkoutsCard(),
+                overrides: _minis([_mini(1, name, 1)]),
+                width: width,
+                height: height,
+                textScale: scale,
+              );
+              final at = '$width px at $scale, height $height';
+              final p = t.renderObject<RenderParagraph>(find.text(name));
+              expect(p.didExceedMaxLines, isFalse, reason: at);
+              expect(p.overflow, isNot(TextOverflow.ellipsis), reason: at);
+              final error = t.takeException();
+              // The header row, not the name, overflows on the narrowest card
+              // at large text (DEBT.md, "Sage leftovers").
+              expect(
+                error == null ||
+                    (width == 260 &&
+                        scale == 1.3 &&
+                        '$error'.contains('pixels on the right')),
+                isTrue,
+                reason: '$at: $error',
+              );
+            }
+          }
+        }
+      });
+    }
+
+    testWidgets('keep a name to one line in Standard', (t) async {
       await pumpCard(
         t,
         const MiniWorkoutsCard(),
+        design: HxDesign.standard,
         overrides: _minis([_mini(1, _longName, 1)]),
         width: 312,
       );
-      expect(t.widget<Text>(find.text(_longName)).maxLines, 2);
-      expect(t.takeException(), isNull);
+      final name = t.widget<Text>(find.text(_longName));
+      expect(name.maxLines, 1);
+      expect(name.overflow, TextOverflow.ellipsis);
     });
   });
 

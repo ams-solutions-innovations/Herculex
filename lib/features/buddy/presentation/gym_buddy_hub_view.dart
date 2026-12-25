@@ -62,7 +62,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
     final compExercises =
         ref.watch(comparisonExercisesProvider).valueOrNull ??
         BuddySocialRepository.defaultComparisonExercises;
-    final hx = context.hx;
 
     return HxScreenShell(
       title: 'Gym Buddy',
@@ -72,7 +71,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
           labels: const ['Comparison', 'Friends', 'PR Activity'],
           index: _selectedTabIndex,
           onChanged: (idx) => setState(() => _selectedTabIndex = idx),
-          accent: hx.domainTraining,
+          accent: context.hxTrainingFill,
         ),
         const SizedBox(height: HxSpace.x4),
         if (_selectedTabIndex == 0) ...[
@@ -123,7 +122,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
             Text(
               'Dream Physique',
               style: theme.textTheme.labelSmall?.copyWith(
-                color: hx.domainTraining,
+                color: context.hxTextOn(hx.domainTraining),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -220,7 +219,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   '$percent%',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: hx.domainTraining,
+                    color: context.hxTextOn(hx.domainTraining),
                   ),
                 ),
                 if (profile.currentWeightKg != null &&
@@ -592,7 +591,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                         fontWeight: FontWeight.bold,
                         color: sorted[i].isUser
                             ? hx.primary
-                            : hx.domainTraining,
+                            : context.hxTextOn(hx.domainTraining),
                       ),
                     ),
                   ],
@@ -682,7 +681,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
 
   Widget _buildFriendTile(BuildContext context, GymBuddyProfile friend) {
     final theme = Theme.of(context);
-    final hx = context.hx;
 
     return HxCard(
       child: Column(
@@ -745,7 +743,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: hx.domainTraining,
+                    backgroundColor: context.hxTrainingFill,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 8,
@@ -902,7 +900,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                   '${item.weightKg.toStringAsFixed(1)} kg',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: hx.domainTraining,
+                    color: context.hxTextOn(hx.domainTraining),
                   ),
                 ),
               ],
@@ -1283,7 +1281,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(double.infinity, 50),
-                    backgroundColor: hx.domainTraining,
+                    backgroundColor: context.hxTrainingFill,
                   ),
                   onPressed: () async {
                     final name = nameCtrl.text.trim();
@@ -1339,7 +1337,6 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
   /// Post PR bottom sheet with full overflow protection
   void _showPostPrSheet(BuildContext context) {
     final theme = Theme.of(context);
-    final hx = context.hx;
     final user = ref.read(userGymBuddyProfileProvider);
     final repo = ref.read(buddySocialRepositoryProvider);
 
@@ -1450,7 +1447,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(double.infinity, 50),
-                  backgroundColor: hx.domainTraining,
+                  backgroundColor: context.hxTrainingFill,
                 ),
                 onPressed: () async {
                   final exercise = exCtrl.text.trim();
@@ -1583,7 +1580,7 @@ class _GymBuddyHubViewState extends ConsumerState<GymBuddyHubView> {
                           : weightFmt.format(entry.value),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: ctx.hx.domainTraining,
+                        color: ctx.hxTextOn(ctx.hx.domainTraining),
                       ),
                     ),
                   ],

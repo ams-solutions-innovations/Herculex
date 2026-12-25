@@ -422,6 +422,9 @@ class _SessionCard extends ConsumerWidget {
     final countLabel = count == 1
         ? '1 exercise planned'
         : '$count exercises planned';
+    final ink = row.isEmpty
+        ? context.hxSwap(AppColors.tertiary, (hx) => hx.secondary)
+        : AppColors.secondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -436,7 +439,7 @@ class _SessionCard extends ConsumerWidget {
           Icon(
             row.isEmpty ? Icons.error_outline_rounded : Icons.fitness_center,
             size: 16,
-            color: row.isEmpty ? AppColors.tertiary : AppColors.secondary,
+            color: ink,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -444,9 +447,7 @@ class _SessionCard extends ConsumerWidget {
               row.isEmpty
                   ? 'No exercises yet — attach a template to fill this session.'
                   : countLabel,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: row.isEmpty ? AppColors.tertiary : AppColors.secondary,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: ink),
             ),
           ),
         ],

@@ -83,7 +83,7 @@ class DayColumnCard extends ConsumerWidget {
               _header(context, theme, isToday),
               if (event != null) ...[
                 const SizedBox(height: 8),
-                _eventBanner(theme),
+                _eventBanner(context, theme),
               ],
               const SizedBox(height: 8),
               if (rows.isEmpty)
@@ -234,7 +234,9 @@ class DayColumnCard extends ConsumerWidget {
     );
   }
 
-  Widget _eventBanner(ThemeData theme) {
+  Widget _eventBanner(BuildContext context, ThemeData theme) {
+    // The pale grey is too faint for words on this wash in Sage.
+    final ink = context.hxSwap(AppColors.tertiary, (hx) => hx.secondary);
     final label = switch (event!.type) {
       'vacation' => 'Vacation',
       'deload' => 'Deload',
@@ -249,15 +251,13 @@ class DayColumnCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.beach_access_rounded, size: 14, color: AppColors.tertiary),
+          Icon(Icons.beach_access_rounded, size: 14, color: ink),
           const SizedBox(width: 6),
           Text(
             event!.notes?.isNotEmpty == true
                 ? '$label · ${event!.notes}'
                 : label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: AppColors.tertiary,
-            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: ink),
           ),
         ],
       ),
