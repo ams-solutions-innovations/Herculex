@@ -8,6 +8,14 @@ import 'package:herculex/features/sleep/domain/intelligence/iso_day.dart';
 /// Minutes before bedtime that the wind-down reminder arrives.
 const int windDownLeadMinutes = 45;
 
+/// A bedtime of [minute] after midnight, on the evening of [eveningDate], as a
+/// moment: before noon on the clock it falls after midnight, so on the next
+/// date.
+DateTime bedtimeOn(int minute, DateTime eveningDate) {
+  final day = minute >= 12 * 60 ? eveningDate : eveningDate.addDays(1);
+  return DateTime(day.year, day.month, day.day, 0, minute);
+}
+
 /// Whose time the alarm is.
 enum WakeAlarmMode {
   /// The one the app recommended.

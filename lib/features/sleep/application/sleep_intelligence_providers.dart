@@ -36,6 +36,7 @@ import 'package:herculex/features/sleep/domain/intelligence/tonight_outlook.dart
 import 'package:herculex/features/sleep/domain/sleep_record.dart';
 import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:herculex/features/sleep/domain/sleep_tag.dart';
+import 'package:herculex/features/sleep/domain/wake_alarm.dart';
 import 'package:herculex/features/sleep/domain/wake_pattern.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
@@ -197,9 +198,7 @@ Stream<R> _combineLatest<A, B, R>(
 /// so on the next date. Null while the rhythm has no usual bedtime.
 DateTime? usualBedtimeTonight(SleepRhythm rhythm, DateTime eveningDate) {
   final minute = rhythm.usualBedtimeMinute;
-  if (minute == null) return null;
-  final day = minute >= 12 * 60 ? eveningDate : eveningDate.addDays(1);
-  return DateTime(day.year, day.month, day.day, 0, minute);
+  return minute == null ? null : bedtimeOn(minute, eveningDate);
 }
 
 /// What today holds so far, for tonight's outlook: read again when today's

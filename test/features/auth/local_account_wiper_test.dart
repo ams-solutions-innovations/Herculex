@@ -51,11 +51,14 @@ void main() {
     'app_color_theme': 'classicBlue',
     'dashboard_layout': 'x',
     'notification_settings': 'x',
+    'theme_night_bedtime': 1380,
   };
 
   const deviceKeys = <String, Object>{
     'herculex.auth_session': '{"uid":"user-b"}',
     'theme_mode': 'dark',
+    'theme_auto_night': true,
+    'theme_night_zone': 'Europe/Ljubljana',
     'widget_appearance_theme_mode': 'dark',
     'widget_appearance_color_theme': 'classicBlue',
     'widget_appearance_transparency': 80,
@@ -80,7 +83,7 @@ void main() {
       }
     });
 
-    test('the survivor list is the six keys the founder approved', () {
+    test('the survivor list is the eight keys the founder approved', () {
       // A new device-level key must be added here on purpose: this test is
       // the review gate for the allowlist.
       expect(
@@ -88,6 +91,8 @@ void main() {
         unorderedEquals(<String>{
           'herculex.auth_session',
           'theme_mode',
+          'theme_auto_night',
+          'theme_night_zone',
           'widget_appearance_theme_mode',
           'widget_appearance_color_theme',
           'widget_appearance_transparency',
