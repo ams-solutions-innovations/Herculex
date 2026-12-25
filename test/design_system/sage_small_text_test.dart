@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/application/analytics_providers.dart';
+import 'package:herculex/features/analytics/data/analytics_repository.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
+import 'package:herculex/features/analytics/presentation/views/personal_records_view.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_calls_card.dart';
 import 'package:herculex/features/analytics/presentation/widgets/brief_hero_card.dart';
 import 'package:herculex/features/buddy/application/buddy_social_providers.dart';
@@ -108,7 +111,63 @@ const _trainingCall = CoachItem(
   cooldownKey: 't',
 );
 
+final _records = <Override>[
+  allOneRmsProvider.overrideWith(
+    (ref) async => const [
+      OneRmProjection(
+        exerciseId: 1,
+        exerciseName: 'Deadlift',
+        estimatedOneRmKg: 180,
+      ),
+      OneRmProjection(
+        exerciseId: 2,
+        exerciseName: 'Back Squat',
+        estimatedOneRmKg: 160,
+      ),
+      OneRmProjection(
+        exerciseId: 3,
+        exerciseName: 'Bench Press',
+        estimatedOneRmKg: 120,
+      ),
+      OneRmProjection(
+        exerciseId: 4,
+        exerciseName: 'Overhead Press',
+        estimatedOneRmKg: 70,
+      ),
+    ],
+  ),
+];
+
+/// The round mark behind a record's rank number, if it has one.
+Finder _disc(String rank) => find.ancestor(
+  of: find.text(rank),
+  matching: find.byWidgetPredicate(
+    (w) =>
+        w is DecoratedBox &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).shape == BoxShape.circle,
+  ),
+);
+
 void main() {
+  testWidgets('standard record ranks are unchanged', (t) async {
+    await pumpCard(
+      t,
+      const PersonalRecordsView(),
+      design: HxDesign.standard,
+      overrides: _records,
+      size: const Size(600, 1400),
+      width: 600,
+      height: 1400,
+    );
+
+    expect(
+      t.widget<Text>(find.text('1')).style!.color,
+      paletteOf(HxDesign.standard, Brightness.light).domainTraining,
+    );
+    expect(_disc('1'), findsNothing);
+  });
+
   for (final b in Brightness.values) {
     final hx = paletteOf(HxDesign.sage, b);
 
@@ -188,6 +247,25 @@ void main() {
         brightness: b,
       );
       expect(dimTexts(t, find.byType(BriefHeroCard), hx.background), isEmpty);
+    });
+
+    testWidgets('record ranks read and the top three keep a mark, $b', (
+      t,
+    ) async {
+      await screen(t, const PersonalRecordsView(), _records);
+
+      expect(
+        dimTexts(t, find.byType(PersonalRecordsView), hx.background),
+        isEmpty,
+      );
+      for (final rank in ['1', '2', '3']) {
+        final disc = t.widget<DecoratedBox>(_disc(rank)).decoration;
+        expect(
+          (disc as BoxDecoration).color,
+          hx.domainTraining.withValues(alpha: 0.18),
+        );
+      }
+      expect(_disc('4'), findsNothing);
     });
 
     testWidgets('the mini workouts screen reads, $b', (t) async {

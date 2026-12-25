@@ -118,6 +118,16 @@ class _PrRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final hx = context.hx;
+    final top = rank <= 3;
+    final number = Text(
+      '$rank',
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: top
+            ? context.hxTextOn(hx.domainTraining)
+            : theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.bold,
+      ),
+    );
 
     return HxCard(
       onTap: () {
@@ -132,15 +142,23 @@ class _PrRow extends ConsumerWidget {
         children: [
           SizedBox(
             width: 28,
-            child: Text(
-              '$rank',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: rank <= 3
-                    ? hx.domainTraining
-                    : theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            // By day Sage prints the number in ink, so the orange moves to a
+            // disc behind the top three.
+            child: top && context.hxLook.tintedCards
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: hx.domainTraining.withValues(alpha: 0.18),
+                      ),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: number),
+                    ),
+                  )
+                : number,
           ),
           Expanded(
             child: Text(
