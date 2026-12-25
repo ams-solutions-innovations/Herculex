@@ -116,3 +116,13 @@ given.
 - **The old trend and correlation sentences word links as causes** ("the sleep
   that got you here", "Priority recovery shifts targets positively"). Wording,
   not look; needs the founder's words.
+
+## Auto day/night (S6 D, 2026-12-25)
+
+- **Android home-screen widgets follow Auto only while the app runs.** They are
+  sent a fixed light or dark look, so after an evening visit they stay dark
+  until the app is next opened, even when the saved mode is System. Following
+  the sun there means computing it on the native side; a product call.
+- **The clock-driven switch rebuilds and repaints the whole tree**
+  (`night_fade.dart`), because widgets that read only the static `AppColors`
+  shim do not rebuild on a theme change. It can go when the shim is gone.
