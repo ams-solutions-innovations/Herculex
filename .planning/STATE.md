@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-24T20:00:00.000Z"
+last_updated: "2026-12-25T06:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,17 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-25 (Simplified S7: phone check and fixes)
+
+Outside the GSD phases; "S7 phone check fixes" in `docs/simplified-sage-plan-2026-12-20.md`. No phase changed status.
+
+- **Merged to master and pushed** (`fb547d2c`): flat solid cards instead of the painted glass look; day warning is orange instead of brown and warning numbers are ink; Today's story sums up the last 7 days from logged data; sex and activity level fold into Body Stats; Insights and Labs open without extra taps. In both designs: status bar icons follow the theme, a long avatar title wraps, the sleep month calendar tells near from met, and the story counts a short night the way Sleep does.
+- **Verified (ran this session, on the merged code):** whole suite 6,946 passed, 9 skipped, 0 failed; `dart analyze lib test tool scripts docs` 0 errors, 3 old unused-import warnings; `check_structure` 63 (unchanged); iOS release build installed on the iPhone with `devicectl`. One code review: no critical or high, five smaller findings, all fixed.
+- **Founder decisions:** no glass and no brown in Sage; details are shown, not hidden behind taps. The founder confirmed the S7 phone check (Todoist `6jFqg2rVRcXQrPQw`, completed).
+- **OWED:** the S6 Part C (motion) phone check, part of the S8 close; the older phone checks still open in Todoist.
+- **Server:** nothing changed.
+- **Next:** `.planning/sessions/2026-12-25-NEXT-PROMPTS.md`. S8 is the name for what is left of S6: parts D (automatic night) and E (close).
 
 ## Session update — 2026-12-24 (Simplified S7: Sage on every screen)
 

@@ -1,6 +1,12 @@
 # Herculex Context
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
+
+## Simplified S7 phone check — 2026-12-25
+
+S7 was installed on the iPhone and the founder's seven findings are fixed and on
+`master` (`fb547d2c`); the founder confirmed the check. Suite 6,946 passed, 9
+skipped. Next: S8, which is S6 parts D (automatic night) and E.
 
 ## Simplified S6 and S7 — 2026-12-24
 

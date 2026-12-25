@@ -169,6 +169,12 @@ check `supabase migration list` before assuming anything else is outstanding.
   resets the `AppColors` shim to Standard.
 - `git mv` in a tight loop occasionally loses a race on `.git/index.lock`.
   Check that every move landed.
+- **Sage cards are flat.** A card that paints its own gradient or tinted
+  outline goes through `context.hxFlat(...)`, or it looks like glass in Sage.
+  Warning-coloured text and numbers use `context.hxWarningText`.
+- **Status bar:** Flutter reads a transparent `AppBar` as black and draws white
+  icons. The theme's `systemOverlayStyle` and `ThemedSystemBars` handle it;
+  don't call `SystemChrome.setSystemUIOverlayStyle` from a screen.
 
 ## Active tracks
 
