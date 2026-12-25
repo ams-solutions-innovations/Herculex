@@ -12,13 +12,19 @@ double _rad(double degrees) => degrees * math.pi / 180;
 double _deg(double radians) => radians * 180 / math.pi;
 
 /// Sunrise and sunset on [day]'s calendar date at [lat], [lon] (degrees, north
-/// and east positive), in UTC. Null when the sun does not rise or set then.
+/// and east positive), in UTC. [day] is a date on a clock [utcOffset] ahead of
+/// UTC. Null when the sun does not rise or set then.
 ({DateTime sunrise, DateTime sunset})? solarTimes(
   DateTime day, {
   required double lat,
   required double lon,
+  Duration utcOffset = Duration.zero,
 }) {
-  final midnight = DateTime.utc(day.year, day.month, day.day);
+  // Past the date line (Samoa, Kiribati) the clock is a day ahead of the sun,
+  // so the date to work from in UTC is the one before.
+  final ahead = ((720 - 4 * lon + utcOffset.inMinutes) / Duration.minutesPerDay)
+      .floor();
+  final midnight = DateTime.utc(day.year, day.month, day.day - ahead);
 
   // [side] is 1 for the sunrise and -1 for the sunset.
   DateTime? event(int side) {

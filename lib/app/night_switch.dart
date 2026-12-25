@@ -9,26 +9,38 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 class OpenPopups extends NavigatorObserver {
   final ValueNotifier<int> count = ValueNotifier(0);
 
-  void _add(Route<dynamic>? route, int by) {
-    if (route is PopupRoute) count.value += by;
-  }
-
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _add(route, 1);
+      _opened(route);
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _add(route, -1);
+      _closed(route);
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _add(route, -1);
+      _closed(route);
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    _add(oldRoute, -1);
-    _add(newRoute, 1);
+    _closed(oldRoute);
+    _opened(newRoute);
+  }
+
+  void _opened(Route<dynamic>? route) {
+    if (route is PopupRoute) count.value++;
+  }
+
+  /// A closed popup stays on screen while it animates away, and the picture
+  /// kept for the fade must not have it: it counts until a frame without it
+  /// has been drawn.
+  void _closed(Route<dynamic>? route) {
+    if (route is! PopupRoute) return;
+    route.completed.whenComplete(() {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => count.value--)
+        ..ensureVisualUpdate();
+    });
   }
 }
 

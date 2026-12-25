@@ -93,5 +93,12 @@ NightWindow _nightFrom(DateTime evening, String? zone, int? bedtimeMinute) {
 
 ({DateTime sunrise, DateTime sunset})? _sun(DateTime day, String? zone) {
   final at = zone == null ? null : zoneCoordinates(zone);
-  return at == null ? null : solarTimes(day, lat: at.lat, lon: at.lon);
+  if (at == null) return null;
+  return solarTimes(
+    day,
+    lat: at.lat,
+    lon: at.lon,
+    // [zone] is the phone's own, so the phone's clock says how far it is ahead.
+    utcOffset: DateTime(day.year, day.month, day.day, 12).timeZoneOffset,
+  );
 }

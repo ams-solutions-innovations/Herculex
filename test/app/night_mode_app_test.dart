@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -235,6 +237,32 @@ void main() {
     rootNavigatorKey.currentState!.pop();
     await frames(tester);
     expect(brightness(), Brightness.dark);
+    await settleFade(tester);
+    await shutDown(tester);
+  });
+
+  testWidgets('the fade starts only once a closed dialog is gone', (
+    tester,
+  ) async {
+    await boot(tester, now: at(18));
+    await frames(tester, 30);
+    unawaited(
+      showDialog<void>(
+        context: rootNavigatorKey.currentContext!,
+        builder: (_) => const AlertDialog(content: Text('finished?')),
+      ),
+    );
+    await frames(tester);
+    await moveTo(tester, at(20));
+    expect(brightness(), Brightness.light);
+
+    rootNavigatorKey.currentState!.pop();
+    // One frame at a time through the dialog's closing animation.
+    for (var i = 0; i < 40 && find.byKey(fade).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byKey(fade), findsOneWidget);
+    expect(find.text('finished?'), findsNothing);
     await settleFade(tester);
     await shutDown(tester);
   });

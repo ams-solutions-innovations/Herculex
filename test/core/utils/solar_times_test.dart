@@ -27,6 +27,21 @@ void main() {
     });
   });
 
+  // Apia is 13 hours ahead of UTC and 172 degrees west: its noon on the 23rd
+  // is late on the 22nd in UTC.
+  test('past the date line the day is the clock\'s, not UTC\'s', () {
+    const offset = Duration(hours: 13);
+    final sun = solarTimes(
+      DateTime(2026, 12, 23),
+      lat: -13.83,
+      lon: -171.73,
+      utcOffset: offset,
+    )!;
+    expect(sun.sunrise.add(offset).day, 23);
+    expect(sun.sunset.add(offset).day, 23);
+    expect(sun.sunset.add(offset).hour, inInclusiveRange(18, 19));
+  });
+
   test('no sunrise or sunset in the polar night or under the midnight sun', () {
     expect(solarTimes(DateTime(2026, 12, 23), lat: 69.65, lon: 18.96), isNull);
     expect(solarTimes(DateTime(2027, 6, 21), lat: 69.65, lon: 18.96), isNull);
