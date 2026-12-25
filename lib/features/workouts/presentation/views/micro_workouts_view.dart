@@ -29,7 +29,6 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
 
   @override
   Widget build(BuildContext context) {
-    final hx = context.hx;
     final todayAsync = ref.watch(microWorkoutsTodayProvider);
     final allAsync = ref.watch(microWorkoutsAllProvider);
     final weeklyStatsAsync = ref.watch(microWorkoutsWeeklyStatsProvider);
@@ -60,10 +59,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: context.hxSwap(
-                  hx.domainTraining,
-                  (hx) => hx.macroFatText,
-                ),
+                backgroundColor: context.hxTrainingFill,
                 foregroundColor: context.hxSwap(
                   Colors.white,
                   (hx) => hx.onPrimary,
@@ -88,7 +84,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
         HxTopTabs(
           labels: const ['Today', 'All Habits', "Today's Log"],
           index: _currentTab,
-          accent: hx.domainTraining,
+          accent: context.hxTrainingFill,
           onChanged: (idx) => setState(() => _currentTab = idx),
         ),
 
@@ -834,10 +830,7 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Add Mini Habit'),
             style: FilledButton.styleFrom(
-              backgroundColor: context.hxSwap(
-                hx.domainTraining,
-                (hx) => hx.macroFatText,
-              ),
+              backgroundColor: context.hxTrainingFill,
               foregroundColor: context.hxSwap(
                 Colors.white,
                 (hx) => hx.onPrimary,
@@ -1190,10 +1183,7 @@ class _MicroWorkoutEditorSheetState
               child: FilledButton(
                 onPressed: _save,
                 style: FilledButton.styleFrom(
-                  backgroundColor: context.hxSwap(
-                    hx.domainTraining,
-                    (hx) => hx.macroFatText,
-                  ),
+                  backgroundColor: context.hxTrainingFill,
                   foregroundColor: context.hxSwap(
                     Colors.white,
                     (hx) => hx.onPrimary,

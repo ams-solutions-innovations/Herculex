@@ -35,6 +35,11 @@ extension HxSageSwap on BuildContext {
     return hxSwap(status, (hx) => hx.isDark ? status : hx.onSurface);
   }
 
+  /// The fill under words on a training tab or button. Day Sage's orange is
+  /// too light for white text, so it takes the darker one.
+  Color get hxTrainingFill =>
+      hxSwap(hx.domainTraining, (hx) => hx.macroFatText);
+
   /// [sheen], a card's diagonal tint, as one solid colour with no tinted
   /// outline where surfaces are not frosted glass. Standard gets it back as
   /// it is. Pass [keepBorder] when the outline marks a selection.

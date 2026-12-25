@@ -2,6 +2,7 @@
 // and at night.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
@@ -43,6 +44,11 @@ GymBuddyProfile _buddy(String id, String name, {bool isUser = false}) =>
     );
 
 final _hub = <Override>[
+  // The share-a-record sheet reads this one, which otherwise opens the
+  // database.
+  userGymBuddyProfileProvider.overrideWithValue(
+    _buddy('me', 'Aleks', isUser: true),
+  ),
   allBuddiesWithUserProvider.overrideWithValue([
     _buddy('me', 'Aleks', isUser: true),
     _buddy('b1', 'Martin'),
@@ -99,8 +105,6 @@ final _miniView = <Override>[
   microWorkoutsTodayLogsProvider.overrideWith((ref) => Stream.value(const [])),
 ];
 
-const _miniTabs = ['Today', 'All Habits', "Today's Log"];
-
 const _trainingCall = CoachItem(
   id: 't',
   domain: CoachDomain.training,
@@ -150,7 +154,56 @@ Finder _disc(String rank) => find.ancestor(
   ),
 );
 
+/// A button's label colour and the fill behind it.
+(Color, Color) _button(WidgetTester t, String label) {
+  final fill = t
+      .widget<Material>(
+        find
+            .ancestor(of: find.text(label), matching: find.byType(Material))
+            .first,
+      )
+      .color!;
+  final text = t.renderObject<RenderParagraph>(find.text(label));
+  return (text.text.style!.color!, fill);
+}
+
+/// The fill behind the selected tab.
+Color _tabFill(WidgetTester t, String label) {
+  final box = t.widget<DecoratedBox>(
+    find
+        .ancestor(of: find.text(label), matching: find.byType(DecoratedBox))
+        .first,
+  );
+  return (box.decoration as BoxDecoration).color!;
+}
+
 void main() {
+  testWidgets('standard keeps its orange tabs and buttons', (t) async {
+    final orange = paletteOf(
+      HxDesign.standard,
+      Brightness.light,
+    ).domainTraining;
+    Future<void> screen(Widget view, List<Override> overrides) => pumpCard(
+      t,
+      view,
+      design: HxDesign.standard,
+      overrides: overrides,
+      size: const Size(600, 1400),
+      width: 600,
+      height: 1400,
+    );
+
+    await screen(const GymBuddyHubView(), _hub);
+    expect(_tabFill(t, 'Comparison'), orange);
+    await t.tap(find.text('Friends'));
+    await t.pumpAndSettle();
+    expect(_button(t, 'Train').$2, orange);
+
+    await screen(const MicroWorkoutsView(), _miniView);
+    expect(_tabFill(t, 'Today'), orange);
+    expect(_button(t, 'New Mini Workout').$2, orange);
+  });
+
   testWidgets('standard record ranks are unchanged', (t) async {
     await pumpCard(
       t,
@@ -195,11 +248,7 @@ void main() {
       for (final tab in _hubTabs) {
         await t.tap(find.text(tab));
         await t.pumpAndSettle();
-        expect(
-          dimTexts(t, view, hx.background, skip: {..._hubTabs}),
-          isEmpty,
-          reason: tab,
-        );
+        expect(dimTexts(t, view, hx.background), isEmpty, reason: tab);
       }
     });
 
@@ -215,6 +264,37 @@ void main() {
         dimTexts(t, sheet, Theme.of(t.element(sheet)).colorScheme.surface),
         isEmpty,
       );
+    });
+
+    testWidgets('the button labels on orange read, $b', (t) async {
+      void reads(String label) {
+        final (ink, fill) = _button(t, label);
+        expect(contrastOf(ink, fill), greaterThanOrEqualTo(4.5), reason: label);
+      }
+
+      Future<void> tap(String label) async {
+        await t.tap(find.text(label));
+        await t.pumpAndSettle();
+      }
+
+      Future<void> closeSheet() async {
+        Navigator.of(t.element(find.byType(BottomSheet))).pop();
+        await t.pumpAndSettle();
+      }
+
+      await screen(t, const GymBuddyHubView(), _hub);
+      await tap('Friends');
+      reads('Train');
+      await tap('Comparison');
+      await tap('Add Exercise');
+      reads('Add to Comparison');
+      await closeSheet();
+      await tap('PR Activity');
+      await tap('Share PR');
+      reads('Publish Record');
+
+      await screen(t, const MicroWorkoutsView(), _miniView);
+      reads('New Mini Workout');
     });
 
     testWidgets('the coach training labels read, $b', (t) async {
@@ -298,12 +378,7 @@ void main() {
       await screen(t, const MicroWorkoutsView(), _miniView);
 
       expect(
-        dimTexts(
-          t,
-          find.byType(MicroWorkoutsView),
-          hx.background,
-          skip: {..._miniTabs},
-        ),
+        dimTexts(t, find.byType(MicroWorkoutsView), hx.background),
         isEmpty,
       );
     });
