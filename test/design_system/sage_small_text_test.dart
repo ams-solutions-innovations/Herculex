@@ -19,6 +19,7 @@ import 'package:herculex/features/buddy/domain/gym_buddy_social.dart';
 import 'package:herculex/features/buddy/presentation/gym_buddy_hub_view.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_subject_card.dart';
+import 'package:herculex/features/programs/presentation/widgets/day_column_card.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/views/micro_workouts_view.dart';
@@ -266,6 +267,31 @@ void main() {
         );
       }
       expect(_disc('4'), findsNothing);
+    });
+
+    testWidgets('a vacation on an empty day reads, $b', (t) async {
+      await pumpCard(
+        t,
+        DayColumnCard(
+          date: DateTime(2026, 12, 25),
+          rows: const [],
+          onOpenDay: (_) {},
+          onOpenSession: (_) {},
+          event: const ExternalEventData(
+            id: 1,
+            dateFromIso: '2026-12-25',
+            dateToIso: '2026-12-26',
+            type: 'vacation',
+          ),
+        ),
+        brightness: b,
+        overrides: [
+          clockProvider.overrideWithValue(FakeClock(DateTime(2026, 12, 25))),
+        ],
+      );
+
+      expect(find.text('Vacation'), findsOneWidget);
+      expect(dimTexts(t, find.byType(DayColumnCard), hx.background), isEmpty);
     });
 
     testWidgets('the mini workouts screen reads, $b', (t) async {
