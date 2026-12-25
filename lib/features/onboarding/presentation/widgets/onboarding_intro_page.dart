@@ -156,7 +156,7 @@ class OnboardingIntroPage extends StatelessWidget {
           Text(
             pillar.label.toUpperCase(),
             style: text.labelMedium?.copyWith(
-              color: accent,
+              color: context.hxTextOn(accent),
               fontWeight: FontWeight.w700,
               letterSpacing: 2,
             ),

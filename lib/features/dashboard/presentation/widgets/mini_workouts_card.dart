@@ -10,6 +10,7 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
+import 'package:herculex/features/workouts/presentation/widgets/mini_workout_segmented_progress.dart';
 import 'package:herculex/features/workouts/presentation/widgets/mini_workout_sparkles.dart';
 
 /// Mini Workouts checklist widget (§20). Renders an interactive task list of
@@ -325,6 +326,11 @@ class MiniWorkoutsCard extends ConsumerWidget {
             completedCount: item.completedToday,
             targetCount: item.microWorkout.timesPerDay,
             size: 30,
+            // The row is the orange tile again, so the "+1" follows `open`.
+            labelColor: context.hxSwap(
+              context.hx.domainTraining,
+              (hx) => hx.onSurface,
+            ),
             onPressed: () {
               repo.logCompletion(item.microWorkout);
             },

@@ -108,8 +108,10 @@ given.
 - **`AppColors.tertiary` is under 4.5:1 on tinted tiles** (2.8 to 4.3) since S9
   darkened it for cards and the page. Words on a tile should use
   `hx.secondary`.
-- **The Mini Workouts card header overflows by 22 px** at 260 px wide (a 320 pt
-  phone) and text scale 1.3.
+- **The Mini Workouts card header overflows** by 22 px at 260 px wide (a 320 pt
+  phone) and text scale 1.3, and at scale 2.0 by 106, 54 and 21 px at 260, 312
+  and 345 px. A long second name can also sit below the visible part of a 184 px
+  stack; the card scrolls to it.
 - **The Gym Buddy "Lifts comparison" header row may be a few px too wide** on a
   390 pt phone: it has no flexible child.
 - **The scanner's `fixed-colour` region wraps the whole `build`** in

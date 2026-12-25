@@ -36,7 +36,8 @@ extension HxSageSwap on BuildContext {
   }
 
   /// The fill under words on a training tab or button. Day Sage's orange is
-  /// too light for white text, so it takes the darker one.
+  /// too light for white text, so it takes the darker one; night takes the
+  /// paler orange that goes under its dark words.
   Color get hxTrainingFill =>
       hxSwap(hx.domainTraining, (hx) => hx.macroFatText);
 

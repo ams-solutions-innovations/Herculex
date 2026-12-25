@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/presentation/sheets/exercise_replacement_sheet.dart';
 import 'package:herculex/features/programs/presentation/views/block_detail_view.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
@@ -199,6 +201,66 @@ void main() {
       home: BlockDetailView(programId: programId),
     ),
   );
+
+  testWidgets('the deload chip reads in sage', (tester) async {
+    final (oldBrightness, oldDesign) = (AppColors.brightness, AppColors.design);
+    AppColors.brightness = Brightness.light;
+    AppColors.design = HxDesign.sage;
+    addTearDown(() {
+      AppColors.brightness = oldBrightness;
+      AppColors.design = oldDesign;
+    });
+    tester.view.physicalSize = const Size(600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final programId = await seedSingleWaveProgram();
+    // Only a periodized block plans a deload: the fourth week of a linear one.
+    await (db.update(db.programs)..where((t) => t.id.equals(programId))).write(
+      const ProgramsCompanion(periodizationModel: Value('linear')),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          recentExerciseIdsProvider.overrideWith((ref) async => <int>{}),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.buildTheme(
+            Brightness.light,
+            AppColorTheme.classicBlue,
+            HxDesign.sage,
+          ),
+          home: BlockDetailView(programId: programId),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      await tester.pump();
+      for (var i = 0; i < 2; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await settle();
+    await tester.tap(find.text('W4'));
+    await settle();
+
+    expect(
+      tester.widget<Text>(find.text('Deload')).style!.color,
+      HxColors.of(
+        Brightness.light,
+        AppColorTheme.classicBlue,
+        HxDesign.sage,
+      ).secondary,
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
 
   testWidgets(
     'shows exactly one active week behind a week strip, not a scrollable stack',

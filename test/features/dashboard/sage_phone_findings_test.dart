@@ -281,9 +281,14 @@ void main() {
               final error = t.takeException();
               // The header row, not the name, overflows on the narrowest card
               // at large text (DEBT.md, "Sage leftovers").
-              if (width > 260 || scale == 1.0) {
-                expect(error, isNull, reason: at);
-              }
+              expect(
+                error == null ||
+                    (width == 260 &&
+                        scale == 1.3 &&
+                        '$error'.contains('pixels on the right')),
+                isTrue,
+                reason: '$at: $error',
+              );
             }
           }
         }

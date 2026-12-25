@@ -349,6 +349,33 @@ void main() {
       }
     });
 
+    testWidgets('the cycle advice stays legible at the largest text, $b', (
+      t,
+    ) async {
+      await pumpCard(
+        t,
+        const CycleFocusCard(),
+        overrides: _luteal(manual: true),
+        brightness: b,
+        width: 345,
+        height: 184,
+        textScale: 3,
+      );
+      final advice = find.text(_lutealAdvice);
+      final shrink =
+          (t.getTopRight(advice) - t.getTopLeft(advice)).dx /
+          t.getSize(advice).width;
+      final drawn =
+          MediaQuery.textScalerOf(
+            t.element(advice),
+          ).scale(t.widget<Text>(advice).style!.fontSize!) *
+          shrink;
+
+      expect(t.takeException(), isNull);
+      // No smaller than the advice at ordinary text size.
+      expect(drawn, greaterThanOrEqualTo(15));
+    });
+
     testWidgets('the cycle card outside a stack keeps two lines, $b', (
       t,
     ) async {

@@ -183,10 +183,15 @@ class CycleFocusCard extends ConsumerWidget {
                     if (!stacked) return content;
                     // A stack has a fixed height: shrink rather than
                     // overflow it.
-                    return FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.topLeft,
-                      child: SizedBox(width: box.maxWidth, child: content),
+                    // The text stops growing at twice its size: past that
+                    // the shrink would make it smaller than ordinary text.
+                    return MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 2,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(width: box.maxWidth, child: content),
+                      ),
                     );
                   },
                 )

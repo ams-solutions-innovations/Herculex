@@ -14,6 +14,7 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
+import 'package:herculex/features/workouts/presentation/widgets/mini_workout_segmented_progress.dart';
 import 'package:herculex/features/workouts/presentation/widgets/mini_workout_sparkles.dart';
 
 /// Full-featured Mini (Micro) Workouts tracking and management page.

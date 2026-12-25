@@ -78,7 +78,7 @@ class _Kicker extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: c,
+        color: context.hxTextOn(c),
         fontSize: 11,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.2,
