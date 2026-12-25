@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/services/platform/widget_appearance.dart';
-import 'package:herculex/services/platform/widget_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final themeModeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((
@@ -158,24 +156,3 @@ class ShowDrawingsNotifier extends StateNotifier<bool> {
     _prefs.setBool(prefsKey, show);
   }
 }
-
-/// Keeps the Android home-screen widgets on the app's colour theme and on the
-/// user's Widgets settings (light/dark, transparency, shape). Until the user
-/// picks a widget theme mode, the widgets follow the app's own.
-final widgetThemeSyncControllerProvider = Provider<void>((ref) {
-  final appMode = ref.watch(themeModeProvider);
-  final appTheme = ref.watch(appColorThemeProvider);
-  final appearance = ref.watch(widgetAppearanceProvider);
-  final theme = appearance.colorTheme ?? appTheme;
-  // An explicit widget colour theme stays a Standard palette.
-  final design = appearance.colorTheme == null
-      ? ref.watch(appDesignProvider)
-      : HxDesign.standard;
-  WidgetSyncService().syncTheme(
-    mode: appearance.resolvedMode(appMode),
-    dark: HxColors.of(Brightness.dark, theme, design),
-    light: HxColors.of(Brightness.light, theme, design),
-    transparency: appearance.transparency,
-    shape: appearance.shape,
-  );
-});

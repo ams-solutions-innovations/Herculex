@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:herculex/app/night_switch.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/insights_routes.dart';
 import 'package:herculex/app/router/settings_routes.dart';
@@ -237,6 +238,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
+    observers: [ref.read(openPopupsProvider)],
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
     // Unmatched paths and malformed deep links used to fall through to

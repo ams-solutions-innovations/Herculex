@@ -21,6 +21,31 @@ class ThemeModeDropdown extends StatelessWidget {
   final ValueChanged<ThemeMode> onChanged;
 
   @override
+  Widget build(BuildContext context) => ModeDropdown<ThemeMode>(
+    value: value,
+    choices: const [
+      (ThemeMode.light, Icons.light_mode_rounded, 'Light'),
+      (ThemeMode.system, Icons.brightness_auto_rounded, 'System'),
+      (ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
+    ],
+    onChanged: onChanged,
+  );
+}
+
+/// The pill-shaped dropdown of the light/dark rows: an icon and a word each.
+class ModeDropdown<T> extends StatelessWidget {
+  const ModeDropdown({
+    super.key,
+    required this.value,
+    required this.choices,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<(T, IconData, String)> choices;
+  final ValueChanged<T> onChanged;
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -32,7 +57,7 @@ class ThemeModeDropdown extends StatelessWidget {
         ),
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<ThemeMode>(
+        child: DropdownButton<T>(
           value: value,
           isDense: true,
           icon: Icon(
@@ -48,55 +73,22 @@ class ThemeModeDropdown extends StatelessWidget {
             color: context.hx.onSurface,
           ),
           items: [
-            DropdownMenuItem(
-              value: ThemeMode.light,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.light_mode_rounded,
-                    size: 14,
-                    color: context.hx.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('Light'),
-                ],
+            for (final (choice, icon, label) in choices)
+              DropdownMenuItem(
+                value: choice,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: context.hx.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Text(label),
+                  ],
+                ),
               ),
-            ),
-            DropdownMenuItem(
-              value: ThemeMode.system,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.brightness_auto_rounded,
-                    size: 14,
-                    color: context.hx.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('System'),
-                ],
-              ),
-            ),
-            DropdownMenuItem(
-              value: ThemeMode.dark,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.dark_mode_rounded,
-                    size: 14,
-                    color: context.hx.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('Dark'),
-                ],
-              ),
-            ),
           ],
-          onChanged: (newMode) {
-            if (newMode != null) {
-              onChanged(newMode);
+          onChanged: (picked) {
+            if (picked != null) {
+              onChanged(picked);
             }
           },
         ),

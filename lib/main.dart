@@ -6,6 +6,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/account_scope_host.dart';
 import 'package:herculex/app/app.dart';
+import 'package:herculex/app/night_fade.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/error/app_error_handler.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
@@ -15,10 +16,12 @@ import 'package:herculex/core/utils/local_timezone.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/sync/preferences/syncing_shared_preferences.dart';
 import 'package:herculex/design_system/theme/colors.dart';
+import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/auth/data/secure_auth_storage.dart';
 import 'package:herculex/features/auth/domain/auth_redirect.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
+import 'package:herculex/features/settings/application/night_mode_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -84,14 +87,21 @@ Future<void> main() async {
   final prefs = SyncingSharedPreferences(await SharedPreferences.getInstance());
 
   // Resolve the palette brightness and color theme before the first frame.
-  // Reading the saved mode (and the platform brightness for `system`) here is what
-  // stops the app flashing wrong surfaces on startup.
-  final savedMode = prefs.getString('theme_mode') ?? 'system';
-  final effectiveBrightness = switch (savedMode) {
-    'light' => Brightness.light,
-    'dark' => Brightness.dark,
-    _ => PlatformDispatcher.instance.platformBrightness,
+  // Reading the saved mode here (with the platform brightness for `system`, or
+  // the night window for Auto) stops the app flashing wrong surfaces on
+  // startup.
+  final savedMode = switch (prefs.getString(ThemeNotifier.prefsKey)) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
   };
+  final effectiveBrightness = resolveBrightness(
+    mode: savedMode,
+    platform: PlatformDispatcher.instance.platformBrightness,
+    auto: prefs.getBool(NightPrefs.auto) ?? false,
+    isNight: NightPrefs.isNightAtStart(prefs, DateTime.now()),
+    design: HxDesign.fromStored(prefs.getString(AppDesignNotifier.prefsKey)),
+  );
   AppColors.brightness = effectiveBrightness;
 
   final savedColorTheme = prefs.getString('app_color_theme') ?? 'classicBlue';
@@ -100,7 +110,9 @@ Future<void> main() async {
     orElse: () => AppColorTheme.classicBlue,
   );
   AppColors.colorTheme = effectiveColorTheme;
-  AppColors.design = HxDesign.fromStored(prefs.getString('app_design'));
+  AppColors.design = HxDesign.fromStored(
+    prefs.getString(AppDesignNotifier.prefsKey),
+  );
 
   final isDark = effectiveBrightness == Brightness.dark;
   SystemChrome.setSystemUIOverlayStyle(

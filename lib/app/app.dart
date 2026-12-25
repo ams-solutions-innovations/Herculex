@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/app_access.dart';
 import 'package:herculex/app/app_theme_key.dart';
+import 'package:herculex/app/night_fade.dart';
+import 'package:herculex/app/night_switch.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/router.dart';
 import 'package:herculex/app/router/routes.dart';
+import 'package:herculex/app/widget_theme_sync.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/notifications/in_app_notification_overlay.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
@@ -52,6 +55,7 @@ import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/quick_scan_food.dart';
+import 'package:herculex/features/settings/application/night_mode_providers.dart';
 import 'package:herculex/features/settings/presentation/widgets/clock_format_scope.dart';
 import 'package:herculex/features/shell/desktop_app_shell.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
@@ -1394,20 +1398,28 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final calmMotion =
         ref.watch(calmMotionProvider) && HxLook.of(design).livingMotion;
 
-    final platformBrightness = MediaQuery.platformBrightnessOf(context);
-    final effectiveBrightness = switch (themeMode) {
-      ThemeMode.light => Brightness.light,
-      ThemeMode.dark => Brightness.dark,
-      ThemeMode.system => platformBrightness,
-    };
+    // Auto night is Sage's: Standard keeps the saved light/dark choice.
+    final autoNight = ref.watch(autoNightProvider) && design == HxDesign.sage;
+    final isNight = autoNight && ref.watch(appliedNightProvider);
+    final mode = !autoNight
+        ? themeMode
+        : (isNight ? ThemeMode.dark : ThemeMode.light);
+
+    final effectiveBrightness = resolveBrightness(
+      mode: themeMode,
+      platform: MediaQuery.platformBrightnessOf(context),
+      auto: autoNight,
+      isNight: isNight,
+      design: design,
+    );
 
     AppColors.brightness = effectiveBrightness;
     AppColors.colorTheme = colorTheme;
     AppColors.design = design;
 
-    return MaterialApp.router(
+    final materialApp = MaterialApp.router(
       key: ValueKey(
-        appThemeKey(themeMode, effectiveBrightness, colorTheme, design),
+        appThemeKey(mode, effectiveBrightness, colorTheme, design),
       ), // Rebuild widget tree when theme changes
       title: 'Herculex',
       debugShowCheckedModeBanner: false,
@@ -1423,7 +1435,7 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         design,
         drawings,
       ),
-      themeMode: themeMode,
+      themeMode: mode,
       routerConfig: router,
       builder: (context, child) {
         final app = Container(
@@ -1492,5 +1504,6 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         );
       },
     );
+    return NightFade(auto: autoNight, calm: calmMotion, child: materialApp);
   }
 }

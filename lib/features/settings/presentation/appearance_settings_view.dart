@@ -5,6 +5,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
+import 'package:herculex/features/settings/presentation/widgets/day_night_tile.dart';
 import 'package:herculex/features/settings/presentation/widgets/design_toggle.dart';
 
 /// Design, theme, accent colour, notification theme, measurement system, and widget appearance.
@@ -34,11 +35,7 @@ class AppearanceSettingsView extends ConsumerWidget {
               const DrawingsTile(),
               const HxSettingsDivider(),
             ],
-            const HxSettingsTile(
-              icon: Icons.dark_mode_rounded,
-              label: 'Theme',
-              trailing: ThemeModeToggle(),
-            ),
+            const ThemeTile(),
             const HxSettingsDivider(),
             const AppColorsOrStyleTile(),
             const HxSettingsDivider(),
