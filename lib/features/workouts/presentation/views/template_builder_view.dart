@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -7,16 +10,19 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/data/template_snapshot_repository.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/template_superset.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/smart_substitution_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/set_type_menu.dart';
 import 'package:herculex/features/workouts/presentation/widgets/template_editor_bits.dart';
+import 'package:herculex/features/workouts/presentation/widgets/template_exit_dialog.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 
 class TemplateBuilderView extends ConsumerStatefulWidget {
@@ -29,11 +35,16 @@ class TemplateBuilderView extends ConsumerStatefulWidget {
   /// tab there is nothing to hand the template to.
   final bool returnsSelection;
 
+  /// [existing] was made a moment ago in the create form and is not kept until
+  /// the user saves it.
+  final bool isNew;
+
   const TemplateBuilderView({
     super.key,
     this.existing,
     this.initialFolderId,
     this.returnsSelection = false,
+    this.isNew = false,
   });
 
   static Future<WorkoutTemplateData?> show(
@@ -63,13 +74,25 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
   late final TextEditingController _name;
   late final TextEditingController _notes;
   late String _icon;
-  bool _saving = false;
+  bool _closing = false;
+
+  /// The template as it was when the editor opened, and as it is now. The
+  /// editor writes every change at once, so leaving without saving has to put
+  /// the first one back.
+  TemplateSnapshot? _opened;
+  TemplateSnapshot? _now;
+  StreamSubscription<TemplateSnapshot>? _changes;
 
   @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: widget.existing?.name ?? '');
     _notes = TextEditingController(text: widget.existing?.notes ?? '');
+    if (widget.existing case final existing?) {
+      _name.addListener(_onTyped);
+      _notes.addListener(_onTyped);
+      unawaited(_followChanges(existing.id));
+    }
     _icon = WorkoutIconGenerator.resolveTemplateIcon(
       storedIcon: widget.existing?.icon,
       templateName: widget.existing?.name,
@@ -78,46 +101,112 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
 
   @override
   void dispose() {
+    unawaited(_changes?.cancel());
     _name.dispose();
     _notes.dispose();
     super.dispose();
   }
 
-  Future<void> _save(WorkoutTemplateData template) async {
+  Future<void> _followChanges(int templateId) async {
+    final snapshots = ref.read(templateSnapshotRepositoryProvider);
+    _changes = snapshots
+        .changes(templateId)
+        .listen((snapshot) => setState(() => _now = snapshot));
+    final opened = await snapshots.take(templateId);
+    if (!mounted) return;
+    setState(() {
+      _opened = opened;
+      _now ??= opened;
+    });
+  }
+
+  void _onTyped() => setState(() {});
+
+  bool get _hasChanges {
+    final opened = _opened;
+    final now = _now;
+    if (opened == null || now == null) return false;
     final name = _name.text.trim();
-    if (name.isEmpty) return;
-    setState(() => _saving = true);
-    final repo = ref.read(templatesRepositoryProvider);
-    await repo.updateTemplate(
-      template.id,
-      name: name,
-      notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-      icon: _icon,
-    );
-    if (mounted) setState(() => _saving = false);
+    return widget.isNew ||
+        !now.hasSameContentAs(opened) ||
+        (name.isNotEmpty && name != opened.template.name.trim()) ||
+        _notes.text.trim() != (opened.template.notes ?? '').trim();
+  }
+
+  /// Exercises, sets and the icon are already written; the name and the notes
+  /// are not. An empty name keeps the old one.
+  Future<void> _saveAndClose() => _close(() async {
+    final name = _name.text.trim();
+    final notes = _notes.text.trim();
+    await ref
+        .read(templatesRepositoryProvider)
+        .updateTemplate(
+          widget.existing!.id,
+          name: name.isEmpty ? null : name,
+          notes: notes,
+          clearNotes: notes.isEmpty,
+        );
+    return widget.existing;
+  });
+
+  Future<void> _discardAndClose() => _close(() async {
+    if (widget.isNew) {
+      await ref
+          .read(templatesRepositoryProvider)
+          .deleteTemplate(widget.existing!.id);
+    } else {
+      await ref.read(templateSnapshotRepositoryProvider).restore(_opened!);
+    }
+    return null;
+  });
+
+  /// Runs [finish] once and closes the editor with its result.
+  Future<void> _close(Future<WorkoutTemplateData?> Function() finish) async {
+    if (_closing) return;
+    final navigator = Navigator.of(context);
+    final notices = AppNotice.of(context);
+    setState(() => _closing = true);
+    try {
+      final result = await finish();
+      if (mounted) navigator.pop(result);
+    } on Exception catch (e) {
+      notices.show(
+        'Could not save the template. ($e)',
+        kind: AppNoticeKind.error,
+      );
+      if (mounted) setState(() => _closing = false);
+    }
+  }
+
+  Future<void> _askBeforeLeaving() async {
+    if (_closing) return;
+    final exit = await askTemplateExit(context, isNew: widget.isNew);
+    if (!mounted) return;
+    switch (exit) {
+      case TemplateExit.save:
+        await _saveAndClose();
+      case TemplateExit.discard:
+        await _discardAndClose();
+      case null:
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final templateId = widget.existing?.id;
 
-    return HxScreenShell(
+    final screen = HxScreenShell(
       title: templateId == null ? 'New Template' : 'Edit Template',
       actions: [
         // A frosted circle like the back button: the shell reserves exactly one
         // circle per action, so a text button here ran underneath the title.
-        if (templateId != null && !_saving)
+        if (templateId != null && !_closing)
           HxCircleButton(
             icon: Icons.check_rounded,
             iconColor: AppColors.primary,
             tooltip: widget.returnsSelection ? 'Use template' : 'Save',
-            onTap: () async {
-              final navigator = Navigator.of(context);
-              await _save(widget.existing!);
-              if (!mounted || !widget.returnsSelection) return;
-              // Hand the finished template back to whatever opened us.
-              navigator.pop(widget.existing);
-            },
+            onTap: _saveAndClose,
           ),
       ],
       children: [
@@ -134,8 +223,18 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
                 notesCtrl: _notes,
                 selectedIcon: _icon,
                 onIconChanged: (icon) => setState(() => _icon = icon),
+                onDone: _saveAndClose,
               ),
       ],
+    );
+    if (templateId == null) return screen;
+    return PopScope<WorkoutTemplateData>(
+      // Stays true while nothing changed, so the back swipe keeps working.
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_askBeforeLeaving());
+      },
+      child: screen,
     );
   }
 }
@@ -259,6 +358,7 @@ class _CreateFormState extends ConsumerState<_CreateForm> {
                       builder: (_) => TemplateBuilderView(
                         existing: template,
                         returnsSelection: widget.returnsSelection,
+                        isNew: true,
                       ),
                     ),
                   );
@@ -279,6 +379,7 @@ class _EditBody extends ConsumerStatefulWidget {
   final TextEditingController notesCtrl;
   final String selectedIcon;
   final ValueChanged<String> onIconChanged;
+  final VoidCallback onDone;
 
   const _EditBody({
     required this.template,
@@ -286,6 +387,7 @@ class _EditBody extends ConsumerStatefulWidget {
     required this.notesCtrl,
     required this.selectedIcon,
     required this.onIconChanged,
+    required this.onDone,
   });
 
   @override
@@ -456,10 +558,7 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                               template.id,
                               rows[i].id,
                             )
-                          : supersets.linkWithNextExercise(
-                              template.id,
-                              rows[i].id,
-                            ),
+                          : _linkWithNext(rows[i].id),
                     ),
                 ],
                 TemplateAddExerciseButton(onTap: _addExercises),
@@ -478,24 +577,22 @@ class _EditBodyState extends ConsumerState<_EditBody> {
               expand: true,
               text: 'Done',
               icon: Icons.check,
-              onTap: () async {
-                final name = nameCtrl.text.trim();
-                if (name.isNotEmpty) {
-                  await repo.updateTemplate(
-                    template.id,
-                    name: name,
-                    notes: notesCtrl.text.trim().isEmpty
-                        ? null
-                        : notesCtrl.text.trim(),
-                  );
-                }
-                if (context.mounted) Navigator.of(context).pop(template);
-              },
+              onTap: widget.onDone,
             ),
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _linkWithNext(int templateExerciseId) async {
+    final notices = AppNotice.of(context);
+    final linked = await ref
+        .read(templateSupersetsRepositoryProvider)
+        .linkWithNextExercise(widget.template.id, templateExerciseId);
+    if (!linked) {
+      notices.show('A superset holds up to $maxSupersetMembers exercises.');
+    }
   }
 
   static bool _isLinked(TemplateExerciseData a, TemplateExerciseData b) =>

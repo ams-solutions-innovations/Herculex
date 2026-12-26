@@ -92,6 +92,8 @@ class _ProgramMarketplaceViewState
           height: 36,
           child: ListView(
             scrollDirection: Axis.horizontal,
+            // Scrolled pills run on to the screen edge, not cut at the margin.
+            clipBehavior: Clip.none,
             children: [
               for (final level in _levelChips)
                 _FilterChip(

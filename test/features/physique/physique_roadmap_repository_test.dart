@@ -100,6 +100,17 @@ void main() {
     expect(rows.first.status, 'current');
   });
 
+  test(
+    'a start weight is stored with the goal, and kept without one',
+    () async {
+      final id = await newGoal();
+      await repo.replaceRoadmap(id, [cut], startWeightKg: 92.8);
+      expect((await goals.getGoal(id))!.startWeightKg, 92.8);
+      await repo.replaceRoadmap(id, [cut, maintain]);
+      expect((await goals.getGoal(id))!.startWeightKg, 92.8);
+    },
+  );
+
   test('empty drafts throw and change nothing', () async {
     final id = await newGoal();
     await expectLater(repo.replaceRoadmap(id, []), throwsArgumentError);

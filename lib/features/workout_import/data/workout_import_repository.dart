@@ -5,11 +5,12 @@ import 'package:herculex/features/workout_import/domain/import_exercise_resolver
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_import/domain/replace_review.dart';
+import 'package:herculex/features/workouts/data/merged_exercises.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
-import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
-    show ResolvableExercise;
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
+import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
+    show ResolvableExercise;
 
 /// How far apart two exports of one app may put the start and end of the same
 /// workout. Wide enough for re-saved or rounded times, far under the gap
@@ -47,7 +48,13 @@ class WorkoutImportRepository {
   final AppDatabase _db;
   final WorkoutsRepository _workouts;
 
-  WorkoutImportRepository(this._db, this._workouts);
+  WorkoutImportRepository(
+    this._db,
+    this._workouts, {
+    MergedExercises merged = const MergedExercises({}),
+  }) : _merged = merged;
+
+  final MergedExercises _merged;
 
   /// Deterministic per source workout, so a second import of the same export
   /// finds the sessions the first one created.
@@ -385,6 +392,9 @@ class WorkoutImportRepository {
           importDuplicateTolerance;
 
   /// Every exercise a title can resolve to, with its aliases.
+  ///
+  /// An exercise folded into a catalogue one is left out, and its name leads
+  /// to that one.
   Future<List<ResolvableExercise>> catalog() async {
     final rows = await (_db.select(
       _db.exerciseCatalog,
@@ -394,17 +404,23 @@ class WorkoutImportRepository {
     for (final row in aliasRows) {
       (aliasesById[row.exerciseId] ??= []).add(row.alias);
     }
+    final oldNames = <String, List<String>>{};
+    for (final merged in _merged.merged) {
+      (oldNames[merged.slug!] ??= []).add(merged.name);
+    }
     return [
       for (final row in rows)
-        ResolvableExercise(
-          id: row.id,
-          slug: row.slug,
-          name: row.name,
-          aliases: [
-            ...?aliasesById[row.id],
-            ...WorkoutsRepository.splitAka(row.aka),
-          ],
-        ),
+        if (!_merged.isHidden(row.syncUuid))
+          ResolvableExercise(
+            id: row.id,
+            slug: row.slug,
+            name: row.name,
+            ownNames: oldNames[row.slug] ?? const [],
+            aliases: [
+              ...?aliasesById[row.id],
+              ...WorkoutsRepository.splitAka(row.aka),
+            ],
+          ),
     ];
   }
 }

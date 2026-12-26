@@ -130,6 +130,10 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
         ? (totalDoneSets / totalTargetSets).clamp(0.0, 1.0)
         : 0.0;
     final isAllDone = totalTargetSets > 0 && totalDoneSets >= totalTargetSets;
+    final doneColor = context.hxSwap(
+      const Color(0xFF10B981),
+      (hx) => hx.success,
+    );
 
     return HxCard(
       accent: trainingColor,
@@ -138,47 +142,23 @@ class _MicroWorkoutsViewState extends ConsumerState<MicroWorkoutsView> {
         children: [
           Row(
             children: [
-              // Progress Ring
-              SizedBox(
-                width: 64,
-                height: 64,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: overallProgress,
-                      strokeWidth: 6,
-                      backgroundColor: hx.outlineVariant.withValues(
-                        alpha: 0.25,
-                      ),
-                      valueColor: AlwaysStoppedAnimation(
-                        isAllDone
-                            ? context.hxSwap(
-                                const Color(0xFF10B981),
-                                (hx) => hx.success,
-                              )
-                            : trainingColor,
+              HxProgressRing(
+                value: overallProgress,
+                color: isAllDone ? doneColor : trainingColor,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${(overallProgress * 100).toInt()}%',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: isAllDone ? doneColor : hx.onSurface,
                       ),
                     ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${(overallProgress * 100).toInt()}%',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: isAllDone
-                                ? context.hxSwap(
-                                    const Color(0xFF10B981),
-                                    (hx) => hx.success,
-                                  )
-                                : hx.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(width: 16),

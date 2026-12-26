@@ -302,6 +302,8 @@ class _SmartSubstitutionSheetState
       height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        // Scrolled pills run on to the screen edge, not cut at the margin.
+        clipBehavior: Clip.none,
         itemCount: _equipmentFilters.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (ctx, index) {

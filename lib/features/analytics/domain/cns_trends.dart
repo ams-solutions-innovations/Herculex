@@ -63,6 +63,11 @@ class CnsTrends {
   static const _gaugeWindowHours = 96;
   static const _gaugeHalfLifeHours = 36.0;
 
+  /// A week below this is not one to recover from, however light the weeks
+  /// before it were: a few short sessions are double of almost nothing. About
+  /// 85 sets of big lifts, or 40 heavy deadlift sets close to failure.
+  static const minDeloadWeeklyLoad = 50.0;
+
   static CnsTrendsResult compute({
     required TrainingSnapshot snapshot,
     required DateTime asOf,
@@ -114,14 +119,18 @@ class CnsTrends {
     final daysSinceFirstTraining = earliestTrainingIndex == -1
         ? 0
         : daily.length - earliestTrainingIndex;
-    final weeksOfHistory = max(1, (daysSinceFirstTraining / 7.0).ceil());
+    // Not rounded up: 22 days are three weeks, and dividing them by four would
+    // make this week look a third harder than it was.
+    final weeksOfHistory = max(1.0, daysSinceFirstTraining / 7.0);
     final chronic = daily.fold(0.0, (sum, d) => sum + d.load) / weeksOfHistory;
 
     // A true deload week requires at least 3 weeks (21 days) of training history
     // and meaningful chronic load, so new users don't get premature deload alerts.
     final hasSufficientHistory = daysSinceFirstTraining >= 21;
     final deloadSuggested =
-        hasSufficientHistory && chronic > 1.5 && acute > 1.4 * chronic;
+        hasSufficientHistory &&
+        acute >= minDeloadWeeklyLoad &&
+        acute > 1.4 * chronic;
 
     return CnsTrendsResult(
       daily: daily,

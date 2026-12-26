@@ -7,6 +7,7 @@ import 'package:herculex/data/local/exercise_importer.dart';
 import 'package:herculex/features/workout_import/data/workout_import_repository.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_scan/data/workout_scan_repository.dart';
+import 'package:herculex/features/workout_scan/domain/hevy_text_parser.dart';
 import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/domain/scanned_workout.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
@@ -65,6 +66,44 @@ void main() {
       (db.select(db.exerciseCatalog)..where((e) => e.name.equals(name))).get();
 
   group('matching names for the review', () {
+    test('a pasted workout matches the exercises its template uses', () async {
+      // The Hevy import made these before the catalog had kettlebells.
+      final workouts = WorkoutsRepository(db, FakeClock(DateTime(2026, 12, 2)));
+      const own = [
+        'Thruster (Kettlebell)',
+        'Kettlebell Goblet Squat',
+        'Kettlebell Curl',
+        'Triceps Extension (Dumbbell)',
+        'Pullover (Dumbbell)',
+        'Kettlebell Around the World',
+      ];
+      for (final name in own) {
+        await workouts.createCustomExercise(
+          name: name,
+          primaryMuscles: const ['Core'],
+          equipment: 'Other',
+          modality: 'other',
+          loggingMetric: 'weight_reps',
+          category: 'strength',
+        );
+      }
+      final pasted = parseHevyText(
+        File(
+          'test/fixtures/hevy_text/kettlebell_circuit.txt',
+        ).readAsStringSync(),
+      )!;
+
+      final matches = await repo.match(
+        pasted.exercises,
+        source: ImportSource.text,
+      );
+
+      expect(matches.where((m) => m.isNew), isEmpty);
+      final names = {for (final m in matches) m.existingName};
+      expect(names, containsAll(own));
+      expect(names, isNot(contains('Kettlebell Thruster')));
+    });
+
     test(
       'a catalog name is matched and a new one is flagged, writing nothing',
       () async {

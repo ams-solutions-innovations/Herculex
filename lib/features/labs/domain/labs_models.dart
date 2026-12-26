@@ -113,6 +113,7 @@ class LabsFinding {
     this.delta,
     this.p,
     this.q,
+    this.r,
     this.intervalLow,
     this.intervalHigh,
     this.limitations = const [],
@@ -126,6 +127,10 @@ class LabsFinding {
   final List<LabsObservation> points;
   final double coverage;
   final double? before, after, delta, p, q, intervalLow, intervalHigh;
+
+  /// How strongly the two sides of a link go together, -1 to 1. Null on a
+  /// change, and on a link saved before it was kept.
+  final double? r;
   final DateTime? comparisonStart, comparisonEnd;
   final List<String> limitations;
   int get n => points.length;
@@ -142,6 +147,7 @@ class LabsFinding {
     'delta': delta,
     'p': p,
     'q': q,
+    'r': r,
     'intervalLow': intervalLow,
     'intervalHigh': intervalHigh,
     'limitations': limitations,
@@ -167,6 +173,7 @@ class LabsFinding {
       delta: d('delta'),
       p: d('p'),
       q: d('q'),
+      r: d('r'),
       intervalLow: d('intervalLow'),
       intervalHigh: d('intervalHigh'),
       unit: j['unit'] ?? '',
@@ -244,8 +251,10 @@ class LabsSnapshot {
         .map((e) => Map<String, dynamic>.from(e))
         .toList(),
   );
+  // `r` came later and is worked out from the same points: counting it would
+  // make a new revision of every report already saved.
   String get fingerprint => jsonEncode({
-    'findings': findings.map((f) => f.toJson()).toList(),
+    'findings': findings.map((f) => f.toJson()..remove('r')).toList(),
     'events': events,
     'experiments': experiments,
     'partial': partial,

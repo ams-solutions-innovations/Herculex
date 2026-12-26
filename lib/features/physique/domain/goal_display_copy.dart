@@ -4,9 +4,13 @@
 abstract final class GoalDisplayCopy {
   static const String importedTitle = 'Imported progress photos';
 
-  static String title(String style) {
+  /// A photos-only import that was given a roadmap is a goal like any other.
+  static const String plannedTitle = 'My dream physique';
+
+  static String title(String style, {bool hasRoadmap = false}) {
     final trimmed = style.trim();
-    return trimmed.isEmpty ? importedTitle : trimmed;
+    if (trimmed.isNotEmpty) return trimmed;
+    return hasRoadmap ? plannedTitle : importedTitle;
   }
 
   /// Null when the goal has no target (nothing to render, no empty gap).

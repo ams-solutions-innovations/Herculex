@@ -151,7 +151,7 @@ void main() {
         look == _Look.sage ? findsOneWidget : findsNothing,
         reason: look.name,
       );
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('Save without exercises'), findsOneWidget);
       expect(t.binding.hasScheduledFrame, isFalse, reason: look.name);
       expect(t.takeException(), isNull);
       await close(t);

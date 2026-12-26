@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/data/own_one_rep_max.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/one_rep_max.dart';
@@ -20,7 +21,11 @@ class OneRmProjection {
     required this.exerciseId,
     required this.exerciseName,
     required this.estimatedOneRmKg,
+    this.isSetByMember = false,
   });
+
+  /// The number was typed in, not worked out from a set.
+  final bool isSetByMember;
 }
 
 /// All read-only analytics queries over the workout tables.
@@ -88,8 +93,12 @@ class AnalyticsRepository {
     return sorted.map((e) => WeeklyTonnage(e.key, e.value)).toList();
   }
 
-  /// Top-N estimated 1RMs across all logged exercises (best working set per exercise).
-  Future<List<OneRmProjection>> topOneRms({int limit = 5}) async {
+  /// Top-N 1RMs: estimated from the best working set of every logged exercise,
+  /// or the member's [own] number where there is one.
+  Future<List<OneRmProjection>> topOneRms({
+    int limit = 5,
+    OwnOneRepMaxes own = const OwnOneRepMaxes({}),
+  }) async {
     final rows =
         await (_db.select(_db.setEntries).join([
               innerJoin(
@@ -133,6 +142,27 @@ class AnalyticsRepository {
           exerciseId: ex.id,
           exerciseName: ex.name,
           estimatedOneRmKg: est,
+        );
+      }
+    }
+
+    if (!own.isEmpty) {
+      final keys = own.exerciseKeys.toList();
+      final exercises =
+          await (_db.select(_db.exerciseCatalog)..where(
+                (t) =>
+                    t.deletedAt.isNull() &
+                    (t.slug.isIn(keys) | t.syncUuid.isIn(keys)),
+              ))
+              .get();
+      for (final ex in exercises) {
+        final kg = own.of(ex);
+        if (kg == null) continue;
+        best[ex.id] = OneRmProjection(
+          exerciseId: ex.id,
+          exerciseName: ex.name,
+          estimatedOneRmKg: kg,
+          isSetByMember: true,
         );
       }
     }

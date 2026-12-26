@@ -40,7 +40,11 @@ class PhysiqueRoadmapRepository {
     int goalId,
     List<RoadmapPhaseDraft> drafts, {
     bool accept = false,
+    double? startWeightKg,
   }) async {
+    if (startWeightKg != null && !(startWeightKg > 0)) {
+      throw ArgumentError.value(startWeightKg, 'startWeightKg', 'must be > 0');
+    }
     if (drafts.isEmpty) {
       throw ArgumentError.value(drafts, 'drafts', 'must not be empty');
     }
@@ -102,6 +106,17 @@ class PhysiqueRoadmapRepository {
                 startedAt: Value(startedAt),
               ),
             );
+      }
+
+      if (startWeightKg != null) {
+        await (_db.update(
+          _db.physiqueGoals,
+        )..where((g) => g.id.equals(goalId))).write(
+          PhysiqueGoalsCompanion(
+            startWeightKg: Value(startWeightKg),
+            updatedAt: Value(now),
+          ),
+        );
       }
 
       if (acceptNow) {

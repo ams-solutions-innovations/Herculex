@@ -49,7 +49,7 @@ final userGymBuddyProfileProvider = Provider<GymBuddyProfile>((ref) {
   final levelProgress = ref.watch(levelProgressProvider).valueOrNull;
   final goalTarget = ref.watch(goalTargetProvider);
   final strengthAssessment = ref.watch(strengthAssessmentProvider).valueOrNull;
-  final allPrs = ref.watch(allOneRmsProvider).valueOrNull ?? const [];
+  final allPrs = ref.watch(loggedOneRmsProvider).valueOrNull ?? const [];
 
   final currentWeight = profile?.weightKg ?? 80.0;
   final targetWeight = goalTarget.targetKg ?? profile?.targetWeightKg ?? 75.0;

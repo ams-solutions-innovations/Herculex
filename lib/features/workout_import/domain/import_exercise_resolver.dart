@@ -1,10 +1,16 @@
 /// Decides which Herculex exercise an imported exercise title becomes.
 ///
-/// Order: the hand-checked Hevy list, then an exact name or alias match
-/// (which also finds custom exercises an earlier import created), then an
-/// exact match ignoring punctuation. Anything else becomes a new custom
-/// exercise under the source app's name. Guessing is not allowed here,
-/// because a wrong match merges two exercises' PR histories.
+/// Order: the user's own exercise of exactly that name (or the one they folded
+/// it into), then the hand-checked
+/// Hevy list, then an exact name or alias match, then an exact match ignoring
+/// punctuation, then the same words in another order ("Hip Thrust (Dumbbell)"
+/// is "Dumbbell Hip Thrust"). Anything else becomes a new custom exercise
+/// under the source app's name. Guessing is not allowed here, because a wrong
+/// match merges two exercises' PR histories.
+///
+/// The user's own exercise comes first because their templates and history
+/// already use it. The Hevy list grows over time, and a new line in it must
+/// not send the next paste to a different exercise than the last one.
 ///
 /// Pure Dart: no Flutter, no Drift.
 library;
@@ -49,27 +55,43 @@ final class NewCustomExercise extends ExerciseResolution {
 }
 
 class ImportExerciseResolver {
+  final Map<String, ResolvableExercise> _ownByName;
   final Map<String, ResolvableExercise> _bySlug;
   final Map<String, ResolvableExercise> _byName;
   final Map<String, ResolvableExercise> _byAlias;
   final Map<String, ResolvableExercise> _byNormalized;
 
+  /// Null where two exercises share the same words: neither is guessed.
+  final Map<String, ResolvableExercise?> _byWords;
+
   ImportExerciseResolver._(
+    this._ownByName,
     this._bySlug,
     this._byName,
     this._byAlias,
     this._byNormalized,
+    this._byWords,
   );
 
   factory ImportExerciseResolver(Iterable<ResolvableExercise> catalog) {
+    final ownByName = <String, ResolvableExercise>{};
     final bySlug = <String, ResolvableExercise>{};
     final byName = <String, ResolvableExercise>{};
     final byAlias = <String, ResolvableExercise>{};
     final byNormalized = <String, ResolvableExercise>{};
+    final byWords = <String, ResolvableExercise?>{};
     for (final exercise in catalog) {
       final slug = exercise.slug?.trim().toLowerCase();
       if (slug != null && slug.isNotEmpty) {
         bySlug.putIfAbsent(slug, () => exercise);
+      } else {
+        ownByName.putIfAbsent(
+          exercise.name.trim().toLowerCase(),
+          () => exercise,
+        );
+      }
+      for (final name in exercise.ownNames) {
+        ownByName[name.trim().toLowerCase()] = exercise;
       }
       byName.putIfAbsent(exercise.name.trim().toLowerCase(), () => exercise);
       byNormalized.putIfAbsent(normalizeName(exercise.name), () => exercise);
@@ -81,8 +103,24 @@ class ImportExerciseResolver {
         byAlias.putIfAbsent(key, () => exercise);
         byNormalized.putIfAbsent(normalizeName(alias), () => exercise);
       }
+      for (final name in [exercise.name, ...exercise.aliases]) {
+        final key = _wordKey(name);
+        if (key == null) continue;
+        byWords.update(
+          key,
+          (other) => other?.id == exercise.id ? other : null,
+          ifAbsent: () => exercise,
+        );
+      }
     }
-    return ImportExerciseResolver._(bySlug, byName, byAlias, byNormalized);
+    return ImportExerciseResolver._(
+      ownByName,
+      bySlug,
+      byName,
+      byAlias,
+      byNormalized,
+      byWords,
+    );
   }
 
   ExerciseResolution resolve(
@@ -90,6 +128,14 @@ class ImportExerciseResolver {
     String title,
     List<ImportedSet> sets,
   ) {
+    final key = title.trim().toLowerCase();
+    final own = _ownByName[key];
+    if (own != null) {
+      return MatchedExercise(
+        own.id,
+        dropWeight: hevyTargetFor(title)?.dropWeight ?? false,
+      );
+    }
     // Pasted text is mostly copied from Hevy, so it uses the same names.
     if (source == ImportSource.hevy || source == ImportSource.text) {
       final target = hevyTargetFor(title);
@@ -98,15 +144,51 @@ class ImportExerciseResolver {
         return MatchedExercise(hit.id, dropWeight: target.dropWeight);
       }
     }
-    final key = title.trim().toLowerCase();
     final exact = _byName[key] ?? _byAlias[key];
     if (exact != null) return MatchedExercise(exact.id);
     final normalized = normalizeName(title);
     final loose = normalized.isEmpty ? null : _byNormalized[normalized];
     if (loose != null) return MatchedExercise(loose.id);
+    final sameWords = _byWords[_wordKey(title)];
+    if (sameWords != null) return MatchedExercise(sameWords.id);
     return describeCustomExercise(title, sets);
   }
 }
+
+const _fillerWords = {'a', 'the', 'with', 'and', 'of', 'on'};
+
+const _wordSpellings = <String, String>{
+  'db': 'dumbbell',
+  'kb': 'kettlebell',
+  'kettlebel': 'kettlebell',
+  'bb': 'barbell',
+  'banded': 'band',
+  'pushup': 'push up',
+  'pullup': 'pull up',
+  'chinup': 'chin up',
+  'situp': 'sit up',
+  'flye': 'fly',
+  'flyes': 'fly',
+};
+
+/// The words of [name] in a fixed order, equipment included, so only the
+/// order and the plural may differ. Null when the order carries the meaning
+/// ("high to low").
+String? _wordKey(String name) {
+  final words = [
+    for (final word
+        in name.toLowerCase().replaceAll("'", '').split(RegExp('[^a-z0-9]+')))
+      if (word.isNotEmpty && !_fillerWords.contains(word))
+        ...(_wordSpellings[word] ?? word).split(' '),
+  ];
+  if (words.isEmpty || words.contains('to')) return null;
+  return ([for (final word in words) _singular(word)]..sort()).join(' ');
+}
+
+String _singular(String word) =>
+    word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+    ? word.substring(0, word.length - 1)
+    : word;
 
 /// Equipment named in a trailing "(...)" or anywhere in the title, as
 /// (catalog equipment label, modality id).

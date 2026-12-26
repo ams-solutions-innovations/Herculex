@@ -1191,7 +1191,7 @@ class HerculInsightsReport {
         status: hasAlcohol
             ? HerculGlanceStatus.bad
             : HerculGlanceStatus.notGood,
-        metricBadge: 'Extracellular +H₂O',
+        metricBadge: 'Holding water',
         headline: hasAlcohol
             ? 'Post-alcohol cortisol & aldosterone rebound is holding extracellular water.'
             : 'High sodium with low water intake is causing transient extracellular retention.',
@@ -1214,7 +1214,7 @@ class HerculInsightsReport {
         id: 'water_retention',
         title: 'Water Retention & Fluid Compartment',
         status: HerculGlanceStatus.great,
-        metricBadge: 'Intracellular Optimal',
+        metricBadge: 'Water: good',
         headline:
             'Beneficial intracellular muscle hydration from ${sources.join(" & ")}.',
         explanation:
@@ -1229,7 +1229,7 @@ class HerculInsightsReport {
         id: 'water_retention',
         title: 'Water Retention & Fluid Compartment',
         status: HerculGlanceStatus.good,
-        metricBadge: 'Glycogen Depleted',
+        metricBadge: 'Low on carbs',
         headline:
             'Low fluid retention following ${fastH >= 16 ? "${fastH.toStringAsFixed(0)}h fast" : "low carb / glycogen turnover"}.',
         explanation:
@@ -1245,7 +1245,7 @@ class HerculInsightsReport {
       id: 'water_retention',
       title: 'Water Retention & Fluid Compartment',
       status: HerculGlanceStatus.good,
-      metricBadge: 'Balanced H₂O',
+      metricBadge: 'Water: normal',
       headline: 'Intra- and extracellular fluid compartments are balanced.',
       explanation:
           'No acute sodium spikes, alcohol rebound, or deep glycogen depletion skewing today\'s scale reading.',
@@ -1330,7 +1330,7 @@ class HerculInsightsReport {
       id: 'regeneration',
       title: 'Systemic & Muscular Regeneration',
       status: status,
-      metricBadge: '$score% Regen',
+      metricBadge: 'Rested $score%',
       headline: headline,
       explanation: explanation,
       keyDrivers: [...negatives, ...positives],

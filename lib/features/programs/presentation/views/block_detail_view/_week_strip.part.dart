@@ -23,6 +23,8 @@ class _WeekStrip extends StatelessWidget {
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        // Scrolled pills run on to the screen edge, not cut at the margin.
+        clipBehavior: Clip.none,
         itemCount: weeks.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {

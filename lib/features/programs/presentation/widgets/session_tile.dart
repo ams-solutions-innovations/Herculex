@@ -134,7 +134,7 @@ class SessionTile extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (row.hasTemplateOverride)
+                if (row.hasTemplateOverride && !row.schedule.isOwnWorkout)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: Icon(
@@ -183,7 +183,8 @@ class _Subtitle extends StatelessWidget {
       parts.add(formatMinuteOfDay(context, row.startTimeMinutes!));
     }
     if (row.template != null) {
-      parts.add(row.template!.name);
+      // An own workout already has its template's name as the title.
+      if (!row.schedule.isOwnWorkout) parts.add(row.template!.name);
     } else if (row.isEmpty) {
       parts.add('No exercises yet');
     }

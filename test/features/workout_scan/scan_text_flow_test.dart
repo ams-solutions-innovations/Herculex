@@ -454,8 +454,8 @@ void main() {
         await run(tester, () async {
           await read(
             tester,
-            'Kettlebell Curl\nSet 1: 16 kg x 5\n'
-            'Kettlebell Curl\nSet 1: 16 kg x 10',
+            'Kettlebell Barrel Curl\nSet 1: 16 kg x 5\n'
+            'Kettlebell Barrel Curl\nSet 1: 16 kg x 10',
           );
           expect(
             find.text('New exercise: added to your library'),

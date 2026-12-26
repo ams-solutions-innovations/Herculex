@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/coach/domain/coach_plain_words.dart';
 import 'package:herculex/features/dashboard/presentation/widgets/dashboard_shared.dart';
 import 'package:herculex/features/hercul/application/hercul_providers.dart';
 import 'package:herculex/features/hercul/domain/hercul_assessment.dart';
@@ -92,6 +93,24 @@ class HerculInsightsCard extends ConsumerWidget {
   }
 }
 
+/// The card says it plainly; the report behind it gives the full message.
+String _plainGlance(HerculInsightsReport report) {
+  final message = report.messages.firstOrNull;
+  if (message != null) {
+    final plain = coachPlainWords[message.ruleId];
+    return plain == null ? message.text : '${plain.headline}. ${plain.body}';
+  }
+  return switch (report.overallStatus) {
+    HerculGlanceStatus.great =>
+      "You're rested and your training is going well.",
+    HerculGlanceStatus.good => 'Nothing to worry about today.',
+    HerculGlanceStatus.notGood =>
+      'Your food, sleep or rest could be better. Tap to see which.',
+    HerculGlanceStatus.bad =>
+      "You're very tired. Train lighter today. Tap to see why.",
+  };
+}
+
 class _FullGlanceView extends StatelessWidget {
   final HerculInsightsReport report;
 
@@ -175,7 +194,7 @@ class _FullGlanceView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          report.glanceHeadline,
+          _plainGlance(report),
           maxLines: context.hxLook.opensDetails ? null : 2,
           overflow: context.hxLook.opensDetails ? null : TextOverflow.ellipsis,
           style: theme.textTheme.bodyMedium?.copyWith(

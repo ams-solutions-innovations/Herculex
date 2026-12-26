@@ -7,10 +7,11 @@ import 'package:herculex/features/sleep/domain/sleep_outlook_notification_payloa
 import 'package:timezone/timezone.dart' as tz;
 
 /// Schedules the opt-in evening alert with tonight's sleep outlook, once, two
-/// hours before the usual bedtime. Rescheduled whenever the day's data may
-/// have changed; it never runs Dart work when it fires. When tonight's time
-/// has passed the alert moves to tomorrow with the generic text, so an app
-/// left closed for a day still gets one.
+/// hours before the usual bedtime or the suggested one, whichever is earlier:
+/// an alert that says "bed by 22:55" is no use at 22:30. Rescheduled whenever
+/// the day's data may have changed; it never runs Dart work when it fires. When
+/// tonight's time has passed the alert moves to tomorrow with the generic text,
+/// so an app left closed for a day still gets one.
 class SleepOutlookNotificationScheduler {
   static const channelId = 'sleep_outlook';
   static const notifId = 4101;
@@ -18,7 +19,7 @@ class SleepOutlookNotificationScheduler {
   static const _title = "Tonight's sleep outlook";
   static const _readyBody = 'Your sleep outlook for tonight is ready.';
 
-  /// How long before the usual bedtime the alert fires.
+  /// How long before bedtime the alert fires.
   static const _leadTime = Duration(hours: 2);
 
   /// When the usual bedtime is not known yet.
@@ -42,9 +43,13 @@ class SleepOutlookNotificationScheduler {
     await cancel();
     if (!enabled) return;
 
-    final fire = usualBedtime == null
-        ? DateTime(now.year, now.month, now.day, _fallbackHour)
-        : usualBedtime.subtract(_leadTime);
+    final usualFire =
+        usualBedtime?.subtract(_leadTime) ??
+        DateTime(now.year, now.month, now.day, _fallbackHour);
+    final suggestedFire = outlook?.suggestedBedtime?.subtract(_leadTime);
+    final fire = suggestedFire != null && suggestedFire.isBefore(usualFire)
+        ? suggestedFire
+        : usualFire;
     // Wall-clock components on both sides, as the other schedulers do, so a
     // DST change cannot move the hour.
     var scheduled = tz.TZDateTime(
@@ -65,14 +70,14 @@ class SleepOutlookNotificationScheduler {
     );
     var generic = false;
     if (!scheduled.isAfter(today)) {
-      // Tomorrow's outlook is not known yet: the same time, the generic text.
+      // Tomorrow's outlook is not known yet: the usual time, the generic text.
       scheduled = tz.TZDateTime(
         tz.local,
-        fire.year,
-        fire.month,
-        fire.day + 1,
-        fire.hour,
-        fire.minute,
+        usualFire.year,
+        usualFire.month,
+        usualFire.day + 1,
+        usualFire.hour,
+        usualFire.minute,
       );
       generic = true;
     }

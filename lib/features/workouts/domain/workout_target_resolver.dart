@@ -86,11 +86,15 @@ class WorkoutTargetSettings {
     this.nextMode = true,
     this.repBased = true,
     this.method,
+    this.ownOneRepMaxKg,
   });
   final ProgressionGoal goal;
   final String model;
   final String? method;
   final double? weeklyPct, stepKg, startingLoadKg;
+
+  /// The 1RM the member typed in. It beats every estimate.
+  final double? ownOneRepMaxKg;
   final int? targetSets, repsMin, repsMax;
   final bool assisted, repOnly, amrap, nextMode, repBased;
 }
@@ -223,6 +227,7 @@ abstract final class WorkoutTargetResolver {
           set.percentOf1Rm != null &&
           !settings.assisted &&
           !settings.repOnly) {
+        final own = settings.ownOneRepMaxKg;
         final estimates = priorSets
             .where((s) => !s.warmup)
             .map(
@@ -231,13 +236,15 @@ abstract final class WorkoutTargetResolver {
                   OneRepMax.estimate(weightKg: s.weightKg, reps: s.reps),
             )
             .whereType<double>();
-        if (estimates.isNotEmpty) {
+        if (own != null || estimates.isNotEmpty) {
           weight = roundDownTo(
-            estimates.reduce(math.max) * set.percentOf1Rm!,
+            (own ?? estimates.reduce(math.max)) * set.percentOf1Rm!,
             step,
           );
           source = WorkoutTargetSource.percentage;
-          reason = 'Program percentage of comparable estimated 1RM';
+          reason = own != null
+              ? 'Program percentage of the 1RM you set'
+              : 'Program percentage of comparable estimated 1RM';
         }
       }
       if (weight == null && prior != null) {

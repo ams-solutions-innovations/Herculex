@@ -273,6 +273,8 @@ class _DetailTimeframeSelector extends ConsumerWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      // Scrolled pills run on to the screen edge, not cut at the margin.
+      clipBehavior: Clip.none,
       child: Row(
         children: [
           for (final tf in VolumeTimeframe.values) ...[

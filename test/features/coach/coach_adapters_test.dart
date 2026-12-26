@@ -198,6 +198,47 @@ void main() {
       expect(domains['hercul:rule_ergonomics'], CoachDomain.training);
     });
 
+    test('says it plainly and keeps the message for "Why?"', () {
+      final item = coachItemsFromHercul([
+        const HerculMessage(
+          ruleId: 'regeneration-compromised-warning',
+          domain: HerculDomain.recovery,
+          priority: 88,
+          text: 'Regeneration score is 30%. Train smart at RPE 7.',
+          cta: HerculCta(type: 'route', value: '/recovery'),
+        ),
+      ]).single;
+
+      expect(item.headline, 'Take it easy today');
+      expect(item.body, isNot(contains('RPE')));
+      expect(item.detail, contains('30%'));
+      expect(item.action!.label, 'See recovery');
+    });
+
+    test('a food button opens the Food tab, not Home on top of itself', () {
+      final item = coachItemsFromHercul([
+        message(
+          HerculDomain.nutrition,
+          cta: const HerculCta(type: 'route', value: '/app'),
+        ),
+      ]).single;
+
+      expect((item.action as CoachBriefAction).brief, isA<OpenFood>());
+      expect(item.action!.label, 'See food');
+    });
+
+    test('no button leads back to the page the card is on', () {
+      for (final domain in [HerculDomain.volume, HerculDomain.recovery]) {
+        final item = coachItemsFromHercul([
+          message(
+            domain,
+            cta: const HerculCta(type: 'route', value: '/insights'),
+          ),
+        ]).single;
+        expect((item.action as CoachOpenRoute).path, isNot('/insights'));
+      }
+    });
+
     test('keeps a route button and drops one it cannot honour', () {
       final items = coachItemsFromHercul([
         message(

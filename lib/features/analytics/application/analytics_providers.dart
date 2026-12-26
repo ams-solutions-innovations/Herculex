@@ -11,6 +11,7 @@ import 'package:herculex/features/analytics/domain/variant_performance.dart';
 import 'package:herculex/features/analytics/domain/weekly_muscle_volume.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/settings/application/first_weekday_provider.dart';
+import 'package:herculex/features/workouts/application/own_one_rep_max_provider.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/services/platform/widget_sync_service.dart';
 
@@ -23,11 +24,20 @@ final weeklyTonnageProvider = FutureProvider<List<WeeklyTonnage>>((ref) {
 });
 
 final topOneRmsProvider = FutureProvider<List<OneRmProjection>>((ref) {
-  return ref.watch(analyticsRepositoryProvider).topOneRms();
+  return ref
+      .watch(analyticsRepositoryProvider)
+      .topOneRms(own: ref.watch(ownOneRepMaxesProvider));
 });
 
-/// Every exercise's best estimated 1RM, for the Personal Records page.
+/// Every exercise's 1RM, for the Personal Records page.
 final allOneRmsProvider = FutureProvider<List<OneRmProjection>>((ref) {
+  return ref
+      .watch(analyticsRepositoryProvider)
+      .topOneRms(limit: 1000, own: ref.watch(ownOneRepMaxesProvider));
+});
+
+/// The same, from logged sets only: what gym buddies are compared on.
+final loggedOneRmsProvider = FutureProvider<List<OneRmProjection>>((ref) {
   return ref.watch(analyticsRepositoryProvider).topOneRms(limit: 1000);
 });
 

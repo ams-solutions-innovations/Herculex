@@ -25,6 +25,7 @@ import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/save_as_template_dialog.dart';
+import 'package:herculex/features/workouts/presentation/past_workout_editor.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
@@ -137,6 +138,32 @@ class WorkoutHistoryView extends ConsumerWidget {
     );
     if (id != null) {
       unawaited(router.pushReplacement(AppPaths.workoutHistory(id)));
+    }
+  }
+
+  /// Fills a health summary with a template's sets and opens the editor.
+  Future<void> _fromTemplate(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData entry,
+  ) async {
+    final navigator = Navigator.of(context);
+    final notices = AppNotice.of(context);
+    final past = ref.read(pastWorkoutsRepositoryProvider);
+    final template = await pickTemplateOfPastWorkout(context);
+    if (template == null) return;
+    try {
+      await fillPastWorkoutFromTemplate(
+        navigator: navigator,
+        past: past,
+        sessionId: entry.id,
+        templateId: template.id,
+      );
+    } on Exception catch (e) {
+      notices.show(
+        'Could not use that template. ($e)',
+        kind: AppNoticeKind.error,
+      );
     }
   }
 
@@ -258,7 +285,8 @@ class WorkoutHistoryView extends ConsumerWidget {
               if (isHealthEntry && entry != null) {
                 return HealthSummaryCard(
                   session: entry,
-                  onAddExercises: () => _edit(context, entry),
+                  onPickExercises: () => _edit(context, entry),
+                  onTemplate: () => _fromTemplate(context, ref, entry),
                   onPasteText: switch (entry.endedAt) {
                     // A summary with a photo is never replaced.
                     final end? when entry.photoPath == null => () => _pasteText(

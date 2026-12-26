@@ -3,8 +3,8 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/domain/daily_brief/brief_models.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
-import 'package:herculex/features/coach/presentation/widgets/coach_action_button.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_look.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_why.dart';
 
 /// Today's call: one move each, with the button that does it.
 class BriefCallsList extends StatelessWidget {
@@ -76,8 +76,8 @@ class _CallCard extends StatelessWidget {
                 ),
               ],
             )
-          else if (call.action case final action?)
-            CoachActionButton(action: action),
+          else
+            CoachCardFoot(item: call),
         ],
       ),
     );

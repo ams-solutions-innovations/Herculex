@@ -32,11 +32,19 @@ String roadmapWeightRange(ScheduledPhase p, WeightFormat wf) {
 String roadmapPace(ScheduledPhase p, WeightFormat wf) {
   final weekly = p.weeklyKg;
   if (weekly == null) return '';
-  final shown = double.parse(wf.toDisplay(weekly.abs()).toStringAsFixed(2));
-  if (shown == 0) return '';
+  final number = _rate(weekly, wf);
+  if (number == '0') return '';
   final sign = weekly < 0 ? '−' : '+';
-  final number = shown.truncateToDouble() == shown
+  return '$sign$number ${wf.suffix}/wk';
+}
+
+/// "0.5 kg a week".
+String roadmapWeekly(double weeklyKg, WeightFormat wf) =>
+    '${_rate(weeklyKg, wf)} ${wf.suffix} a week';
+
+String _rate(double weeklyKg, WeightFormat wf) {
+  final shown = double.parse(wf.toDisplay(weeklyKg.abs()).toStringAsFixed(2));
+  return shown.truncateToDouble() == shown
       ? shown.toStringAsFixed(0)
       : shown.toString();
-  return '$sign$number ${wf.suffix}/wk';
 }

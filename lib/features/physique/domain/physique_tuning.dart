@@ -31,6 +31,11 @@ abstract final class PhysiqueTuning {
   /// Longest roadmap phase, in weeks (UI-SPEC S2).
   static const maxPhaseWeeks = 52;
 
+  /// [ASSUMED] How the paces a member picks from relate to the preset one. The
+  /// percent-bodyweight ceilings above still hold for the fast one.
+  static const easyPaceFactor = 0.5;
+  static const fastPaceFactor = 1.5;
+
   /// Average weeks per month.
   static const weeksPerMonth = 4.345;
 

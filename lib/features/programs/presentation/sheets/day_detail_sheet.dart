@@ -7,6 +7,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/core/platform/platform_capabilities.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
@@ -15,9 +16,11 @@ import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/dashboard/application/dashboard_providers.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
+import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/domain/session_completion.dart';
+import 'package:herculex/features/programs/presentation/sheets/own_workout_sheets.dart';
 import 'package:herculex/features/programs/presentation/sheets/start_workout_adaptation.dart';
 import 'package:herculex/features/programs/presentation/sheets/template_picker_sheet.dart';
 import 'package:herculex/features/programs/presentation/sheets/template_scope_sheet.dart';
@@ -77,6 +80,7 @@ class _DayDetailSheetState extends ConsumerState<DayDetailSheet> {
     final range = ScheduleRange.week(widget.date, programId: widget.programId);
     final byDate = ref.watch(scheduleByDateProvider(range));
     final iso = _iso(widget.date);
+    final canAdd = iso.compareTo(_iso(ref.watch(clockProvider).now())) >= 0;
     final rows = sortedByStartTime(
       byDate.value?[iso] ?? const <ScheduledWorkoutRow>[],
     );
@@ -134,19 +138,21 @@ class _DayDetailSheetState extends ConsumerState<DayDetailSheet> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Rest day',
+                    canAdd ? 'Nothing planned' : 'Rest day',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Add a session from the block editor,\nor drag one here from another day.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondary,
+                  if (canAdd) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Put one of your templates here,\nor drag a workout over from another day.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.secondary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             )
@@ -161,6 +167,16 @@ class _DayDetailSheetState extends ConsumerState<DayDetailSheet> {
                       )
                     : _SessionCard(row: row),
               ),
+          if (canAdd) ...[
+            if (rows.isEmpty) const SizedBox(height: 16),
+            PremiumButton(
+              expand: true,
+              isPrimary: rows.isEmpty,
+              text: rows.isEmpty ? 'Add a workout' : 'Add another workout',
+              icon: Icons.add_rounded,
+              onTap: () => addOwnWorkoutTo(context, ref, widget.date),
+            ),
+          ],
         ],
       ),
     );
@@ -241,7 +257,9 @@ class _SessionCard extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            row.day == null
+            row.schedule.isOwnWorkout
+                ? 'You put this here'
+                : row.day == null
                 ? 'Optional one-time workout'
                 : '${row.phaseLabel} · Week ${(row.week?.weekIndex ?? 0) + 1} of ${(row.program?.weeks ?? 1)}',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -310,7 +328,8 @@ class _SessionCard extends ConsumerWidget {
                 label: 'New template',
                 onTap: () => _createTemplate(context, ref),
               ),
-              if (row.isTemplateBacked)
+              // An own workout is its template: change or delete it instead.
+              if (row.isTemplateBacked && !row.schedule.isOwnWorkout)
                 _ActionChip(
                   icon: Icons.link_off_rounded,
                   label: 'Unlink',
@@ -355,27 +374,36 @@ class _SessionCard extends ConsumerWidget {
                 icon: Icons.delete_outline_rounded,
                 label: 'Delete',
                 destructive: true,
-                onTap: () async {
-                  await ref
-                      .read(programsRepositoryProvider)
-                      .deleteScheduledWorkout(row.id);
-                  if (ref.read(calendarSyncEnabledProvider)) {
-                    final calService = ref.read(calendarServiceProvider);
-                    final calId = ref.read(selectedCalendarIdProvider);
-                    unawaited(
-                      calService.deleteWorkoutFromCalendar(
-                        row.id,
-                        targetCalendarId: calId,
-                      ),
-                    );
-                  }
-                },
+                onTap: () => _delete(context, ref),
               ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(programsRepositoryProvider);
+    // Read before the first wait: deleting the row removes this card.
+    final calendar = ref.read(calendarSyncEnabledProvider)
+        ? ref.read(calendarServiceProvider)
+        : null;
+    final calendarId = ref.read(selectedCalendarIdProvider);
+    final ids = [row.id];
+    final later = await repo.laterOwnWorkouts(row.id);
+    if (later.isNotEmpty) {
+      if (!context.mounted) return;
+      final all = await askDeleteLaterToo(context, later.length);
+      if (all == null) return;
+      if (all) ids.addAll(later.map((other) => other.id));
+    }
+    for (final id in ids) {
+      await repo.deleteScheduledWorkout(id);
+      unawaited(
+        calendar?.deleteWorkoutFromCalendar(id, targetCalendarId: calendarId),
+      );
+    }
   }
 
   Widget _contentRow(BuildContext context, WidgetRef ref, ThemeData theme) {
@@ -403,7 +431,9 @@ class _SessionCard extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    row.hasTemplateOverride
+                    row.schedule.isOwnWorkout
+                        ? countLabel
+                        : row.hasTemplateOverride
                         ? '$countLabel · this session only'
                         : '$countLabel · linked to every ${row.title} day',
                     style: theme.textTheme.labelSmall?.copyWith(

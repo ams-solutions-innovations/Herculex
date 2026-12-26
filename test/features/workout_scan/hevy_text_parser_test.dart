@@ -170,8 +170,11 @@ void main() {
     });
 
     test('a movement the catalog does not have stays new', () {
-      expect(resolve('Kettlebell Curl'), isA<NewCustomExercise>());
-      expect(resolve('Kettlebell Around the World'), isA<NewCustomExercise>());
+      expect(resolve('supine press'), isA<NewCustomExercise>());
+    });
+
+    test('a misspelt kettlebell still finds the exercise', () {
+      expect(slugOf('Kettlebel Upright Row'), 'kettlebell-upright-row');
     });
   });
 }

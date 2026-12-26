@@ -235,6 +235,96 @@ void main() {
     });
   });
 
+  group('one food saved under several rows', () {
+    late AppDatabase db;
+    late NutritionRepository r;
+    final now = DateTime(2026, 8, 21, 16);
+
+    setUp(() async {
+      db = await openTestDatabase();
+      r = repo(db, clock: _FixedClock(now));
+    });
+    tearDown(() => db.close());
+
+    Future<int> drink(String name, String brand, {double carbs = 0.9}) => db
+        .into(db.foods)
+        .insert(
+          FoodsCompanion.insert(
+            name: name,
+            brand: Value(brand),
+            kcalPer100g: 2,
+            carbsPer100g: Value(carbs),
+            isCustom: const Value(true),
+            source: const Value('local'),
+          ),
+        );
+
+    Future<void> log(int foodId, int daysAgo) => r.logFood(
+      date: DateTime(2026, 8, 21 - daysAgo),
+      mealKey: 'snack',
+      foodId: foodId,
+      grams: 500,
+      loggedAt: DateTime(2026, 8, 21 - daysAgo, 16),
+    );
+
+    test('is suggested and listed once, the one used most', () async {
+      final white = await drink('Monster Energy Ultra (White)', 'Rambler AI');
+      final again = await drink(
+        'Monster Energy Ultra White',
+        'Rambler AI',
+        carbs: 1,
+      );
+      final labelled = await drink(
+        'Ultra White energijska pijača',
+        'Monster Energy',
+      );
+      final strawberry = await drink(
+        'Monster Energy Ultra Strawberry Dreams',
+        'Rambler AI',
+        carbs: 0.8,
+      );
+      for (final day in [1, 2, 3]) {
+        await log(labelled, day);
+      }
+      await log(white, 4);
+      await log(again, 5);
+      await log(strawberry, 6);
+
+      final suggested = await r
+          .watchSuggestedFoods(hour: 16, mealKey: 'snack')
+          .first;
+      expect(suggested.map((f) => f.id), [labelled, strawberry]);
+
+      final recent = await r.watchRecentlyLoggedFoods().first;
+      expect(recent.map((f) => f.id), [labelled, strawberry]);
+    });
+
+    test('copies do not take the places of other foods', () async {
+      for (var i = 0; i < 4; i++) {
+        await log(await drink('Ultra White', 'Monster'), 1);
+      }
+      final eggs = await insertFood(db, name: 'Eggs');
+      await log(eggs, 20);
+
+      final suggested = await r
+          .watchSuggestedFoods(hour: 16, mealKey: 'snack', limit: 2)
+          .first;
+      expect(suggested.map((f) => f.name), ['Ultra White', 'Eggs']);
+      final recent = await r.watchRecentlyLoggedFoods(limit: 2).first;
+      expect(recent.map((f) => f.name), ['Ultra White', 'Eggs']);
+    });
+
+    test('the same name with other values stays', () async {
+      final light = await insertFood(db, name: 'Yoghurt', kcal: 45);
+      final full = await insertFood(db, name: 'Yoghurt', kcal: 95);
+      await log(light, 1);
+      await log(full, 2);
+
+      final recent = await r.watchRecentlyLoggedFoods().first;
+      expect(recent.map((f) => f.id), [light, full]);
+    });
+  });
+
   group('NutritionRepository.frequentlyPairedFoods', () {
     test(
       'learns foods added alongside a selected food in the same meal',

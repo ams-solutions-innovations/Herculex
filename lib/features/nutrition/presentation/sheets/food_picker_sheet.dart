@@ -20,6 +20,7 @@ import 'package:herculex/features/nutrition/domain/food_insights.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/domain/meal_slots.dart';
+import 'package:herculex/features/nutrition/domain/same_food.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/label_capture_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/rambler_food_dialog.dart';
@@ -1012,10 +1013,10 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
       );
     }
 
-    final suggestedIds = suggestedFoods.map((f) => f.id).toSet();
-    final remainingRecent = recentFoods
-        .where((f) => !suggestedIds.contains(f.id))
-        .toList();
+    final remainingRecent = withoutSameFoods(
+      recentFoods,
+      except: suggestedFoods,
+    );
 
     return ListView(
       controller: controller,

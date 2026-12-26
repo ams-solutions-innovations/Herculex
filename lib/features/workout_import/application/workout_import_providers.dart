@@ -8,6 +8,7 @@ import 'package:herculex/features/workout_import/domain/hevy_routine.dart';
 import 'package:herculex/features/workout_import/domain/import_log_entry.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_import/domain/replace_review.dart';
+import 'package:herculex/features/workouts/application/merged_exercises_provider.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 
 final workoutImportRepositoryProvider = Provider<WorkoutImportRepository>((
@@ -16,6 +17,7 @@ final workoutImportRepositoryProvider = Provider<WorkoutImportRepository>((
   return WorkoutImportRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(workoutsRepositoryProvider),
+    merged: ref.watch(mergedExercisesProvider),
   );
 });
 

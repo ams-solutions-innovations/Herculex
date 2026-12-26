@@ -3,6 +3,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/nutrition/data/tdee_estimates_repository.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/nutrition/domain/tdee_estimate.dart';
+import 'package:herculex/features/nutrition/domain/tdee_estimator.dart';
 
 // NOTE: this file must not import nutrition_providers.dart. That file imports
 // this one for `baselineTargetsProvider`, so the reverse would be a cycle.
@@ -30,7 +31,9 @@ final latestTdeeEstimateProvider = StreamProvider<TdeeEstimateResult?>((ref) {
 /// synthesizes a cold-start estimate from the live profile seed (D-08: never
 /// blank, never an error). A stored cold-start row's kcal is deliberately
 /// ignored so a manual ActivityLevel reset (D-14) takes effect at once; an
-/// observed or classifier row is returned as stored (D-15).
+/// observed or classifier row is returned as stored (D-15), unless it is an
+/// observed one below what this body burns at rest: targets built on that
+/// would starve the user, so the seed stands in until the next recalibration.
 final tdeeEstimateProvider = Provider<TdeeEstimateResult?>((ref) {
   final profile = ref.watch(profileProvider).asData?.value;
   if (profile == null) return null;
@@ -38,7 +41,11 @@ final tdeeEstimateProvider = Provider<TdeeEstimateResult?>((ref) {
   if (seed == null) return null;
 
   final stored = ref.watch(latestTdeeEstimateProvider).asData?.value;
-  if (stored != null && stored.method != TdeeMethod.coldStart) return stored;
+  if (stored != null &&
+      stored.method != TdeeMethod.coldStart &&
+      TdeeEstimator.isPlausible(stored, MacroTargets.bmr(profile))) {
+    return stored;
+  }
 
   return TdeeEstimateResult(
     kcal: seed.round(),

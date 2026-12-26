@@ -180,6 +180,8 @@ class EnergySplit extends StatelessWidget {
             child: split.totalKcal <= 0
                 ? ColoredBox(color: hx.surfaceVariant)
                 : Row(
+                    // The segments have no height of their own.
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final e in entries)
                         // A macro at 0 % has no segment (a zero flex would

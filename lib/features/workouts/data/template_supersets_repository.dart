@@ -9,15 +9,16 @@ class TemplateSupersetsRepository {
 
   final AppDatabase _db;
 
-  /// Links the exercise [templateExerciseId] with the one below it.
-  Future<void> linkWithNextExercise(int templateId, int templateExerciseId) =>
+  /// Links the exercise [templateExerciseId] with the one below it. False when
+  /// nothing was linked, so the screen can say why.
+  Future<bool> linkWithNextExercise(int templateId, int templateExerciseId) =>
       _apply(templateId, (rows) => linkWithNext(rows, templateExerciseId));
 
   /// Cuts the superset between [templateExerciseId] and the exercise below.
   Future<void> unlinkFromNextExercise(int templateId, int templateExerciseId) =>
       _apply(templateId, (rows) => splitAfter(rows, templateExerciseId));
 
-  Future<void> _apply(
+  Future<bool> _apply(
     int templateId,
     Map<int, int?> Function(List<TemplateRow> rows) plan,
   ) => _db.transaction(() async {
@@ -34,5 +35,6 @@ class TemplateSupersetsRepository {
             ..where((t) => t.id.equals(entry.key)))
           .write(TemplateExercisesCompanion(supersetGroup: Value(entry.value)));
     }
+    return changes.isNotEmpty;
   });
 }

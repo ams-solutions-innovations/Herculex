@@ -3,6 +3,20 @@ import 'dart:math' as math;
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/physique/domain/physique_tuning.dart';
 
+/// How fast the member wants to get there.
+enum RoadmapPace {
+  easy('Easy', PhysiqueTuning.easyPaceFactor),
+  normal('Normal', 1),
+  fast('Fast', PhysiqueTuning.fastPaceFactor);
+
+  const RoadmapPace(this.label, this.factor);
+
+  final String label;
+
+  /// Of the preset pace.
+  final double factor;
+}
+
 /// Phase pacing: the existing [DietPhaseCalculator] preset, capped by a
 /// percent-bodyweight-per-week ceiling (D-04). No new tempo model.
 abstract final class PhysiqueTempoPolicy {
@@ -38,10 +52,12 @@ abstract final class PhysiqueTempoPolicy {
     required double bodyweightKg,
     required int maintenanceKcal,
     int? maxDeltaKcalCap,
+    RoadmapPace pace = RoadmapPace.normal,
   }) {
     if (phase == DietPhase.maintain || phase == DietPhase.recomp) return 0;
     var value = math.min(
-      presetWeeklyKg(phase: phase, maintenanceKcal: maintenanceKcal),
+      presetWeeklyKg(phase: phase, maintenanceKcal: maintenanceKcal) *
+          pace.factor,
       bodyweightKg * ceilingPct(phase) / 100,
     );
     if (maxDeltaKcalCap != null) {
@@ -51,6 +67,32 @@ abstract final class PhysiqueTempoPolicy {
       );
     }
     return value;
+  }
+
+  /// The choice [weeklyRateKg] is nearest to; normal when nothing is stored.
+  static RoadmapPace paceOf(
+    double? weeklyRateKg, {
+    required DietPhase phase,
+    required double bodyweightKg,
+    required int maintenanceKcal,
+    int? maxDeltaKcalCap,
+  }) {
+    if (weeklyRateKg == null) return RoadmapPace.normal;
+    double off(RoadmapPace pace) =>
+        (weeklyKg(
+                  phase: phase,
+                  bodyweightKg: bodyweightKg,
+                  maintenanceKcal: maintenanceKcal,
+                  maxDeltaKcalCap: maxDeltaKcalCap,
+                  pace: pace,
+                ) -
+                weeklyRateKg)
+            .abs();
+    var best = RoadmapPace.normal;
+    for (final pace in RoadmapPace.values) {
+      if (off(pace) < off(best) - 1e-9) best = pace;
+    }
+    return best;
   }
 
   /// True when the returned pace is strictly below the preset.

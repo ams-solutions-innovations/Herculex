@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:herculex/design_system/components/orphaned_keyboard_guard.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
 /// Gives every on-screen keyboard a way out.
@@ -24,12 +25,13 @@ class KeyboardDismisser extends StatelessWidget {
   final Widget child;
 
   static void _closeKeyboard() {
-    final focus = FocusManager.instance.primaryFocus;
     // Only a text field. Unfocusing anything else (a route's scope, a button
     // reached with a hardware keyboard) moves focus where nobody asked.
-    final typing =
-        focus?.context?.findAncestorStateOfType<EditableTextState>() != null;
-    if (typing) focus?.unfocus();
+    if (isTextFieldFocused()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    } else {
+      releaseOrphanedKeyboard();
+    }
   }
 
   @override

@@ -147,10 +147,16 @@ extension on _ActiveWorkoutViewState {
               totalSets: liveStats.totalSets,
               completedSets: liveStats.completedSets,
               tonnageText: weightFormat.formatTonnage(liveStats.totalTonnageKg),
-              calories: ref
-                  .watch(workoutEnergyProvider(session.id))
-                  .valueOrNull
-                  ?.activeKcal,
+              // Filling in a workout from the watch keeps the watch's number.
+              calories:
+                  (widget.isEditMode &&
+                          (importSourceOf(session.notes)?.isHealth ?? false)
+                      ? session.caloriesBurned
+                      : null) ??
+                  ref
+                      .watch(workoutEnergyProvider(session.id))
+                      .valueOrNull
+                      ?.activeKcal,
               onEditDuration: () async {
                 final currentDur = _resolvedEndedAt(
                   session.startedAt,

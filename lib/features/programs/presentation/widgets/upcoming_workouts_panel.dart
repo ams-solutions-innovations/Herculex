@@ -17,7 +17,7 @@ class UpcomingWorkoutsPanel extends ConsumerWidget {
     super.key,
     required this.programId,
     required this.onOpenSession,
-    this.horizonDays = 21,
+    this.horizonDays = _defaultHorizonDays,
   });
 
   final int? programId;
@@ -26,17 +26,32 @@ class UpcomingWorkoutsPanel extends ConsumerWidget {
   /// How far ahead to look, counting today.
   final int horizonDays;
 
+  static const _defaultHorizonDays = 21;
+
+  static ScheduleRange _range(DateTime today, int? programId, int days) =>
+      ScheduleRange(
+        fromIso: _iso(today),
+        toIso: _iso(DateTime(today.year, today.month, today.day + days)),
+        programId: programId,
+      );
+
+  /// Whether the member has something coming up without following a block.
+  static bool hasAnyWithoutBlock(WidgetRef ref) {
+    final today = ref.watch(clockProvider).now().dateOnly;
+    final byDate = ref
+        .watch(scheduleByDateProvider(_range(today, null, _defaultHorizonDays)))
+        .asData
+        ?.value;
+    return byDate != null && upcomingDays(byDate, today: today).isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final now = ref.watch(clockProvider).now();
-    final today = DateTime(now.year, now.month, now.day);
-    final range = ScheduleRange(
-      fromIso: _iso(today),
-      toIso: _iso(DateTime(today.year, today.month, today.day + horizonDays)),
-      programId: programId,
+    final today = ref.watch(clockProvider).now().dateOnly;
+    final byDate = ref.watch(
+      scheduleByDateProvider(_range(today, programId, horizonDays)),
     );
-    final byDate = ref.watch(scheduleByDateProvider(range));
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),

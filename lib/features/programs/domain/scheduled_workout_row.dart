@@ -4,6 +4,13 @@ import 'package:herculex/features/programs/domain/periodization.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
+extension OwnWorkout on ScheduledWorkoutData {
+  /// Put on this day by the member, from one of their templates and outside
+  /// any block.
+  bool get isOwnWorkout =>
+      programId == null && programDayId == null && templateIdOverride != null;
+}
+
 /// One scheduled session with everything the UI needs to render it, resolved in
 /// a single join rather than a query per row.
 class ScheduledWorkoutRow {
@@ -80,6 +87,7 @@ class ScheduledWorkoutRow {
       );
 
   String get title {
+    if (schedule.isOwnWorkout && template != null) return template!.name;
     final slot = day?.slotLabel?.trim();
     if (slot != null && slot.isNotEmpty) return slot;
     if (schedule.oneOffPlanJson != null)
@@ -119,6 +127,7 @@ class ScheduledWorkoutRow {
   /// The periodization phase of the week this session falls in, or a deload
   /// label for an explicitly prescribed deload.
   String get phaseLabel {
+    if (schedule.isOwnWorkout) return 'Your own';
     if (schedule.oneOffPlanJson != null) return 'Optional';
     if (isPlannedDeload) return 'Deload';
     final phase = week?.blockPhase;

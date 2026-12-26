@@ -11,9 +11,9 @@ import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 /// Bundle id (iOS) and package name (Android) of Herculex and its watch app.
 const _ownAppPrefix = 'com.ams.herculex';
 
-/// Shorter than this is not offered on the Home card: watches record such
-/// entries on their own.
-const healthSuggestionMinLength = Duration(minutes: 5);
+/// Shorter than this is a workout started by mistake and is not offered on the
+/// Home card. A four-minute round is a real workout.
+const healthSuggestionMinLength = Duration(minutes: 1);
 
 class HealthWorkout {
   /// The health store's own id for the record.

@@ -16,21 +16,38 @@ void main() {
     });
 
     test('the next exercise joins the current group', () {
-      expect(linkWithNext(rows([2, 2, null]), 2), {2: 2, 3: 2});
+      expect(linkWithNext(rows([2, 2, null]), 2), {3: 2});
     });
 
     test('nothing to link below the last exercise', () {
       expect(linkWithNext(rows([null, null]), 2), isEmpty);
     });
 
-    test('an exercise already in another superset is left alone', () {
-      expect(linkWithNext(rows([1, null, 2, 2]), 2), isEmpty);
-      expect(linkWithNext(rows([1, 1, 2, 2]), 2), isEmpty);
+    test('a loose exercise joins the superset below it', () {
+      expect(linkWithNext(rows([null, 2, 2]), 1), {1: 2});
+      // A partner left alone after the other one was removed.
+      expect(linkWithNext(rows([null, 3]), 1), {1: 3});
     });
 
-    test('a group stops at five exercises', () {
-      expect(linkWithNext(rows([1, 1, 1, 1, 1, null]), 5), isEmpty);
-      expect(linkWithNext(rows([1, 1, 1, 1, null]), 4), {4: 1, 5: 1});
+    test('two supersets become one', () {
+      expect(linkWithNext(rows([1, 1, 2, 2]), 2), {3: 1, 4: 1});
+    });
+
+    test('two exercises of the same superset need nothing', () {
+      expect(linkWithNext(rows([1, 1]), 1), isEmpty);
+    });
+
+    test('a circuit of ten links up', () {
+      expect(linkWithNext(rows([3, 3, 3, 3, 3, 3, 3, null, null]), 7), {8: 3});
+    });
+
+    test('a group stops at the cap', () {
+      final full = [for (var i = 0; i < maxSupersetMembers; i++) 1];
+      expect(linkWithNext(rows([...full, null]), maxSupersetMembers), isEmpty);
+      expect(
+        linkWithNext(rows([...full.skip(1), null]), maxSupersetMembers - 1),
+        {maxSupersetMembers: 1},
+      );
     });
 
     test('an unknown id does nothing', () {

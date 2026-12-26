@@ -161,6 +161,33 @@ void main() {
       expect(shares, hasLength(3));
       expect(shares.reduce((a, b) => a + b), inInclusiveRange(99, 101));
     });
+
+    testWidgets('the energy split bar is as tall as its track', (tester) async {
+      await tester.pumpWidget(
+        host(
+          const EnergySplit(
+            totals: DailyTotals(
+              kcal: 1561,
+              proteinG: 71.3,
+              carbsG: 186,
+              fatG: 60.5,
+            ),
+          ),
+        ),
+      );
+      final segments = find.descendant(
+        of: find.descendant(
+          of: find.byType(EnergySplit),
+          matching: find.byType(ClipRRect),
+        ),
+        matching: find.byType(ColoredBox),
+      );
+      expect(segments, findsNWidgets(3));
+      for (final segment in segments.evaluate()) {
+        expect(segment.size!.height, 14);
+        expect(segment.size!.width, greaterThan(0));
+      }
+    });
   });
 
   group('MacroRings (the Food page)', () {
