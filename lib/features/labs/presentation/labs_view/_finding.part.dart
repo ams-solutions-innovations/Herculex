@@ -157,6 +157,10 @@ class LabsFindingView extends ConsumerWidget {
                 height: 180,
               ),
             ),
+            if (association) ...[
+              const SizedBox(height: 8),
+              Text(_linkChartNote(f), style: small(hx.secondary)),
+            ],
           ],
           if (!association) ...[
             const SizedBox(height: 10),
@@ -279,6 +283,17 @@ class LabsFindingView extends ConsumerWidget {
               height: 1.55,
             ),
           ),
+          if (_metricNote(f) case final note?) ...[
+            const SizedBox(height: 10),
+            Text(
+              note,
+              style: TextStyle(
+                color: hx.onSurfaceVariant,
+                fontSize: 13.5,
+                height: 1.55,
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           _HowWeWorkedThisOut(finding: f),
           if (windowEvents.isNotEmpty) ...[

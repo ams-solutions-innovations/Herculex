@@ -43,16 +43,19 @@ LabsFinding _link({
   String support = 'Exploratory association',
   double low = .21,
   double high = .68,
+  double r = .45,
+  List<LabsObservation> points = const [],
 }) => LabsFinding(
   id: 'association:test',
   category: LabsCategory.sleep,
   title: 'Sleep & comparable strength',
   detail: 'Time-adjusted weekly association r=0.45; 12 weekly blocks.',
   support: support,
-  points: const [],
+  points: points,
   coverage: .5,
   p: .01,
   q: .03,
+  r: r,
   intervalLow: low,
   intervalHigh: high,
   method: 'weekly-detrended-block-permutation-bh-v1',
@@ -158,10 +161,30 @@ void main() {
 
   testWidgets('the method stays folded until asked for', (tester) async {
     await _open(tester, _link());
-    expect(find.text('Weekly blocks'), findsNothing);
+    expect(find.textContaining('compared week by week'), findsNothing);
     await _expandMethod(tester);
-    expect(find.text('Weekly blocks'), findsOneWidget);
-    expect(_screenText(tester), isNot(contains('q =')));
+    expect(find.textContaining('compared week by week'), findsOneWidget);
+    expect(find.textContaining('0.45'), findsOneWidget);
+  });
+
+  testWidgets('even the opened method uses no statistics terms', (
+    tester,
+  ) async {
+    await _open(tester, _link());
+    await _expandMethod(tester);
+    final text = _screenText(tester).toLowerCase();
+    for (final term in [
+      'q =',
+      'r=',
+      'association',
+      'bootstrap',
+      'serial dependence',
+      'multiple-comparison',
+      'detrended',
+      'causation',
+    ]) {
+      expect(text, isNot(contains(term)), reason: term);
+    }
   });
 
   testWidgets('limitations sit with the method', (tester) async {
@@ -176,10 +199,40 @@ void main() {
     expect(find.text('They move opposite ways'), findsOneWidget);
   });
 
-  testWidgets('a weak link claims nothing', (tester) async {
-    await _open(tester, _link(support: 'Inconclusive', low: -.2, high: .3));
-    expect(find.text('No clear link yet'), findsWidgets);
+  testWidgets('no link is an answer, not a failure to work one out', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _link(support: 'Inconclusive', low: -.4, high: .3, r: -.04),
+    );
+    expect(find.text('No link so far'), findsWidgets);
+    expect(find.textContaining('stayed about the same'), findsOneWidget);
     expect(find.textContaining('Early sign'), findsNothing);
+  });
+
+  testWidgets('a link that may be chance says it is too early', (tester) async {
+    await _open(
+      tester,
+      _link(support: 'Inconclusive', low: -.2, high: .8, r: .4),
+    );
+    expect(find.text('Too early to say'), findsOneWidget);
+    expect(find.textContaining('moved together a little'), findsOneWidget);
+  });
+
+  testWidgets('sets per minute says how it is counted', (tester) async {
+    LabsObservation at(int day) => LabsObservation(
+      id: 'o$day',
+      category: LabsCategory.training,
+      metric: 'density',
+      at: DateTime(2026, 10, day),
+      value: .3,
+      unit: 'sets/min',
+      source: 'workout',
+    );
+    await _open(tester, _link(points: [at(2), at(9)]));
+    expect(find.textContaining('from Start to Finish'), findsOneWidget);
+    expect(find.textContaining('Each dot is one day'), findsOneWidget);
   });
 
   testWidgets('the overview card shows no q or interval', (tester) async {

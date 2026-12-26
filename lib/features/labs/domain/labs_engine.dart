@@ -276,6 +276,7 @@ abstract final class LabsEngine {
           coverage: c.coverage,
           p: c.p,
           q: q,
+          r: c.r,
           intervalLow: c.low,
           intervalHigh: c.high,
           comparisonStart: c.points.first.at,

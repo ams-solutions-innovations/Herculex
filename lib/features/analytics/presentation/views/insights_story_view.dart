@@ -60,23 +60,34 @@ class _InsightsStoryViewState extends ConsumerState<InsightsStoryView> {
 
     return HxScreenShell(
       title: "Today's story",
-      pinnedBottom: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: index == 0 ? null : () => _go(index - 1, count),
-              child: const Text('Back'),
+      // The end has one way on. Earlier cards are still a swipe back.
+      pinnedBottom: last
+          ? SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.insights),
+                child: const Text('Done'),
+              ),
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: index == 0 ? null : () => _go(index - 1, count),
+                    child: const Text('Back'),
+                  ),
+                ),
+                const SizedBox(width: HxSpace.x3),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => _go(index + 1, count),
+                    child: const Text('Next'),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: HxSpace.x3),
-          Expanded(
-            child: FilledButton(
-              onPressed: () => _go(last ? 0 : index + 1, count),
-              child: Text(last ? 'Read again' : 'Next'),
-            ),
-          ),
-        ],
-      ),
       children: [
         Semantics(
           label: 'Card ${index + 1} of $count',
@@ -130,19 +141,11 @@ class _InsightsStoryViewState extends ConsumerState<InsightsStoryView> {
             child: _Card(key: ValueKey(index), card: story[index]),
           ),
         ),
-        if (last) ...[
+        if (last)
           for (final call in open) ...[
             const SizedBox(height: HxSpace.x3),
             BriefActionButton(action: call.action),
           ],
-          const SizedBox(height: HxSpace.x3),
-          TextButton(
-            onPressed: () => context.canPop()
-                ? context.pop()
-                : context.go(AppRoutes.insights),
-            child: const Text("See all of today's insights →"),
-          ),
-        ],
       ],
     );
   }

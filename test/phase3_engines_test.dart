@@ -285,6 +285,40 @@ void main() {
       expect(result.daily, hasLength(28));
     });
 
+    test('a few light sessions are no reason for an easy week', () {
+      // Eight-minute kettlebell circuits, twice as many this week as before.
+      final swing = _ex(1, cns: 4, recoveryImpact: 2);
+      List<ResolvedSet> session(int daysAgo, int sets) => [
+        for (var i = 0; i < sets; i++)
+          _resolved(
+            set: _set(
+              daysAgo * 100 + i,
+              1,
+              rpeX10: 60,
+              completedAt: _asOf.subtract(Duration(days: daysAgo)),
+            ),
+            we: _we(1, 1),
+            ex: swing,
+          ),
+      ];
+      final result = CnsTrends.compute(
+        snapshot: TrainingSnapshot(
+          sets: [
+            for (final d in [21, 20, 18, 17, 14, 13]) ...session(d, 20),
+            ...session(6, 46),
+            ...session(3, 39),
+            ...session(0, 24),
+          ],
+          exerciseMuscles: const [],
+        ),
+        asOf: _asOf,
+      );
+
+      expect(result.deloadSuggested, isFalse);
+      // 22 days are 3.1 weeks, not 4.
+      expect(result.chronicWeeklyLoad, closeTo(229 * 0.4 / (22 / 7), 0.01));
+    });
+
     test('no deload on an empty or steady history', () {
       final empty = CnsTrends.compute(
         snapshot: const TrainingSnapshot(sets: [], exerciseMuscles: []),

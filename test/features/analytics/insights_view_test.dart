@@ -364,10 +364,12 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Do this today'), findsOneWidget);
-    expect(find.text("See all of today's insights →"), findsOneWidget);
-    await tester.tap(find.text('Read again'));
+    // One way out at the end, not two that do the same.
+    expect(find.text('Read again'), findsNothing);
+    expect(find.text('Back'), findsNothing);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 4'), findsOneWidget);
+    expect(find.byType(InsightsStoryView), findsNothing);
   });
 
   testWidgets('See the numbers: one trend in detail, then every chart', (

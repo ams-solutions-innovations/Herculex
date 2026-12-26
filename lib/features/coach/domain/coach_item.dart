@@ -57,6 +57,7 @@ class CoachItem {
     required this.cooldownKey,
     this.cooldownDays = defaultCooldownDays,
     this.action,
+    this.detail,
     this.hasStory = false,
     this.done = false,
   });
@@ -73,6 +74,9 @@ class CoachItem {
   final String headline;
   final String body;
   final CoachAction? action;
+
+  /// The numbers and terms behind it, shown only when the user asks why.
+  final String? detail;
 
   /// What the cooldown log remembers it by. Several items may share one.
   final String cooldownKey;

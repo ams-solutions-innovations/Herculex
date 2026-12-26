@@ -257,14 +257,20 @@ class _AcwrMetricCard extends StatelessWidget {
     final hx = context.hx;
 
     final acwr = result.acwr;
-    final acwrStatus = acwr > 1.4
-        ? 'High Spike'
-        : (acwr >= 0.8 && acwr <= 1.3
-              ? 'Sweet Spot'
-              : (acwr < 0.8 ? 'Underload' : 'Moderate'));
-    final acwrColor = acwr > 1.4
+    // A jump from a very small usual week is worth a look, not an alarm.
+    final isTooMuch = result.deloadSuggested;
+    final acwrStatus = isTooMuch
+        ? 'Too much'
+        : acwr > 1.3
+        ? 'More than usual'
+        : acwr >= 0.8
+        ? 'About the same'
+        : 'Less than usual';
+    final acwrColor = isTooMuch
         ? hx.danger
-        : (acwr >= 0.8 && acwr <= 1.3 ? hx.success : hx.warning);
+        : acwr >= 0.8 && acwr <= 1.3
+        ? hx.success
+        : hx.warning;
 
     return HxCard(
       child: Column(
@@ -274,7 +280,7 @@ class _AcwrMetricCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'WORKLOAD RATIO (ACWR)',
+                'THIS WEEK VS YOUR USUAL WEEK',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: hx.secondary,
                   fontWeight: FontWeight.bold,
@@ -300,7 +306,8 @@ class _AcwrMetricCard extends StatelessWidget {
           ),
           const SizedBox(height: HxSpace.x1),
           Text(
-            'Acute 7-day neurological strain compared to your 4-week chronic baseline.',
+            'How hard you trained in the last 7 days, compared with your average '
+            'week over the last 4.',
             style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),
           ),
           const SizedBox(height: HxSpace.x4),
@@ -308,7 +315,7 @@ class _AcwrMetricCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MetricTile(
-                  label: 'Acute 7-Day',
+                  label: 'Last 7 days',
                   value: result.acuteWeeklyLoad.toStringAsFixed(1),
                   unit: 'pts',
                   accent: hx.primary,
@@ -317,7 +324,7 @@ class _AcwrMetricCard extends StatelessWidget {
               const SizedBox(width: HxSpace.x2),
               Expanded(
                 child: _MetricTile(
-                  label: 'Chronic 4-Wk Avg',
+                  label: 'Usual week',
                   value: result.chronicWeeklyLoad.toStringAsFixed(1),
                   unit: 'pts/wk',
                   accent: hx.secondary,
@@ -326,7 +333,7 @@ class _AcwrMetricCard extends StatelessWidget {
               const SizedBox(width: HxSpace.x2),
               Expanded(
                 child: _MetricTile(
-                  label: 'ACWR Ratio',
+                  label: 'Compared',
                   value: '${acwr.toStringAsFixed(2)}×',
                   unit: acwrStatus,
                   accent: acwrColor,
@@ -358,12 +365,9 @@ class _AcwrMetricCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Text('Less', style: TextStyle(fontSize: 9, color: hx.secondary)),
               Text(
-                '0.0 (Deload)',
-                style: TextStyle(fontSize: 9, color: hx.secondary),
-              ),
-              Text(
-                '0.8–1.3 (Optimal)',
+                'About the same',
                 style: TextStyle(
                   fontSize: 9,
                   color: hx.success,
@@ -371,7 +375,7 @@ class _AcwrMetricCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '> 1.4 (Fatigue Spike)',
+                'Much more',
                 style: TextStyle(fontSize: 9, color: hx.danger),
               ),
             ],

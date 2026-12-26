@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/coach/domain/coach_item.dart';
-import 'package:herculex/features/coach/presentation/widgets/coach_action_button.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_look.dart';
+import 'package:herculex/features/coach/presentation/widgets/coach_why.dart';
 
 /// The day's subject when it has no story: what it is, and the button.
 class CoachSubjectCard extends StatelessWidget {
@@ -32,13 +32,6 @@ class CoachSubjectCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: HxSpace.x3),
-          if (item.body.isNotEmpty) ...[
-            Text(
-              item.body,
-              style: theme.textTheme.bodyMedium?.copyWith(color: hx.secondary),
-            ),
-            const SizedBox(height: HxSpace.x2),
-          ],
           Text(
             item.headline,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -46,9 +39,16 @@ class CoachSubjectCard extends StatelessWidget {
               height: 1.15,
             ),
           ),
-          if (item.action case final action?) ...[
+          if (item.body.isNotEmpty) ...[
+            const SizedBox(height: HxSpace.x2),
+            Text(
+              item.body,
+              style: theme.textTheme.bodyMedium?.copyWith(color: hx.secondary),
+            ),
+          ],
+          if (item.action != null || item.detail != null) ...[
             const SizedBox(height: HxSpace.x5),
-            CoachActionButton(action: action),
+            CoachCardFoot(item: item),
           ],
         ],
       ),
