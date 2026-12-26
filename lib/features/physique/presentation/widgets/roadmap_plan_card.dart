@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -16,6 +18,7 @@ class RoadmapPlanCard extends StatelessWidget {
     required this.pace,
     required this.weeklyKg,
     required this.weeks,
+    this.weeksBehind = 0,
     required this.endsOn,
     required this.isCut,
     required this.format,
@@ -31,6 +34,9 @@ class RoadmapPlanCard extends StatelessWidget {
   final RoadmapPace pace;
   final double? weeklyKg;
   final int weeks;
+
+  /// How many of [weeks] have already passed.
+  final int weeksBehind;
   final DateTime endsOn;
   final bool isCut;
   final WeightFormat format;
@@ -91,7 +97,10 @@ class RoadmapPlanCard extends StatelessWidget {
           Text(
             [
               if (weekly != null) roadmapWeekly(weekly, format),
-              '$weeks weeks',
+              if (weeksBehind > 0)
+                '${math.max(0, weeks - weeksBehind)} weeks left'
+              else
+                '$weeks weeks',
               'until ${DateFormat('MMM d, y').format(endsOn)}',
             ].join(' · '),
             key: const Key('plan-summary'),

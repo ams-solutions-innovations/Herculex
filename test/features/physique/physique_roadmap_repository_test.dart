@@ -111,6 +111,20 @@ void main() {
     },
   );
 
+  test('a picked first day replaces the one the phase had', () async {
+    final id = await newGoal();
+    await repo.replaceRoadmap(id, [cut, maintain], accept: true);
+    final day = DateTime(2026, 1, 4);
+    await repo.replaceRoadmap(id, [cut, maintain], startedAt: day);
+    var rows = await phases(id);
+    expect(rows.first.startedAt, day);
+    expect(rows.last.startedAt, isNull);
+    // And stays there when only the plan changes.
+    await repo.replaceRoadmap(id, [cut, bulk]);
+    rows = await phases(id);
+    expect(rows.first.startedAt, day);
+  });
+
   test('empty drafts throw and change nothing', () async {
     final id = await newGoal();
     await expectLater(repo.replaceRoadmap(id, []), throwsArgumentError);

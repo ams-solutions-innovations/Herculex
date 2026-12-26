@@ -237,6 +237,10 @@ abstract final class RoadmapDraftEditor {
   /// Null when that is not possible: the goal is where it starts, the phase it
   /// needs is not open to this member, it takes longer than a phase can last,
   /// or, with several phases, the last one runs the other way.
+  ///
+  /// [firstPhaseElapsedWeeks] are dropped when the first phase becomes another
+  /// one, which begins when the plan is saved; [keepsStart] says it began back
+  /// then all the same.
   static List<RoadmapPhaseDraft>? plan(
     List<RoadmapPhaseDraft> drafts, {
     required double startWeightKg,
@@ -246,6 +250,7 @@ abstract final class RoadmapDraftEditor {
     required int maintenanceKcal,
     required PhaseEligibility eligibility,
     int firstPhaseElapsedWeeks = 0,
+    bool keepsStart = false,
   }) {
     if ((goalWeightKg - startWeightKg).abs() < 0.05) return null;
     var out = [...drafts];
@@ -273,8 +278,7 @@ abstract final class RoadmapDraftEditor {
         } else {
           out[moving.first] = draft;
         }
-        // The new phase begins when the plan is saved.
-        if (moving.first == 0) elapsed = 0;
+        if (moving.first == 0 && !keepsStart) elapsed = 0;
       }
     }
     var from = startWeightKg;

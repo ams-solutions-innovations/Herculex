@@ -41,6 +41,7 @@ class PhysiqueRoadmapRepository {
     List<RoadmapPhaseDraft> drafts, {
     bool accept = false,
     double? startWeightKg,
+    DateTime? startedAt,
   }) async {
     if (startWeightKg != null && !(startWeightKg > 0)) {
       throw ArgumentError.value(startWeightKg, 'startWeightKg', 'must be > 0');
@@ -81,14 +82,15 @@ class PhysiqueRoadmapRepository {
       for (var i = 0; i < drafts.length; i++) {
         final d = drafts[i];
         final isCurrent = live && i == 0;
-        DateTime? startedAt;
+        DateTime? phaseStart;
         if (isCurrent) {
-          startedAt =
-              (prevCurrent != null &&
-                  prevCurrent.phaseType == d.phase.name &&
-                  prevCurrent.startedAt != null)
-              ? prevCurrent.startedAt
-              : now;
+          phaseStart =
+              startedAt ??
+              ((prevCurrent != null &&
+                      prevCurrent.phaseType == d.phase.name &&
+                      prevCurrent.startedAt != null)
+                  ? prevCurrent.startedAt
+                  : now);
         }
         await _db
             .into(_db.physiqueRoadmapPhases)
@@ -103,7 +105,7 @@ class PhysiqueRoadmapRepository {
                 weeklyRateKg: Value(d.weeklyRateKg),
                 tempoCapped: Value(d.tempoCapped),
                 status: Value(isCurrent ? 'current' : 'upcoming'),
-                startedAt: Value(startedAt),
+                startedAt: Value(phaseStart),
               ),
             );
       }
