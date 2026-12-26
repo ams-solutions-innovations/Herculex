@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/features/workout_import/domain/hevy_exercise_map.dart';
 import 'package:herculex/features/workout_import/domain/import_exercise_resolver.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart'
+    show ResolvableExercise;
 
 void main() {
   final catalog =
@@ -22,6 +24,31 @@ void main() {
     expect(missing, isEmpty);
   });
 
+  test('every exercise built into Hevy lands on a Herculex exercise', () {
+    final resolver = ImportExerciseResolver([
+      for (final (i, e) in catalog.indexed)
+        ResolvableExercise(
+          id: i,
+          slug: e['slug'] as String,
+          name: e['name'] as String,
+          aliases: (e['aka'] as List).cast<String>(),
+        ),
+    ]);
+    final titles = File(
+      'test/fixtures/hevy_text/builtin_exercise_titles.txt',
+    ).readAsLinesSync();
+    expect(titles, hasLength(446));
+    final unknown = [
+      for (final title in titles)
+        if (resolver.resolve(ImportSource.hevy, title, const [
+              ImportedSet(reps: 5),
+            ])
+            is NewCustomExercise)
+          title,
+    ];
+    expect(unknown, isEmpty);
+  });
+
   test('keys are lowercase so lookups are case-insensitive', () {
     for (final key in hevyExerciseTargets.keys) {
       expect(key, key.toLowerCase());
@@ -34,6 +61,13 @@ void main() {
 
   test('band assistance is never imported as load', () {
     expect(hevyTargetFor('Pull Up (Band)')?.dropWeight, isTrue);
+    for (final title in [
+      'Chest Dip (Assisted)',
+      'Triceps Dip (Assisted)',
+      'Chin Up (Assisted)',
+    ]) {
+      expect(hevyTargetFor(title)?.dropWeight, isTrue, reason: title);
+    }
     // The assisted machine's weight is counterweight, which Herculex reads.
     expect(
       hevyTargetFor('Pull Up (Assisted)')?.slug,

@@ -25,11 +25,16 @@ class ResolvableExercise {
   /// The row's `aka` list. Matched after names, before normalization.
   final List<String> aliases;
 
+  /// Names of the member's own exercises they folded into this one. An import
+  /// follows them before anything else.
+  final List<String> ownNames;
+
   const ResolvableExercise({
     required this.id,
     required this.name,
     this.slug,
     this.aliases = const [],
+    this.ownNames = const [],
   });
 }
 

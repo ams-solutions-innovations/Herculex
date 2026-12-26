@@ -28,7 +28,9 @@
     "slug": "bent-over-row-horizontal-pull",
     "label": "Bent Over Row",
     "allowedEquipment": [
-      "barbell"
+      "barbell",
+      "band",
+      "smith"
     ],
     "canonicalExerciseSlug": "axle-bar-bent-over-row"
   },
@@ -92,7 +94,9 @@
       "bodyweight",
       "barbell",
       "dumbbell",
-      "cable"
+      "cable",
+      "band",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "dumbbell-curl"
   },
@@ -101,7 +105,10 @@
     "label": "Deadlift",
     "allowedEquipment": [
       "barbell",
-      "kettlebell"
+      "kettlebell",
+      "dumbbell",
+      "smith",
+      "band"
     ],
     "canonicalExerciseSlug": "conventional-deadlift"
   },
@@ -110,7 +117,9 @@
     "label": "Decline Press",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "machine_selectorized",
+      "smith"
     ],
     "canonicalExerciseSlug": "decline-barbell-bench"
   },
@@ -156,7 +165,8 @@
     "allowedEquipment": [
       "dumbbell",
       "cable",
-      "bodyweight"
+      "bodyweight",
+      "band"
     ],
     "canonicalExerciseSlug": "dumbbell-fly"
   },
@@ -174,7 +184,11 @@
     "allowedEquipment": [
       "dumbbell",
       "cable",
-      "other"
+      "other",
+      "barbell",
+      "band",
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "front-raise-db"
   },
@@ -193,7 +207,8 @@
     "label": "Glute Bridge",
     "allowedEquipment": [
       "bodyweight",
-      "dumbbell"
+      "dumbbell",
+      "barbell"
     ],
     "canonicalExerciseSlug": "glute-bridge"
   },
@@ -250,7 +265,8 @@
       "dumbbell",
       "band",
       "bodyweight",
-      "cable"
+      "cable",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-hip-thrust"
   },
@@ -296,7 +312,9 @@
     "slug": "lat-pulldown-vertical-pull",
     "label": "Lat Pulldown",
     "allowedEquipment": [
-      "cable"
+      "cable",
+      "band",
+      "machine_selectorized"
     ],
     "canonicalExerciseSlug": "lat-pulldown"
   },
@@ -306,7 +324,9 @@
     "allowedEquipment": [
       "dumbbell",
       "cable",
-      "machine_selectorized"
+      "machine_selectorized",
+      "band",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "dumbbell-lateral-raise"
   },
@@ -315,7 +335,9 @@
     "label": "Lunge",
     "allowedEquipment": [
       "dumbbell",
-      "bodyweight"
+      "bodyweight",
+      "barbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "dumbbell-lunge"
   },
@@ -371,7 +393,8 @@
     "label": "Overhead Tricep",
     "allowedEquipment": [
       "cable",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "overhead-dumbbell-tricep"
   },
@@ -406,7 +429,9 @@
     "allowedEquipment": [
       "barbell",
       "dumbbell",
-      "smith"
+      "smith",
+      "cable",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-bench-press"
   },
@@ -425,7 +450,8 @@
     "allowedEquipment": [
       "machine_selectorized",
       "dumbbell",
-      "cable"
+      "cable",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "dumbbell-pullover"
   },
@@ -470,7 +496,8 @@
     "allowedEquipment": [
       "barbell",
       "dumbbell",
-      "machine_plate"
+      "machine_plate",
+      "cable"
     ],
     "canonicalExerciseSlug": "reverse-barbell-curl"
   },
@@ -501,7 +528,8 @@
     "allowedEquipment": [
       "barbell",
       "dumbbell",
-      "kettlebell"
+      "kettlebell",
+      "smith"
     ],
     "canonicalExerciseSlug": "romanian-deadlift"
   },
@@ -546,7 +574,11 @@
     "label": "Shrug",
     "allowedEquipment": [
       "dumbbell",
-      "barbell"
+      "barbell",
+      "cable",
+      "machine_plate",
+      "smith",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-shrug"
   },
@@ -555,7 +587,8 @@
     "label": "Single Leg Romanian Deadlift",
     "allowedEquipment": [
       "dumbbell",
-      "kettlebell"
+      "kettlebell",
+      "barbell"
     ],
     "canonicalExerciseSlug": "single-leg-dumbbell-rdl"
   },
@@ -564,7 +597,8 @@
     "label": "Skullcrusher",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "skullcrusher"
   },
@@ -585,7 +619,8 @@
       "machine_plate",
       "smith",
       "dumbbell",
-      "bodyweight"
+      "bodyweight",
+      "band"
     ],
     "canonicalExerciseSlug": "barbell-back-squat"
   },
@@ -595,7 +630,8 @@
     "allowedEquipment": [
       "dumbbell",
       "barbell",
-      "bodyweight"
+      "bodyweight",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "barbell-step-up"
   },
@@ -631,7 +667,8 @@
     "label": "Triceps Extension",
     "allowedEquipment": [
       "bodyweight",
-      "machine_selectorized"
+      "machine_selectorized",
+      "cable"
     ],
     "canonicalExerciseSlug": "ring-triceps-extension"
   },
@@ -649,7 +686,9 @@
     "label": "Upright Row",
     "allowedEquipment": [
       "barbell",
-      "dumbbell"
+      "dumbbell",
+      "cable",
+      "kettlebell"
     ],
     "canonicalExerciseSlug": "upright-row-ez-bar"
   },
@@ -802,5 +841,128 @@
       "barbell"
     ],
     "canonicalExerciseSlug": "tempo-squat"
+  },
+  {
+    "slug": "curtsy-lunge-lunge",
+    "label": "Curtsy Lunge",
+    "allowedEquipment": [
+      "bodyweight",
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "curtsy-lunge"
+  },
+  {
+    "slug": "frog-pump-hinge",
+    "label": "Frog Pump",
+    "allowedEquipment": [
+      "bodyweight",
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "frog-pump"
+  },
+  {
+    "slug": "hack-squat-squat",
+    "label": "Hack Squat",
+    "allowedEquipment": [
+      "machine_plate",
+      "barbell"
+    ],
+    "canonicalExerciseSlug": "hack-squat-machine"
+  },
+  {
+    "slug": "incline-curl-isolation",
+    "label": "Incline Curl",
+    "allowedEquipment": [
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "incline-dumbbell-curl"
+  },
+  {
+    "slug": "seated-lateral-raise-isolation",
+    "label": "Seated Lateral Raise",
+    "allowedEquipment": [
+      "machine_selectorized",
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "seated-dumbbell-lateral-raise"
+  },
+  {
+    "slug": "seated-overhead-press-vertical-push",
+    "label": "Seated Overhead Press",
+    "allowedEquipment": [
+      "smith",
+      "barbell"
+    ],
+    "canonicalExerciseSlug": "seated-barbell-overhead-press"
+  },
+  {
+    "slug": "single-leg-hip-thrust-hinge",
+    "label": "Single Leg Hip Thrust",
+    "allowedEquipment": [
+      "bodyweight",
+      "dumbbell"
+    ],
+    "canonicalExerciseSlug": "single-leg-hip-thrust"
+  },
+  {
+    "slug": "single-leg-standing-calf-raise-isolation",
+    "label": "Single Leg Standing Calf Raise",
+    "allowedEquipment": [
+      "bodyweight",
+      "barbell",
+      "dumbbell",
+      "machine_selectorized"
+    ],
+    "canonicalExerciseSlug": "single-leg-standing-calf-raise"
+  },
+  {
+    "slug": "spider-curl-isolation",
+    "label": "Spider Curl",
+    "allowedEquipment": [
+      "dumbbell",
+      "barbell"
+    ],
+    "canonicalExerciseSlug": "spider-curl"
+  },
+  {
+    "slug": "split-squat-lunge",
+    "label": "Split Squat",
+    "allowedEquipment": [
+      "bodyweight",
+      "dumbbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "bodyweight-split-squat"
+  },
+  {
+    "slug": "standing-calf-raise-isolation",
+    "label": "Standing Calf Raise",
+    "allowedEquipment": [
+      "bodyweight",
+      "barbell",
+      "dumbbell",
+      "machine_selectorized",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "standing-calf-raise"
+  },
+  {
+    "slug": "straight-arm-pulldown-isolation",
+    "label": "Straight Arm Pulldown",
+    "allowedEquipment": [
+      "cable"
+    ],
+    "canonicalExerciseSlug": "straight-arm-pulldown"
+  },
+  {
+    "slug": "sumo-squat-squat",
+    "label": "Sumo Squat",
+    "allowedEquipment": [
+      "bodyweight",
+      "barbell",
+      "dumbbell",
+      "kettlebell"
+    ],
+    "canonicalExerciseSlug": "sumo-squat"
   }
 ]

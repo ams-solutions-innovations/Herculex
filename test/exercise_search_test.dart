@@ -110,6 +110,30 @@ void main() {
     });
   });
 
+  group('kettlebell', () {
+    test('a muscle and "kettlebell" lead with that muscle\'s exercises', () {
+      for (final query in ['triceps kettlebell', 'kettle tri']) {
+        expect(
+          top(query).first,
+          'Kettlebell Overhead Triceps Extension',
+          reason: 'query "$query"',
+        );
+      }
+    });
+
+    test('a single-arm thrust is the push press, not the thruster', () {
+      expect(top('single arm thrust').first, 'Kettlebell Push Press');
+      expect(top('kettlebell thruster').first, 'Kettlebell Thruster');
+    });
+
+    test('the standing chest press is there', () {
+      expect(
+        top('standing kettlebell chest press').first,
+        'Standing Kettlebell Chest Press',
+      );
+    });
+  });
+
   group('ranking', () {
     /// The top result for each of these was wrong before the ranker existed:
     /// results came back alphabetically, so "push up" led with "Archer
@@ -172,10 +196,7 @@ void main() {
 
     test('single-word muscle queries rank target muscles before modifiers', () {
       final chestResults = top('chest', count: 15);
-      expect(
-        chestResults,
-        isNot(contains('Chest-Supported Dumbbell Row')),
-      );
+      expect(chestResults, isNot(contains('Chest-Supported Dumbbell Row')));
       expect(chestResults, isNot(contains('Chest-to-Bar Pull-Up')));
       expect(chestResults, contains('Seated Chest Press Machine'));
 

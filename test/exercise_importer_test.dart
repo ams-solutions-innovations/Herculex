@@ -216,10 +216,13 @@ void main() {
     // Granular muscle involvement was written for the catalog.
     final muscles = await db.select(db.exerciseMuscles).get();
     expect(muscles.length, greaterThan(catalog.length));
+    // Whole sessions rather than exercises: a primary muscle would count each
+    // one as full sets for it.
+    const noPrimaryMuscle = {'Warm Up', 'Stretching', 'Yoga', 'Pilates'};
     for (final exercise in catalog) {
       expect(
         muscles.any((m) => m.exerciseId == exercise.id && m.role == 'primary'),
-        isTrue,
+        !noPrimaryMuscle.contains(exercise.name),
         reason: '${exercise.name} should have at least one primary muscle',
       );
       expect(
