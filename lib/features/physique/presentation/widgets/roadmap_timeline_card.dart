@@ -9,6 +9,7 @@ import 'package:herculex/features/physique/domain/physique_tuning.dart';
 import 'package:herculex/features/physique/domain/roadmap_schedule.dart';
 import 'package:herculex/features/physique/presentation/physique_text.dart';
 import 'package:herculex/features/physique/presentation/roadmap_format.dart';
+import 'package:herculex/features/physique/presentation/sheets/roadmap_editor_sheet.dart';
 import 'package:herculex/features/physique/presentation/widgets/load_state_views.dart';
 import 'package:herculex/features/physique/presentation/widgets/physique_design_kit.dart';
 
@@ -61,6 +62,9 @@ class RoadmapTimelineCard extends ConsumerWidget {
             schedule: schedule,
             weightFormat: weightFormat,
             estimatedMonths: goal?.estimatedMonths,
+            onEditDream: goal?.status == 'active'
+                ? () => RoadmapEditorSheet.show(context, goalId: goalId)
+                : null,
           ),
         ],
         const SizedBox(height: HxSpace.x3),
@@ -85,8 +89,10 @@ class _Summary extends StatelessWidget {
     required this.schedule,
     required this.weightFormat,
     required this.estimatedMonths,
+    this.onEditDream,
   });
 
+  final VoidCallback? onEditDream;
   final RoadmapSchedule schedule;
   final WeightFormat weightFormat;
 
@@ -120,10 +126,40 @@ class _Summary extends StatelessWidget {
           style: PhysiqueText.label(context, color: hx.onSurfaceVariant),
         ),
         if (dream != null)
-          Text(
-            'Dream weight ${weightFormat.format(dream)}',
-            key: const Key('timeline-dream-weight'),
-            style: PhysiqueText.bodyStrong(context, color: hx.onSurface),
+          Semantics(
+            button: onEditDream != null,
+            child: InkWell(
+              onTap: onEditDream,
+              borderRadius: BorderRadius.circular(8),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: onEditDream == null ? 0 : 44,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Dream weight ${weightFormat.format(dream)}',
+                        key: const Key('timeline-dream-weight'),
+                        style: PhysiqueText.bodyStrong(
+                          context,
+                          color: hx.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (onEditDream != null) ...[
+                      const SizedBox(width: HxSpace.x2),
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: hx.primaryText,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         if (_coversLess)
           Padding(

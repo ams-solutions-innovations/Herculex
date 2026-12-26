@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
+import 'package:herculex/features/nutrition/domain/tdee_trend.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/domain/roadmap_schedule.dart';
 
@@ -9,6 +10,15 @@ DietPhase _phaseOf(String name) {
     if (p.name == name) return p;
   }
   return DietPhase.maintain;
+}
+
+/// The weigh-in the roadmap started from: the last one up to the day of
+/// [start], or the first after it. Not the first ever logged, which can be
+/// years and kilos away. [logs] are oldest first.
+double? _weightAtStart(List<WeightLog> logs, DateTime start) {
+  final nextDay = DateTime(start.year, start.month, start.day + 1);
+  final before = logs.where((log) => log.date.isBefore(nextDay));
+  return (before.lastOrNull ?? logs.firstOrNull)?.kg;
 }
 
 /// The roadmap of [goalId] on the calendar, with the weight each phase starts
@@ -24,6 +34,9 @@ final physiqueRoadmapScheduleProvider = Provider.family<RoadmapSchedule?, int>((
   final logs = ref.watch(physiqueWeightLogsProvider).asData?.value ?? const [];
   final now = ref.watch(clockProvider).now();
   final proposal = goal.roadmapAcceptedAt == null;
+  // A proposal has not started: it would begin today.
+  final anchor = proposal ? now : goal.startedAt;
+  final firstStart = proposal ? null : rows.first.startedAt;
   return RoadmapScheduleCalculator.build(
     phases: [
       for (final r in rows)
@@ -37,9 +50,9 @@ final physiqueRoadmapScheduleProvider = Provider.family<RoadmapSchedule?, int>((
           completedAt: r.completedAt,
         ),
     ],
-    // A proposal has not started: it would begin today.
-    anchor: proposal ? now : goal.startedAt,
+    anchor: anchor,
     now: now,
-    startWeightKg: goal.startWeightKg ?? (logs.isEmpty ? null : logs.first.kg),
+    startWeightKg:
+        goal.startWeightKg ?? _weightAtStart(logs, firstStart ?? anchor),
   );
 });

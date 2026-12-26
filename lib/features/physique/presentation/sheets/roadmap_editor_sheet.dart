@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_sheet.dart';
+import 'package:herculex/design_system/components/weight_entry_dialog.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
@@ -15,6 +16,7 @@ import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/application/physique_roadmap_suggestion_provider.dart';
 import 'package:herculex/features/physique/domain/physique_roadmap.dart';
+import 'package:herculex/features/physique/domain/physique_tempo_policy.dart';
 import 'package:herculex/features/physique/domain/physique_tuning.dart';
 import 'package:herculex/features/physique/domain/roadmap_draft_editor.dart';
 import 'package:herculex/features/physique/presentation/dialogs/discard_changes_dialog.dart';
@@ -22,10 +24,9 @@ import 'package:herculex/features/physique/presentation/dialogs/reset_roadmap_di
 import 'package:herculex/features/physique/presentation/physique_text.dart';
 import 'package:herculex/features/physique/presentation/widgets/phase_type_pill.dart';
 import 'package:herculex/features/physique/presentation/widgets/restriction_notice.dart';
+import 'package:herculex/features/physique/presentation/widgets/roadmap_phase_row.dart';
+import 'package:herculex/features/physique/presentation/widgets/roadmap_plan_card.dart';
 import 'package:herculex/features/physique/presentation/widgets/sheet_snackbar_scope.dart';
-
-final _moveUp = CustomSemanticsAction(label: 'Move up');
-final _moveDown = CustomSemanticsAction(label: 'Move down');
 
 /// Review, reorder, resize, add and remove the phases of a roadmap, then
 /// accept or save it (D-01). Writes roadmap rows only; calorie targets are
@@ -53,7 +54,12 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   bool _picking = false;
   bool _saving = false;
 
-  bool get _dirty => _drafts != null && !listEquals(_drafts, _initial);
+  /// The start weight and pace picked here; null while they are as stored.
+  double? _startKg;
+  RoadmapPace? _pace;
+
+  bool get _dirty =>
+      _drafts != null && (_startKg != null || !listEquals(_drafts, _initial));
 
   static DietPhase _phaseOf(String name) {
     for (final p in DietPhase.values) {
@@ -65,11 +71,13 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   /// Whole weeks the running phase has already been going; 0 for a proposal.
   int _elapsedWeeks = 0;
   DietPhase? _elapsedPhase;
+  DateTime? _phaseStartedAt;
 
   void _init(List<PhysiqueRoadmapPhaseData> rows) {
     final open = rows.where((r) => r.status != 'done').firstOrNull;
     final startedAt = open?.status == 'current' ? open?.startedAt : null;
     _elapsedPhase = open == null ? null : _phaseOf(open.phaseType);
+    _phaseStartedAt = startedAt;
     _elapsedWeeks = startedAt == null
         ? 0
         : ref.read(clockProvider).now().difference(startedAt).inDays ~/ 7;
@@ -90,7 +98,15 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   }
 
   /// Start weight for retargeting; null when neither source is usable.
-  double? _startWeight(PhysiqueGoalData goal) {
+  double? _startWeight(PhysiqueGoalData goal) =>
+      _startKg ?? _todaysWeight(goal);
+
+  /// What the plan says it starts from: the picked weight, the one stored with
+  /// the goal, or, for a phase that is only days old, today's.
+  double? _shownStart(PhysiqueGoalData goal) =>
+      _startKg ?? goal.startWeightKg ?? _todaysWeight(goal);
+
+  double? _todaysWeight(PhysiqueGoalData goal) {
     final profileKg = ref.read(profileProvider).asData?.value?.weightKg;
     final kg = (profileKg != null && profileKg > 0)
         ? profileKg
@@ -99,6 +115,275 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   }
 
   void _set(List<RoadmapPhaseDraft> next) => setState(() => _drafts = next);
+
+  int get _maintenance =>
+      ref.read(maintenanceKcalProvider) ??
+      PhysiqueTuning.defaultMaintenanceKcal;
+
+  /// Weeks of the first draft that are already behind the member. The
+  /// repository keeps the running phase's start only when the first draft is
+  /// still that phase, so the elapsed time applies only then.
+  ///
+  /// A start weight picked here is where the phase began, not where the member
+  /// is today, so then the whole phase counts.
+  int _elapsedIn(List<RoadmapPhaseDraft> drafts) =>
+      _startKg == null && drafts.firstOrNull?.phase == _elapsedPhase
+      ? _elapsedWeeks
+      : 0;
+
+  /// [drafts] with the pace and end weight each phase is saved with, so the
+  /// sheet shows what the roadmap will say.
+  List<RoadmapPhaseDraft> _projected(
+    PhysiqueGoalData goal,
+    List<RoadmapPhaseDraft> drafts,
+  ) {
+    final weight = _startWeight(goal);
+    if (weight == null) return drafts;
+    return RoadmapDraftEditor.retarget(
+      drafts,
+      startWeightKg: weight,
+      goalTargetBfPercent: goal.targetBfPercent,
+      maintenanceKcal: _maintenance,
+      eligibility: ref.read(physiqueRoadmapEligibilityProvider(goal.id)),
+      firstPhaseElapsedWeeks: _elapsedIn(drafts),
+    );
+  }
+
+  /// [drafts] with phase [index] ending at [kg], or null when it cannot.
+  List<RoadmapPhaseDraft>? _endingAt(
+    PhysiqueGoalData goal,
+    List<RoadmapPhaseDraft> drafts,
+    int index,
+    double kg,
+  ) {
+    final projected = _projected(goal, drafts);
+    final from = index == 0
+        ? _startWeight(goal)
+        : projected[index - 1].targetWeightKg;
+    if (from == null) return null;
+    return RoadmapDraftEditor.pinPhaseEnd(
+      projected,
+      index,
+      fromWeightKg: from,
+      endWeightKg: kg,
+      goalTargetBfPercent: goal.targetBfPercent,
+      maintenanceKcal: _maintenance,
+      eligibility: ref.read(physiqueRoadmapEligibilityProvider(goal.id)),
+      elapsedWeeks: index == 0 ? _elapsedIn(drafts) : 0,
+      pace: _shownPace(goal, projected),
+    );
+  }
+
+  /// Where the plan ends: the last phase that moves the weight decides.
+  double? _goalKg(List<RoadmapPhaseDraft> projected) =>
+      projected.where((d) => d.phase.movesWeight).lastOrNull?.targetWeightKg;
+
+  /// The picked pace, or the one the first moving phase runs at.
+  RoadmapPace _shownPace(
+    PhysiqueGoalData goal,
+    List<RoadmapPhaseDraft> projected,
+  ) {
+    final picked = _pace;
+    final at = projected.indexWhere((d) => d.phase.movesWeight);
+    final from = at <= 0
+        ? _startWeight(goal)
+        : projected[at - 1].targetWeightKg;
+    if (picked != null || at < 0 || from == null) {
+      return picked ?? RoadmapPace.normal;
+    }
+    final phase = projected[at].phase;
+    return PhysiqueTempoPolicy.paceOf(
+      projected[at].weeklyRateKg,
+      phase: phase,
+      bodyweightKg: from,
+      maintenanceKcal: _maintenance,
+      maxDeltaKcalCap: phase == DietPhase.maingain
+          ? ref
+                .read(physiqueRoadmapEligibilityProvider(goal.id))
+                .maxMaingainDeltaKcal
+          : null,
+    );
+  }
+
+  /// The drafts for a plan where one or more of the three choices changed.
+  List<RoadmapPhaseDraft>? _planned(
+    PhysiqueGoalData goal, {
+    required double from,
+    required double to,
+    required RoadmapPace pace,
+    required bool startPicked,
+  }) => RoadmapDraftEditor.plan(
+    _projected(goal, _drafts!),
+    startWeightKg: from,
+    goalWeightKg: to,
+    pace: pace,
+    goalTargetBfPercent: goal.targetBfPercent,
+    maintenanceKcal: _maintenance,
+    eligibility: ref.read(physiqueRoadmapEligibilityProvider(goal.id)),
+    firstPhaseElapsedWeeks: startPicked ? 0 : _elapsedIn(_drafts!),
+  );
+
+  void _replan(
+    PhysiqueGoalData goal, {
+    double? startKg,
+    double? goalKg,
+    RoadmapPace? pace,
+  }) {
+    final projected = _projected(goal, _drafts!);
+    final from = startKg ?? _startWeight(goal);
+    final to = goalKg ?? _goalKg(projected);
+    if (from == null) return;
+    final next = to == null
+        ? _drafts
+        : _planned(
+            goal,
+            from: from,
+            to: to,
+            pace: pace ?? _shownPace(goal, projected),
+            startPicked: startKg != null || _startKg != null,
+          );
+    if (next == null) {
+      AppNotice.show(
+        context,
+        _whyNoPlan(goal, from: from, to: to!),
+        kind: AppNoticeKind.info,
+      );
+      return;
+    }
+    setState(() {
+      _startKg = startKg ?? _startKg;
+      _pace = pace ?? _pace;
+      _drafts = next;
+    });
+  }
+
+  String _whyNoPlan(
+    PhysiqueGoalData goal, {
+    required double from,
+    required double to,
+  }) {
+    if ((from - to).abs() < 0.05) return 'That is the weight you start from.';
+    final needed = to < from ? DietPhase.cut : DietPhase.bulk;
+    final moving = _drafts!.where((d) => d.phase.movesWeight);
+    if (moving.length > 1 &&
+        (moving.last.phase == DietPhase.cut) != (to < from)) {
+      return 'Your last phase runs the other way. Change or remove it below '
+          'first.';
+    }
+    if (!ref.read(physiqueRoadmapEligibilityProvider(goal.id)).allows(needed)) {
+      return 'That needs a ${needed.label.toLowerCase()}, which is not open '
+          'to you right now.';
+    }
+    return 'That takes more than a year at this pace. Pick a faster one or a '
+        'closer goal.';
+  }
+
+  Future<void> _editStart(PhysiqueGoalData goal) async {
+    final format = ref.read(weightFormatProvider);
+    final today = _todaysWeight(goal);
+    final entry = await WeightEntryDialog.show(
+      context,
+      title: 'Start weight',
+      message: today == null
+          ? 'Where your roadmap starts.'
+          : 'Where your roadmap starts. Your weight in the app is '
+                '${format.format(today)}.',
+      format: format,
+      initialKg: _shownStart(goal),
+      removeLabel: today == null ? null : 'Use my weight in the app',
+    );
+    if (entry == null || !mounted) return;
+    final kg = entry.kg ?? today;
+    if (kg != null) _replan(goal, startKg: kg);
+  }
+
+  Future<void> _editGoal(PhysiqueGoalData goal) async {
+    final entry = await WeightEntryDialog.show(
+      context,
+      title: 'Goal weight',
+      message: 'Where you want to end up.',
+      format: ref.read(weightFormatProvider),
+      initialKg:
+          _goalKg(_projected(goal, _drafts!)) ??
+          ref.read(profileProvider).asData?.value?.targetWeightKg,
+    );
+    final kg = entry?.kg;
+    if (kg != null && mounted) _replan(goal, goalKg: kg);
+  }
+
+  Widget _planCard(PhysiqueGoalData goal, List<RoadmapPhaseDraft> projected) {
+    final last = projected.lastIndexWhere((d) => d.phase.movesWeight);
+    final moving = projected.where((d) => d.phase.movesWeight).firstOrNull;
+    final weeks = projected
+        .take(last + 1)
+        .fold(0, (sum, d) => sum + d.plannedWeeks);
+    final running = projected.firstOrNull?.phase == _elapsedPhase;
+    final startsOn =
+        (running ? _phaseStartedAt : null) ?? ref.read(clockProvider).now();
+    return RoadmapPlanCard(
+      startKg: _shownStart(goal)!,
+      goalKg: _goalKg(projected),
+      pace: _shownPace(goal, projected),
+      weeklyKg: moving?.weeklyRateKg,
+      weeks: weeks,
+      endsOn: DateTime(startsOn.year, startsOn.month, startsOn.day + weeks * 7),
+      isCut: moving?.phase == DietPhase.cut,
+      format: ref.read(weightFormatProvider),
+      onEditStart: () => _editStart(goal),
+      onEditGoal: () => _editGoal(goal),
+      onPace: (pace) => _replan(goal, pace: pace),
+    );
+  }
+
+  /// The target weight from the profile, when the roadmap could end there but
+  /// does not.
+  double? _ownTarget(PhysiqueGoalData goal, List<RoadmapPhaseDraft> projected) {
+    final kg = ref.watch(profileProvider).asData?.value?.targetWeightKg;
+    final from = _startWeight(goal);
+    final end = _goalKg(projected);
+    if (kg == null || from == null || end == null) return null;
+    if ((end - kg).abs() < 0.05) return null;
+    final reachable = _planned(
+      goal,
+      from: from,
+      to: kg,
+      pace: _shownPace(goal, projected),
+      startPicked: _startKg != null,
+    );
+    return reachable == null ? null : kg;
+  }
+
+  Future<void> _editEnd(PhysiqueGoalData goal, int index) async {
+    final drafts = _drafts!;
+    final format = ref.read(weightFormatProvider);
+    final phase = drafts[index].phase;
+    final projected = _projected(goal, drafts);
+    final entry = await WeightEntryDialog.show(
+      context,
+      title: '${phase.label}: end weight',
+      message: 'The phase gets as long as a safe pace needs.',
+      format: format,
+      initialKg: projected[index].targetWeightKg,
+    );
+    final kg = entry?.kg;
+    if (kg == null || !mounted) return;
+    final ending = _endingAt(goal, drafts, index, kg);
+    if (ending != null) return _set(ending);
+    final from = index == 0
+        ? _startWeight(goal)
+        : projected[index - 1].targetWeightKg;
+    final isLoss = phase == DietPhase.cut;
+    final wrongWay = from == null || (isLoss ? kg >= from : kg <= from);
+    AppNotice.show(
+      context,
+      wrongWay
+          ? 'This phase starts at ${from == null ? 'an unknown weight' : format.format(from)}, '
+                'so it has to end ${isLoss ? 'lower' : 'higher'}.'
+          : 'That takes more than a year at a safe pace. Split it into two '
+                'phases.',
+      kind: AppNoticeKind.info,
+    );
+  }
 
   void _move(int index, int delta) {
     final drafts = _drafts!;
@@ -143,10 +428,16 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     );
   }
 
-  void _add(DietPhase phase, int goalId) {
-    final eligibility = ref.read(physiqueRoadmapEligibilityProvider(goalId));
+  void _add(DietPhase phase, PhysiqueGoalData goal) {
+    final eligibility = ref.read(physiqueRoadmapEligibilityProvider(goal.id));
+    final added = RoadmapDraftEditor.add(_drafts!, phase, eligibility);
+    // A phase that can reach the member's own target weight ends there.
+    final own = ref.read(profileProvider).asData?.value?.targetWeightKg;
+    final ending = own == null || !phase.movesWeight
+        ? null
+        : _endingAt(goal, added, added.length - 1, own);
     setState(() {
-      _drafts = RoadmapDraftEditor.add(_drafts!, phase, eligibility);
+      _drafts = ending ?? added;
       _picking = false;
     });
   }
@@ -169,28 +460,20 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     final drafts = _drafts;
     if (drafts == null || drafts.isEmpty || _saving) return;
     setState(() => _saving = true);
-    var out = drafts;
-    final weight = _startWeight(goal);
-    if (weight != null) {
-      out = RoadmapDraftEditor.retarget(
-        drafts,
-        startWeightKg: weight,
-        goalTargetBfPercent: goal.targetBfPercent,
-        maintenanceKcal:
-            ref.read(maintenanceKcalProvider) ??
-            PhysiqueTuning.defaultMaintenanceKcal,
-        eligibility: ref.read(physiqueRoadmapEligibilityProvider(goal.id)),
-        // The repository keeps the running phase's start only when the first
-        // draft is still that phase, so the elapsed time applies only then.
-        firstPhaseElapsedWeeks: drafts.first.phase == _elapsedPhase
-            ? _elapsedWeeks
-            : 0,
-      );
-    }
+    final out = _projected(goal, drafts);
     try {
       await ref
           .read(physiqueRoadmapRepositoryProvider)
-          .replaceRoadmap(goal.id, out, accept: goal.roadmapAcceptedAt == null);
+          .replaceRoadmap(
+            goal.id,
+            out,
+            accept: goal.roadmapAcceptedAt == null,
+            // Kept from the first save on, so the plan stops moving its start
+            // with every new weigh-in.
+            startWeightKg:
+                _startKg ??
+                (goal.startWeightKg == null ? _shownStart(goal) : null),
+          );
     } on Object {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -223,6 +506,14 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     final accepting = goal != null && goal.roadmapAcceptedAt == null;
     final hasWeight = goal != null && _startWeight(goal) != null;
     final hx = context.hx;
+    final weightFormat = ref.watch(weightFormatProvider);
+    ref.watch(maintenanceKcalProvider);
+    final projected = goal == null || drafts == null
+        ? drafts
+        : _projected(goal, drafts);
+    final own = goal == null || projected == null
+        ? null
+        : _ownTarget(goal, projected);
 
     return PopScope(
       canPop: !_dirty,
@@ -232,8 +523,8 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
       child: HxSheet(
         title: 'Your roadmap',
         subtitle:
-            'Reorder, resize or remove phases. Nothing changes your calories '
-            'until you set targets.',
+            'You decide where you start, where you end and how fast. Nothing '
+            'changes your calories until you set targets.',
         initialSize: 0.85,
         pinnedBottom: SizedBox(
           width: double.infinity,
@@ -261,6 +552,30 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
                   ),
                   if (eligibility.reasons.isNotEmpty)
                     const SizedBox(height: HxSpace.x4),
+                  if (hasWeight && projected != null) ...[
+                    _planCard(goal, projected),
+                    if (own != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _replan(goal, goalKg: own),
+                          icon: const Icon(Icons.flag_outlined, size: 18),
+                          label: Text(
+                            'End at your target weight, '
+                            '${weightFormat.format(own)}',
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: HxSpace.x5),
+                    Text(
+                      'Phases',
+                      style: PhysiqueText.bodyStrong(
+                        context,
+                        color: hx.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: HxSpace.x2),
+                  ],
                   ReorderableListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -271,11 +586,19 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
                     onReorderItem: (o, n) => _set(
                       RoadmapDraftEditor.reorder(drafts, o, n > o ? n + 1 : n),
                     ),
-                    itemBuilder: (context, i) => _PhaseRow(
+                    itemBuilder: (context, i) => RoadmapPhaseRow(
                       key: ObjectKey(drafts[i]),
                       index: i,
                       count: drafts.length,
                       draft: drafts[i],
+                      endWeight: !hasWeight || projected == null
+                          ? null
+                          : projected[i].targetWeightKg == null
+                          ? null
+                          : weightFormat.format(projected[i].targetWeightKg!),
+                      onEditEnd: hasWeight && drafts[i].phase.movesWeight
+                          ? () => _editEnd(goal, i)
+                          : null,
                       onMove: (d) => _move(i, d),
                       onResize: (d) => _resize(i, d),
                       onRemove: () => _remove(i),
@@ -308,7 +631,7 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
                           PhaseTypePill(
                             phase: p,
                             onTap: eligibility.allows(p)
-                                ? () => _add(p, goalId)
+                                ? () => _add(p, goal!)
                                 : null,
                           ),
                       ],
@@ -324,176 +647,6 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
                     ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-String _tempoLabel(RoadmapPhaseDraft d) {
-  switch (d.phase) {
-    case DietPhase.maintain:
-      return 'Hold your weight steady';
-    case DietPhase.recomp:
-      return 'Weight stays flat while body composition shifts';
-    case DietPhase.cut:
-    case DietPhase.bulk:
-    case DietPhase.maingain:
-      final rate = d.weeklyRateKg;
-      return rate == null
-          ? ''
-          : 'About ${rate.abs().toStringAsFixed(1)} kg per week';
-  }
-}
-
-class _PhaseRow extends StatelessWidget {
-  const _PhaseRow({
-    super.key,
-    required this.index,
-    required this.count,
-    required this.draft,
-    required this.onMove,
-    required this.onResize,
-    required this.onRemove,
-  });
-
-  final int index;
-  final int count;
-  final RoadmapPhaseDraft draft;
-  final ValueChanged<int> onMove;
-  final ValueChanged<int> onResize;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final hx = context.hx;
-    final tempo = _tempoLabel(draft);
-    final weeks = draft.plannedWeeks;
-    return Semantics(
-      container: true,
-      customSemanticsActions: {
-        if (index > 0) _moveUp: () => onMove(-1),
-        if (index < count - 1) _moveDown: () => onMove(1),
-      },
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: HxSpace.x3),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: hx.surfaceVariant,
-            borderRadius: HxRadius.mdAll,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: HxSpace.x2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ReorderableDragStartListener(
-                      index: index,
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(
-                          Icons.drag_indicator_rounded,
-                          color: hx.secondary,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      PhaseTypeIcon.of(draft.phase),
-                      size: 20,
-                      color: hx.secondary,
-                    ),
-                    const SizedBox(width: HxSpace.x2),
-                    Expanded(
-                      child: Text(
-                        draft.phase.label,
-                        style: PhysiqueText.bodyStrong(
-                          context,
-                          color: hx.onSurface,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove phase',
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
-                      onPressed: count > 1 ? onRemove : null,
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        color: count > 1 ? hx.secondary : hx.tertiary,
-                      ),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 48, right: HxSpace.x3),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Fewer weeks',
-                            constraints: const BoxConstraints.tightFor(
-                              width: 48,
-                              height: 48,
-                            ),
-                            onPressed: weeks > PhysiqueTuning.minPhaseWeeks
-                                ? () => onResize(-1)
-                                : null,
-                            icon: const Icon(Icons.remove_rounded),
-                          ),
-                          Flexible(
-                            child: Text(
-                              '$weeks weeks',
-                              textAlign: TextAlign.center,
-                              style: PhysiqueText.bodyTabular(
-                                context,
-                                color: hx.onSurface,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'More weeks',
-                            constraints: const BoxConstraints.tightFor(
-                              width: 48,
-                              height: 48,
-                            ),
-                            onPressed: weeks < PhysiqueTuning.maxPhaseWeeks
-                                ? () => onResize(1)
-                                : null,
-                            icon: const Icon(Icons.add_rounded),
-                          ),
-                        ],
-                      ),
-                      if (tempo.isNotEmpty)
-                        Text(
-                          tempo,
-                          style: PhysiqueText.label(
-                            context,
-                            color: hx.onSurfaceVariant,
-                          ),
-                        ),
-                      if (draft.tempoCapped)
-                        Text(
-                          'Paced to a safe weekly rate',
-                          style: PhysiqueText.label(
-                            context,
-                            color: hx.secondary,
-                          ),
-                        ),
-                      const SizedBox(height: HxSpace.x2),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ void main() {
     test('empty and whitespace styles read as imported photos', () {
       expect(GoalDisplayCopy.title(''), 'Imported progress photos');
       expect(GoalDisplayCopy.title('   '), 'Imported progress photos');
+      expect(GoalDisplayCopy.title('', hasRoadmap: true), 'My dream physique');
     });
 
     test('a style is returned trimmed', () {

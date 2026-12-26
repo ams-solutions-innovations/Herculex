@@ -84,9 +84,9 @@ abstract final class RoadmapDraftEditor {
   /// Cut subtracts, bulk and maingain add, others carry the weight forward.
   /// The BF target is kept only on cut and recomp.
   ///
-  /// A phase keeps its recorded pace when that is slower than the safe pace,
-  /// so a generated or pinned end weight survives a re-save. The pace never
-  /// goes above the safe pace.
+  /// A phase keeps its recorded pace up to the fastest the member can pick, so
+  /// a generated, chosen or pinned one survives a re-save. Anything above that
+  /// falls back to the preset pace.
   ///
   /// [firstPhaseElapsedWeeks] is how much of the first draft is already behind
   /// the member: the first phase then only moves for the weeks that are left,
@@ -118,8 +118,15 @@ abstract final class RoadmapDraftEditor {
         maintenanceKcal: maintenanceKcal,
         maxDeltaKcalCap: cap,
       );
+      final fastest = PhysiqueTempoPolicy.weeklyKg(
+        phase: d.phase,
+        bodyweightKg: weight,
+        maintenanceKcal: maintenanceKcal,
+        maxDeltaKcalCap: cap,
+        pace: RoadmapPace.fast,
+      );
       final stored = d.weeklyRateKg;
-      final weekly = (stored != null && stored >= 0 && stored < safe - 1e-9)
+      final weekly = (stored != null && stored >= 0 && stored <= fastest + 1e-9)
           ? stored
           : safe;
       final weeksAhead = i == 0
@@ -149,7 +156,8 @@ abstract final class RoadmapDraftEditor {
   }
 
   /// Makes phase [index] end at [endWeightKg], moving from [fromWeightKg] at
-  /// no more than the safe pace, and re-chains every later phase from there.
+  /// no more than [pace], and re-chains every later phase from there. Without a
+  /// [pace] it is the preset one, or the phase's own when that is faster.
   /// Phases before [index] are left alone.
   ///
   /// Returns null when the end weight cannot be expressed without changing the
@@ -168,6 +176,7 @@ abstract final class RoadmapDraftEditor {
     required int maintenanceKcal,
     required PhaseEligibility eligibility,
     int elapsedWeeks = 0,
+    RoadmapPace? pace,
   }) {
     if (index < 0 || index >= drafts.length) return null;
     final d = drafts[index];
@@ -179,18 +188,26 @@ abstract final class RoadmapDraftEditor {
     };
     if (!rightSide) return null;
 
-    final safe = PhysiqueTempoPolicy.weeklyKg(
+    double at(RoadmapPace pace) => PhysiqueTempoPolicy.weeklyKg(
       phase: d.phase,
       bodyweightKg: fromWeightKg,
       maintenanceKcal: maintenanceKcal,
       maxDeltaKcalCap: d.phase == DietPhase.maingain
           ? eligibility.maxMaingainDeltaKcal
           : null,
+      pace: pace,
     );
-    if (safe <= 0) return null;
+    final preset = at(RoadmapPace.normal);
+    final stored = d.weeklyRateKg ?? 0;
+    final weekly = pace != null
+        ? at(pace)
+        : stored > preset && stored <= at(RoadmapPace.fast) + 1e-9
+        ? stored
+        : preset;
+    if (weekly <= 0) return null;
     final remaining = math.max(
       PhysiqueTuning.minPhaseWeeks,
-      PhysiqueTempoPolicy.plannedWeeks(deltaKg: delta, weeklyKg: safe),
+      PhysiqueTempoPolicy.plannedWeeks(deltaKg: delta, weeklyKg: weekly),
     );
     if (remaining > PhysiqueTuning.maxPhaseWeeks) return null;
 
@@ -208,5 +225,85 @@ abstract final class RoadmapDraftEditor {
       eligibility: eligibility,
     );
     return [...drafts.sublist(0, index), pinned, ...tail];
+  }
+
+  /// The roadmap that goes from [startWeightKg] to [goalWeightKg] at [pace].
+  ///
+  /// With one phase that moves the weight, that phase does it, turned into a
+  /// cut or a bulk when the goal lies the other way; a roadmap that only holds
+  /// gets one in front. With several, each keeps its own end and the last one
+  /// ends at the goal.
+  ///
+  /// Null when that is not possible: the goal is where it starts, the phase it
+  /// needs is not open to this member, it takes longer than a phase can last,
+  /// or, with several phases, the last one runs the other way.
+  static List<RoadmapPhaseDraft>? plan(
+    List<RoadmapPhaseDraft> drafts, {
+    required double startWeightKg,
+    required double goalWeightKg,
+    required RoadmapPace pace,
+    required double? goalTargetBfPercent,
+    required int maintenanceKcal,
+    required PhaseEligibility eligibility,
+    int firstPhaseElapsedWeeks = 0,
+  }) {
+    if ((goalWeightKg - startWeightKg).abs() < 0.05) return null;
+    var out = [...drafts];
+    var moving = [
+      for (var i = 0; i < out.length; i++)
+        if (out[i].phase.movesWeight) i,
+    ];
+    var elapsed = firstPhaseElapsedWeeks;
+    if (moving.length <= 1) {
+      final old = moving.isEmpty ? null : out[moving.first].phase;
+      final phase = goalWeightKg < startWeightKg
+          ? DietPhase.cut
+          : old == DietPhase.maingain
+          ? DietPhase.maingain
+          : DietPhase.bulk;
+      if (!canAdd(eligibility, phase)) return null;
+      if (phase != old) {
+        final draft = RoadmapPhaseDraft(
+          phase: phase,
+          plannedWeeks: _defaultAddedWeeks,
+        );
+        if (moving.isEmpty) {
+          out = [draft, ...out];
+          moving = const [0];
+        } else {
+          out[moving.first] = draft;
+        }
+        // The new phase begins when the plan is saved.
+        if (moving.first == 0) elapsed = 0;
+      }
+    }
+    var from = startWeightKg;
+    for (final i in moving) {
+      final end = i == moving.last ? goalWeightKg : out[i].targetWeightKg;
+      if (end == null) return null;
+      final next = pinPhaseEnd(
+        out,
+        i,
+        fromWeightKg: from,
+        endWeightKg: end,
+        goalTargetBfPercent: goalTargetBfPercent,
+        maintenanceKcal: maintenanceKcal,
+        eligibility: eligibility,
+        elapsedWeeks: i == 0 ? elapsed : 0,
+        pace: pace,
+      );
+      if (next == null) return null;
+      // Pinning re-chains what follows; the ends still to come are the old ones.
+      out = [...next.sublist(0, i + 1), ...out.sublist(i + 1)];
+      from = end;
+    }
+    return retarget(
+      out,
+      startWeightKg: startWeightKg,
+      goalTargetBfPercent: goalTargetBfPercent,
+      maintenanceKcal: maintenanceKcal,
+      eligibility: eligibility,
+      firstPhaseElapsedWeeks: elapsed,
+    );
   }
 }

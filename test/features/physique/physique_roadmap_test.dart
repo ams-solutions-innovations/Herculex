@@ -3,6 +3,7 @@ import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/nutrition/domain/phase_eligibility.dart';
 import 'package:herculex/features/physique/domain/physique_guardrails.dart';
 import 'package:herculex/features/physique/domain/physique_roadmap.dart';
+import 'package:herculex/features/physique/domain/physique_tempo_policy.dart';
 import 'package:herculex/features/physique/domain/roadmap_draft_editor.dart';
 import 'package:herculex/features/profile/data/dream_physique_summary_repository.dart';
 import 'package:herculex/features/profile/domain/dream_physique_nutrition_recommendation.dart';
@@ -510,6 +511,143 @@ void main() {
         expect(pin(50), isNull, reason: 'would need more than 52 weeks');
         expect(pin(75, index: 1), isNull, reason: 'maintain holds weight');
       });
+    });
+
+    group('plan', () {
+      const cut = RoadmapPhaseDraft(
+        phase: DietPhase.cut,
+        plannedWeeks: 8,
+        weeklyRateKg: 0.2838,
+        targetWeightKg: 90.5,
+      );
+      const hold = RoadmapPhaseDraft(
+        phase: DietPhase.maintain,
+        plannedWeeks: 4,
+        weeklyRateKg: 0,
+        targetWeightKg: 90.5,
+      );
+
+      List<RoadmapPhaseDraft>? plan(
+        List<RoadmapPhaseDraft> drafts, {
+        double from = 92.8,
+        double to = 85,
+        RoadmapPace pace = RoadmapPace.normal,
+        int kcal = 2544,
+        PhaseEligibility eligibility = unrestricted,
+        int elapsed = 0,
+      }) => RoadmapDraftEditor.plan(
+        drafts,
+        startWeightKg: from,
+        goalWeightKg: to,
+        pace: pace,
+        goalTargetBfPercent: 12,
+        maintenanceKcal: kcal,
+        eligibility: eligibility,
+        firstPhaseElapsedWeeks: elapsed,
+      );
+
+      // The founder's roadmap: 8 weeks to 90.5 kg, while the goal is 85.
+      test('goes all the way to the goal, as fast as the pace allows', () {
+        final easy = plan([cut, hold], pace: RoadmapPace.easy)!;
+        final normal = plan([cut, hold])!;
+        final fast = plan([cut, hold], pace: RoadmapPace.fast)!;
+        for (final p in [easy, normal, fast]) {
+          expect(p.map((d) => d.targetWeightKg), [85, 85]);
+          expect(p.map((d) => d.phase), [DietPhase.cut, DietPhase.maintain]);
+        }
+        expect(easy.first.plannedWeeks, 31);
+        expect(normal.first.plannedWeeks, 16);
+        expect(fast.first.plannedWeeks, 11);
+      });
+
+      test('ends on the goal for any start, goal, pace and energy', () {
+        for (final kcal in [1500, 2000, 2544, 3200]) {
+          for (final pace in RoadmapPace.values) {
+            for (var from = 50.0; from <= 140; from += 7.3) {
+              for (var delta = -14.0; delta <= 10; delta += 0.7) {
+                if (delta.abs() < 0.05) continue;
+                final to = ((from + delta) * 10).round() / 10;
+                final out = plan(
+                  [cut, hold],
+                  from: from,
+                  to: to,
+                  pace: pace,
+                  kcal: kcal,
+                );
+                if (out == null) continue;
+                expect(
+                  out.map((d) => d.targetWeightKg),
+                  [to, to],
+                  reason: '$from -> $to, $pace, $kcal kcal',
+                );
+              }
+            }
+          }
+        }
+      });
+
+      test('turns the phase around when the goal is on the other side', () {
+        final out = plan([cut, hold], from: 80, to: 84)!;
+        expect(out.map((d) => d.phase), [DietPhase.bulk, DietPhase.maintain]);
+        expect(out.last.targetWeightKg, 84);
+      });
+
+      test('puts a phase in front of a roadmap that only holds', () {
+        final out = plan([hold])!;
+        expect(out.map((d) => d.phase), [DietPhase.cut, DietPhase.maintain]);
+        expect(out.last.targetWeightKg, 85);
+      });
+
+      test('with several phases the last one ends at the goal', () {
+        const bulk = RoadmapPhaseDraft(
+          phase: DietPhase.bulk,
+          plannedWeeks: 12,
+          weeklyRateKg: 0.2,
+          targetWeightKg: 92.9,
+        );
+        final out = plan([cut, hold, bulk], to: 94)!;
+        expect(out.map((d) => d.targetWeightKg), [90.5, 90.5, 94]);
+        expect(
+          plan([cut, hold, bulk]),
+          isNull,
+          reason: 'the last phase gains, the goal is below',
+        );
+      });
+
+      test('keeps the weeks already behind the member', () {
+        final out = plan([cut, hold], from: 90, elapsed: 5)!;
+        // 5 kg at 0.51 kg a week = 10 weeks, plus the 5 already done.
+        expect(out.first.plannedWeeks, 15);
+        expect(out.first.targetWeightKg, 85);
+      });
+
+      test('says no to what cannot be planned', () {
+        expect(plan([cut], from: 85), isNull, reason: 'already there');
+        expect(plan([cut], to: 50), isNull, reason: 'more than a year');
+        expect(
+          plan([cut], eligibility: PhysiqueGuardrails.ageEligibility(16)),
+          isNull,
+          reason: 'no cut under 18',
+        );
+      });
+    });
+
+    test('a saved fast pace survives, an unsafe one does not', () {
+      List<RoadmapPhaseDraft> saved(double rate) => RoadmapDraftEditor.retarget(
+        [
+          RoadmapPhaseDraft(
+            phase: DietPhase.cut,
+            plannedWeeks: 10,
+            weeklyRateKg: rate,
+          ),
+        ],
+        startWeightKg: 92.8,
+        goalTargetBfPercent: 12,
+        maintenanceKcal: 2544,
+        eligibility: unrestricted,
+      );
+      expect(saved(0.7).single.weeklyRateKg, 0.7);
+      expect(saved(2).single.weeklyRateKg, closeTo(0.51, 0.01));
     });
   });
 }

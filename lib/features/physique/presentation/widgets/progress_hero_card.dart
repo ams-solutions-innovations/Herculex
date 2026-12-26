@@ -193,6 +193,7 @@ class ProgressHeroCard extends ConsumerWidget {
                     PhysiqueEyebrow(
                       GoalDisplayCopy.title(
                         goal.targetAestheticStyle,
+                        hasRoadmap: goal.roadmapAcceptedAt != null,
                       ).toUpperCase(),
                       color: hx.primaryText,
                     ),

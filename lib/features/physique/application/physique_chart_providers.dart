@@ -65,7 +65,7 @@ final physiqueWeightChartProvider = Provider.family<WeightChartData, int>((
   ];
 
   // Chain each phase's start weight from the previous phase's target.
-  double? startKg = goal.startWeightKg ?? (logs.isEmpty ? null : logs.first.kg);
+  double? startKg = schedule?.startWeightKg ?? goal.startWeightKg;
   final inputs = <PhaseBandInput>[];
   for (final p in phases) {
     inputs.add(

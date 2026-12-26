@@ -210,7 +210,10 @@ class _Header extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                GoalDisplayCopy.title(goal.targetAestheticStyle),
+                GoalDisplayCopy.title(
+                  goal.targetAestheticStyle,
+                  hasRoadmap: goal.roadmapAcceptedAt != null,
+                ),
                 style: physiqueDisplay(
                   context,
                   24,

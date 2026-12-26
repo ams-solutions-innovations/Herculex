@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/notifications/in_app_notification_overlay.dart';
+import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
@@ -17,11 +18,14 @@ import 'package:herculex/features/physique/domain/physique_roadmap.dart';
 import 'package:herculex/features/physique/presentation/sheets/roadmap_editor_sheet.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 
+import '../../../support/fake_clock.dart';
+
 const _goalId = 1;
 
 class _FakeRoadmapRepository implements PhysiqueRoadmapRepository {
   List<RoadmapPhaseDraft>? saved;
   bool? accepted;
+  double? savedStartKg;
   int calls = 0;
 
   @override
@@ -29,8 +33,10 @@ class _FakeRoadmapRepository implements PhysiqueRoadmapRepository {
     int goalId,
     List<RoadmapPhaseDraft> drafts, {
     bool accept = false,
+    double? startWeightKg,
   }) async {
     calls++;
+    savedStartKg = startWeightKg;
     saved = drafts;
     accepted = accept;
   }
@@ -103,6 +109,7 @@ Widget _host({
   PhaseEligibility eligibility = const PhaseEligibility.unrestricted(),
   PhysiqueRoadmapProposal? suggestion,
   Profile? profile,
+  DateTime? now,
 }) {
   return ProviderScope(
     overrides: [
@@ -121,6 +128,10 @@ Widget _host({
       ).overrideWith((ref) => suggestion),
       profileProvider.overrideWith((ref) => Stream.value(profile)),
       maintenanceKcalProvider.overrideWith((ref) => 2500),
+      if (now != null) clockProvider.overrideWithValue(FakeClock(now)),
+      weightFormatProvider.overrideWithValue(
+        const WeightFormat(MeasurementUnit.metric),
+      ),
     ],
     child: MaterialApp(
       builder: (context, child) => InAppNotificationHost(child: child!),
@@ -149,11 +160,12 @@ Future<void> _open(WidgetTester tester, Widget host) async {
   await tester.pumpAndSettle();
 }
 
-Profile _profile(double? kg) => Profile(
+Profile _profile(double? kg, {double? targetKg}) => Profile(
   goal: FitnessGoal.weightLoss,
   activityLevel: ActivityLevel.active,
   ageYears: 30,
   weightKg: kg,
+  targetWeightKg: targetKg,
 );
 
 double _y(WidgetTester tester, String text) =>
@@ -229,8 +241,8 @@ void main() {
         expect(find.text('Your roadmap'), findsOneWidget);
         expect(
           find.text(
-            'Reorder, resize or remove phases. Nothing changes your calories '
-            'until you set targets.',
+            'You decide where you start, where you end and how fast. Nothing '
+            'changes your calories until you set targets.',
           ),
           findsOneWidget,
         );
@@ -517,6 +529,235 @@ void main() {
           expect(saved[1].targetWeightKg, 82.0);
         },
       );
+
+      // The founder's roadmap: at 92.8 kg with 85 kg in the profile, an added
+      // cut ended at 90.5 kg, eight weeks of pace, and nothing could change
+      // it. At 2500 kcal the default pace is 0.5 kg a week.
+      testWidgets('an added cut ends at the profile\'s target weight', (
+        tester,
+      ) async {
+        final repo = _FakeRoadmapRepository();
+        await _open(
+          tester,
+          _host(
+            theme: theme,
+            repo: repo,
+            phases: [_row(1, DietPhase.maintain, 4, rate: 0)],
+            profile: _profile(92.8, targetKg: 85),
+          ),
+        );
+        await tester.tap(find.text('Add phase'));
+        await tester.pump();
+        await tester.tap(find.text('Cut'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ends at 85 kg'), findsOneWidget);
+        await tester.tap(find.text('Accept roadmap'));
+        await tester.pumpAndSettle();
+        expect(repo.saved!.last.phase, DietPhase.cut);
+        expect(repo.saved!.last.targetWeightKg, 85);
+      });
+
+      testWidgets('the end weight can be typed', (tester) async {
+        final repo = _FakeRoadmapRepository();
+        await _open(
+          tester,
+          _host(
+            theme: theme,
+            repo: repo,
+            phases: [
+              _row(1, DietPhase.cut, 8, rate: 0.2838),
+              _row(2, DietPhase.maintain, 4, rate: 0),
+            ],
+            profile: _profile(92.8),
+          ),
+        );
+        await tester.tap(find.text('Ends at 90.5 kg'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '85');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ends at 85 kg'), findsOneWidget);
+        await tester.tap(find.text('Accept roadmap'));
+        await tester.pumpAndSettle();
+        expect(repo.saved!.map((d) => d.targetWeightKg), [85, 85]);
+      });
+
+      testWidgets('a cut cannot end higher than it starts', (tester) async {
+        await _open(
+          tester,
+          _host(
+            theme: theme,
+            repo: _FakeRoadmapRepository(),
+            phases: [_row(1, DietPhase.cut, 8, rate: 0.2838)],
+            profile: _profile(92.8),
+          ),
+        );
+        await tester.tap(find.text('Ends at 90.5 kg'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '95');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('has to end lower'), findsOneWidget);
+        expect(find.text('Ends at 90.5 kg'), findsOneWidget);
+      });
+
+      testWidgets('one tap ends the roadmap at the target weight', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          _host(
+            theme: theme,
+            repo: _FakeRoadmapRepository(),
+            phases: [_row(1, DietPhase.cut, 8, rate: 0.2838)],
+            profile: _profile(92.8, targetKg: 85),
+          ),
+        );
+        await tester.tap(find.text('End at your target weight, 85 kg'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ends at 85 kg'), findsOneWidget);
+        expect(find.textContaining('End at your target'), findsNothing);
+      });
+
+      group('start, goal and pace', () {
+        String summary(WidgetTester tester) =>
+            tester.widget<Text>(find.byKey(const Key('plan-summary'))).data!;
+
+        Finder inTile(String key, String text) => find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.text(text),
+        );
+
+        Future<void> type(WidgetTester tester, String tile, String kg) async {
+          await tester.tap(find.byKey(Key(tile)));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField), kg);
+          await tester.pump();
+          await tester.tap(find.text('Save'));
+          await tester.pumpAndSettle();
+        }
+
+        Future<_FakeRoadmapRepository> open(
+          WidgetTester tester, {
+          PhysiqueGoalData? goal,
+          List<PhysiqueRoadmapPhaseData>? phases,
+        }) async {
+          final repo = _FakeRoadmapRepository();
+          await _open(
+            tester,
+            _host(
+              theme: theme,
+              repo: repo,
+              goal: goal ?? _goal(accepted: true, startWeightKg: null),
+              phases:
+                  phases ??
+                  [
+                    _row(1, DietPhase.cut, 8, rate: 0.2838),
+                    _row(2, DietPhase.maintain, 4, rate: 0),
+                  ],
+              profile: _profile(92.8),
+              now: DateTime(2026, 12, 26),
+            ),
+          );
+          return repo;
+        }
+
+        testWidgets('starts from the weight in the app', (tester) async {
+          await open(tester);
+          expect(inTile('plan-start', '92.8 kg'), findsOneWidget);
+          expect(inTile('plan-goal', '90.5 kg'), findsOneWidget);
+        });
+
+        testWidgets('a goal and a pace say how long it takes', (tester) async {
+          final repo = await open(tester);
+          await type(tester, 'plan-goal', '85');
+          await tester.tap(find.text('Normal'));
+          await tester.pumpAndSettle();
+          expect(
+            summary(tester),
+            '0.49 kg a week · 16 weeks · until Apr 17, 2027',
+          );
+          expect(find.textContaining('lose some muscle'), findsNothing);
+
+          await tester.tap(find.text('Fast'));
+          await tester.pumpAndSettle();
+          expect(summary(tester), contains('11 weeks'));
+          expect(find.textContaining('lose some muscle'), findsOneWidget);
+          expect(inTile('plan-goal', '85 kg'), findsOneWidget);
+
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.saved!.map((d) => d.targetWeightKg), [85, 85]);
+          expect(repo.saved!.first.plannedWeeks, 11);
+          expect(repo.savedStartKg, 92.8);
+        });
+
+        testWidgets('a typed start weight is saved with the plan', (
+          tester,
+        ) async {
+          final repo = await open(tester);
+          await type(tester, 'plan-start', '95');
+          expect(inTile('plan-start', '95 kg'), findsOneWidget);
+          expect(inTile('plan-goal', '90.5 kg'), findsOneWidget);
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.savedStartKg, 95);
+          expect(repo.saved!.first.targetWeightKg, 90.5);
+        });
+
+        testWidgets('a start typed earlier can go back to the app weight', (
+          tester,
+        ) async {
+          final repo = await open(
+            tester,
+            goal: _goal(accepted: true, startWeightKg: 95),
+          );
+          expect(inTile('plan-start', '95 kg'), findsOneWidget);
+          await tester.tap(find.byKey(const Key('plan-start')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Use my weight in the app'));
+          await tester.pumpAndSettle();
+          expect(inTile('plan-start', '92.8 kg'), findsOneWidget);
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.savedStartKg, 92.8);
+        });
+
+        testWidgets('a stored start weight is left alone', (tester) async {
+          final repo = await open(
+            tester,
+            goal: _goal(accepted: true, startWeightKg: 95),
+          );
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.savedStartKg, isNull);
+        });
+
+        testWidgets('a hold gets its goal, and only then a pace', (
+          tester,
+        ) async {
+          await open(tester, phases: [_row(1, DietPhase.maintain, 4, rate: 0)]);
+          expect(inTile('plan-goal', 'Set a weight'), findsOneWidget);
+          expect(find.text('Fast'), findsNothing);
+          await type(tester, 'plan-goal', '85');
+          expect(find.text('Fast'), findsOneWidget);
+          expect(find.text('Cut'), findsOneWidget);
+          expect(find.text('Ends at 85 kg'), findsOneWidget);
+        });
+
+        testWidgets('says why a goal is out of reach', (tester) async {
+          await open(tester);
+          await type(tester, 'plan-goal', '50');
+          expect(find.textContaining('more than a year'), findsOneWidget);
+          expect(inTile('plan-goal', '90.5 kg'), findsOneWidget);
+        });
+      });
 
       testWidgets('dismissing with unsaved edits asks to discard', (
         tester,

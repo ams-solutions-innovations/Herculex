@@ -15,6 +15,12 @@ enum DietPhase {
   const DietPhase(this.label);
   final String label;
 
+  /// Whether the phase is meant to change bodyweight; the others hold it.
+  bool get movesWeight => switch (this) {
+    DietPhase.cut || DietPhase.bulk || DietPhase.maingain => true,
+    DietPhase.maintain || DietPhase.recomp => false,
+  };
+
   /// Confirmation-button text: "Save: Cut" etc., "Save target" for maintenance.
   String get saveLabel => switch (this) {
     DietPhase.maintain => 'Save target',
