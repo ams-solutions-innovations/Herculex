@@ -10,6 +10,7 @@ import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/domain/programming_models.dart';
+import 'package:herculex/features/workout_import/presentation/exercise_duplicates_sheet.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_affinity_sheet.dart';
@@ -287,6 +288,7 @@ class _ExerciseLibraryViewState extends ConsumerState<ExerciseLibraryView> {
             ),
           ),
         ),
+        if (_query.isEmpty) const ExerciseDuplicatesRow(),
         const SizedBox(height: 12),
         Row(
           children: [

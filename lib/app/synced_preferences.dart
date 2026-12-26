@@ -12,10 +12,12 @@ import 'package:herculex/features/settings/application/clock_format_provider.dar
 import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/supplements/application/supplement_providers.dart';
+import 'package:herculex/features/workouts/application/merged_exercises_provider.dart';
 import 'package:herculex/features/workouts/application/own_one_rep_max_provider.dart';
 import 'package:herculex/features/workouts/application/performance_hint_mode_provider.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workout_options_providers.dart';
+import 'package:herculex/features/workouts/data/merged_exercises.dart';
 import 'package:herculex/features/workouts/data/own_one_rep_max.dart';
 import 'package:herculex/features/workouts/data/workout_quick_action_settings.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_settings_sheet.dart';
@@ -60,6 +62,7 @@ abstract final class SyncedPreferenceKeys {
     'meal_',
     'supplements_taken_',
     OwnOneRepMaxes.prefix,
+    MergedExercises.prefix,
   ];
 
   static bool isSynced(String key) =>
@@ -88,6 +91,7 @@ final List<ProviderOrFamily> _preferenceReaders = [
   defaultRestTimerProvider,
   performanceHintModeProvider,
   ownOneRepMaxesProvider,
+  mergedExercisesProvider,
   quickLoadStepProvider,
   supplementRepositoryProvider,
   sleepTargetHoursProvider,

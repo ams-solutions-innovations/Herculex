@@ -11,6 +11,7 @@ import 'package:herculex/features/gamification/application/gamification_provider
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
+import 'package:herculex/features/workouts/application/merged_exercises_provider.dart';
 import 'package:herculex/features/workouts/data/exercise_ergonomics_repository.dart';
 import 'package:herculex/features/workouts/data/media_sync_service.dart';
 import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
@@ -312,14 +313,19 @@ final exerciseSearchProvider = Provider.autoDispose
     ) {
       final recentIds =
           ref.watch(recentExerciseIdsProvider).asData?.value ?? const <int>{};
+      final merged = ref.watch(mergedExercisesProvider);
       return ref
           .watch(exerciseCatalogSnapshotProvider)
           .whenData(
-            (snapshot) => snapshot.select(
-              query: filter.query,
-              category: filter.category,
-              recentIds: recentIds,
-            ),
+            (snapshot) => snapshot
+                .select(
+                  query: filter.query,
+                  category: filter.category,
+                  recentIds: recentIds,
+                )
+                // Folded into a catalogue exercise: that one shows.
+                .where((e) => !merged.isHidden(e.syncUuid))
+                .toList(),
           );
     });
 
