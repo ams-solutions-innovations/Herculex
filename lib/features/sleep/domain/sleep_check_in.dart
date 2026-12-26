@@ -1,5 +1,3 @@
-import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
-
 /// How the night felt, worst to best.
 enum SleepMood {
   awful(1, 'Awful'),
@@ -14,6 +12,9 @@ enum SleepMood {
   final int value;
 
   final String label;
+
+  /// The face on the night score's 0 to 100 scale.
+  int get feltScore => (value - 1) * 25;
 
   static SleepMood? fromValue(Object? value) {
     for (final mood in SleepMood.values) {
@@ -98,19 +99,13 @@ class SleepCheckIn {
 /// The rating next to what the watch measured.
 enum FeltVsMeasured { worse, better, agrees }
 
-/// Only a clear disagreement counts: a low rating on a good night, or a high
-/// one on a poor night. Anything closer agrees.
-FeltVsMeasured compareFeltToMeasured(
-  SleepMood mood,
-  SleepRecoveryCategory night,
-) {
-  final feltLow = mood.value <= SleepMood.poor.value;
-  final feltHigh = mood.value >= SleepMood.good.value;
-  return switch (night) {
-    SleepRecoveryCategory.optimal ||
-    SleepRecoveryCategory.prime when feltLow => FeltVsMeasured.worse,
-    SleepRecoveryCategory.deficit ||
-    SleepRecoveryCategory.critical when feltHigh => FeltVsMeasured.better,
-    _ => FeltVsMeasured.agrees,
-  };
+/// How far apart the rating and the night score may be and still agree.
+const feltAgreementPoints = 20;
+
+/// Compares the two numbers shown side by side: the face and the night score.
+FeltVsMeasured compareFeltToMeasured(SleepMood mood, int score) {
+  final gap = mood.feltScore - score;
+  if (gap < -feltAgreementPoints) return FeltVsMeasured.worse;
+  if (gap > feltAgreementPoints) return FeltVsMeasured.better;
+  return FeltVsMeasured.agrees;
 }
