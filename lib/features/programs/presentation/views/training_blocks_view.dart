@@ -49,7 +49,30 @@ class TrainingBlocksView extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text('Could not load blocks.\n$e')),
           data: (program) {
-            if (program == null) return const _NoBlockState();
+            if (program == null) {
+              return _NoBlockState(
+                week: [
+                  _PeriodNavigator(
+                    program: null,
+                    mode: BlocksViewMode.week,
+                    date: selected,
+                  ),
+                  const SizedBox(height: 14),
+                  WeekBoard(
+                    anchor: selected,
+                    programId: null,
+                    onOpenDay: (date) => _openDay(context, ref, date, null),
+                    onOpenSession: (row) => _openDay(
+                      context,
+                      ref,
+                      row.date,
+                      null,
+                      initialScheduleId: row.id,
+                    ),
+                  ),
+                ],
+              );
+            }
             final planner = <Widget>[
               _BlockHeader(program: program),
               const SizedBox(height: 14),
@@ -155,13 +178,13 @@ class TrainingBlocksView extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     DateTime date,
-    ProgramData program, {
+    ProgramData? program, {
     int? initialScheduleId,
   }) {
     DayDetailSheet.show(
       context,
       date: date,
-      programId: program.id,
+      programId: program?.id,
       initialScheduleId: initialScheduleId,
     );
   }
@@ -551,7 +574,8 @@ class _PeriodNavigator extends ConsumerWidget {
     required this.date,
   });
 
-  final ProgramData program;
+  /// Null when the week shows only the member's own workouts.
+  final ProgramData? program;
   final BlocksViewMode mode;
   final DateTime date;
 
@@ -578,7 +602,7 @@ class _PeriodNavigator extends ConsumerWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (mode == BlocksViewMode.week)
+              if (program case final program? when mode == BlocksViewMode.week)
                 _PhaseChip(program: program, date: date),
             ],
           ),
@@ -729,7 +753,10 @@ class _ConflictBanner extends ConsumerWidget {
 // ── No active block ──────────────────────────────────────────────────────────
 
 class _NoBlockState extends ConsumerWidget {
-  const _NoBlockState();
+  const _NoBlockState({required this.week});
+
+  /// The week of the member's own workouts, which need no block.
+  final List<Widget> week;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -815,6 +842,17 @@ class _NoBlockState extends ConsumerWidget {
             MaterialPageRoute(builder: (_) => const ProgramMarketplaceView()),
           ),
         ),
+        const SizedBox(height: 32),
+        Text('Or plan your own week', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Tap + on a day and pick one of your templates, once or every week.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.secondary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...week,
       ],
     );
     // Centred and capped: on a wide window this card would otherwise be a

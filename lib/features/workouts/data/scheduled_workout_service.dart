@@ -4,6 +4,7 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
+import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
@@ -36,6 +37,7 @@ class TodaysScheduledWorkout {
   bool get isStarted => schedule.completedSessionId != null;
 
   String get title {
+    if (schedule.isOwnWorkout && template != null) return template!.name;
     final slot = programDay?.slotLabel?.trim();
     if (slot != null && slot.isNotEmpty) {
       return slot;

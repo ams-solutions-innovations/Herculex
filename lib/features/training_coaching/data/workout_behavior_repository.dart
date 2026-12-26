@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/programs/domain/periodization.dart';
+import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/workout_report/data/workout_report_repository.dart';
 import 'package:herculex/features/workout_report/domain/workout_report.dart';
 import 'package:herculex/features/workouts/data/portable_workout_plan.dart';
@@ -210,7 +211,7 @@ class WorkoutBehaviorRepository {
               (jsonDecode(prior.snapshotJson) as Map)['trial'] == true) ||
           overrides.isNotEmpty ||
           weekly.isNotEmpty ||
-          schedule?.oneOffPlanJson != null,
+          (schedule?.oneOffPlanJson != null && !schedule!.isOwnWorkout),
       'deload':
           week != null &&
           program != null &&

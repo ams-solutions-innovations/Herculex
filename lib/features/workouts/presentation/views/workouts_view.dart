@@ -1036,13 +1036,13 @@ class _DesktopStarterDashboard extends ConsumerWidget {
       ),
       error: (_, _) => const SizedBox.shrink(),
       data: (program) {
-        if (program != null) {
+        if (program != null || UpcomingWorkoutsPanel.hasAnyWithoutBlock(ref)) {
           return UpcomingWorkoutsPanel(
-            programId: program.id,
+            programId: program?.id,
             onOpenSession: (row) => DayDetailSheet.show(
               context,
               date: row.date,
-              programId: program.id,
+              programId: program?.id,
               initialScheduleId: row.id,
             ),
           );

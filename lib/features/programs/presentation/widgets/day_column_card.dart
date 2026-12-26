@@ -227,7 +227,7 @@ class DayColumnCard extends ConsumerWidget {
         IconButton(
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.add_rounded, color: AppColors.primary, size: 22),
-          tooltip: 'Add a session',
+          tooltip: 'Add a workout',
           onPressed: () => onOpenDay(date),
         ),
       ],

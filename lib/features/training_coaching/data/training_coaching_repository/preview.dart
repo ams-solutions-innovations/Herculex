@@ -235,7 +235,7 @@ extension CoachingPreviews on TrainingCoachingRepository {
                     ),
               ))
               .get();
-      if (extras.isNotEmpty)
+      if (extras.any((w) => !w.isOwnWorkout))
         throw StateError(
           'An optional workout is already scheduled within this seven-day window.',
         );

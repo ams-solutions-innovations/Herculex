@@ -20,6 +20,7 @@ import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/programs/domain/split_template.dart';
 import 'package:herculex/features/programs/domain/wave_label.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
+import 'package:herculex/features/workouts/data/portable_workout_plan.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 
@@ -27,6 +28,7 @@ part 'programs_repository/_day_swap.part.dart';
 part 'programs_repository/_slot_replacement.part.dart';
 part 'programs_repository/_block_update.part.dart';
 part 'programs_repository/_scoped_swap.part.dart';
+part 'programs_repository/_own_workouts.part.dart';
 
 /// One exercise a program day will produce, from whichever source the day uses
 /// (a linked template, or its own inline [ProgramDayExercises]).
@@ -1124,10 +1126,19 @@ class ProgramsRepository {
     int scheduleId,
     int? templateId,
   ) async {
+    final row = await (_db.select(
+      _db.scheduledWorkouts,
+    )..where((t) => t.id.equals(scheduleId))).getSingleOrNull();
     await (_db.update(
       _db.scheduledWorkouts,
     )..where((t) => t.id.equals(scheduleId))).write(
-      ScheduledWorkoutsCompanion(templateIdOverride: Value(templateId)),
+      ScheduledWorkoutsCompanion(
+        templateIdOverride: Value(templateId),
+        // An own workout is named after its template.
+        oneOffPlanJson: templateId != null && (row?.isOwnWorkout ?? false)
+            ? Value(await _templateCopy(templateId))
+            : const Value.absent(),
+      ),
     );
   }
 
@@ -1949,7 +1960,8 @@ class ProgramsRepository {
   // ── Schedule reads ───────────────────────────────────────────────────────
 
   /// Every scheduled session in a date range, joined to its day, week, program
-  /// and resolved template in one query.
+  /// and resolved template in one query. Without [programId], those of every
+  /// block that is not archived.
   Stream<List<ScheduledWorkoutRow>> watchScheduleRange({
     required String fromIso,
     required String toIso,
@@ -1974,7 +1986,13 @@ class ProgramsRepository {
               sw.dateIso.isBiggerOrEqualValue(fromIso) &
               sw.dateIso.isSmallerOrEqualValue(toIso),
         );
-    if (programId != null) query.where(pr.id.equals(programId));
+    // The member's own workouts belong to no block and show next to any.
+    query.where(
+      programId == null
+          ? sw.programId.isNull() | pr.archived.equals(false)
+          : pr.id.equals(programId) |
+                (sw.programId.isNull() & sw.programDayId.isNull()),
+    );
     query.orderBy([
       OrderingTerm(expression: sw.dateIso),
       OrderingTerm(expression: sw.orderIndex),
