@@ -21,6 +21,7 @@ import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/hx_layout_scope.dart';
 import 'package:herculex/design_system/components/keyboard_dismisser.dart';
+import 'package:herculex/design_system/components/orphaned_keyboard_guard.dart';
 import 'package:herculex/design_system/motion/hx_motion_scope.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/theme/colors.dart';
@@ -1487,11 +1488,14 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
             child: InAppNotificationHost(
               child: AuthLinkFailureListener(
                 child: AuthPasswordRecoveryListener(
-                  child: KeyboardDismisser(
-                    // iOS number pads have no return key.
-                    showDoneBar: _caps.isIOS,
-                    child: ClockFormatScope(
-                      child: child ?? const SizedBox.shrink(),
+                  child: OrphanedKeyboardGuard(
+                    enabled: _caps.isIOS,
+                    child: KeyboardDismisser(
+                      // iOS number pads have no return key.
+                      showDoneBar: _caps.isIOS,
+                      child: ClockFormatScope(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),
