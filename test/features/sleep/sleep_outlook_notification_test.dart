@@ -95,6 +95,30 @@ void main() {
     expect(call['matchDateTimeComponents'], isNull);
   });
 
+  test('an earlier suggested bedtime brings the alert forward', () async {
+    // The alert named 22:55 at 22:30, two hours before the usual 00:30.
+    await run(
+      usualBedtime: DateTime(2026, 12, 10, 0, 30),
+      outlook: _outlook(bedtime: DateTime(2026, 12, 9, 22, 55)),
+    );
+
+    final call = plugin.scheduledCalls.single;
+    expect(call['scheduledDate'], tz.TZDateTime(tz.local, 2026, 12, 9, 20, 55));
+    expect(call['body'], 'Aim for bed by 22:55.');
+  });
+
+  test('a later suggested bedtime does not push it back', () async {
+    await run(
+      usualBedtime: DateTime(2026, 12, 9, 22),
+      outlook: _outlook(bedtime: DateTime(2026, 12, 9, 23)),
+    );
+
+    expect(
+      plugin.scheduledCalls.single['scheduledDate'],
+      tz.TZDateTime(tz.local, 2026, 12, 9, 20),
+    );
+  });
+
   test('a bedtime after midnight fires the evening before it', () async {
     await run(usualBedtime: DateTime(2026, 12, 10, 0, 30));
 
