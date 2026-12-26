@@ -3,6 +3,7 @@ import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/workouts/presentation/widgets/found_workout_choices.dart';
 import 'package:intl/intl.dart';
 
 /// What a workout imported from a health store holds, shown where its sets
@@ -10,15 +11,17 @@ import 'package:intl/intl.dart';
 /// (source, recording app, distance). From here it can be made a full workout.
 class HealthSummaryCard extends StatelessWidget {
   final WorkoutSessionData session;
-  final VoidCallback onAddExercises;
+  final VoidCallback onPickExercises;
 
-  /// Null hides the button.
+  /// Null hides the row.
+  final VoidCallback? onTemplate;
   final VoidCallback? onPasteText;
 
   const HealthSummaryCard({
     super.key,
     required this.session,
-    required this.onAddExercises,
+    required this.onPickExercises,
+    this.onTemplate,
     this.onPasteText,
   });
 
@@ -48,20 +51,16 @@ class HealthSummaryCard extends StatelessWidget {
               if (line.isNotEmpty)
                 Text(line, style: theme.textTheme.bodyMedium),
             const SizedBox(height: HxSpace.x3),
-            Wrap(
-              spacing: HxSpace.x2,
-              runSpacing: HxSpace.x2,
-              children: [
-                FilledButton(
-                  onPressed: onAddExercises,
-                  child: const Text('Add exercises'),
-                ),
-                if (onPasteText != null)
-                  TextButton(
-                    onPressed: onPasteText,
-                    child: const Text('Paste from Hevy'),
-                  ),
-              ],
+            Text(
+              'What did you do?',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            FoundWorkoutChoices(
+              onTemplate: onTemplate,
+              onPasteText: onPasteText,
+              onPickExercises: onPickExercises,
             ),
           ],
         ),

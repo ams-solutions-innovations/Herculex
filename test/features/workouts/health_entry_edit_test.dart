@@ -135,23 +135,25 @@ void main() {
       'photo', (tester) async {
     final id = await healthEntry();
     await run(tester, id, (_) async {
-      expect(find.text('Paste from Hevy'), findsOneWidget);
+      expect(find.text('Paste text from another app'), findsOneWidget);
       unawaited(
         (db.update(db.workoutSessions)..where((s) => s.id.equals(id))).write(
           const WorkoutSessionsCompanion(photoPath: Value('a.jpg')),
         ),
       );
       await settle(tester);
-      expect(find.text('Paste from Hevy'), findsNothing);
+      expect(find.text('Paste text from another app'), findsNothing);
     });
   });
 
-  testWidgets('Add exercises opens the editor on that session', (tester) async {
+  testWidgets('Pick exercises opens the editor on that session', (
+    tester,
+  ) async {
     final id = await healthEntry();
     await run(tester, id, (_) async {
       expect(find.byType(HealthSummaryCard), findsOneWidget);
       expect(find.byType(WorkoutReportCard), findsNothing);
-      await tester.tap(find.text('Add exercises'));
+      await tester.tap(find.text('Pick exercises'));
       await settle(tester);
       final editor = tester.widget<ActiveWorkoutView>(
         find.byType(ActiveWorkoutView),
@@ -161,13 +163,70 @@ void main() {
     });
   });
 
+  testWidgets('a template fills it in, and the editor opens to correct it', (
+    tester,
+  ) async {
+    final id = await healthEntry();
+    final exerciseId = await anExercise();
+    final template = await db
+        .into(db.workoutTemplates)
+        .insert(WorkoutTemplatesCompanion.insert(name: 'Push Day'));
+    final row = await db
+        .into(db.templateExercises)
+        .insert(
+          TemplateExercisesCompanion.insert(
+            templateId: template,
+            exerciseId: exerciseId,
+            orderIndex: 0,
+            targetSets: const Value(1),
+          ),
+        );
+    await db
+        .into(db.templateSets)
+        .insert(
+          TemplateSetsCompanion.insert(
+            templateExerciseId: row,
+            setOrder: 1,
+            targetReps: const Value(8),
+            targetWeightKg: const Value(60),
+          ),
+        );
+    await run(tester, id, (_) async {
+      await tester.tap(find.text('I did one of my templates'));
+      await settle(tester);
+      await tester.tap(find.text('Push Day'));
+      await settle(tester);
+      final editor = tester.widget<ActiveWorkoutView>(
+        find.byType(ActiveWorkoutView),
+      );
+      expect(editor.isEditMode, isTrue);
+      expect(editor.session.id, id);
+
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(find.byType(ActiveWorkoutView), findsNothing);
+      expect(find.byType(HealthSummaryCard), findsNothing);
+      expect(find.byType(WorkoutReportCard), findsOneWidget);
+
+      final after = await session();
+      expect(
+        (after.name, after.startedAt, after.endedAt),
+        ('Push Day', _start, _end),
+      );
+      expect(after.caloriesBurned, 412);
+      final set = await db.select(db.setEntries).getSingle();
+      expect((set.reps, set.weightKg, set.isCompleted), (8, 60, true));
+      expect(set.completedAt, _end);
+    });
+  });
+
   testWidgets('time and calories survive adding an exercise, the report '
       'appears and nothing is written to Apple Health', (tester) async {
     final id = await healthEntry();
     final before = await session();
     final exerciseId = await anExercise();
     await run(tester, id, (container) async {
-      await tester.tap(find.text('Add exercises'));
+      await tester.tap(find.text('Pick exercises'));
       await settle(tester);
       // As the exercise picker does. Not inside runAsync: the screen's own
       // queries are waiting on the fake clock and would never be released.

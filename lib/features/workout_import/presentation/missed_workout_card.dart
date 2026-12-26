@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
+import 'package:herculex/design_system/components/app_bottom_sheet.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/components/hx_living_doodle.dart';
@@ -14,12 +15,15 @@ import 'package:herculex/features/workout_import/presentation/health_import_pane
 import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/presentation/past_workout_editor.dart';
+import 'package:herculex/features/workouts/presentation/widgets/found_workout_choices.dart';
 
 /// More than this and the card only counts the rest.
 const _listed = 3;
 
-/// Home: workouts done without Herculex in the last week, one tap to count
-/// them all. Takes no space when there are none.
+/// Home: workouts done without Herculex in the last week. A single one asks
+/// what it was; several can be added in one tap, or one by one by tapping it.
+/// Takes no space when there are none.
 class MissedWorkoutCard extends ConsumerWidget {
   const MissedWorkoutCard({
     super.key,
@@ -73,37 +77,33 @@ class MissedWorkoutCard extends ConsumerWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: _details(context, workouts),
+                        children: _details(context, ref, workouts),
                       ),
                     ),
                     const HxLivingDoodle(HxDoodleId.foundWorkout, size: 84),
                   ],
                 )
               else
-                ..._details(context, workouts),
+                ..._details(context, ref, workouts),
               const SizedBox(height: HxSpace.x2),
+              if (single) _choices(context, ref, workouts.single),
               Wrap(
                 alignment: WrapAlignment.end,
                 spacing: HxSpace.x2,
                 children: [
                   TextButton(
                     onPressed: () => context.push(AppRoutes.workoutImport),
-                    child: const Text('See all'),
-                  ),
-                  if (single) ...[
-                    TextButton(
-                      onPressed: () => _add(context, ref, workouts, open: true),
-                      child: const Text('Choose exercises'),
+                    child: Text(
+                      single
+                          ? 'Older workouts from ${source.label}'
+                          : 'See all',
                     ),
-                    TextButton(
-                      onPressed: () => _pasteText(context, workouts.single),
-                      child: const Text('Paste from Hevy'),
-                    ),
-                  ],
-                  FilledButton(
-                    onPressed: () => _add(context, ref, workouts),
-                    child: Text(single ? 'Add' : 'Add all ${workouts.length}'),
                   ),
+                  if (!single)
+                    FilledButton(
+                      onPressed: () => _add(context, ref, workouts),
+                      child: Text('Add all ${workouts.length}'),
+                    ),
                 ],
               ),
             ],
@@ -113,12 +113,53 @@ class MissedWorkoutCard extends ConsumerWidget {
     );
   }
 
+  Widget _choices(BuildContext context, WidgetRef ref, HealthWorkout workout) =>
+      FoundWorkoutChoices(
+        onTemplate: () => _fromTemplate(context, ref, workout),
+        onPasteText: () => _pasteText(context, workout),
+        onPickExercises: () => _add(context, ref, [workout], open: true),
+        onKeep: () => _add(context, ref, [workout]),
+      );
+
+  /// The same choices for one of several.
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref,
+    HealthWorkout workout,
+  ) => AppBottomSheet.show<void>(
+    context,
+    builder: (sheet) {
+      VoidCallback then(VoidCallback act) => () {
+        Navigator.pop(sheet);
+        act();
+      };
+      return AppBottomSheet(
+        title: workout.activity,
+        subtitle: healthWorkoutSummary(context, workout.toImported()),
+        scrollable: false,
+        child: FoundWorkoutChoices(
+          onTemplate: then(() => _fromTemplate(context, ref, workout)),
+          onPasteText: then(() => _pasteText(context, workout)),
+          onPickExercises: then(
+            () => _add(context, ref, [workout], open: true),
+          ),
+          onKeep: then(() => _add(context, ref, [workout])),
+        ),
+      );
+    },
+  );
+
   /// What was found: the first few, then how many more.
-  List<Widget> _details(BuildContext context, List<HealthWorkout> workouts) {
+  List<Widget> _details(
+    BuildContext context,
+    WidgetRef ref,
+    List<HealthWorkout> workouts,
+  ) {
     final theme = Theme.of(context);
     final single = workouts.length == 1;
-    return [
-      for (final workout in workouts.take(_listed)) ...[
+    Widget figures(HealthWorkout workout) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(workout.activity, style: theme.textTheme.titleMedium),
         Text(
           healthWorkoutSummary(context, workout.toImported()),
@@ -128,6 +169,25 @@ class MissedWorkoutCard extends ConsumerWidget {
           Text(
             'Recorded by ${workout.appName}',
             style: theme.textTheme.bodySmall,
+          ),
+      ],
+    );
+    return [
+      for (final workout in workouts.take(_listed)) ...[
+        if (single)
+          figures(workout)
+        else
+          InkWell(
+            onTap: () => _choose(context, ref, workout),
+            child: Row(
+              children: [
+                Expanded(child: figures(workout)),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: context.hx.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         const SizedBox(height: HxSpace.x2),
       ],
@@ -156,6 +216,44 @@ class MissedWorkoutCard extends ConsumerWidget {
       ),
     );
     if (id != null) unawaited(router.push(AppPaths.workoutHistory(id)));
+  }
+
+  /// Adds the found workout with a template's sets, then opens the editor and
+  /// after it the finished workout.
+  Future<void> _fromTemplate(
+    BuildContext context,
+    WidgetRef ref,
+    HealthWorkout workout,
+  ) async {
+    // Taken now: the card is gone once the workout is added.
+    final notices = AppNotice.of(context);
+    final router = GoRouter.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final importer = ref.read(healthWorkoutImporterProvider);
+    final sessions = ref.read(workoutsRepositoryProvider);
+    final past = ref.read(pastWorkoutsRepositoryProvider);
+    final template = await pickTemplateOfPastWorkout(context);
+    // Nothing is added until a template is picked.
+    if (template == null) return;
+    try {
+      final entry = await importer.add([workout.toImported()]);
+      final uuid = entry.sessionUuids.singleOrNull;
+      final session = uuid == null ? null : await sessions.sessionByUuid(uuid);
+      if (session == null) return;
+      await fillPastWorkoutFromTemplate(
+        navigator: navigator,
+        past: past,
+        sessionId: session.id,
+        templateId: template.id,
+      );
+      unawaited(router.push(AppPaths.workoutHistory(session.id)));
+    } on Exception catch (e) {
+      notices.show(
+        'Could not use that template. ($e)',
+        kind: AppNoticeKind.error,
+      );
+    }
+    if (context.mounted) ref.invalidate(missedHealthWorkoutsProvider);
   }
 
   Future<void> _add(

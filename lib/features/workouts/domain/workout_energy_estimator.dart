@@ -131,9 +131,11 @@ abstract final class WorkoutEnergyEstimator {
     );
     // Sets all dated at the session's own end were filled in afterwards (a
     // logged or imported workout): those times say nothing about the order.
+    // The same goes for a set ticked once the workout was over.
     final datedAfterwards =
+        sets.any(_tickedAfterwards) ||
         sets.length > 1 &&
-        sets.every((s) => s.set.completedAt == s.session.endedAt);
+            sets.every((s) => s.set.completedAt == s.session.endedAt);
     final inferred =
         datedAfterwards || sets.any((s) => s.set.completedAt == null);
     sets.sort((a, b) {
@@ -307,6 +309,11 @@ abstract final class WorkoutEnergyEstimator {
   }
 
   static bool _isCardio(ResolvedSet s) => s.exercise.category == 'cardio';
+
+  static bool _tickedAfterwards(ResolvedSet s) {
+    final end = s.session.endedAt;
+    return end != null && (s.set.completedAt?.isAfter(end) ?? false);
+  }
 
   static double _workSeconds(ResolvedSet s, double weight) {
     final duration = s.set.durationSeconds;

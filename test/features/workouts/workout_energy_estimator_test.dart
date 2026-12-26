@@ -175,6 +175,19 @@ void main() {
     expect(estimate(sets, seconds: 7200).workSeconds, 60);
   });
 
+  // Exercises added an hour after a workout the watch recorded.
+  test('sets ticked after the workout ended still count', () {
+    final end = start.add(const Duration(minutes: 4));
+    final result = estimate([
+      entry(atSeconds: 3900, sessionEndedAt: end),
+      entry(id: 2, atSeconds: 3910, sessionEndedAt: end),
+    ], seconds: 240);
+
+    expect(result.inferredTiming, isTrue);
+    expect(result.workSeconds, 60);
+    expect(result.activeKcal, greaterThan(0));
+  });
+
   test('negative or absent work cannot create a calorie estimate', () {
     expect(estimate([entry(reps: -5)]).workKcal, 0);
     expect(estimate([entry(metric: 'time', duration: -10)]).workKcal, 0);

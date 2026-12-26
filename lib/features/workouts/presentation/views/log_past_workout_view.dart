@@ -15,7 +15,7 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/past_workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/past_workout.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
-import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
+import 'package:herculex/features/workouts/presentation/past_workout_editor.dart';
 import 'package:intl/intl.dart';
 
 /// A short form for a workout that already happened.
@@ -154,8 +154,7 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
     router.pop();
   }
 
-  /// Opens the editor History uses and returns once it has left the screen: its
-  /// fields save as they are taken down, which is after the pop.
+  /// Opens the editor History uses and returns once it has left the screen.
   Future<void> _editExercises(
     NavigatorState navigator,
     PastWorkoutsRepository repo,
@@ -165,17 +164,12 @@ class _LogPastWorkoutViewState extends ConsumerState<LogPastWorkoutView> {
         .read(workoutsRepositoryProvider)
         .watchSession(sessionId)
         .first;
-    final editor = MaterialPageRoute<void>(
-      builder: (_) =>
-          Scaffold(body: ActiveWorkoutView(session: session, isEditMode: true)),
-    );
     // iOS may end an app in the background without asking it again.
     final leaving = AppLifecycleListener(
       onInactive: () => unawaited(repo.tickFilledSets(sessionId)),
     );
     try {
-      await navigator.push(editor);
-      await editor.completed;
+      await openPastWorkoutEditor(navigator, session);
     } finally {
       leaving.dispose();
     }

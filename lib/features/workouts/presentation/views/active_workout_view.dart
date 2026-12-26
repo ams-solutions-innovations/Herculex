@@ -19,6 +19,7 @@ import 'package:herculex/features/buddy/presentation/buddy_share_sheet.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/weekly_adaptation_sheet.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/finish_workout_action.dart';

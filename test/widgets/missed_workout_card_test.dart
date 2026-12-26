@@ -19,6 +19,7 @@ import 'package:herculex/features/workout_import/presentation/missed_workout_car
 import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/presentation/views/workout_history_view.dart';
+import 'package:herculex/features/workouts/presentation/widgets/found_workout_choices.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_clock.dart';
@@ -157,7 +158,7 @@ void main() {
       expect(find.text(_title), findsOneWidget);
       expect(find.text('Recorded by Strava'), findsOneWidget);
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('Save without exercises'));
       await tester.pumpAndSettle();
 
       expect((await sessions()).map((s) => s.name), ['Running']);
@@ -165,26 +166,22 @@ void main() {
     });
   });
 
-  testWidgets('Choose exercises adds the workout, then opens it', (
-    tester,
-  ) async {
+  testWidgets('Pick exercises adds the workout, then opens it', (tester) async {
     health.workouts = [workoutPoint('run', start: DateTime(2026, 12, 6, 7))];
     await run(tester, () async {
-      await tester.tap(find.text('Choose exercises'));
+      await tester.tap(find.text('Pick exercises'));
       await tester.pumpAndSettle();
 
       expect((await sessions()).map((s) => s.name), ['Running']);
       expect(find.byType(WorkoutHistoryView), findsOneWidget);
-      expect(find.text('Add exercises'), findsOneWidget);
+      expect(find.text('What did you do?'), findsOneWidget);
     });
   });
 
-  testWidgets('Paste from Hevy opens the text page on that workout', (
-    tester,
-  ) async {
+  testWidgets('Paste text opens the text page on that workout', (tester) async {
     health.workouts = [workoutPoint('run', start: DateTime(2026, 12, 6, 7))];
     await run(tester, () async {
-      await tester.tap(find.text('Paste from Hevy'));
+      await tester.tap(find.text('Paste text from another app'));
       await tester.pumpAndSettle();
       expect(find.text('paste run true 7'), findsOneWidget);
       // Nothing is imported until the pasted workout is logged.
@@ -192,13 +189,41 @@ void main() {
     });
   });
 
-  testWidgets('with several found there is no Choose exercises', (
+  testWidgets('one of several opens the same choices for it alone', (
     tester,
   ) async {
     await run(tester, () async {
-      expect(find.text('Choose exercises'), findsNothing);
-      expect(find.text('Paste from Hevy'), findsNothing);
+      expect(find.byType(FoundWorkoutChoices), findsNothing);
       expect(find.text('Add all 2'), findsOneWidget);
+
+      await tester.tap(find.text('Running'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FoundWorkoutChoices), findsOneWidget);
+      await tester.tap(find.text('Save without exercises'));
+      await tester.pumpAndSettle();
+
+      expect((await sessions()).map((s) => s.name), ['Running']);
+      expect(find.text(_title), findsOneWidget, reason: 'the other one stays');
+      expect(find.text('Strength training'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a template is picked before anything is added', (tester) async {
+    health.workouts = [workoutPoint('run', start: DateTime(2026, 12, 6, 7))];
+    await db
+        .into(db.workoutTemplates)
+        .insert(WorkoutTemplatesCompanion.insert(name: 'Push Day'));
+    await run(tester, () async {
+      await tester.tap(find.text('I did one of my templates'));
+      await tester.pumpAndSettle();
+      expect(find.text('Push Day'), findsOneWidget);
+      expect(await sessions(), isEmpty);
+
+      // Backing out leaves the card as it was.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(await sessions(), isEmpty);
+      expect(find.text(_title), findsOneWidget);
     });
   });
 
@@ -262,7 +287,7 @@ void main() {
       workoutPoint(
         'short',
         start: DateTime(2026, 12, 6, 7),
-        length: const Duration(minutes: 4),
+        length: const Duration(seconds: 50),
       ),
       workoutPoint('logged', start: DateTime(2026, 12, 4, 18)),
     ];

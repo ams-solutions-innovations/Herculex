@@ -4,11 +4,13 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/data/past_workouts_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/past_workout.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
 import '../../support/test_database.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final now = DateTime(2026, 12, 19, 18);
   final start = DateTime(2026, 12, 18, 7);
   late AppDatabase db;
@@ -16,6 +18,7 @@ void main() {
   late PastWorkoutsRepository repo;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     db = await openTestDatabase();
     workouts = WorkoutsRepository(db, FakeClock(now));
     repo = PastWorkoutsRepository(db, workouts);
@@ -167,5 +170,89 @@ void main() {
       start.add(const Duration(minutes: 40)),
       null,
     ]);
+  });
+
+  group('filling a workout from a template', () {
+    Future<int> template(List<(int?, double?)> sets) async {
+      final exercise =
+          await (db.select(db.exerciseCatalog)
+                ..where((t) => t.loggingMetric.equals('weight_reps'))
+                ..orderBy([(t) => OrderingTerm.asc(t.id)])
+                ..limit(1))
+              .getSingle();
+      final id = await db
+          .into(db.workoutTemplates)
+          .insert(WorkoutTemplatesCompanion.insert(name: 'Push Day'));
+      final te = await db
+          .into(db.templateExercises)
+          .insert(
+            TemplateExercisesCompanion.insert(
+              templateId: id,
+              exerciseId: exercise.id,
+              orderIndex: 0,
+              targetSets: Value(sets.length),
+            ),
+          );
+      for (final (i, (reps, kg)) in sets.indexed) {
+        await db
+            .into(db.templateSets)
+            .insert(
+              TemplateSetsCompanion.insert(
+                templateExerciseId: te,
+                setOrder: i + 1,
+                targetReps: Value(reps),
+                targetWeightKg: Value(kg),
+              ),
+            );
+      }
+      return id;
+    }
+
+    test('its sets are done, at the end of that workout', () async {
+      final id = await log(kcal: 420);
+      final filled = await repo.fillFromTemplate(
+        id,
+        await template([(8, 60), (6, 70)]),
+      );
+
+      expect(filled.id, id);
+      expect(filled.name, 'Push Day');
+      expect((filled.startedAt, filled.caloriesBurned), (start, 420));
+      final end = start.add(const Duration(minutes: 40));
+      expect(filled.endedAt, end);
+      expect(
+        (await sets()).map(
+          (s) => (s.reps, s.weightKg, s.isCompleted, s.completedAt),
+        ),
+        [(8, 60, true, end), (6, 70, true, end)],
+      );
+      expect(await workouts.watchHistorySessions().first, hasLength(1));
+    });
+
+    test('a set without a weight takes last time\'s', () async {
+      final templateId = await template([(8, null)]);
+      final before = await repo.log(
+        style: WorkoutStyle.strength,
+        startedAt: start.subtract(const Duration(days: 3)),
+        length: const Duration(minutes: 40),
+      );
+      await repo.fillFromTemplate(before, await template([(8, 65)]));
+
+      final id = await log();
+      await repo.fillFromTemplate(id, templateId);
+      expect((await sets()).last.weightKg, 65);
+    });
+
+    test('a set unticked in the editor is dropped', () async {
+      final id = await log(kcal: 420);
+      await repo.fillFromTemplate(id, await template([(8, 60), (6, 70)]));
+      final last = (await sets()).last;
+      await (db.update(db.setEntries)..where((s) => s.id.equals(last.id)))
+          .write(const SetEntriesCompanion(isCompleted: Value(false)));
+
+      await repo.closeExercises(id, caloriesKcal: 420, tickFilled: false);
+      expect((await sets()).map((s) => s.reps), [8]);
+      expect((await session(id)).caloriesBurned, 420);
+    });
   });
 }

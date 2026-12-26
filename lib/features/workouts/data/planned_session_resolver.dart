@@ -617,22 +617,37 @@ class PlannedSessionResolver {
     int? gymId,
     String? notes,
     String? sessionUuid,
+
+    /// Fills this session, which has no exercises yet, instead of making one.
+    /// It keeps its times and notes and takes the plan's name and icon.
+    int? intoSessionId,
   }) async {
     plan = await _prepareTargets(plan, startedAt ?? const SystemClock().now());
     final bodyweight = await MeasurementsRepository(_db).latestBodyweightKg();
     return _db.transaction(() async {
-      final sessionId = await _db
-          .into(_db.workoutSessions)
-          .insert(
-            WorkoutSessionsCompanion.insert(
-              name: Value(plan.name),
-              icon: Value(WorkoutIconGenerator.normalizeIcon(plan.icon)),
-              startedAt: startedAt ?? DateTime.now(),
-              gymId: Value(gymId),
-              notes: Value(notes),
-              sessionUuid: Value(sessionUuid ?? const Uuid().v4()),
-            ),
-          );
+      final icon = WorkoutIconGenerator.normalizeIcon(plan.icon);
+      final int sessionId;
+      if (intoSessionId != null) {
+        sessionId = intoSessionId;
+        await (_db.update(
+          _db.workoutSessions,
+        )..where((t) => t.id.equals(sessionId))).write(
+          WorkoutSessionsCompanion(name: Value(plan.name), icon: Value(icon)),
+        );
+      } else {
+        sessionId = await _db
+            .into(_db.workoutSessions)
+            .insert(
+              WorkoutSessionsCompanion.insert(
+                name: Value(plan.name),
+                icon: Value(icon),
+                startedAt: startedAt ?? DateTime.now(),
+                gymId: Value(gymId),
+                notes: Value(notes),
+                sessionUuid: Value(sessionUuid ?? const Uuid().v4()),
+              ),
+            );
+      }
       for (final exercise in plan.exercises) {
         final catalog = await (_db.select(
           _db.exerciseCatalog,

@@ -12,12 +12,21 @@ import 'package:herculex/features/workouts/presentation/views/template_builder_v
 /// This is what the old builder's "CHOOSE TEMPLATE" sheet pretended to be — it
 /// listed seven hardcoded strings and never touched the templates table.
 class TemplatePickerSheet extends ConsumerStatefulWidget {
-  const TemplatePickerSheet({super.key});
+  const TemplatePickerSheet({super.key, this.subtitle = _linkedSubtitle});
 
-  static Future<WorkoutTemplateData?> show(BuildContext context) {
+  static const _linkedSubtitle =
+      'Linked live — editing it updates future sessions';
+
+  /// What happens with the picked template.
+  final String subtitle;
+
+  static Future<WorkoutTemplateData?> show(
+    BuildContext context, {
+    String subtitle = _linkedSubtitle,
+  }) {
     return AppBottomSheet.show<WorkoutTemplateData>(
       context,
-      builder: (_) => const TemplatePickerSheet(),
+      builder: (_) => TemplatePickerSheet(subtitle: subtitle),
     );
   }
 
@@ -38,7 +47,7 @@ class _TemplatePickerSheetState extends ConsumerState<TemplatePickerSheet> {
 
     return AppBottomSheet(
       title: 'Choose a template',
-      subtitle: 'Linked live — editing it updates future sessions',
+      subtitle: widget.subtitle,
       initialSize: 0.7,
       child: all.when(
         loading: () => const Padding(
