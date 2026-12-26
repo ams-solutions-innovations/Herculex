@@ -171,4 +171,134 @@ void main() {
     expect(await groups(), [null, null]);
     expect(find.text('Superset with next'), findsOneWidget);
   });
+
+  group('leaving the editor', () {
+    late Object? result;
+
+    /// Opens the editor over a first page, the way the app does.
+    Future<void> push(WidgetTester tester, {bool isNew = false}) async {
+      result = 'still open';
+      tester.view.physicalSize = const Size(412, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => result = await Navigator.push<Object?>(
+                  context,
+                  MaterialPageRoute<Object?>(
+                    builder: (_) =>
+                        TemplateBuilderView(existing: template, isNew: isNew),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await dbSettles(tester);
+    }
+
+    Future<void> back(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<int> exerciseCount() async =>
+        (await db.select(db.templateExercises).get()).length;
+
+    Future<List<String>> names() async => [
+      for (final t in await db.select(db.workoutTemplates).get()) t.name,
+    ];
+
+    setUp(() async {
+      for (final name in ['Bench Press', 'Row']) {
+        await repo.addExerciseToTemplate(
+          templateId: template.id,
+          exerciseId: await exercise(name),
+        );
+      }
+    });
+
+    testWidgets('with nothing changed it just closes', (tester) async {
+      await push(tester);
+      await back(tester);
+      expect(find.text('Save your changes?'), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+      expect(result, isNull);
+    });
+
+    testWidgets('Discard puts the template back as it was', (tester) async {
+      await push(tester);
+      await tester.tap(find.text('Superset with next'));
+      await dbSettles(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Upper'), 'Lower');
+      await tester.pump();
+
+      await back(tester);
+      expect(find.text('Save your changes?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Template'), findsWidgets);
+      expect((await groups()).first, isNotNull);
+
+      await back(tester);
+      await tester.tap(find.text('Discard'));
+      await dbSettles(tester);
+      expect(find.text('open'), findsOneWidget);
+      expect(result, isNull);
+      expect(await groups(), [null, null]);
+      expect(await names(), ['Upper']);
+    });
+
+    testWidgets('Save keeps the changes, a cleared note too', (tester) async {
+      await repo.updateTemplate(template.id, notes: 'heavy');
+      template = await db.select(db.workoutTemplates).getSingle();
+      await push(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Upper'), 'Lower');
+      await tester.enterText(find.widgetWithText(TextField, 'heavy'), '');
+      await tester.pump();
+
+      await back(tester);
+      await tester.tap(find.text('Save'));
+      await dbSettles(tester);
+      expect(find.text('open'), findsOneWidget);
+      final saved = await db.select(db.workoutTemplates).getSingle();
+      expect(saved.name, 'Lower');
+      expect(saved.notes, isNull);
+      expect(await exerciseCount(), 2);
+    });
+
+    testWidgets('the tick saves and closes without asking', (tester) async {
+      await push(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Upper'), 'Lower');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save'));
+      await dbSettles(tester);
+      expect(find.text('open'), findsOneWidget);
+      expect(await names(), ['Lower']);
+    });
+
+    testWidgets('a new template that is discarded is not kept', (tester) async {
+      await push(tester, isNew: true);
+      await back(tester);
+      expect(find.text('Save this template?'), findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await dbSettles(tester);
+      expect(find.text('open'), findsOneWidget);
+      expect(await names(), isEmpty);
+      expect(await exerciseCount(), 0);
+    });
+  });
 }

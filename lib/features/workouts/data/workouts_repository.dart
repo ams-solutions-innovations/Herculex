@@ -17,6 +17,7 @@ import 'package:herculex/features/workouts/domain/active_workout_notification_ta
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/exercise_search.dart';
+import 'package:herculex/features/workouts/domain/template_superset.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
 import 'package:uuid/uuid.dart';
@@ -1558,13 +1559,12 @@ class WorkoutsRepository {
         .fold<int>(0, (a, b) => a > b ? a : b);
     final group = source.supersetGroup ?? target.supersetGroup ?? maxGroup + 1;
 
-    // Hard cap of 5 linked exercises per group (item 9).
     final existingGroupMembers = rows
         .where((r) => r.supersetGroup == group)
         .map((r) => r.id)
         .toSet();
     final resultingMembers = {...existingGroupMembers, source.id, target.id};
-    if (resultingMembers.length > 5) return;
+    if (resultingMembers.length > maxSupersetMembers) return;
 
     await _db.transaction(() async {
       await (_db.update(_db.workoutExercises)

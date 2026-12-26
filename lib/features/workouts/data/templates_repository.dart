@@ -177,11 +177,14 @@ class TemplatesRepository {
     String? notes,
     String? icon,
     int? folderId,
+    bool clearNotes = false,
     bool clearFolder = false,
   }) => (_db.update(_db.workoutTemplates)..where((t) => t.id.equals(id))).write(
     WorkoutTemplatesCompanion(
       name: name != null ? Value(name) : const Value.absent(),
-      notes: notes != null ? Value(notes) : const Value.absent(),
+      notes: clearNotes
+          ? const Value(null)
+          : (notes != null ? Value(notes) : const Value.absent()),
       icon: icon != null
           ? Value(WorkoutIconGenerator.normalizeIcon(icon))
           : const Value.absent(),

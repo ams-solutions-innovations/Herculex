@@ -66,6 +66,11 @@ void main() {
     },
   );
 
+  test('says whether the link was made', () async {
+    expect(await supersets.linkWithNextExercise(templateId, ids[0]), isTrue);
+    expect(await supersets.linkWithNextExercise(templateId, ids[2]), isFalse);
+  });
+
   test('the group carries over when the template is started', () async {
     await supersets.linkWithNextExercise(templateId, ids[0]);
 

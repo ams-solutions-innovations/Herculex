@@ -17,6 +17,7 @@ import 'package:herculex/features/workouts/data/micro_workouts_repository.dart';
 import 'package:herculex/features/workouts/data/past_workouts_repository.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
+import 'package:herculex/features/workouts/data/template_snapshot_repository.dart';
 import 'package:herculex/features/workouts/data/template_supersets_repository.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
@@ -385,6 +386,10 @@ final templateSupersetsRepositoryProvider =
     Provider<TemplateSupersetsRepository>((ref) {
       return TemplateSupersetsRepository(ref.watch(appDatabaseProvider));
     });
+
+final templateSnapshotRepositoryProvider = Provider<TemplateSnapshotRepository>(
+  (ref) => TemplateSnapshotRepository(ref.watch(appDatabaseProvider)),
+);
 
 final workoutFoldersProvider = StreamProvider<List<WorkoutFolderData>>((ref) {
   return ref.watch(templatesRepositoryProvider).watchFolders();

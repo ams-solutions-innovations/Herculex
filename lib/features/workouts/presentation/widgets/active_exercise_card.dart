@@ -35,6 +35,7 @@ import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/domain/set_numbering.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/template_superset.dart';
 import 'package:herculex/features/workouts/presentation/sheets/accessory_tray_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/down_set_config_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/duration_wheel_sheet.dart';
@@ -1292,8 +1293,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
             .where((we) => we.id != widget.workoutExercise.id)
             .toList()
           ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    // Hard cap of 5 linked exercises per group (item 9): once the current
-    // group is full, unconnected candidates can no longer be added.
+    // Once the current group is full, unconnected candidates can no longer be added.
     final currentGroupSize = widget.workoutExercise.supersetGroup == null
         ? 1
         : widget.sessionExercises
@@ -1301,7 +1301,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                 (e) => e.supersetGroup == widget.workoutExercise.supersetGroup,
               )
               .length;
-    final atCap = currentGroupSize >= 5;
+    final atCap = currentGroupSize >= maxSupersetMembers;
 
     showModalBottomSheet<void>(
       context: context,
@@ -1365,7 +1365,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
         alreadyConnected
             ? 'Already connected'
             : disabled
-            ? 'Group is full (max 5)'
+            ? 'Group is full (max $maxSupersetMembers)'
             : 'Connect to this exercise',
       ),
       trailing: Icon(
