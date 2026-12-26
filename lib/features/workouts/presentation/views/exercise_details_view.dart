@@ -14,6 +14,7 @@ import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_history_transfer_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_detail_chrome.dart';
+import 'package:herculex/features/workouts/presentation/widgets/exercise_headline_tiles.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_history_tab.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_overview_tab.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_progress_format.dart';
@@ -152,7 +153,17 @@ class _ExerciseDetailsBodyState extends ConsumerState<_ExerciseDetailsBody> {
           child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
         );
       }
-      return progress.isEmpty ? const ExerciseNoHistory() : build();
+      if (!progress.isEmpty) return build();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ExerciseNoHistory(),
+          if (progress.isLoadScored && _tab == ExerciseDetailTab.overview) ...[
+            const SizedBox(height: 12),
+            OwnOneRepMaxButton(exercise: exercise, format: format!),
+          ],
+        ],
+      );
     }
 
     final tabs = ExerciseDetailTabs(selected: _tab, onSelected: _selectTab);

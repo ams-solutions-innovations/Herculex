@@ -189,4 +189,59 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
+
+  group('your own 1RM', () {
+    Future<void> type(WidgetTester tester, String kg) async {
+      await settle(tester, frames: 5);
+      await tester.enterText(find.byType(TextField), kg);
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await settle(tester, frames: 8);
+    }
+
+    testWidgets('replaces the estimate, and can be taken back', (tester) async {
+      final exerciseId = (await tester.runAsync(seed))!;
+      await pump(tester, exerciseId);
+
+      await tester.tap(find.text('Est. 1RM'));
+      await settle(tester, frames: 5);
+      expect(
+        find.textContaining('from your set of 100 kg × 6'),
+        findsOneWidget,
+        reason: 'says where the estimate comes from',
+      );
+      expect(find.text('Use the estimate'), findsNothing);
+      await type(tester, '125');
+
+      expect(find.text('Est. 1RM'), findsNothing);
+      expect(find.text('1RM'), findsOneWidget);
+      expect(find.text('Set by you'), findsNWidgets(2));
+      expect(find.text('Your 1RM'), findsOneWidget);
+      expect(find.text('125 kg'), findsWidgets);
+      expect(
+        prefs.getKeys().where((k) => k.startsWith('own_1rm_')),
+        hasLength(1),
+      );
+
+      await tester.tap(find.text('1RM'));
+      await settle(tester, frames: 5);
+      await tester.tap(find.text('Use the estimate'));
+      await settle(tester, frames: 8);
+      expect(find.text('Est. 1RM'), findsOneWidget);
+      expect(find.text('Set by you'), findsNothing);
+      expect(prefs.getKeys(), isEmpty);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('can be set before the first workout', (tester) async {
+      final exerciseId = (await tester.runAsync(() => seedExercise(db)))!;
+      await pump(tester, exerciseId);
+      await tester.tap(find.text('Set your 1RM'));
+      await type(tester, '80');
+      expect(find.text('1RM 80 kg · Set by you'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+  });
 }

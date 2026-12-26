@@ -9,7 +9,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/data/analytics_repository.dart';
 
-/// Every exercise's best estimated 1RM, strongest first. Opened from the
+/// Every exercise's 1RM, estimated or set by the member, strongest first. Opened from the
 /// "Latest PRs" dashboard card; tapping a row opens that exercise.
 class PersonalRecordsView extends ConsumerWidget {
   const PersonalRecordsView({super.key});
@@ -93,7 +93,8 @@ class _Summary extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${weight.format(best.estimatedOneRmKg, decimals: 0)} est. 1RM · '
+                  '${weight.format(best.estimatedOneRmKg, decimals: 0)} '
+                  '${best.isSetByMember ? '1RM' : 'est. 1RM'} · '
                   '${list.length} exercises tracked',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -161,11 +162,23 @@ class _PrRow extends ConsumerWidget {
                 : number,
           ),
           Expanded(
-            child: Text(
-              pr.exerciseName,
-              style: theme.textTheme.bodyLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pr.exerciseName,
+                  style: theme.textTheme.bodyLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (pr.isSetByMember)
+                  Text(
+                    'Set by you',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: HxSpace.x2),

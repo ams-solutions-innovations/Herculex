@@ -6,6 +6,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/analytics/application/analytics_providers.dart';
 import 'package:herculex/features/analytics/domain/variant_performance.dart';
 import 'package:herculex/features/workouts/application/exercise_progress_providers.dart';
+import 'package:herculex/features/workouts/application/own_one_rep_max_provider.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/exercise_progress.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
@@ -13,6 +14,7 @@ import 'package:herculex/features/workouts/domain/next_session_preview.dart';
 import 'package:herculex/features/workouts/presentation/sheets/progression_override_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_analytics_cards.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_detail_chrome.dart';
+import 'package:herculex/features/workouts/presentation/widgets/exercise_headline_tiles.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_progress_chart.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_progress_format.dart';
 
@@ -53,7 +55,15 @@ class ExerciseOverviewTab extends ConsumerWidget {
         const <PerformanceRecord>[];
 
     final sections = <Widget>[
-      ExerciseHeadlineTiles(progress: progress, format: format, now: now),
+      ExerciseHeadlineTiles(
+        exercise: exercise,
+        progress: progress,
+        format: format,
+        now: now,
+        // The member's own 1RM is for the exercise, not for one variant of it.
+        showsWholeExercise:
+            selectedVariant == null && selectedAccessory == null,
+      ),
       ExerciseProgressChartCard(progress: progress, format: format, now: now),
       if (allVariants.length > 1)
         _VariationSummaryCard(
@@ -64,7 +74,13 @@ class ExerciseOverviewTab extends ConsumerWidget {
         ),
       if (next != null)
         _NextSessionCard(exercise: exercise, next: next, format: format),
-      _RecordsCard(progress: progress, format: format),
+      _RecordsCard(
+        progress: progress,
+        format: format,
+        ownOneRepMaxKg: selectedVariant == null && selectedAccessory == null
+            ? ref.watch(ownOneRepMaxesProvider).of(exercise)
+            : null,
+      ),
       if (progress.specialitySets.isNotEmpty)
         _SpecialitySetsCard(progress: progress, format: format),
       if (progress.isLoadScored) ...[
@@ -97,173 +113,6 @@ class ExerciseOverviewTab extends ConsumerWidget {
           sections[i],
         ],
       ],
-    );
-  }
-}
-
-/// The three headline figures above the tabs.
-class ExerciseHeadlineTiles extends StatelessWidget {
-  const ExerciseHeadlineTiles({
-    super.key,
-    required this.progress,
-    required this.format,
-    required this.now,
-  });
-
-  final ExerciseProgress progress;
-  final ExerciseProgressFormat format;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final hx = context.hx;
-    final tiles = <Widget>[..._performanceTiles(hx)];
-    tiles.add(
-      _HeadlineTile(
-        label: 'Sessions',
-        value: '${progress.sessions.length}',
-        caption:
-            'Last: ${ExerciseProgressFormat.daysAgo(progress.sessions.first.date, now)}',
-      ),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < tiles.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: tiles[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _performanceTiles(HxColors hx) {
-    final best = progress.bestMeasure;
-    if (progress.isLoadScored) {
-      final gain = progress.bestGainWithin(const Duration(days: 30), now);
-      final bestSet = best?.set;
-      final heaviest = progress.heaviest;
-      final estimate = best == null ? null : format.measured(best.value);
-      return [
-        _HeadlineTile(
-          label: 'Est. 1RM',
-          value: estimate?.value ?? '—',
-          unit: estimate?.unit,
-          caption: gain != null
-              ? '▲ ${format.weight.format(gain, decimals: 0)} · 30d'
-              : best == null
-              ? 'Needs 12 reps or fewer'
-              : ExerciseProgressFormat.shortDate(best.date),
-          captionColor: gain != null ? hx.success : null,
-        ),
-        if (bestSet != null)
-          _HeadlineTile(
-            label: 'Best set',
-            value: format.weight.formatValue(shownLoadKg(bestSet)),
-            unit: '× ${bestSet.set.reps}',
-            caption: ExerciseProgressFormat.shortDate(best!.date),
-          )
-        else
-          _HeadlineTile(
-            label: 'Heaviest',
-            value: heaviest == null
-                ? '—'
-                : format.weight.formatValue(heaviest.value),
-            unit: heaviest == null ? null : format.weight.suffix,
-            caption: heaviest == null
-                ? ''
-                : ExerciseProgressFormat.shortDate(heaviest.date),
-          ),
-      ];
-    }
-    final total = progress.bestSessionTotal;
-    final bestParts = best == null ? null : format.measured(best.value);
-    final totalParts = total == null ? null : format.measured(total.value);
-    return [
-      _HeadlineTile(
-        label: 'Best set',
-        value: bestParts?.value ?? '—',
-        unit: bestParts?.unit,
-        caption: best == null
-            ? ''
-            : ExerciseProgressFormat.shortDate(best.date),
-      ),
-      _HeadlineTile(
-        label: 'Best session',
-        value: totalParts?.value ?? '—',
-        unit: totalParts?.unit,
-        caption: total == null
-            ? ''
-            : ExerciseProgressFormat.shortDate(total.date),
-      ),
-    ];
-  }
-}
-
-class _HeadlineTile extends StatelessWidget {
-  const _HeadlineTile({
-    required this.label,
-    required this.value,
-    required this.caption,
-    this.unit,
-    this.captionColor,
-  });
-
-  final String label;
-  final String value;
-  final String? unit;
-  final String caption;
-  final Color? captionColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final hx = context.hx;
-    return ExercisePanel(
-      radius: 20,
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: exerciseTextStyle(context, 12, color: hx.secondary),
-          ),
-          const SizedBox(height: 2),
-          // Long values shrink rather than wrap or clip on a narrow phone.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text.rich(
-              TextSpan(
-                text: value,
-                style: exerciseDisplayStyle(context, 24),
-                children: [
-                  if (unit != null && unit!.isNotEmpty)
-                    TextSpan(
-                      text: ' $unit',
-                      style: exerciseDisplayStyle(
-                        context,
-                        14,
-                        color: hx.secondary,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            caption,
-            style: exerciseTextStyle(
-              context,
-              12,
-              color: captionColor ?? hx.secondary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -355,10 +204,15 @@ class _NextSessionCard extends StatelessWidget {
 }
 
 class _RecordsCard extends StatelessWidget {
-  const _RecordsCard({required this.progress, required this.format});
+  const _RecordsCard({
+    required this.progress,
+    required this.format,
+    this.ownOneRepMaxKg,
+  });
 
   final ExerciseProgress progress;
   final ExerciseProgressFormat format;
+  final double? ownOneRepMaxKg;
 
   @override
   Widget build(BuildContext context) {
@@ -367,8 +221,10 @@ class _RecordsCard extends StatelessWidget {
     final reps = progress.mostReps;
     final total = progress.bestSessionTotal;
 
-    final rows = <(String, String, DateTime)>[
+    final own = ownOneRepMaxKg;
+    final rows = <(String, String, DateTime?)>[
       if (progress.isLoadScored) ...[
+        if (own != null) ('Your 1RM', format.measuredText(own), null),
         if (best != null)
           ('Best estimated 1RM', format.measuredText(best.value), best.date),
         if (heaviest?.set != null)
@@ -439,7 +295,10 @@ class _RecordsCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    ExerciseProgressFormat.shortDate(rows[i].$3),
+                    switch (rows[i].$3) {
+                      final date? => ExerciseProgressFormat.shortDate(date),
+                      null => 'Set by you',
+                    },
                     style: exerciseTextStyle(context, 13, color: hx.secondary),
                   ),
                 ],

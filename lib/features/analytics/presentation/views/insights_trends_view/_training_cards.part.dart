@@ -265,7 +265,8 @@ class _OneRmCard extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Top lifts, projected from best working set (Epley + Brzycki avg)',
+            'The most you could lift once, worked out from your best sets. '
+            'Your own number counts where you set one.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: AppColors.secondary,
             ),

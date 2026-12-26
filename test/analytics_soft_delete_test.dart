@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/analytics/data/analytics_repository.dart';
 import 'package:herculex/features/analytics/domain/training_snapshot.dart';
+import 'package:herculex/features/workouts/data/own_one_rep_max.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/test_database.dart';
 
@@ -142,6 +144,26 @@ void main() {
 
       final after = await repo.topOneRms();
       expect(after.map((p) => p.exerciseId), isNot(contains(exerciseId)));
+    });
+
+    test('topOneRms shows the 1RM the member set, logged or not', () async {
+      final db = await openTestDatabase();
+      addTearDown(db.close);
+      final exercise =
+          await (db.select(db.exerciseCatalog)
+                ..where((t) => t.slug.isNotNull())
+                ..limit(1))
+              .getSingle();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await OwnOneRepMaxes.save(prefs, exercise, 140);
+
+      final repo = AnalyticsRepository(db);
+      expect(await repo.topOneRms(), isEmpty);
+      final own = await repo.topOneRms(own: OwnOneRepMaxes.read(prefs));
+      expect(own.single.exerciseId, exercise.id);
+      expect(own.single.estimatedOneRmKg, 140);
+      expect(own.single.isSetByMember, isTrue);
     });
   });
 }

@@ -148,6 +148,25 @@ void main() {
     );
   });
 
+  test('the 1RM the member set beats the estimate, history or not', () {
+    const set = WorkoutTargetSet(id: 1, repsMin: 5, percentOf1Rm: .8);
+    const own = WorkoutTargetSettings(ownOneRepMaxKg: 150);
+    for (final history in [
+      const <WorkoutTargetSet>[],
+      [work(9, weight: 100, reps: 5, rpe: 80, done: true)],
+    ]) {
+      final target = resolve([set], history: history, settings: own).single;
+      expect(target.weightKg, 120);
+      expect(target.source, WorkoutTargetSource.percentage);
+      expect(target.reason, 'Program percentage of the 1RM you set');
+    }
+    expect(
+      resolve([work(1, planned: 70)], settings: own).single.weightKg,
+      70,
+      reason: 'a weight written in the plan stays',
+    );
+  });
+
   test(
     'warmup, down sets and differing assistance cannot qualify overload',
     () {
