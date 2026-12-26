@@ -13,6 +13,7 @@ import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
+import 'package:herculex/features/nutrition/domain/tdee_trend.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/application/physique_roadmap_suggestion_provider.dart';
 import 'package:herculex/features/physique/domain/physique_roadmap.dart';
@@ -22,6 +23,7 @@ import 'package:herculex/features/physique/domain/roadmap_draft_editor.dart';
 import 'package:herculex/features/physique/presentation/dialogs/discard_changes_dialog.dart';
 import 'package:herculex/features/physique/presentation/dialogs/reset_roadmap_dialog.dart';
 import 'package:herculex/features/physique/presentation/physique_text.dart';
+import 'package:herculex/features/physique/presentation/sheets/roadmap_start_sheet.dart';
 import 'package:herculex/features/physique/presentation/widgets/phase_type_pill.dart';
 import 'package:herculex/features/physique/presentation/widgets/restriction_notice.dart';
 import 'package:herculex/features/physique/presentation/widgets/roadmap_phase_row.dart';
@@ -56,6 +58,10 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
 
   /// The start weight and pace picked here; null while they are as stored.
   double? _startKg;
+
+  /// The day the picked start weight was on the scale. Null for a typed one,
+  /// which has no day of its own.
+  DateTime? _startedOn;
   RoadmapPace? _pace;
 
   bool get _dirty =>
@@ -72,12 +78,14 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   int _elapsedWeeks = 0;
   DietPhase? _elapsedPhase;
   DateTime? _phaseStartedAt;
+  bool _hasFinishedPhase = false;
 
   void _init(List<PhysiqueRoadmapPhaseData> rows) {
     final open = rows.where((r) => r.status != 'done').firstOrNull;
     final startedAt = open?.status == 'current' ? open?.startedAt : null;
     _elapsedPhase = open == null ? null : _phaseOf(open.phaseType);
     _phaseStartedAt = startedAt;
+    _hasFinishedPhase = rows.any((r) => r.status == 'done');
     _elapsedWeeks = startedAt == null
         ? 0
         : ref.read(clockProvider).now().difference(startedAt).inDays ~/ 7;
@@ -97,9 +105,12 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     _initial = drafts;
   }
 
-  /// Start weight for retargeting; null when neither source is usable.
-  double? _startWeight(PhysiqueGoalData goal) =>
-      _startKg ?? _todaysWeight(goal);
+  /// The weight the weeks still ahead are counted from; null when there is
+  /// none. After a weigh-in from an earlier day that is today's: what has
+  /// changed since then is already behind the member.
+  double? _startWeight(PhysiqueGoalData goal) => _startedOn != null
+      ? _todaysWeight(goal)
+      : _startKg ?? _todaysWeight(goal);
 
   /// What the plan says it starts from: the picked weight, the one stored with
   /// the goal, or, for a phase that is only days old, today's.
@@ -124,12 +135,20 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   /// repository keeps the running phase's start only when the first draft is
   /// still that phase, so the elapsed time applies only then.
   ///
-  /// A start weight picked here is where the phase began, not where the member
-  /// is today, so then the whole phase counts.
-  int _elapsedIn(List<RoadmapPhaseDraft> drafts) =>
-      _startKg == null && drafts.firstOrNull?.phase == _elapsedPhase
-      ? _elapsedWeeks
-      : 0;
+  /// A typed start weight is where the phase began, not where the member is
+  /// today, so then the whole phase counts. A weigh-in brings its own day.
+  int _elapsedIn(List<RoadmapPhaseDraft> drafts) {
+    final startedOn = _startedOn;
+    if (startedOn != null) return _weeksSince(startedOn);
+    return _startKg == null && drafts.firstOrNull?.phase == _elapsedPhase
+        ? _elapsedWeeks
+        : 0;
+  }
+
+  int _weeksSince(DateTime day) =>
+      (TrendSeries.dayNumber(ref.read(clockProvider).now()) -
+          TrendSeries.dayNumber(day)) ~/
+      7;
 
   /// [drafts] with the pace and end weight each phase is saved with, so the
   /// sheet shows what the roadmap will say.
@@ -206,12 +225,14 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   }
 
   /// The drafts for a plan where one or more of the three choices changed.
+  /// [elapsed] weeks of it are already behind the member.
   List<RoadmapPhaseDraft>? _planned(
     PhysiqueGoalData goal, {
     required double from,
     required double to,
     required RoadmapPace pace,
-    required bool startPicked,
+    required int elapsed,
+    required bool keepsStart,
   }) => RoadmapDraftEditor.plan(
     _projected(goal, _drafts!),
     startWeightKg: from,
@@ -220,19 +241,30 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     goalTargetBfPercent: goal.targetBfPercent,
     maintenanceKcal: _maintenance,
     eligibility: ref.read(physiqueRoadmapEligibilityProvider(goal.id)),
-    firstPhaseElapsedWeeks: startPicked ? 0 : _elapsedIn(_drafts!),
+    firstPhaseElapsedWeeks: elapsed,
+    keepsStart: keepsStart,
   );
 
   void _replan(
     PhysiqueGoalData goal, {
-    double? startKg,
+    RoadmapStart? start,
     double? goalKg,
     RoadmapPace? pace,
   }) {
     final projected = _projected(goal, _drafts!);
-    final from = startKg ?? _startWeight(goal);
+    final startedOn = start == null ? _startedOn : start.on;
+    final from = start == null
+        ? _startWeight(goal)
+        : start.on == null
+        ? start.kg
+        : _todaysWeight(goal);
     final to = goalKg ?? _goalKg(projected);
     if (from == null) return;
+    final elapsed = start == null
+        ? _elapsedIn(_drafts!)
+        : startedOn == null
+        ? 0
+        : _weeksSince(startedOn);
     final next = to == null
         ? _drafts
         : _planned(
@@ -240,18 +272,32 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
             from: from,
             to: to,
             pace: pace ?? _shownPace(goal, projected),
-            startPicked: startKg != null || _startKg != null,
+            elapsed: elapsed,
+            keepsStart: startedOn != null,
           );
-    if (next == null) {
+    // A phase lasts a year at most, so one that began long ago can run out of
+    // weeks before it gets to the goal.
+    final cutShort =
+        next != null &&
+        to != null &&
+        startedOn != null &&
+        ((_goalKg(next) ?? to) - to).abs() >= 0.05;
+    if (next == null || cutShort) {
       AppNotice.show(
         context,
-        _whyNoPlan(goal, from: from, to: to!),
+        cutShort
+            ? 'With that start the phase takes more than a year. Start from '
+                  'where you are now.'
+            : _whyNoPlan(goal, from: from, to: to!),
         kind: AppNoticeKind.info,
       );
       return;
     }
     setState(() {
-      _startKg = startKg ?? _startKg;
+      if (start != null) {
+        _startKg = start.kg;
+        _startedOn = start.on;
+      }
       _pace = pace ?? _pace;
       _drafts = next;
     });
@@ -279,22 +325,25 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
   }
 
   Future<void> _editStart(PhysiqueGoalData goal) async {
-    final format = ref.read(weightFormatProvider);
+    final now = ref.read(clockProvider).now();
+    final midnight = DateTime(now.year, now.month, now.day);
     final today = _todaysWeight(goal);
-    final entry = await WeightEntryDialog.show(
+    // After a finished phase the roadmap's first day is no longer up for
+    // change; the phase that runs now has its own.
+    final logs = _hasFinishedPhase
+        ? const <WeightLog>[]
+        : ref.read(physiqueWeightLogsProvider).asData?.value ?? const [];
+    final first = logs.firstOrNull;
+    final start = await RoadmapStartSheet.show(
       context,
-      title: 'Start weight',
-      message: today == null
-          ? 'Where your roadmap starts.'
-          : 'Where your roadmap starts. Your weight in the app is '
-                '${format.format(today)}.',
-      format: format,
-      initialKg: _shownStart(goal),
-      removeLabel: today == null ? null : 'Use my weight in the app',
+      format: ref.read(weightFormatProvider),
+      first: first == null || !first.date.isBefore(midnight)
+          ? null
+          : (kg: first.kg, on: first.date),
+      now: today == null ? null : (kg: today, on: midnight),
+      shownKg: _shownStart(goal),
     );
-    if (entry == null || !mounted) return;
-    final kg = entry.kg ?? today;
-    if (kg != null) _replan(goal, startKg: kg);
+    if (start != null && mounted) _replan(goal, start: start);
   }
 
   Future<void> _editGoal(PhysiqueGoalData goal) async {
@@ -319,13 +368,16 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
         .fold(0, (sum, d) => sum + d.plannedWeeks);
     final running = projected.firstOrNull?.phase == _elapsedPhase;
     final startsOn =
-        (running ? _phaseStartedAt : null) ?? ref.read(clockProvider).now();
+        _startedOn ??
+        (running ? _phaseStartedAt : null) ??
+        ref.read(clockProvider).now();
     return RoadmapPlanCard(
       startKg: _shownStart(goal)!,
       goalKg: _goalKg(projected),
       pace: _shownPace(goal, projected),
       weeklyKg: moving?.weeklyRateKg,
       weeks: weeks,
+      weeksBehind: _elapsedIn(projected),
       endsOn: DateTime(startsOn.year, startsOn.month, startsOn.day + weeks * 7),
       isCut: moving?.phase == DietPhase.cut,
       format: ref.read(weightFormatProvider),
@@ -348,7 +400,8 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
       from: from,
       to: kg,
       pace: _shownPace(goal, projected),
-      startPicked: _startKg != null,
+      elapsed: _elapsedIn(_drafts!),
+      keepsStart: _startedOn != null,
     );
     return reachable == null ? null : kg;
   }
@@ -473,6 +526,7 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
             startWeightKg:
                 _startKg ??
                 (goal.startWeightKg == null ? _shownStart(goal) : null),
+            startedAt: _startedOn,
           );
     } on Object {
       if (!mounted) return;
@@ -508,6 +562,7 @@ class _RoadmapEditorSheetState extends ConsumerState<RoadmapEditorSheet> {
     final hx = context.hx;
     final weightFormat = ref.watch(weightFormatProvider);
     ref.watch(maintenanceKcalProvider);
+    ref.watch(physiqueWeightLogsProvider);
     final projected = goal == null || drafts == null
         ? drafts
         : _projected(goal, drafts);

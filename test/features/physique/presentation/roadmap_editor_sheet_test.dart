@@ -10,6 +10,7 @@ import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/nutrition/domain/phase_eligibility.dart';
+import 'package:herculex/features/nutrition/domain/tdee_trend.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/application/physique_roadmap_suggestion_provider.dart';
 import 'package:herculex/features/physique/data/physique_roadmap_repository.dart';
@@ -26,6 +27,7 @@ class _FakeRoadmapRepository implements PhysiqueRoadmapRepository {
   List<RoadmapPhaseDraft>? saved;
   bool? accepted;
   double? savedStartKg;
+  DateTime? savedStartedAt;
   int calls = 0;
 
   @override
@@ -34,8 +36,10 @@ class _FakeRoadmapRepository implements PhysiqueRoadmapRepository {
     List<RoadmapPhaseDraft> drafts, {
     bool accept = false,
     double? startWeightKg,
+    DateTime? startedAt,
   }) async {
     calls++;
+    savedStartedAt = startedAt;
     savedStartKg = startWeightKg;
     saved = drafts;
     accepted = accept;
@@ -110,6 +114,7 @@ Widget _host({
   PhysiqueRoadmapProposal? suggestion,
   Profile? profile,
   DateTime? now,
+  List<WeightLog> logs = const [],
 }) {
   return ProviderScope(
     overrides: [
@@ -127,6 +132,7 @@ Widget _host({
         _goalId,
       ).overrideWith((ref) => suggestion),
       profileProvider.overrideWith((ref) => Stream.value(profile)),
+      physiqueWeightLogsProvider.overrideWith((ref) => Stream.value(logs)),
       maintenanceKcalProvider.overrideWith((ref) => 2500),
       if (now != null) clockProvider.overrideWithValue(FakeClock(now)),
       weightFormatProvider.overrideWithValue(
@@ -634,9 +640,20 @@ void main() {
           matching: find.text(text),
         );
 
-        Future<void> type(WidgetTester tester, String tile, String kg) async {
-          await tester.tap(find.byKey(Key(tile)));
+        Future<void> pickStart(WidgetTester tester, String option) async {
+          await tester.tap(find.byKey(const Key('plan-start')));
           await tester.pumpAndSettle();
+          await tester.tap(find.text(option));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> type(WidgetTester tester, String tile, String kg) async {
+          if (tile == 'plan-start') {
+            await pickStart(tester, 'Custom');
+          } else {
+            await tester.tap(find.byKey(Key(tile)));
+            await tester.pumpAndSettle();
+          }
           await tester.enterText(find.byType(TextField), kg);
           await tester.pump();
           await tester.tap(find.text('Save'));
@@ -647,6 +664,7 @@ void main() {
           WidgetTester tester, {
           PhysiqueGoalData? goal,
           List<PhysiqueRoadmapPhaseData>? phases,
+          List<WeightLog>? logs,
         }) async {
           final repo = _FakeRoadmapRepository();
           await _open(
@@ -662,7 +680,14 @@ void main() {
                     _row(2, DietPhase.maintain, 4, rate: 0),
                   ],
               profile: _profile(92.8),
-              now: DateTime(2026, 12, 26),
+              now: DateTime(2026, 12, 26, 22),
+              logs:
+                  logs ??
+                  [
+                    WeightLog(DateTime(2026, 12, 4), 95),
+                    WeightLog(DateTime(2026, 12, 24), 90.8),
+                    WeightLog(DateTime(2026, 12, 26), 92.8),
+                  ],
             ),
           );
           return repo;
@@ -719,14 +744,104 @@ void main() {
             goal: _goal(accepted: true, startWeightKg: 95),
           );
           expect(inTile('plan-start', '95 kg'), findsOneWidget);
-          await tester.tap(find.byKey(const Key('plan-start')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Use my weight in the app'));
-          await tester.pumpAndSettle();
+          await pickStart(tester, 'Latest: 92.8 kg');
           expect(inTile('plan-start', '92.8 kg'), findsOneWidget);
           await tester.tap(find.text('Save roadmap'));
           await tester.pumpAndSettle();
           expect(repo.savedStartKg, 92.8);
+          expect(repo.savedStartedAt, DateTime(2026, 12, 26));
+        });
+
+        testWidgets('the first weigh-in brings its day, not more weeks', (
+          tester,
+        ) async {
+          final repo = await open(tester);
+          await type(tester, 'plan-goal', '85');
+          await tester.tap(find.text('Normal'));
+          await tester.pumpAndSettle();
+          expect(summary(tester), contains('16 weeks'));
+
+          await pickStart(tester, 'Day 1: 95 kg');
+          expect(inTile('plan-start', '95 kg'), findsOneWidget);
+          expect(inTile('plan-goal', '85 kg'), findsOneWidget);
+          // Three weeks have passed since Dec 4; sixteen are still ahead.
+          expect(
+            summary(tester),
+            '0.49 kg a week · 16 weeks left · until Apr 16, 2027',
+          );
+
+          // A faster pace keeps the start.
+          await tester.tap(find.text('Fast'));
+          await tester.pumpAndSettle();
+          expect(summary(tester), contains('11 weeks left'));
+          await tester.tap(find.text('Normal'));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.savedStartKg, 95);
+          expect(repo.savedStartedAt, DateTime(2026, 12, 4));
+          expect(repo.saved!.first.plannedWeeks, 19);
+          expect(repo.saved!.first.targetWeightKg, 85);
+        });
+
+        testWidgets('a hold turned into a cut keeps the picked day', (
+          tester,
+        ) async {
+          final repo = await open(
+            tester,
+            phases: [_row(1, DietPhase.maintain, 4, rate: 0)],
+          );
+          await pickStart(tester, 'Day 1: 95 kg');
+          await type(tester, 'plan-goal', '85');
+          expect(find.text('Ends at 85 kg'), findsOneWidget);
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.saved!.first.phase, DietPhase.cut);
+          expect(repo.saved!.first.plannedWeeks, 19);
+          expect(repo.saved!.first.targetWeightKg, 85);
+        });
+
+        testWidgets('a weigh-in from too long ago says so', (tester) async {
+          await open(tester, logs: [WeightLog(DateTime(2026), 95)]);
+          await type(tester, 'plan-goal', '85');
+          await pickStart(tester, 'Day 1: 95 kg');
+          expect(find.textContaining('more than a year'), findsOneWidget);
+          expect(inTile('plan-start', '92.8 kg'), findsOneWidget);
+        });
+
+        testWidgets('a typed start has no day of its own', (tester) async {
+          final repo = await open(tester);
+          await pickStart(tester, 'Day 1: 95 kg');
+          await type(tester, 'plan-start', '94');
+          expect(inTile('plan-start', '94 kg'), findsOneWidget);
+          await tester.tap(find.text('Save roadmap'));
+          await tester.pumpAndSettle();
+          expect(repo.savedStartKg, 94);
+          expect(repo.savedStartedAt, isNull);
+        });
+
+        testWidgets('only a weigh-in from before today is offered', (
+          tester,
+        ) async {
+          await open(tester, logs: [WeightLog(DateTime(2026, 12, 26), 92.8)]);
+          await tester.tap(find.byKey(const Key('plan-start')));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Day 1'), findsNothing);
+          expect(find.text('Latest: 92.8 kg'), findsOneWidget);
+        });
+
+        testWidgets('a finished phase keeps the first day', (tester) async {
+          await open(
+            tester,
+            phases: [
+              _row(1, DietPhase.cut, 8, status: 'done', rate: 0.28),
+              _row(2, DietPhase.cut, 8, status: 'current', rate: 0.28),
+            ],
+          );
+          await tester.tap(find.byKey(const Key('plan-start')));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Day 1'), findsNothing);
         });
 
         testWidgets('a stored start weight is left alone', (tester) async {
