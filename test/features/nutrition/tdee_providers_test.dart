@@ -135,6 +135,14 @@ void main() {
       );
     });
 
+    test('a measured row below the resting burn is not used', () async {
+      final c = make(estimate: Stream.value(_row(1419, TdeeMethod.observed)));
+      await settle(c);
+
+      expectSeedEstimate(c.read(tdeeEstimateProvider));
+      expect(c.read(baselineTargetsProvider)!.kcal, greaterThan(1800));
+    });
+
     test('observed row is used and the goal delta is added once', () async {
       final c = make(estimate: Stream.value(_row(2600, TdeeMethod.observed)));
       await settle(c);

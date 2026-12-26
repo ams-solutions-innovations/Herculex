@@ -70,6 +70,10 @@ abstract final class TdeeTuning {
   static const int plausibleMaxKcal = 6000;
   static const int minPlausibleIntakeKcal = 800;
 
+  /// A measured figure under this many times the resting burn is not a slow
+  /// metabolism, it is food missing from the log: a day in bed is about 1.2.
+  static const double minObservedOverBmr = 1.1;
+
   /// Food coverage at or above this earns high confidence.
   static const double highConfidenceCoverage = 0.85;
 }
@@ -125,6 +129,9 @@ enum RecalibrationReason {
   elapsed,
   weightTrendShift,
   activityShift,
+
+  /// The stored measured estimate is lower than the body can burn.
+  implausible,
   forced,
 }
 
@@ -137,12 +144,17 @@ abstract final class TdeeEstimator {
   /// Returns null unless some window passes every gate: recency, food
   /// adherence, weigh-in count, span, and the plausibility rails. The widest
   /// passing window wins (TDEE-03). Data dated after `asOf` is ignored.
+  ///
+  /// With [bmrKcal] a window whose answer is too close to the resting burn is
+  /// passed over as well: half-logged days read as a tiny appetite.
   static ObservedEstimate? estimateObserved({
     required DateTime asOf,
     required Set<String> foodLoggedDays,
     required Map<String, double> dailyKcalByDate,
     required List<WeightLog> weightLogs,
+    double? bmrKcal,
   }) {
+    final floor = _floorKcal(bmrKcal);
     final asOfDate = _dateOnly(asOf);
     final asOfDay = TrendSeries.dayNumber(asOfDate);
 
@@ -222,8 +234,7 @@ abstract final class TdeeEstimator {
           series.valueOn(_addDays(asOfDate, end - asOfDay)) -
           series.valueOn(_addDays(asOfDate, start - asOfDay));
       final tdee = meanIntake - delta * TdeeTuning.kcalPerKg / span;
-      if (tdee < TdeeTuning.plausibleMinKcal ||
-          tdee > TdeeTuning.plausibleMaxKcal) {
+      if (tdee < floor || tdee > TdeeTuning.plausibleMaxKcal) {
         continue;
       }
 
@@ -250,7 +261,19 @@ abstract final class TdeeEstimator {
     return null;
   }
 
-  /// Decides which estimate to show now. [history] is newest first.
+  static double _floorKcal(double? bmrKcal) => max(
+    TdeeTuning.plausibleMinKcal.toDouble(),
+    (bmrKcal ?? 0) * TdeeTuning.minObservedOverBmr,
+  );
+
+  /// Whether a stored estimate can be true for someone who burns [bmrKcal] at
+  /// rest. Rows measured before the floor existed can be far below it.
+  static bool isPlausible(TdeeEstimateResult estimate, double? bmrKcal) =>
+      estimate.method != TdeeMethod.observed ||
+      estimate.kcal >= _floorKcal(bmrKcal);
+
+  /// Decides which estimate to show now. [history] is newest first; rows that
+  /// fail [isPlausible] are read as if they were never recorded.
   ///
   /// PHYS-04 boundary: this only estimates maintenance. Any aggressive-deficit
   /// gate (Phase 23) belongs at or after `DietPhaseCalculator.apply`, not here.
@@ -265,17 +288,22 @@ abstract final class TdeeEstimator {
     required Map<String, Object?> seedInputs,
     required List<TdeeEstimateResult> history,
   }) {
+    final trusted = [
+      for (final r in history)
+        if (isPlausible(r, bmrKcal)) r,
+    ];
     final measured = estimateObserved(
       asOf: asOf,
       foodLoggedDays: foodLoggedDays,
       dailyKcalByDate: dailyKcalByDate,
       weightLogs: weightLogs,
+      bmrKcal: bmrKcal,
     );
     final qualified = measured != null;
     final onObserved =
-        history.isNotEmpty && history.first.method == TdeeMethod.observed;
+        trusted.isNotEmpty && trusted.first.method == TdeeMethod.observed;
 
-    if (measured != null && (onObserved || _promotionDue(asOf, history))) {
+    if (measured != null && (onObserved || _promotionDue(asOf, trusted))) {
       return TdeeEstimateResult(
         kcal: measured.kcal,
         method: TdeeMethod.observed,
@@ -289,7 +317,7 @@ abstract final class TdeeEstimator {
 
     if (onObserved) {
       // Time-based grace: an early triggered run cannot burn it.
-      final fresh = history
+      final fresh = trusted
           .where((r) => r.method == TdeeMethod.observed && r.observedQualified)
           .firstOrNull;
       if (fresh != null &&
@@ -363,10 +391,14 @@ abstract final class TdeeEstimator {
     required List<TdeeEstimateResult> history,
     required List<WeightLog> weightLogs,
     required Map<String, double> stepsByDate,
+    double? bmrKcal,
     bool force = false,
   }) {
     if (history.isEmpty) return RecalibrationReason.noEstimate;
     if (force) return RecalibrationReason.forced;
+    if (!isPlausible(history.first, bmrKcal)) {
+      return RecalibrationReason.implausible;
+    }
 
     final lastAt = history.first.estimatedAt;
     final elapsed = _daysBetween(lastAt, asOf);

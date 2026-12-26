@@ -10,6 +10,11 @@ import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
+import 'package:herculex/features/nutrition/domain/same_food.dart';
+
+/// How many rows a short list reads per place: one food can be saved several
+/// times, and the copies are left out afterwards.
+const _suggestionPoolFactor = 4;
 
 class NutritionRepository {
   final AppDatabase _db;
@@ -957,10 +962,7 @@ class NutritionRepository {
 
   /// Refreshes a single logged recipe entry's nutrition snapshot from an updated
   /// recipe when the user explicitly edits that recipe from the entry.
-  Future<void> refreshEntrySnapshotFromRecipe(
-    int entryId,
-    int recipeId,
-  ) async {
+  Future<void> refreshEntrySnapshotFromRecipe(int entryId, int recipeId) async {
     final recipe = await recipeById(recipeId);
     if (recipe == null) return;
     final per = await recipeMacrosPerServing(recipeId);
@@ -1554,7 +1556,8 @@ class NutritionRepository {
         final id = e.foodId;
         if (id != null && seenIds.add(id)) {
           orderedIds.add(id);
-          if (limit != null && orderedIds.length >= limit) {
+          if (limit != null &&
+              orderedIds.length >= limit * _suggestionPoolFactor) {
             break;
           }
         }
@@ -1563,11 +1566,13 @@ class NutritionRepository {
         return <FoodData>[];
       }
       final foodsMap = await foodsByIds(orderedIds);
-      return orderedIds
-          .map((id) => foodsMap[id])
-          .whereType<FoodData>()
-          .where((f) => f.deletedAt == null)
-          .toList();
+      final foods = withoutSameFoods(
+        orderedIds
+            .map((id) => foodsMap[id])
+            .whereType<FoodData>()
+            .where((f) => f.deletedAt == null),
+      );
+      return limit == null ? foods : foods.take(limit).toList();
     });
   }
 
@@ -1713,14 +1718,20 @@ class NutritionRepository {
         return <FoodData>[];
       }
 
-      final topIds = candidateEntries.take(limit).map((e) => e.key).toList();
+      // One food can be saved under several rows, so look further than [limit]
+      // before the copies go.
+      final topIds = candidateEntries
+          .take(limit * _suggestionPoolFactor)
+          .map((e) => e.key)
+          .toList();
       final foodsMap = await foodsByIds(topIds);
 
-      return topIds
-          .map((id) => foodsMap[id])
-          .whereType<FoodData>()
-          .where((f) => f.deletedAt == null)
-          .toList();
+      return withoutSameFoods(
+        topIds
+            .map((id) => foodsMap[id])
+            .whereType<FoodData>()
+            .where((f) => f.deletedAt == null),
+      ).take(limit).toList();
     });
   }
 
@@ -1749,27 +1760,12 @@ class NutritionRepository {
     ).first;
     final frequent = await recentFoods(limit: limit);
 
-    final merged = <FoodData>[];
-    final seenIds = <int>{};
-    for (final f in [...timeSuggested, ...frequent]) {
-      if (seenIds.add(f.id)) {
-        merged.add(f);
-        if (merged.length >= limit) {
-          break;
-        }
-      }
-    }
-
+    var merged = withoutSameFoods([
+      ...timeSuggested,
+      ...frequent,
+    ]).take(limit).toList();
     if (merged.isEmpty) {
-      final fallbackRecent = await watchRecentlyLoggedFoods(limit: limit).first;
-      for (final f in fallbackRecent) {
-        if (seenIds.add(f.id)) {
-          merged.add(f);
-          if (merged.length >= limit) {
-            break;
-          }
-        }
-      }
+      merged = await watchRecentlyLoggedFoods(limit: limit).first;
     }
 
     final lastMealByFoodId = await _lastMealKeysForFoodIds(

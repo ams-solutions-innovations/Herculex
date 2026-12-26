@@ -63,6 +63,7 @@ class TdeeRecalibrator {
         history: past,
         weightLogs: data.weightLogs,
         stepsByDate: data.stepsByDate,
+        bmrKcal: bmr,
         force: force,
       );
 

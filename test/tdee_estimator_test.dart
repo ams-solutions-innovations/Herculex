@@ -403,6 +403,70 @@ void main() {
 
   final classifierKcal = (bmr * classification.multiplier).round();
 
+  group('an estimate below what the body burns at rest', () {
+    // Half-logged days: 1240 kcal a day at a steady weight, resting burn 1800.
+    TdeeEstimateResult halfLogged({
+      List<TdeeEstimateResult> history = const [],
+      ActivityClassification? classified,
+    }) => TdeeEstimator.recalibrate(
+      asOf: asOf,
+      foodLoggedDays: foodDays(range(-27, 0)),
+      dailyKcalByDate: kcalFor(range(-27, 0), 1240),
+      weightLogs: weighIns(steadyWeigh),
+      classification: classified ?? classification,
+      bmrKcal: bmr,
+      seedMaintenanceKcal: seedKcal,
+      seedInputs: seedInputs,
+      history: history,
+    );
+
+    test('is never measured from the food log', () {
+      final r = halfLogged();
+      expect(r.method, TdeeMethod.classifier);
+      expect(r.kcal, classifierKcal);
+      expect(r.observedQualified, isFalse);
+    });
+
+    test('is not held from an earlier run either', () {
+      final r = halfLogged(
+        history: [
+          row(
+            method: TdeeMethod.observed,
+            qualified: true,
+            ageDays: 1,
+            kcal: 1419,
+          ),
+        ],
+      );
+      expect(r.method, TdeeMethod.classifier);
+    });
+
+    test('falls back to the seed without activity data', () {
+      final r = halfLogged(classified: ActivityClassification.unavailable);
+      expect(r.method, TdeeMethod.coldStart);
+      expect(r.kcal, seedKcal);
+    });
+
+    test('is replaced on the same day it was stored', () {
+      RecalibrationReason reason(int kcal) => TdeeEstimator.shouldRecalibrate(
+        asOf: asOf,
+        history: [
+          row(
+            method: TdeeMethod.observed,
+            qualified: true,
+            ageDays: 0,
+            kcal: kcal,
+          ),
+        ],
+        weightLogs: const [],
+        stepsByDate: const {},
+        bmrKcal: bmr,
+      );
+      expect(reason(1419), RecalibrationReason.implausible);
+      expect(reason(2100), RecalibrationReason.none);
+    });
+  });
+
   group('recalibrate: promotion (D-03)', () {
     test('qualifying data promotes to observed immediately', () {
       final r = recal(at: asOf);
