@@ -123,6 +123,24 @@ void main() {
     expect(SleepTagsRepository(prefs).tagsFor(_night), {SleepTag.screens});
   });
 
+  testWidgets('a rating far from the watch is not called agreement', (
+    tester,
+  ) async {
+    await openSheet(tester, record: _record);
+    await tapText(tester, 'Okay');
+    await tapText(tester, 'Save');
+
+    expect(find.text('Felt worse than it measured'), findsOneWidget);
+    expect(find.textContaining('scored the night higher'), findsOneWidget);
+    // The bar is drawn at the number the sentence compares.
+    expect(
+      tester
+          .widgetList<FractionallySizedBox>(find.byType(FractionallySizedBox))
+          .map((b) => b.widthFactor),
+      containsAll([0.5, 0.82]),
+    );
+  });
+
   testWidgets('without a night from the watch there is no comparison', (
     tester,
   ) async {

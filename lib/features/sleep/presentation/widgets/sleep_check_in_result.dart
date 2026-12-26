@@ -88,7 +88,7 @@ class SleepCheckInResult extends StatelessWidget {
           _FeltAndMeasured(mood: mood, score: measured.score),
           const SizedBox(height: HxSpace.x5),
           _Comparison(
-            result: compareFeltToMeasured(mood, measured.category),
+            result: compareFeltToMeasured(mood, measured.score),
             alarm: hx.warning,
             calm: hx.success,
           ),
@@ -150,7 +150,11 @@ class _FeltAndMeasured extends StatelessWidget {
 
     return Column(
       children: [
-        bar('You felt', mood.value / 5, SleepMoodFace.colorFor(context, mood)),
+        bar(
+          'You felt',
+          mood.feltScore / 100,
+          SleepMoodFace.colorFor(context, mood),
+        ),
         const SizedBox(height: HxSpace.x2),
         bar('Your watch', score / 100, hx.domainRecovery),
       ],
@@ -176,14 +180,14 @@ class _Comparison extends StatelessWidget {
     final (title, body, color) = switch (result) {
       FeltVsMeasured.worse => (
         'Felt worse than it measured',
-        'Your watch saw a good night, but you woke up rough. Go by how you '
-            'feel today, and tag what happened so the app can look for it.',
+        'Your watch scored the night higher than it felt. Go by how you feel '
+            'today, and tag what happened so the app can look for it.',
         alarm,
       ),
       FeltVsMeasured.better => (
         'Felt better than it measured',
-        'Your watch scored the night low, but you woke up fine. Still give '
-            'tonight a full night.',
+        'Your watch scored the night lower than it felt. Still give tonight '
+            'a full night.',
         calm,
       ),
       FeltVsMeasured.agrees => (

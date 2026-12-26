@@ -6,7 +6,6 @@ import 'package:herculex/features/auth/data/local_account_wiper.dart';
 import 'package:herculex/features/sleep/data/sleep_check_in_repository.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
-import 'package:herculex/features/sleep/domain/sleep_score_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/test_database.dart';
@@ -53,25 +52,32 @@ void main() {
       );
     });
 
-    test('only a clear disagreement with the watch is called out', () {
+    test('the faces sit on the same 0 to 100 scale as the night score', () {
+      expect(
+        [for (final m in SleepMood.values) m.feltScore],
+        [0, 25, 50, 75, 100],
+      );
+    });
+
+    test('the rating and the watch agree within 20 points', () {
       const cases = [
-        (SleepMood.awful, SleepRecoveryCategory.optimal, FeltVsMeasured.worse),
-        (SleepMood.poor, SleepRecoveryCategory.prime, FeltVsMeasured.worse),
-        (SleepMood.good, SleepRecoveryCategory.deficit, FeltVsMeasured.better),
-        (
-          SleepMood.great,
-          SleepRecoveryCategory.critical,
-          FeltVsMeasured.better,
-        ),
-        (SleepMood.okay, SleepRecoveryCategory.prime, FeltVsMeasured.agrees),
-        (SleepMood.poor, SleepRecoveryCategory.fair, FeltVsMeasured.agrees),
-        (SleepMood.poor, SleepRecoveryCategory.deficit, FeltVsMeasured.agrees),
+        (SleepMood.poor, 50, FeltVsMeasured.worse),
+        (SleepMood.poor, 46, FeltVsMeasured.worse),
+        (SleepMood.poor, 45, FeltVsMeasured.agrees),
+        (SleepMood.awful, 74, FeltVsMeasured.worse),
+        (SleepMood.okay, 85, FeltVsMeasured.worse),
+        (SleepMood.okay, 30, FeltVsMeasured.agrees),
+        (SleepMood.okay, 29, FeltVsMeasured.better),
+        (SleepMood.good, 65, FeltVsMeasured.agrees),
+        (SleepMood.good, 54, FeltVsMeasured.better),
+        (SleepMood.great, 80, FeltVsMeasured.agrees),
+        (SleepMood.great, 79, FeltVsMeasured.better),
       ];
-      for (final (mood, night, expected) in cases) {
+      for (final (mood, score, expected) in cases) {
         expect(
-          compareFeltToMeasured(mood, night),
+          compareFeltToMeasured(mood, score),
           expected,
-          reason: '${mood.name} on a ${night.name} night',
+          reason: '${mood.name} on a night scored $score',
         );
       }
     });
