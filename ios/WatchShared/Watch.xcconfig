@@ -2,3 +2,5 @@
 FLUTTER_BUILD_NAME = 1.0.0
 FLUTTER_BUILD_NUMBER = 1
 #include? "../Flutter/Generated.xcconfig"
+// Same team as Runner; the watch app must be signed by the team of the app that embeds it.
+DEVELOPMENT_TEAM = LB6LS532CV

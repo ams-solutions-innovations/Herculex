@@ -295,6 +295,7 @@ struct WatchSetView: View {
     @State private var warmup: Bool
     @State private var accessory: String
     @State private var metadata: WatchJSON
+    @State private var showsLoadDetails = false
     init(exerciseIndex: Int, setIndex: Int, initial: WatchJSON, template: WatchJSON) {
         self.exerciseIndex = exerciseIndex; self.setIndex = setIndex; self.initial = initial; self.template = template
         var values = initial
@@ -333,7 +334,11 @@ struct WatchSetView: View {
             Picker("Set type", selection: $setType) { ForEach(types, id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) } }
             Toggle("Warm up", isOn: $warmup)
             number("RPE · 0 = unset", key: "rpe", step: 0.5, maximum: 10)
-            DisclosureGroup("Load details") {
+            // watchOS has no DisclosureGroup.
+            Button { showsLoadDetails.toggle() } label: {
+                Label("Load details", systemImage: showsLoadDetails ? "chevron.down" : "chevron.right")
+            }
+            if showsLoadDetails {
                 number("Bodyweight · kg", key: "bodyweightKg", step: 0.5)
                 number("Chains · kg", key: "chainsKg", step: 0.5)
                 TextField("Accessory / band", text: $accessory)

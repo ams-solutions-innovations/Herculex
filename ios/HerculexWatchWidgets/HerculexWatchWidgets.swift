@@ -28,6 +28,11 @@ struct HerculexComplication: Widget {
     let metric: String
     let title: String
     let icon: String
+    // WidgetKit requires an empty initializer; the bundles below always pass their own values.
+    init() { self.init(metric: "calories", title: "Calories", icon: "flame.fill") }
+    init(metric: String, title: String, icon: String) {
+        self.metric = metric; self.title = title; self.icon = icon
+    }
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.ams.herculex.watch." + metric, provider: HerculexTimeline()) { entry in
             HerculexWidgetView(entry: entry, metric: metric, title: title, icon: icon)
