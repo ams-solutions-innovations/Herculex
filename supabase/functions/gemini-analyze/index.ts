@@ -98,6 +98,7 @@ type GeminiRequest = {
   kind?: GeminiKind;
   text?: string;
   mealKey?: string;
+  mealSlots?: { key: string; label: string }[];
   image?: GeminiImage;
   images?: GeminiImage[];
   currentImages?: GeminiImage[];
@@ -705,14 +706,16 @@ export async function handleRequest(req: Request): Promise<Response> {
       }
 
       case "rambler_food": {
-        const text = payload.text?.trim() || payload.userNote?.trim();
-        if (!text) {
-          return json({ error: "Text description of food is required." }, 400);
-        }
+        const text = payload.text?.trim() || payload.userNote?.trim() || "";
+        const photos = validateImages(payload.images ?? [], maxFoodPhotos);
+        if ("error" in photos) return json({ error: photos.error }, 400);
         const { result, modelVersion } = await generateJson({
           budget,
-          images: [],
-          promptText: ramblerFoodPrompt(text, payload.mealKey),
+          images: photos.images,
+          promptText: ramblerFoodPrompt(text, payload.mealKey, {
+            photoCount: photos.images.length,
+            mealSlots: payload.mealSlots,
+          }),
           temperature: 0.1,
         });
         return json({ result, provenance: { modelVersion } });
@@ -869,9 +872,10 @@ function missingInputError(payload: GeminiRequest): string | null {
     case "barcode_product":
       return filled(payload.barcode) ? null : "Barcode is required.";
     case "rambler_food":
-      return filled(payload.text) || filled(payload.userNote)
+      return filled(payload.text) || filled(payload.userNote) ||
+          (Array.isArray(payload.images) && payload.images.length > 0)
         ? null
-        : "Text description of food is required.";
+        : "Describe the food or add a photo.";
     case "program_brief":
       return payload.profileInputs && typeof payload.profileInputs === "object"
         ? null
@@ -944,6 +948,11 @@ export function validateRequestImages(payload: GeminiRequest): string | null {
       const photos = listOrSingle(payload.images, payload.image);
       if (photos.length === 0) return "Image is required.";
       return check(photos, maxFoodPhotos);
+    }
+    case "rambler_food": {
+      // Photos are optional here: the meal can be described in words only.
+      if (!payload.images || payload.images.length === 0) return null;
+      return check(payload.images, maxFoodPhotos);
     }
     case "workout_plan_photo": {
       // Screenshots only ever come as a list; there is no legacy single field.

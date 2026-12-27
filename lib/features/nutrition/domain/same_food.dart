@@ -14,9 +14,12 @@ const _macroToleranceG = 1.0;
 const _kcalTolerance = 3.0;
 const _kcalToleranceShare = 0.05;
 
-/// The words that tell [food] from others, without case, accents and filler.
-Set<String> _distinctWords(FoodData food) {
-  final text = '${food.name} ${food.brand ?? ''}'
+Set<String> _distinctWords(FoodData food) =>
+    distinctFoodWords('${food.name} ${food.brand ?? ''}');
+
+/// The words that tell one food from others, without case, accents and filler.
+Set<String> distinctFoodWords(String words) {
+  final text = words
       .toLowerCase()
       .replaceAll(RegExp('[čć]'), 'c')
       .replaceAll('š', 's')

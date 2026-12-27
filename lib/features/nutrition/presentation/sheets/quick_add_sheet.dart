@@ -78,7 +78,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
           : '',
     );
     _proteinCtrl = TextEditingController(
-      text: existing?.snapshotProteinG != null && existing!.snapshotProteinG! > 0
+      text:
+          existing?.snapshotProteinG != null && existing!.snapshotProteinG! > 0
           ? _formatNum(existing.snapshotProteinG!)
           : '',
     );
@@ -185,210 +186,208 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final slots = ref.watch(mealSlotsProvider);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        decoration: BoxDecoration(
-          color:
-              theme.bottomSheetTheme.backgroundColor ?? hx.surfaceContainerLowest,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+    // The keyboard inset goes inside the painted box, so nothing shows through
+    // around the keyboard.
+    return Container(
+      decoration: BoxDecoration(
+        color:
+            theme.bottomSheetTheme.backgroundColor ?? hx.surfaceContainerLowest,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                SizedBox(height: HxSpace.x4),
-                Row(
-                  children: [
-                    Icon(
-                      _isFullDay ? Icons.today_rounded : Icons.bolt_rounded,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isFullDay
-                                ? 'Quick Add · Full Day'
-                                : 'Quick Add Food',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+              ),
+              SizedBox(height: HxSpace.x4),
+              Row(
+                children: [
+                  Icon(
+                    _isFullDay ? Icons.today_rounded : Icons.bolt_rounded,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isFullDay
+                              ? 'Quick Add · Full Day'
+                              : 'Quick Add Food',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
-                          Text(
-                            _isFullDay
-                                ? 'Roughly estimate full-day calories & protein'
-                                : 'Log just calories & protein',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: hx.secondary,
-                            ),
+                        ),
+                        Text(
+                          _isFullDay
+                              ? 'Roughly estimate full-day calories & protein'
+                              : 'Log just calories & protein',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hx.secondary,
                           ),
-                        ],
-                      ),
-                    ),
-                    if (_isEditing)
-                      IconButton(
-                        onPressed: _saving ? null : _delete,
-                        icon: Icon(
-                          Icons.delete_outline,
-                          color: theme.colorScheme.error,
                         ),
-                        tooltip: 'Delete entry',
-                      ),
-                  ],
-                ),
-                SizedBox(height: HxSpace.x4),
-
-                // Mode selector: Meal Quick Add vs Full Day Estimate
-                Row(
-                  children: [
-                    HxTextPill(
-                      label: 'Single Meal',
-                      selected: !_isFullDay,
-                      onTap: () => setState(() => _isFullDay = false),
-                    ),
-                    const SizedBox(width: 8),
-                    HxTextPill(
-                      label: 'Full Day Estimate',
-                      selected: _isFullDay,
-                      onTap: () => setState(() => _isFullDay = true),
-                    ),
-                  ],
-                ),
-                SizedBox(height: HxSpace.x4),
-
-                // Calories & Protein inputs
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _kcalCtrl,
-                        autofocus: !_isEditing,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Calories (kcal)',
-                          hintText: 'e.g. 650',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) return null;
-                          if (_parsePositive(val) == null) {
-                            return 'Invalid number';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _proteinCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                        ],
-                        decoration: const InputDecoration(
-                          labelText: 'Protein (g)',
-                          hintText: 'e.g. 40',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) return null;
-                          if (_parsePositive(val) == null) {
-                            return 'Invalid number';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: HxSpace.x3),
-
-                // Optional label
-                TextFormField(
-                  controller: _nameCtrl,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: 'Label (optional)',
-                    hintText: _isFullDay ? 'Full Day Estimate' : 'Quick Add',
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-
-                // Meal slot selector (shown for single meal so user can pick slot)
-                if (!_isFullDay && slots.isNotEmpty) ...[
-                  SizedBox(height: HxSpace.x3),
-                  Text(
-                    'MEAL',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: hx.secondary,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final slot in slots)
-                        HxTextPill(
-                          label: slot.label,
-                          selected: _mealKey == slot.key,
-                          onTap: () => setState(() => _mealKey = slot.key),
-                        ),
-                    ],
+                  if (_isEditing)
+                    IconButton(
+                      onPressed: _saving ? null : _delete,
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: theme.colorScheme.error,
+                      ),
+                      tooltip: 'Delete entry',
+                    ),
+                ],
+              ),
+              SizedBox(height: HxSpace.x4),
+
+              // Mode selector: Meal Quick Add vs Full Day Estimate
+              Row(
+                children: [
+                  HxTextPill(
+                    label: 'Single Meal',
+                    selected: !_isFullDay,
+                    onTap: () => setState(() => _isFullDay = false),
+                  ),
+                  const SizedBox(width: 8),
+                  HxTextPill(
+                    label: 'Full Day Estimate',
+                    selected: _isFullDay,
+                    onTap: () => setState(() => _isFullDay = true),
                   ),
                 ],
-                SizedBox(height: HxSpace.x5),
+              ),
+              SizedBox(height: HxSpace.x4),
 
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(
-                      _isEditing
-                          ? 'Save Changes'
-                          : _isFullDay
-                          ? 'Log Full Day Estimate'
-                          : 'Quick Add',
+              // Calories & Protein inputs
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _kcalCtrl,
+                      autofocus: !_isEditing,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Calories (kcal)',
+                        hintText: 'e.g. 650',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) return null;
+                        if (_parsePositive(val) == null) {
+                          return 'Invalid number';
+                        }
+                        return null;
+                      },
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _proteinCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Protein (g)',
+                        hintText: 'e.g. 40',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) return null;
+                        if (_parsePositive(val) == null) {
+                          return 'Invalid number';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: HxSpace.x3),
+
+              // Optional label
+              TextFormField(
+                controller: _nameCtrl,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Label (optional)',
+                  hintText: _isFullDay ? 'Full Day Estimate' : 'Quick Add',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+
+              // Meal slot selector (shown for single meal so user can pick slot)
+              if (!_isFullDay && slots.isNotEmpty) ...[
+                SizedBox(height: HxSpace.x3),
+                Text(
+                  'MEAL',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: hx.secondary,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final slot in slots)
+                      HxTextPill(
+                        label: slot.label,
+                        selected: _mealKey == slot.key,
+                        onTap: () => setState(() => _mealKey = slot.key),
+                      ),
+                  ],
                 ),
               ],
-            ),
+              SizedBox(height: HxSpace.x5),
+
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _saving ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: Text(
+                    _isEditing
+                        ? 'Save Changes'
+                        : _isFullDay
+                        ? 'Log Full Day Estimate'
+                        : 'Quick Add',
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 }
-

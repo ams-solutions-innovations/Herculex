@@ -618,9 +618,27 @@ Return ONLY a JSON object, written in clear, natural English, with exactly this 
 export function ramblerFoodPrompt(
   text: string,
   preferredMealKey?: string,
+  { photoCount = 0, mealSlots }: {
+    photoCount?: number;
+    mealSlots?: { key: string; label: string }[];
+  } = {},
 ): string {
+  // The member can rename and add meals, so the app sends its own list.
+  const slots = (mealSlots ?? [])
+    .filter((s) => typeof s?.key === "string" && typeof s?.label === "string")
+    .slice(0, 12)
+    .map((s) => ({ key: s.key.slice(0, 40), label: s.label.slice(0, 40) }));
+  const mealList = slots.length > 0
+    ? slots.map((s) => `"${s.key}" (${s.label})`).join(", ")
+    : `"breakfast", "lunch", "dinner", "snack"`;
   const mealContext = preferredMealKey
     ? `Preferred or current meal slot: "${preferredMealKey}"`
+    : "";
+  const photoContext = photoCount > 0
+    ? `The user attached ${photoCount} photo(s) of this food: plates, packages or nutrition labels.
+- Identify the foods in the photos. When a nutrition label is readable, use its values.
+- The user's words override the photos, above all about how much was eaten ("I only ate half", "about 80 g").
+- Do not list a food twice because it is both in a photo and in the text.`
     : "";
   return `
 You are an expert nutritionist and meal analyzer for the Herculex fitness & nutrition app.
@@ -629,6 +647,8 @@ The user described what they ate or drank, either spoken (speech-to-text) or typ
 User input:
 "${text}"
 ${mealContext}
+${photoContext}
+Meal slots: ${mealList}
 
 Analyze the food items described and extract each individual food component with realistic nutritional values (per 100g and estimated serving portion).
 
@@ -637,8 +657,8 @@ Rules:
 2. If quantities are specified (e.g. "200g", "2 pieces", "skleda", "1 žlica", "2 jajci"), estimate the portion in grams and specify portionAmount + portionUnit.
 3. If no quantity is specified, provide a typical realistic single serving (e.g., 1 banana = 120g, 1 slice bread = 40g, 1 egg = 55g, coffee with milk = 200ml, 1 steak = 200g).
 4. Provide accurate macronutrient values per 100g (kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g, fiberPer100g).
-5. Infer the most likely meal slot ('breakfast', 'lunch', 'dinner', 'snack') if not already clear.
-6. Provide names in the language used by the user (prefer Slovenian if user spoke Slovenian, English if English).
+5. Give every item a "mealKey" from the meal slots above. When the user names meals ("for breakfast ..., for dinner ..."), put each food in the meal they said. Food with no meal named goes to the preferred slot.
+6. Provide names in the language used by the user (prefer Slovenian if user spoke Slovenian, English if English). Keep brand and product names as the user said them.
 
 Return ONLY a JSON object:
 {
@@ -646,6 +666,7 @@ Return ONLY a JSON object:
   "summary": "Kratek povzetek obroka v slovenščini ali angleščini",
   "items": [
     {
+      "mealKey": "breakfast",
       "name": "Pečene piščančje prsi",
       "servingGrams": 200.0,
       "portionAmount": 200.0,

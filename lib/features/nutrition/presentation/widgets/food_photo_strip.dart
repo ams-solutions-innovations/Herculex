@@ -13,6 +13,7 @@ class FoodPhotoStrip extends StatelessWidget {
     required this.onAdd,
     required this.onRemove,
     this.editable = true,
+    this.canRemoveLast = false,
   });
 
   final List<File> photos;
@@ -21,6 +22,9 @@ class FoodPhotoStrip extends StatelessWidget {
 
   /// False while an analysis runs, so the photos cannot change under it.
   final bool editable;
+
+  /// True where a photo is optional, so even the only one can be removed.
+  final bool canRemoveLast;
 
   static const _height = 150.0;
 
@@ -41,7 +45,7 @@ class FoodPhotoStrip extends StatelessWidget {
                   child: _Thumb(
                     key: ValueKey('food-photo-$i'),
                     file: photos[i],
-                    onRemove: editable && photos.length > 1
+                    onRemove: editable && (canRemoveLast || photos.length > 1)
                         ? () => onRemove(i)
                         : null,
                   ),

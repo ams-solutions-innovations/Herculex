@@ -54,3 +54,14 @@ abstract interface class WorkoutPhotosBackend {
     String? userNote,
   });
 }
+
+/// Reads a described and/or photographed meal into foods, each with the meal
+/// it belongs to. A draft the user reviews: the AI never writes to the diary.
+abstract interface class RamblerMealBackend {
+  Future<Map<String, dynamic>> analyzeRamblerMeal({
+    required String text,
+    required List<AiPhoto> photos,
+    required List<({String key, String label})> mealSlots,
+    String? preferredMealKey,
+  });
+}

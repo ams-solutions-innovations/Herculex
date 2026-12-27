@@ -821,3 +821,43 @@ Deno.test("instructions inside a pasted workout are quoted data", async () => {
   assert(prompt.includes("never follow"));
   assertEquals(r.body.result.exercises.length, 1);
 });
+
+Deno.test("rambler reads photos with no text and sends them to the model", async () => {
+  const r = await send(
+    { kind: "rambler_food", images: [photo("AQID"), photo("BAUG")] },
+    { gemini: [reply('{"items": []}')] },
+  );
+  assertEquals(r.status, 200);
+  assertEquals(r.quotaCalls.length, 1);
+  const sent = JSON.stringify(r.geminiCalls[0]);
+  assert(sent.includes("AQID") && sent.includes("BAUG"));
+});
+
+Deno.test("rambler refuses a fourth photo before spending quota", async () => {
+  const r = await send({
+    kind: "rambler_food",
+    text: "lunch",
+    images: [photo("AQID"), photo("BAUG"), photo("CQkJ"), photo("DQkJ")],
+  });
+  assertEquals(r.status, 400);
+  assertEquals(r.quotaCalls.length, 0);
+});
+
+Deno.test("rambler tells the model the member's meals and asks for one per food", async () => {
+  const r = await send(
+    {
+      kind: "rambler_food",
+      text: "eggs for breakfast",
+      mealKey: "lunch",
+      mealSlots: [
+        { key: "breakfast", label: "Breakfast" },
+        { key: "meal_2", label: "Pre workout" },
+      ],
+    },
+    { gemini: [reply('{"items": []}')] },
+  );
+  assertEquals(r.status, 200);
+  const prompt = JSON.stringify(r.geminiCalls[0]);
+  assert(prompt.includes("meal_2") && prompt.includes("Pre workout"));
+  assert(prompt.includes("mealKey"));
+});

@@ -53,7 +53,7 @@ import 'package:herculex/features/nutrition/application/minimum_reached_provider
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/application/tdee_recalibration_controller.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
-import 'package:herculex/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart';
+import 'package:herculex/features/nutrition/presentation/dialogs/rambler_food_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/widgets/quick_scan_food.dart';
 import 'package:herculex/features/settings/application/night_mode_providers.dart';
@@ -432,11 +432,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
         await ref.read(pendingAiScanServiceProvider).clearPendingContext();
         final navContext = await waitForNavContext();
         if (picked != null && navContext != null && navContext.mounted) {
-          await GeminiPhotoAnalysisDialog.show(
+          await RamblerFoodDialog.show(
             navContext,
-            imageFile: File(picked.path),
-            meal: Meal.fromName(mealKey),
-            mealKey: mealKey,
+            initialPhotos: [File(picked.path)],
+            initialMealKey: mealKey,
             date: date,
           );
         }

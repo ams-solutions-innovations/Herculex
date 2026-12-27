@@ -6,12 +6,19 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
+import 'package:herculex/features/nutrition/presentation/dialogs/rambler_food_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/views/nutrition_view.dart';
 import 'package:herculex/features/profile/domain/profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_clock.dart';
+
 void main() {
   late SharedPreferences prefs;
+
+  // Today at seven in the evening, so the header still reads "Today".
+  final today = DateTime.now();
+  final evening = DateTime(today.year, today.month, today.day, 19);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -22,6 +29,7 @@ void main() {
     return ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        clockProvider.overrideWithValue(FakeClock(evening)),
         dailyTotalsProvider.overrideWith(
           (ref, arg) => Stream.value(DailyTotals.empty),
         ),
@@ -88,5 +96,27 @@ void main() {
     expect(find.text('WEEKLY OVERVIEW'), findsNothing);
     expect(find.text('ENERGY & METABOLISM'), findsNothing);
     expect(find.text('CARB CYCLING'), findsNothing);
+  });
+
+  testWidgets('the Nutrition screen opens Rambler for the meal of the hour', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildTestWidget(size: const Size(400, 1600)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Rambler'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    final dialog = tester.widget<RamblerFoodDialog>(
+      find.byType(RamblerFoodDialog),
+    );
+    expect(dialog.initialMealKey, 'dinner');
   });
 }

@@ -40,6 +40,7 @@ class SupabaseGeminiBackend
     implements
         GeminiBackend,
         FoodPhotosBackend,
+        RamblerMealBackend,
         WorkoutPhotosBackend,
         WorkoutTextBackend,
         PhysiqueCheckInBackend,
@@ -261,6 +262,26 @@ class SupabaseGeminiBackend
       'kind': 'rambler_food',
       'text': text,
       'mealKey': preferredMealKey,
+    });
+    return _resultMap(data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> analyzeRamblerMeal({
+    required String text,
+    required List<AiPhoto> photos,
+    required List<({String key, String label})> mealSlots,
+    String? preferredMealKey,
+  }) async {
+    final data = await _invoke({
+      'kind': 'rambler_food',
+      'text': text,
+      'mealKey': preferredMealKey,
+      'mealSlots': [
+        for (final s in mealSlots) {'key': s.key, 'label': s.label},
+      ],
+      if (photos.isNotEmpty)
+        'images': [for (final p in photos) _imagePayload(p.bytes, p.mimeType)],
     });
     return _resultMap(data);
   }

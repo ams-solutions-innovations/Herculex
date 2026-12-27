@@ -105,6 +105,18 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
         ? _currentAmount.round()
         : (_currentAmount * 10).round();
 
+    // Opened to type: select the old amount so the first digit replaces it.
+    // After the frame, because the screen behind listens to this controller.
+    if (_isKeypadMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.quantityController.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: widget.quantityController.text.length,
+        );
+      });
+    }
+
     _entranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),

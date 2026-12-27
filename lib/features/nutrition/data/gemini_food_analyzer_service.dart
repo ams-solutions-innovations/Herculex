@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/features/nutrition/domain/food_photo_merge.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/nutrition_label.dart';
+import 'package:herculex/services/ai/ai_backends.dart';
 import 'package:herculex/services/ai/gemini_backend_service.dart';
 
 class GeminiFoodAnalysisResult {
@@ -162,7 +163,11 @@ class RamblerFoodItem {
   double? fiberPer100g;
   double confidence;
 
+  /// The meal the description put this food in, when the server says.
+  final String? mealKey;
+
   RamblerFoodItem({
+    this.mealKey,
     required this.name,
     required this.servingGrams,
     required this.portionAmount,
@@ -213,6 +218,7 @@ class RamblerFoodItem {
   factory RamblerFoodItem.fromJson(Map<String, dynamic> json) {
     final servingGrams = (json['servingGrams'] as num?)?.toDouble() ?? 100.0;
     return RamblerFoodItem(
+      mealKey: json['mealKey'] as String?,
       name: json['name'] as String? ?? 'Food item',
       servingGrams: servingGrams,
       portionAmount:
@@ -416,6 +422,33 @@ class GeminiFoodAnalyzerService {
     final parsedMap = await _backend.analyzeRamblerText(
       text: text,
       preferredMealKey: preferredMealKey,
+    );
+    return RamblerFoodResult.fromJson(parsedMap);
+  }
+
+  /// The Rambler's full request: words, up to [maxFoodPhotos] photos and the
+  /// member's meals.
+  Future<RamblerFoodResult> analyzeRamblerMeal({
+    required String text,
+    required List<File> imageFiles,
+    required List<({String key, String label})> mealSlots,
+    String? preferredMealKey,
+  }) async {
+    final backend = _backend;
+    if (backend is! RamblerMealBackend) {
+      if (imageFiles.isNotEmpty) {
+        throw Exception('Photos are not available here. Describe the meal.');
+      }
+      return analyzeRamblerText(text: text, preferredMealKey: preferredMealKey);
+    }
+    final parsedMap = await (backend as RamblerMealBackend).analyzeRamblerMeal(
+      text: text,
+      preferredMealKey: preferredMealKey,
+      mealSlots: mealSlots,
+      photos: [
+        for (final file in imageFiles.take(maxFoodPhotos))
+          (bytes: await file.readAsBytes(), mimeType: _mimeType(file.path)),
+      ],
     );
     return RamblerFoodResult.fromJson(parsedMap);
   }
