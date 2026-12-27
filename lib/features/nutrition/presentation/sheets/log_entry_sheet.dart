@@ -43,6 +43,12 @@ class LogEntrySheet extends ConsumerStatefulWidget {
   final int? recipeId;
   final VoidCallback? onIngredientDelete;
 
+  /// Open the amount keypad straight away, for the food list's plus button.
+  final bool askAmount;
+
+  /// The bar that holds the save button at the bottom of the screen.
+  static const Key actionBarKey = ValueKey('log_entry_action_bar');
+
   const LogEntrySheet._({
     this.existingEntry,
     this.food,
@@ -54,6 +60,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
     this.existingIngredient,
     this.recipeId,
     this.onIngredientDelete,
+    this.askAmount = false,
   });
 
   static Future<bool?> forFood(
@@ -61,6 +68,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
     required FoodData food,
     required DateTime date,
     required String initialMealKey,
+    bool askAmount = false,
   }) {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -68,6 +76,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
           food: food,
           date: date,
           initialMealKey: initialMealKey,
+          askAmount: askAmount,
         ),
       ),
     );
@@ -78,6 +87,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
     required RecipeData recipe,
     required DateTime date,
     required String initialMealKey,
+    bool askAmount = false,
   }) {
     return Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -85,6 +95,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
           recipe: recipe,
           date: date,
           initialMealKey: initialMealKey,
+          askAmount: askAmount,
         ),
       ),
     );
@@ -117,6 +128,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
     RecipeIngredientData? existingIngredient,
     int? recipeId,
     VoidCallback? onIngredientDelete,
+    bool askAmount = false,
   }) {
     return Navigator.of(context).push<double>(
       MaterialPageRoute(
@@ -129,6 +141,7 @@ class LogEntrySheet extends ConsumerStatefulWidget {
           existingIngredient: existingIngredient,
           recipeId: recipeId,
           onIngredientDelete: onIngredientDelete,
+          askAmount: askAmount,
         ),
       ),
     );
@@ -221,6 +234,18 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
             : '1',
       );
       _selectedUnit = _defaultUnit;
+    }
+    if (widget.askAmount) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final food = _food;
+        _showServingSizePicker(
+          context,
+          food != null,
+          food == null ? const ['servings'] : FoodPortion.availableUnits(food),
+          keypad: true,
+        );
+      });
     }
   }
 
@@ -748,8 +773,9 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
   void _showServingSizePicker(
     BuildContext context,
     bool isFood,
-    List<String> availableUnits,
-  ) async {
+    List<String> availableUnits, {
+    bool keypad = false,
+  }) async {
     Haptics.selection();
     final foodTitle =
         _food?.name ?? _recipe?.name ?? widget.existingEntry?.snapshotName;
@@ -760,6 +786,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
       selectedUnit: _selectedUnit,
       availableUnits: availableUnits,
       foodTitle: foodTitle,
+      initialKeypadMode: keypad,
       onUnitSelected: (u) {
         _switchFoodUnit(u);
       },
@@ -1029,19 +1056,27 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
           ),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: Transform.translate(
-        offset: const Offset(0, -12),
-        child: SizedBox(
-          width: MediaQuery.sizeOf(context).width - 32,
-          child: PremiumButton(
-            text: buttonText,
-            onTap: _saving ? () {} : _save,
+      bottomNavigationBar: Material(
+        key: LogEntrySheet.actionBarKey,
+        color: context.hx.surfaceContainer,
+        shape: Border(
+          top: BorderSide(
+            color: context.hx.outlineVariant.withValues(alpha: 0.3),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: PremiumButton(
+              text: buttonText,
+              onTap: _saving ? () {} : _save,
+            ),
           ),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
           // ── Food Title & Subtitle ─────────────────────────────────────────
           Column(

@@ -12,7 +12,6 @@ import 'package:herculex/design_system/components/hx_picker.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/fasting/presentation/fasting_food_log_dialog.dart';
 import 'package:herculex/features/nutrition/application/meal_slots_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
@@ -127,12 +126,13 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
     ];
   }
 
-  Future<void> _logFood(FoodData f) async {
+  Future<void> _logFood(FoodData f, {bool askAmount = false}) async {
     if (_isRecipeMode) {
       final grams = await LogEntrySheet.forIngredient(
         context,
         food: f,
         recipeId: widget.recipeId,
+        askAmount: askAmount,
       );
       if (grams != null && mounted) {
         ref.invalidate(recipeIngredientsProvider(widget.recipeId!));
@@ -144,48 +144,11 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
       food: f,
       date: _effectiveDate,
       initialMealKey: _activeMealKey,
+      askAmount: askAmount,
     );
   }
 
-  Future<void> _quickLogFood(FoodData f) async {
-    if (_isRecipeMode) {
-      Haptics.success();
-      final repo = ref.read(nutritionRepositoryProvider);
-      final amount = FoodPortion.defaultAmount(f);
-      final unit = FoodPortion.defaultUnit(f);
-      final grams = FoodPortion.massForAmount(f, amount, unit) ?? 100.0;
-      await repo.addIngredient(
-        recipeId: widget.recipeId!,
-        foodId: f.id,
-        grams: grams,
-      );
-      ref.invalidate(recipeIngredientsProvider(widget.recipeId!));
-      if (mounted) {
-        AppNotice.show(
-          context,
-          'Added ${f.name} (${grams.round()}g) to recipe',
-          kind: AppNoticeKind.success,
-        );
-      }
-      return;
-    }
-    final proceed = await confirmEndFastOnFoodLog(context, ref);
-    if (!proceed || !mounted) return;
-
-    Haptics.success();
-    final repo = ref.read(nutritionRepositoryProvider);
-    final amount = FoodPortion.defaultAmount(f);
-    final unit = FoodPortion.defaultUnit(f);
-    await repo.logFood(
-      date: _effectiveDate,
-      mealKey: _activeMealKey,
-      foodId: f.id,
-      portionAmount: amount,
-      portionUnit: unit,
-    );
-  }
-
-  Future<void> _logRecipe(RecipeData r) async {
+  Future<void> _logRecipe(RecipeData r, {bool askAmount = false}) async {
     if (_isRecipeMode) {
       final ingredients = await ref.read(
         recipeIngredientsProvider(r.id).future,
@@ -220,23 +183,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
       recipe: r,
       date: _effectiveDate,
       initialMealKey: _activeMealKey,
-    );
-  }
-
-  Future<void> _quickLogRecipe(RecipeData r) async {
-    if (_isRecipeMode) {
-      return _logRecipe(r);
-    }
-    final proceed = await confirmEndFastOnFoodLog(context, ref);
-    if (!proceed || !mounted) return;
-
-    Haptics.success();
-    final repo = ref.read(nutritionRepositoryProvider);
-    await repo.logRecipe(
-      date: _effectiveDate,
-      mealKey: _activeMealKey,
-      recipeId: r.id,
-      servings: 1.0,
+      askAmount: askAmount,
     );
   }
 
@@ -766,16 +713,18 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: IconButton(
+                  padding: EdgeInsets.zero,
                   icon: Container(
-                    padding: const EdgeInsets.all(6),
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: hx.primary.withValues(alpha: 0.15),
+                      color: hx.primary,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.camera_alt_outlined,
-                      size: 18,
-                      color: hx.primary,
+                      Icons.photo_camera_rounded,
+                      size: 24,
+                      color: hx.onPrimary,
                     ),
                   ),
                   onPressed: _takePhotoAndAnalyze,
@@ -908,7 +857,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             itemBuilder: (_, i) => _FoodTile(
               food: sortedList[i],
               onTap: () => _logFood(sortedList[i]),
-              onQuickAdd: () => _quickLogFood(sortedList[i]),
+              onQuickAdd: () => _logFood(sortedList[i], askAmount: true),
             ),
           );
         },
@@ -1007,7 +956,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             _FoodTile(
               food: food,
               onTap: () => _logFood(food),
-              onQuickAdd: () => _quickLogFood(food),
+              onQuickAdd: () => _logFood(food, askAmount: true),
             ),
         ],
       );
@@ -1034,7 +983,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             _FoodTile(
               food: food,
               onTap: () => _logFood(food),
-              onQuickAdd: () => _quickLogFood(food),
+              onQuickAdd: () => _logFood(food, askAmount: true),
             ),
           const SizedBox(height: 8),
         ],
@@ -1051,7 +1000,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
             _FoodTile(
               food: food,
               onTap: () => _logFood(food),
-              onQuickAdd: () => _quickLogFood(food),
+              onQuickAdd: () => _logFood(food, askAmount: true),
             ),
         ],
       ],
@@ -1276,7 +1225,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                   _RecipeTile(
                     recipe: r,
                     onTap: () => _logRecipe(r),
-                    onQuickAdd: () => _quickLogRecipe(r),
+                    onQuickAdd: () => _logRecipe(r, askAmount: true),
                   ),
               ],
             );
@@ -1338,7 +1287,7 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
                   _FoodTile(
                     food: f,
                     onTap: () => _logFood(f),
-                    onQuickAdd: () => _quickLogFood(f),
+                    onQuickAdd: () => _logFood(f, askAmount: true),
                   ),
               ],
             );
@@ -1410,7 +1359,7 @@ class _ActionCard extends StatelessWidget {
 
 enum _FoodTileAction { editOriginalFood, scanNutritionAi, logFood }
 
-// ─── Food List Tile with 3-Dots Menu & Circular Quick Add (+) Button ─────────
+// ─── Food List Tile with 3-Dots Menu & Circular Add (+) Button ─────────
 class _FoodTile extends ConsumerWidget {
   final FoodData food;
   final VoidCallback onTap;
@@ -1553,7 +1502,7 @@ class _FoodTile extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(width: 4),
-                  // Animated Quick Add (+) Button
+                  // Add (+) Button
                   _QuickAddButton(onTap: onQuickAdd),
                 ],
               ),
@@ -1565,7 +1514,7 @@ class _FoodTile extends ConsumerWidget {
   }
 }
 
-// ─── Recipe List Tile with Circular Quick Add (+) Button ──────────────────────
+// ─── Recipe List Tile with Circular Add (+) Button ──────────────────────
 class _RecipeTile extends StatelessWidget {
   final RecipeData recipe;
   final VoidCallback onTap;
@@ -1631,7 +1580,7 @@ class _RecipeTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // Animated Quick Add (+) Button
+              // Add (+) Button
               _QuickAddButton(onTap: onQuickAdd),
             ],
           ),
@@ -1641,120 +1590,25 @@ class _RecipeTile extends StatelessWidget {
   }
 }
 
-// ─── Interactive Quick Add (+) Animated Feedback Button ──────────────────────
-class _QuickAddButton extends StatefulWidget {
+// ─── Add (+) Button: opens the amount keypad ─────────────────────────────────
+class _QuickAddButton extends StatelessWidget {
   final VoidCallback onTap;
 
   const _QuickAddButton({required this.onTap});
 
   @override
-  State<_QuickAddButton> createState() => _QuickAddButtonState();
-}
-
-class _QuickAddButtonState extends State<_QuickAddButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _animCtrl;
-  late final Animation<double> _scaleAnim;
-  bool _isSuccess = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _animCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 320),
-    );
-    _scaleAnim = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 1.0,
-          end: 0.75,
-        ).chain(CurveTween(curve: Curves.easeInOut)),
-        weight: 30,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 0.75,
-          end: 1.25,
-        ).chain(CurveTween(curve: Curves.easeOutBack)),
-        weight: 45,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(
-          begin: 1.25,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 25,
-      ),
-    ]).animate(_animCtrl);
-  }
-
-  @override
-  void dispose() {
-    _animCtrl.dispose();
-    super.dispose();
-  }
-
-  void _handleTap() {
-    widget.onTap();
-    setState(() => _isSuccess = true);
-    _animCtrl.forward(from: 0.0);
-
-    Future.delayed(const Duration(milliseconds: 1100), () {
-      if (mounted) {
-        setState(() => _isSuccess = false);
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: _handleTap,
+      onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedBuilder(
-        animation: _scaleAnim,
-        builder: (context, child) =>
-            Transform.scale(scale: _scaleAnim.value, child: child),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeInOut,
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: _isSuccess
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-            boxShadow: _isSuccess
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.45),
-                      blurRadius: 8,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : null,
-          ),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            transitionBuilder: (child, animation) =>
-                ScaleTransition(scale: animation, child: child),
-            child: _isSuccess
-                ? Icon(
-                    Icons.check_rounded,
-                    key: ValueKey('check'),
-                    color: context.hxSwap(Colors.white, (hx) => hx.onPrimary),
-                    size: 20,
-                  )
-                : Icon(
-                    Icons.add_rounded,
-                    key: const ValueKey('add'),
-                    color: AppColors.primary,
-                    size: 20,
-                  ),
-          ),
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
         ),
+        child: Icon(Icons.add_rounded, color: AppColors.primary, size: 20),
       ),
     );
   }
