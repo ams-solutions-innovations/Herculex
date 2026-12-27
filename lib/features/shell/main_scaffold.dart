@@ -15,7 +15,7 @@ import 'package:herculex/features/dashboard/application/dashboard_providers.dart
 import 'package:herculex/features/dashboard/presentation/dashboard_view.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
-import 'package:herculex/features/nutrition/presentation/dialogs/gemini_photo_analysis_dialog.dart';
+import 'package:herculex/features/nutrition/presentation/dialogs/rambler_food_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/dialogs/label_capture_dialog.dart';
 import 'package:herculex/features/nutrition/presentation/views/nutrition_view.dart';
 import 'package:herculex/features/physique/application/physique_capture_providers.dart';
@@ -141,11 +141,10 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
               : DateTime.now();
           final dateOnly = DateTime(date.year, date.month, date.day);
           if (!mounted) return;
-          await GeminiPhotoAnalysisDialog.show(
+          await RamblerFoodDialog.show(
             context,
-            imageFile: file,
-            meal: Meal.fromName(mealKey),
-            mealKey: mealKey,
+            initialPhotos: [file],
+            initialMealKey: mealKey,
             date: dateOnly,
           );
           break;

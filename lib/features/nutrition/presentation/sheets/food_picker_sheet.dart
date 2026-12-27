@@ -210,9 +210,9 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
     Navigator.of(context).pop();
     if (food == null) {
       final created = await resolveUnknownBarcode(context, ref, code);
-      if (created != null) _logFood(created);
+      if (created != null) _logFood(created, askAmount: true);
     } else {
-      _logFood(food);
+      _logFood(food, askAmount: true);
     }
   }
 
@@ -351,6 +351,14 @@ class _FoodPickerSheetState extends ConsumerState<FoodPickerSheet>
         mealKey: _activeMealKey,
         date: _effectiveDate,
         recipeId: widget.recipeId,
+      );
+    } else if (!_isRecipeMode) {
+      if (!mounted) return;
+      logged = await RamblerFoodDialog.show(
+        context,
+        date: _effectiveDate,
+        initialMealKey: _activeMealKey,
+        initialPhotos: [File(picked.path)],
       );
     } else {
       if (!mounted) return;

@@ -81,5 +81,6 @@ Future<void> scanAndLogFood(BuildContext context, WidgetRef ref) async {
     food: food,
     date: DateUtils.dateOnly(DateTime.now()),
     initialMealKey: mealKey,
+    askAmount: true,
   );
 }

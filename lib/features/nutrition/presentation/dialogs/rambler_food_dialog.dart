@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
@@ -10,26 +12,43 @@ import 'package:herculex/features/nutrition/application/meal_slots_provider.dart
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/gemini_food_analyzer_service.dart';
 import 'package:herculex/features/nutrition/data/speech_to_text_service.dart';
+import 'package:herculex/features/nutrition/domain/food_photo_merge.dart';
 import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal_slots.dart';
+import 'package:herculex/features/nutrition/domain/rambler_draft.dart';
+import 'package:herculex/features/nutrition/presentation/widgets/food_photo_strip.dart';
+import 'package:herculex/services/platform/image_pick_guard.dart';
+import 'package:image_picker/image_picker.dart';
 
 class RamblerFoodDialog extends ConsumerStatefulWidget {
   final DateTime date;
   final String? initialMealKey;
 
-  const RamblerFoodDialog({super.key, required this.date, this.initialMealKey});
+  /// Photos taken before opening, such as from the food search camera.
+  final List<File> initialPhotos;
+
+  const RamblerFoodDialog({
+    super.key,
+    required this.date,
+    this.initialMealKey,
+    this.initialPhotos = const [],
+  });
 
   static Future<bool?> show(
     BuildContext context, {
     required DateTime date,
     String? initialMealKey,
+    List<File> initialPhotos = const [],
   }) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          RamblerFoodDialog(date: date, initialMealKey: initialMealKey),
+      builder: (_) => RamblerFoodDialog(
+        date: date,
+        initialMealKey: initialMealKey,
+        initialPhotos: initialPhotos,
+      ),
     );
   }
 
@@ -47,7 +66,8 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
   bool _isSaving = false;
   String? _error;
   RamblerFoodResult? _result;
-  List<RamblerFoodItem> _editableItems = [];
+  List<RamblerDraft> _drafts = [];
+  late final List<File> _photos = List.of(widget.initialPhotos);
 
   late AnimationController _pulseCtrl;
   late Animation<double> _pulseAnim;
@@ -114,10 +134,46 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
     }
   }
 
+  Future<void> _addPhoto() async {
+    final notices = AppNotice.of(context);
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    final picked = await pickOrExplain(
+      notices,
+      () => ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      ),
+    );
+    if (picked == null || !mounted || !canAddFoodPhoto(_photos.length)) return;
+    setState(() => _photos.add(File(picked.path)));
+  }
+
   Future<void> _analyzeWithGemini() async {
     final text = _textCtrl.text.trim();
-    if (text.isEmpty) {
-      setState(() => _error = 'Please enter or say what you ate.');
+    if (text.isEmpty && _photos.isEmpty) {
+      setState(() => _error = 'Say or type what you ate, or add a photo.');
       return;
     }
 
@@ -134,20 +190,37 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
 
     try {
       final analyzer = ref.read(geminiFoodAnalyzerServiceProvider);
-      final result = await analyzer.analyzeRamblerText(
+      final slots = ref.read(mealSlotsProvider);
+      final result = await analyzer.analyzeRamblerMeal(
         text: text,
+        imageFiles: List.of(_photos),
         preferredMealKey: _selectedMealKey,
+        mealSlots: [for (final s in slots) (key: s.key, label: s.label)],
       );
+
+      // An unknown meal from the model falls back to the one picked here.
+      String mealFor(String? key) {
+        for (final candidate in [key, result.suggestedMealKey]) {
+          if (slots.any((s) => s.key == candidate)) return candidate!;
+        }
+        return _selectedMealKey;
+      }
+
+      final repo = ref.read(nutritionRepositoryProvider);
+      final drafts = [
+        for (final item in result.items)
+          RamblerDraft(
+            item,
+            mealKey: mealFor(item.mealKey),
+            match: await repo.matchFoodByName(item.name),
+          ),
+      ];
 
       if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
         _result = result;
-        _editableItems = List.from(result.items);
-        if (result.suggestedMealKey != null &&
-            result.suggestedMealKey!.isNotEmpty) {
-          _selectedMealKey = result.suggestedMealKey!;
-        }
+        _drafts = drafts;
       });
       Haptics.success();
     } catch (e) {
@@ -161,7 +234,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
   }
 
   Future<void> _logAllItems() async {
-    if (_editableItems.isEmpty) return;
+    if (_drafts.isEmpty) return;
 
     final proceed = await confirmEndFastOnFoodLog(context, ref);
     if (!proceed || !mounted) return;
@@ -174,29 +247,34 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
     try {
       final repo = ref.read(nutritionRepositoryProvider);
 
-      for (final item in _editableItems) {
-        final food = await repo.findOrCreateRamblerFood(
-          name: item.name,
-          kcalPer100g: item.kcalPer100g,
-          proteinPer100g: item.proteinPer100g,
-          carbsPer100g: item.carbsPer100g,
-          fatPer100g: item.fatPer100g,
-          servingGrams: item.servingGrams,
-          servingAmount: item.portionAmount,
-          servingUnit: item.portionUnit,
-          servingLabel: FoodPortion.labelFor(
-            amount: item.portionAmount,
-            unit: item.portionUnit,
-            mass: item.servingGrams,
-          ),
-        );
+      for (final draft in _drafts) {
+        final item = draft.item;
+        final match = draft.useMatch ? draft.match : null;
+        final food =
+            match ??
+            await repo.findOrCreateRamblerFood(
+              name: item.name,
+              kcalPer100g: item.kcalPer100g,
+              proteinPer100g: item.proteinPer100g,
+              carbsPer100g: item.carbsPer100g,
+              fatPer100g: item.fatPer100g,
+              servingGrams: item.servingGrams,
+              servingAmount: item.portionAmount,
+              servingUnit: item.portionUnit,
+              servingLabel: FoodPortion.labelFor(
+                amount: item.portionAmount,
+                unit: item.portionUnit,
+                mass: item.servingGrams,
+              ),
+            );
+        final (amount, unit) = draft.portion;
 
         await repo.logFood(
           date: widget.date,
-          mealKey: _selectedMealKey,
+          mealKey: draft.mealKey,
           foodId: food.id,
-          portionAmount: item.portionAmount,
-          portionUnit: item.portionUnit,
+          portionAmount: amount,
+          portionUnit: unit,
         );
       }
 
@@ -215,16 +293,19 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
 
   void _addNewItem() {
     setState(() {
-      _editableItems.add(
-        RamblerFoodItem(
-          name: 'New food item',
-          servingGrams: 100,
-          portionAmount: 100,
-          portionUnit: 'g',
-          kcalPer100g: 100,
-          proteinPer100g: 5,
-          carbsPer100g: 10,
-          fatPer100g: 2,
+      _drafts.add(
+        RamblerDraft(
+          RamblerFoodItem(
+            name: 'New food item',
+            servingGrams: 100,
+            portionAmount: 100,
+            portionUnit: 'g',
+            kcalPer100g: 100,
+            proteinPer100g: 5,
+            carbsPer100g: 10,
+            fatPer100g: 2,
+          ),
+          mealKey: _selectedMealKey,
         ),
       );
     });
@@ -288,7 +369,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                           ),
                         ),
                         Text(
-                          'Say or type what you ate',
+                          'Say it, type it or add a photo',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: AppColors.secondary,
                           ),
@@ -312,7 +393,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
                   Text(
-                    'Meal Slot',
+                    _result == null ? 'Meal Slot' : 'Move all to',
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.secondary,
@@ -383,6 +464,12 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
     );
   }
 
+  /// Before the reading, the picked meal; after it, a meal only when every
+  /// food is in that one.
+  bool _isChipSelected(String key) => _drafts.isEmpty
+      ? _selectedMealKey == key
+      : _drafts.every((d) => d.mealKey == key);
+
   Widget _buildMealSlotChips(List<MealSlot> slots) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -393,16 +480,21 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 label: Text(slot.label),
-                selected: _selectedMealKey == slot.key,
+                selected: _isChipSelected(slot.key),
                 onSelected: (selected) {
                   if (selected) {
                     Haptics.selection();
-                    setState(() => _selectedMealKey = slot.key);
+                    setState(() {
+                      _selectedMealKey = slot.key;
+                      for (final draft in _drafts) {
+                        draft.mealKey = slot.key;
+                      }
+                    });
                   }
                 },
                 selectedColor: AppColors.primary,
                 labelStyle: TextStyle(
-                  color: _selectedMealKey == slot.key
+                  color: _isChipSelected(slot.key)
                       ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
                       : AppColors.onSurface,
                   fontWeight: FontWeight.w600,
@@ -582,6 +674,24 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        if (_photos.isEmpty)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _isAnalyzing ? null : _addPhoto,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: const Text('Add photo'),
+            ),
+          )
+        else
+          FoodPhotoStrip(
+            photos: _photos,
+            editable: !_isAnalyzing,
+            canRemoveLast: true,
+            onAdd: _addPhoto,
+            onRemove: (i) => setState(() => _photos.removeAt(i)),
+          ),
         const SizedBox(height: 20),
         Center(
           child: Column(
@@ -637,10 +747,11 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
   }
 
   Widget _buildResultsSection(ThemeData theme) {
-    final totalKcal = _editableItems.fold<double>(0, (s, i) => s + i.totalKcal);
-    final totalP = _editableItems.fold<double>(0, (s, i) => s + i.totalProtein);
-    final totalC = _editableItems.fold<double>(0, (s, i) => s + i.totalCarbs);
-    final totalF = _editableItems.fold<double>(0, (s, i) => s + i.totalFat);
+    final totalKcal = _drafts.fold<double>(0, (s, d) => s + d.kcal);
+    final totalP = _drafts.fold<double>(0, (s, d) => s + d.protein);
+    final totalC = _drafts.fold<double>(0, (s, d) => s + d.carbs);
+    final totalF = _drafts.fold<double>(0, (s, d) => s + d.fat);
+    final slots = ref.watch(mealSlotsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,10 +787,12 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Detected foods (${_editableItems.length})',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                'Detected foods (${_drafts.length})',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             TextButton.icon(
@@ -692,8 +805,22 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
         ),
         const SizedBox(height: 8),
 
-        for (int i = 0; i < _editableItems.length; i++)
-          _buildItemCard(_editableItems[i], i, theme),
+        for (final slot in slots)
+          if (_drafts.any((d) => d.mealKey == slot.key)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                slot.label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            for (final draft in _drafts)
+              if (draft.mealKey == slot.key)
+                _buildItemCard(draft, slots, theme),
+          ],
 
         const SizedBox(height: 16),
 
@@ -712,7 +839,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Total for this meal',
+                    'Total',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -759,7 +886,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
             onPressed: () {
               setState(() {
                 _result = null;
-                _editableItems = [];
+                _drafts = [];
                 _error = null;
               });
             },
@@ -769,8 +896,16 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
     );
   }
 
-  Widget _buildItemCard(RamblerFoodItem item, int index, ThemeData theme) {
+  Widget _buildItemCard(
+    RamblerDraft draft,
+    List<MealSlot> slots,
+    ThemeData theme,
+  ) {
+    final item = draft.item;
+    final match = draft.match;
     return Container(
+      // Follows the food when it moves to another meal.
+      key: ObjectKey(draft),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -787,7 +922,9 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
             children: [
               Expanded(
                 child: TextFormField(
-                  initialValue: item.name,
+                  key: ValueKey(draft.useMatch),
+                  initialValue: draft.useMatch ? match!.name : item.name,
+                  readOnly: draft.useMatch,
                   onChanged: (val) => item.name = val,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
@@ -805,17 +942,48 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   ),
                 ),
               ),
+              PopupMenuButton<String>(
+                tooltip: 'Move to another meal',
+                icon: const Icon(Icons.swap_vert, size: 18),
+                onSelected: (key) {
+                  Haptics.selection();
+                  setState(() => draft.mealKey = key);
+                },
+                itemBuilder: (_) => [
+                  for (final slot in slots)
+                    PopupMenuItem(value: slot.key, child: Text(slot.label)),
+                ],
+              ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, size: 18),
                 color: context.hxSwap(Colors.red.shade300, (hx) => hx.danger),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   Haptics.selection();
-                  setState(() => _editableItems.removeAt(index));
+                  setState(() => _drafts.remove(draft));
                 },
               ),
             ],
           ),
+          if (match != null)
+            InkWell(
+              onTap: () {
+                Haptics.selection();
+                setState(() => draft.useMatch = !draft.useMatch);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  draft.useMatch
+                      ? 'From your database · use the estimate instead'
+                      : 'Estimate · use "${match.name}" from your database',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
 
           Row(
@@ -837,7 +1005,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  item.portionText,
+                  draft.portionText,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -855,7 +1023,11 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
           ),
           const SizedBox(height: 10),
 
-          Row(
+          // Wraps on a narrow phone with large numbers.
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -864,7 +1036,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  '${item.totalKcal.round()} kcal',
+                  '${draft.kcal.round()} kcal',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -872,22 +1044,19 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
               _MacroPill(
                 'P',
-                '${item.totalProtein.toStringAsFixed(1)}g',
+                '${draft.protein.toStringAsFixed(1)}g',
                 AppColors.macroProtein,
               ),
-              const SizedBox(width: 6),
               _MacroPill(
                 'C',
-                '${item.totalCarbs.toStringAsFixed(1)}g',
+                '${draft.carbs.toStringAsFixed(1)}g',
                 AppColors.macroCarbs,
               ),
-              const SizedBox(width: 6),
               _MacroPill(
                 'F',
-                '${item.totalFat.toStringAsFixed(1)}g',
+                '${draft.fat.toStringAsFixed(1)}g',
                 AppColors.macroFat,
               ),
             ],
@@ -953,7 +1122,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                   label: Text(
                     _isSaving
                         ? 'Saving to diary...'
-                        : 'Log to diary (${_editableItems.length})',
+                        : 'Log to diary (${_drafts.length})',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
@@ -968,9 +1137,7 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
                       borderRadius: BorderRadius.circular(26),
                     ),
                   ),
-                  onPressed: _isSaving || _editableItems.isEmpty
-                      ? null
-                      : _logAllItems,
+                  onPressed: _isSaving || _drafts.isEmpty ? null : _logAllItems,
                 ),
         ),
       ),

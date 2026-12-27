@@ -7,6 +7,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';
 import 'package:herculex/features/nutrition/data/online_barcode_lookup.dart';
 import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
+import 'package:herculex/features/nutrition/domain/food_match.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
@@ -77,6 +78,56 @@ class NutritionRepository {
     // The owned catalogue is authoritative. [includeRemote] remains in the
     // signature for caller compatibility but no network request is made.
     return local;
+  }
+
+  /// The database food that [name], as said to the Rambler, clearly means.
+  Future<FoodData?> matchFoodByName(String name) async {
+    try {
+      await _catalogue.ensureSearchResults(name);
+    } catch (_) {
+      // Offline or the server is down: local results still stand.
+    }
+    // LIKE folds case for plain letters only, so look for the longest plain
+    // run of each word ("pageti" for "Špageti") and let [matchFood] decide.
+    final fragments = <String>{};
+    for (final word in name.split(RegExp(r'\s+'))) {
+      var run = '';
+      for (final m in RegExp('[A-Za-z]+').allMatches(word)) {
+        final stem = foodWordStem(m[0]!.toLowerCase());
+        if (stem.length > run.length) run = stem;
+      }
+      if (run.length >= 3) fragments.add(run);
+    }
+    if (fragments.isEmpty) return null;
+
+    final logged =
+        await (_db.select(_db.foodEntries)
+              ..where((t) => t.foodId.isNotNull())
+              ..orderBy([
+                (t) => OrderingTerm(
+                  expression: t.loggedAt,
+                  mode: OrderingMode.desc,
+                ),
+              ])
+              ..limit(500))
+            .get();
+    final rank = <int, int>{};
+    for (final entry in logged) {
+      rank.putIfAbsent(entry.foodId!, () => rank.length);
+    }
+
+    final candidates =
+        await (_db.select(_db.foods)
+              ..where((t) => t.deletedAt.isNull())
+              ..where(
+                (t) => Expression.or([
+                  for (final f in fragments)
+                    t.name.like('%$f%') | t.brand.like('%$f%'),
+                ]),
+              )
+              ..limit(2000))
+            .get();
+    return matchFood(name, candidates, loggedRank: rank);
   }
 
   /// Unfiltered single-row lookup by primary key, deliberately not scoped
