@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
@@ -14,11 +15,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// The watch arrangement, kept on this phone like the dashboard's.
 class WatchLayoutNotifier extends StateNotifier<WatchLayout> {
-  WatchLayoutNotifier(this._prefs) : super(_read(_prefs));
+  WatchLayoutNotifier(this._prefs, this._clock) : super(_read(_prefs));
 
   static const prefsKey = 'watch_layout';
 
   final SharedPreferences _prefs;
+  final Clock _clock;
 
   static WatchLayout _read(SharedPreferences prefs) {
     final saved = prefs.getString(prefsKey);
@@ -38,7 +40,7 @@ class WatchLayoutNotifier extends StateNotifier<WatchLayout> {
   void edit(WatchLayout Function(WatchLayout layout) change) {
     // Past the last edit even when the watch's clock runs ahead of this one.
     final stamp = max(
-      DateTime.now().millisecondsSinceEpoch,
+      _clock.now().millisecondsSinceEpoch,
       state.updatedAtEpochMs + 1,
     );
     _store(change(state).copyWith(updatedAtEpochMs: stamp));
@@ -58,7 +60,10 @@ class WatchLayoutNotifier extends StateNotifier<WatchLayout> {
 
 final watchLayoutProvider =
     StateNotifierProvider<WatchLayoutNotifier, WatchLayout>(
-      (ref) => WatchLayoutNotifier(ref.watch(sharedPreferencesProvider)),
+      (ref) => WatchLayoutNotifier(
+        ref.watch(sharedPreferencesProvider),
+        ref.watch(clockProvider),
+      ),
     );
 
 /// The `layout` message: the arrangement, what the phone wears and every set

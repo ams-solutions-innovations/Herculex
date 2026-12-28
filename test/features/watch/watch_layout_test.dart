@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_design.dart';
@@ -20,6 +21,11 @@ List<String> shown(WatchLayout layout) => [
   for (final t in layout.tiles)
     if (t.shown) t.id,
 ];
+
+class _FixedClock implements Clock {
+  @override
+  DateTime now() => DateTime.fromMillisecondsSinceEpoch(5000);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -131,6 +137,26 @@ void main() {
       expect(theirs.newer(mine).colours, 'pinky');
       expect(mine.newer(mine.copyWith(colours: 'black')).colours, 'sage');
     });
+  });
+
+  test('an edit on the phone is stamped with the app clock', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        clockProvider.overrideWithValue(_FixedClock()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(watchLayoutProvider.notifier);
+
+    notifier.edit((l) => l.copyWith(colours: 'sage'));
+    expect(container.read(watchLayoutProvider).updatedAtEpochMs, 5000);
+
+    // A clock that has not moved still makes the next edit newer.
+    notifier.edit((l) => l.copyWith(colours: 'pinky'));
+    expect(container.read(watchLayoutProvider).updatedAtEpochMs, 5001);
   });
 
   group('watch colours', () {
