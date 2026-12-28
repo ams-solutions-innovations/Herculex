@@ -89,6 +89,7 @@ struct WatchHomeView: View {
             case "music": NowPlayingView().ignoresSafeArea()
             case "summary":
                 if let summary = store.summary { ResultScreen(session: summary) { path = [] } }
+                else { Text("No finished workout yet").multilineTextAlignment(.center).padding() }
             case "settings": WatchSettingsView()
             default: FoodScreen { path.append($0) }
             }

@@ -9,6 +9,8 @@ struct WorkoutResult {
     let kgLifted: Int
     let kcal: Int
     let heart: HeartSummary?
+    /// Without Health access nothing is measured: unknown, not zero.
+    var kcalText: String { kcal > 0 ? "\(kcal)" : "–" }
 }
 
 /// A set that beat the best estimated 1RM.
@@ -77,6 +79,15 @@ extension WorkoutLogic {
         }
         + changes.added.map { ChangeRow(badge: "New", name: $0) }
         + changes.swapped.map { ChangeRow(badge: "Swap", name: $0) }
+    }
+
+    /// What to say about Apple Health under workout `id`. `status` is Health's
+    /// latest word and belongs to `statusId` only; nil says nothing.
+    static func healthLine(id: String, saved: WatchJSON, pending: WatchJSON,
+                           statusId: String?, status: String) -> String? {
+        if saved[id] != nil { return "Saved in Apple Health" }
+        if statusId == id { return status }
+        return pending[id] != nil ? "Health save pending" : nil
     }
 
     /// The last message of a workout. `routine` is what the watch kept about the

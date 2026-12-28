@@ -59,7 +59,7 @@ struct StackScreen: View {
         return HStack(alignment: .center) {
             HStack(alignment: .firstTextBaseline, spacing: u(8)) {
                 Text("\(done)").font(u.title(58)).monospacedDigit()
-                Text("of \(all.count) sets").font(u.text(24)).foregroundStyle(HxTheme.secondary)
+                Text(HomeLogic.setsCaption(total: all.count)).font(u.text(24)).foregroundStyle(HxTheme.secondary)
             }
             .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: u(6))

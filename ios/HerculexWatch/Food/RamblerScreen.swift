@@ -7,6 +7,7 @@ struct RamblerScreen: View {
     @EnvironmentObject var store: WatchStore
     @State private var heard: String
     @State private var meal = ""
+    @State private var picked: String?
     @State private var sent = false
     @State private var choosing = false
 
@@ -29,7 +30,7 @@ struct RamblerScreen: View {
             }
         }
         .confirmationDialog("Meal", isPresented: $choosing) {
-            ForEach(slots, id: \.key) { slot in Button(slot.label) { meal = slot.key } }
+            ForEach(slots, id: \.key) { slot in Button(slot.label) { meal = slot.key; picked = slot.key } }
         }
         .onAppear { if meal.isEmpty { meal = FoodLogic.meal(at: Date(), slots: slots.map(\.key)) } }
     }
@@ -40,7 +41,7 @@ struct RamblerScreen: View {
             let words = words.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty else { return }
             heard = words
-            meal = FoodLogic.meal(at: Date(), slots: slots.map(\.key))
+            meal = FoodLogic.meal(kept: picked, at: Date(), slots: slots.map(\.key))
         }
         .buttonStyle(.plain)
     }

@@ -7,6 +7,9 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     @Published var heartRate: Double = 0
     @Published var energy: Double = 0
     @Published var availability = "Apple Health optional"
+    /// The workout `availability` is about.
+    private(set) var statusId: String?
+    private func say(_ text: String, about id: String?) { statusId = id; availability = text }
     var onMetrics: ((Double, Double) -> Void)?
     private let health = HKHealthStore()
     private let disk = WatchTransport.shared.disk
@@ -29,7 +32,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     /// A fresh reading for the demo pictures; see WatchDemo.
     func showDemo(heartRate: Double) {
         self.heartRate = heartRate; lastReadingAt = Date().addingTimeInterval(3600)
-        availability = "Saved in Apple Health"
+        say("Saved in Apple Health", about: "demo")
     }
     #endif
 
@@ -78,7 +81,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             DispatchQueue.main.async {
                 self.preparing = false
                 guard error == nil, self.health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
-                    self.availability = "Health access off · manual logging available"; return
+                    self.say("Health access off · manual logging available", about: id); return
                 }
                 guard WatchStore.shared.active?["entityId"] as? String == id else { return }
                 do {
@@ -90,10 +93,10 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
                     session.startActivity(with: start)
                     self.builder?.beginCollection(withStart: start) { success, error in
                         DispatchQueue.main.async {
-                            self.availability = success ? "Recording in Apple Health" : "Health recording unavailable"
+                            self.say(success ? "Recording in Apple Health" : "Health recording unavailable", about: id)
                         }
                     }
-                } catch { self.availability = "Health recording unavailable" }
+                } catch { self.say("Health recording unavailable", about: id) }
             }
         }
     }
@@ -126,7 +129,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
                     if !finish.isEmpty {
                         self.finish(id: id, discard: finish["discard"] as? Bool == true)
                     }
-                    self.availability = "Recording in Apple Health"
+                    if let id = recoveredId { self.say("Recording in Apple Health", about: id) }
                 }
                 for id in WatchProtocol.json(self.disk.read("healthFinishes")).keys where id != recoveredId {
                     self.recoverSaved(id: id)
@@ -138,7 +141,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
         guard workoutId == id, let session = session, let builder = builder else { return }
         guard !finishing else { return }
         finishing = true
-        if !discard { availability = "Saving to Apple Health" }
+        if !discard { say("Saving to Apple Health", about: id) }
         if logId == id { writeLog(id) }
         let previous = WatchProtocol.json(WatchProtocol.json(disk.read("healthFinishes"))[id])
         let endMs = previous["endedAt"] as? NSNumber ?? NSNumber(value: WatchProtocol.now)
@@ -146,7 +149,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             var finishes = state["healthFinishes"] as? WatchJSON ?? [:]
             finishes[id] = ["discard": discard, "endedAt": endMs]
             state["healthFinishes"] = finishes
-        }) else { finishing = false; availability = "Health save pending"; return }
+        }) else { finishing = false; say("Health save pending", about: id); return }
         session.end()
         builder.endCollection(withEnd: Date(timeIntervalSince1970: endMs.doubleValue / 1000)) { success, _ in
             DispatchQueue.main.async {
@@ -157,7 +160,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
                     self.clear(id)
                 } else if success {
                     self.saveIfOwned(id: id)
-                } else { self.availability = "Health save pending" }
+                } else { self.say("Health save pending", about: id) }
             }
         }
     }
@@ -177,7 +180,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
         let raw = WatchProtocol.json(WatchProtocol.json(disk.read("healthWorkoutSnapshots"))[id])
         let phoneOrigin = WatchProtocol.json(WatchProtocol.payload(raw)["template"])["id"] as? String == "phone_session"
         guard !phoneOrigin || ownership["owner"] as? String == "watch" else {
-            availability = "Health save waiting for iPhone"; return
+            say("Health save waiting for iPhone", about: id); return
         }
         guard !saving.contains(id) else { return }
         guard let builder = pendingBuilders[id] else { recoverSaved(id: id); return }
@@ -186,7 +189,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             if let existing = existing { self.didSave(id: id, uuid: existing); return }
             builder.finishWorkout { workout, _ in
                 DispatchQueue.main.async {
-                    guard let workout = workout else { self.saving.remove(id); self.availability = "Health save pending"; return }
+                    guard let workout = workout else { self.saving.remove(id); self.say("Health save pending", about: id); return }
                     self.didSave(id: id, uuid: workout.uuid.uuidString)
                 }
             }
@@ -252,7 +255,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
         }
         if recorded && WatchStore.shared.healthSaved(id: id, uuid: uuid) { clear(id) }
         else { saving.remove(id) }
-        availability = "Saved in Apple Health"
+        say("Saved in Apple Health", about: id)
     }
     private func clear(_ id: String) {
         _ = disk.update { state in
@@ -274,7 +277,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
                         from fromState: HKWorkoutSessionState, date: Date) {}
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
-        DispatchQueue.main.async { self.availability = "Health recording interrupted · manual logging available" }
+        DispatchQueue.main.async { self.say("Health recording interrupted · manual logging available", about: self.workoutId) }
     }
     func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
     func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {

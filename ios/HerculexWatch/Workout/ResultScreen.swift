@@ -8,33 +8,34 @@ struct ResultScreen: View {
     var body: some View {
         let body = WatchProtocol.payload(session)
         let result = WorkoutLogic.result(body)
+        let id = session["entityId"] as? String ?? ""
         HxCanvas { u in
             HxTitle(u: u, text: WatchProtocol.json(body["template"])["name"] as? String ?? "Workout")
             VStack(spacing: u(8)) {
                 HStack(spacing: u(8)) {
                     tile(u, "stopwatch", HxTheme.blue, "\(result.minutes)", "minutes")
-                    tile(u, "list.bullet", HxTheme.repBlue, "\(result.setsDone)", "of \(result.setsAll) sets")
+                    tile(u, "list.bullet", HxTheme.repBlue, "\(result.setsDone)", HomeLogic.setsCaption(total: result.setsAll))
                 }
                 HStack(spacing: u(8)) {
                     tile(u, "dumbbell.fill", HxTheme.blue, result.kgLifted.formatted(), "kg lifted")
-                    tile(u, "flame.fill", HxTheme.amber, "\(result.kcal)", "kcal")
+                    tile(u, "flame.fill", HxTheme.amber, result.kcalText, "kcal")
                 }
                 if let heart = result.heart {
                     HStack(spacing: u(8)) {
-                        link(u, heart) { tile(u, "heart.fill", HxTheme.red, "\(heart.average)", "average", HxTheme.heartTile) }
-                        link(u, heart) { tile(u, "heart.fill", HxTheme.red, "\(heart.highest)", "highest", HxTheme.heartTile) }
+                        link(u, heart, id) { tile(u, "heart.fill", HxTheme.red, "\(heart.average)", "average", HxTheme.heartTile) }
+                        link(u, heart, id) { tile(u, "heart.fill", HxTheme.red, "\(heart.highest)", "highest", HxTheme.heartTile) }
                     }
                 }
             }
             .at(u, 14, 82 + u.clockShift, 340, 244, alignment: .top)
-            HealthLine(u: u).at(u, 14, result.heart == nil ? 270 : 330 + u.clockShift, 340, 36)
+            HealthLine(u: u, id: id).at(u, 14, result.heart == nil ? 270 : 330 + u.clockShift, 340, 36)
             HxWideButton(u: u, title: "Done", fill: HxTheme.blue, ink: HxTheme.ink, action: done)
                 .at(u, 48, 370, 272, 66)
         }
     }
 
-    private func link(_ u: HxScale, _ heart: HeartSummary, @ViewBuilder _ label: () -> some View) -> some View {
-        NavigationLink { HeartScreen(heart: heart) } label: { label() }.buttonStyle(.plain)
+    private func link(_ u: HxScale, _ heart: HeartSummary, _ id: String, @ViewBuilder _ label: () -> some View) -> some View {
+        NavigationLink { HeartScreen(heart: heart, id: id) } label: { label() }.buttonStyle(.plain)
     }
 
     private func tile(_ u: HxScale, _ symbol: String, _ tint: Color, _ value: String, _ label: String,
@@ -60,13 +61,19 @@ struct ResultScreen: View {
 /// What Apple Health has done with the workout, in its own words.
 struct HealthLine: View {
     let u: HxScale
+    let id: String
     @ObservedObject private var health = WorkoutHealth.shared
     var body: some View {
+        let disk = WatchTransport.shared.disk
+        let line = WorkoutLogic.healthLine(
+            id: id, saved: WatchProtocol.json(disk.read("healthSaved")),
+            pending: WatchProtocol.json(disk.read("healthFinishes")),
+            statusId: health.statusId, status: health.availability)
         HStack(spacing: u(7)) {
-            if health.availability == "Saved in Apple Health" {
+            if line == "Saved in Apple Health" {
                 Image(systemName: "checkmark").font(.system(size: u(20), weight: .bold)).foregroundStyle(HxTheme.green)
             }
-            Text(health.availability).font(u.text(22)).foregroundStyle(HxTheme.secondary)
+            Text(line ?? "").font(u.text(22)).foregroundStyle(HxTheme.secondary)
                 .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
         }
     }

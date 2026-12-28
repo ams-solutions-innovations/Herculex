@@ -15,7 +15,8 @@ workout, motion, drawings) and S7 (every screen reads as Sage, `bc6abf5e`).
 S7: full suite 6,914 passed, 9 skipped. **No build of S7 has been on a phone.**
 Open: S6 D (automatic night) and E, and the phone checks.
 
-The iOS build still carries no Apple Watch app (since `58158c00`).
+At the time the iOS build carried no Apple Watch app (`58158c00`); it has been
+back since `5276b568` (2026-12-28).
 
 ## Simplified S4b and S5 — 2026-12-23
 
@@ -32,7 +33,8 @@ GitHub**, so it exists only in the internal clone and the SSD repo.
 Verified on `master`: full suite 6,708 passed, 9 skipped. Founder's phone check
 is pending. Next: S6 (motion and night), only when the founder asks.
 
-The iOS build still carries no Apple Watch app (since `58158c00`).
+At the time the iOS build carried no Apple Watch app (`58158c00`); it has been
+back since `5276b568` (2026-12-28).
 
 Details and limits: the "as built" sections of
 [the Sage plan](docs/simplified-sage-plan-2026-12-20.md) and DEBT.md

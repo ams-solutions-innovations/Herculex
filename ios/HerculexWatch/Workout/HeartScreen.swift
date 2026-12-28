@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HeartScreen: View {
     let heart: HeartSummary
+    let id: String
 
     var body: some View {
         HxCanvas { u in
@@ -12,7 +13,7 @@ struct HeartScreen: View {
             value(u, heart.highest, "highest", icon: false)
                 .at(u, 208, 84 + u.clockShift, 132, 90, alignment: .topTrailing)
             graph(u).at(u, 14, 184 + u.clockShift, 340, 190)
-            HealthLine(u: u).at(u, 14, 388, 340, 36)
+            HealthLine(u: u, id: id).at(u, 14, 388, 340, 36)
         }
     }
 

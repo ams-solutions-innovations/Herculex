@@ -94,6 +94,12 @@ enum FoodLogic {
     }
 
     /// What `quickaddCommand` carries. A recipe is counted in servings.
+    /// The meal picked by hand, for as long as it exists; otherwise by time.
+    static func meal(kept picked: String?, at date: Date, calendar: Calendar = .current, slots: [String]) -> String {
+        if let picked = picked, slots.contains(picked) { return picked }
+        return meal(at: date, calendar: calendar, slots: slots)
+    }
+
     static func quickAdd(_ food: WatchJSON, portions: Double, meal: String) -> WatchJSON {
         var values: WatchJSON = ["mealKey": meal, "foodId": food["foodId"] ?? 0,
                                  "portionAmount": WatchProtocol.number(food["portionAmount"]) * portions,

@@ -18,6 +18,8 @@ struct FacePiece: Equatable {
     let unit: String
     /// How much of the ring or bar is filled, 0 to 1.
     let fraction: Double
+    /// Shorter text for the round piece, when `text` does not fit it.
+    var round: String? = nil
 }
 
 enum FaceLogic {
@@ -67,9 +69,12 @@ enum FaceLogic {
                   macros["day"] as? String == day else { return nil }
             let eaten = WatchProtocol.number(macros[nutrient.key])
             let goal = WatchProtocol.number(macros[nutrient.goalKey])
-            guard goal > 0 else { return nil }
+            guard macros[nutrient.goalKey] != nil else { return nil }
             if nutrient == .calories, let left = HomeLogic.food(eaten: eaten, goal: goal) {
-                return FacePiece(text: left.text, unit: left.unit, fraction: left.fraction)
+                let over = goal.rounded() - eaten.rounded()
+                let round = over <= -1000
+                    ? (over / 1000).formatted(.number.precision(.fractionLength(1))) + "k" : nil
+                return FacePiece(text: left.text, unit: left.unit, fraction: left.fraction, round: round)
             }
             return FacePiece(text: nutrient.amount(eaten), unit: nutrient.unit, fraction: FoodLogic.share(eaten, of: goal))
         }

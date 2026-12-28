@@ -127,6 +127,25 @@ func faceChecks() {
     expect(FaceLogic.piece("fasting", cache: ["fasting": ["hasActiveFast": false]], day: day, now: noon)
            == FacePiece(text: "Off", unit: "fasting", fraction: 0))
 
+    // A goal of 0 still shows what was eaten; it is not a phone that sent nothing.
+    let noGoal: WatchJSON = ["macros": ["day": day, "calories": 756, "calorie_goal": 0, "protein": 74, "protein_goal": 0]]
+    expect(FaceLogic.piece("protein", cache: noGoal, day: day, now: noon) == FacePiece(text: "74", unit: "g", fraction: 0))
+    expect(FaceLogic.piece("calories", cache: noGoal, day: day, now: noon) == FacePiece(text: "756", unit: "kcal", fraction: 0))
+
+    // Four figures over the goal do not fit a round piece.
+    func over(_ eaten: Int) -> FacePiece? {
+        FaceLogic.piece("calories", cache: ["macros": ["day": day, "calories": eaten, "calorie_goal": 1800]], day: day, now: noon)
+    }
+    expect(over(3000)?.text == (-1200).formatted() && over(3000)?.round == (-1.2).formatted(.number.precision(.fractionLength(1))) + "k")
+    expect(over(2799)?.round == nil, "three figures fit")
+    expect(over(756)?.round == nil)
+
+    // A meal picked by hand stays when the words are said again.
+    expect(FoodLogic.meal(kept: "dinner", at: at(8), calendar: utc, slots: fourMeals) == "dinner")
+    expect(FoodLogic.meal(kept: nil, at: at(8), calendar: utc, slots: fourMeals)
+           == FoodLogic.meal(at: at(8), calendar: utc, slots: fourMeals))
+    expect(FoodLogic.meal(kept: "brunch", at: at(8), calendar: utc, slots: fourMeals) != "brunch", "a removed meal is not kept")
+
     // A week's volume in kilos does not fit a round piece.
     expect(FaceLogic.piece("weekly_tonnage", cache: ["macros": ["weekly_tonnage": 9400]], day: day, now: noon)
            == FacePiece(text: 9400.formatted(), unit: "kg", fraction: 0))

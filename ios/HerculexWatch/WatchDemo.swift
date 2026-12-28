@@ -298,7 +298,7 @@ enum WatchDemo {
                     RestScreen(next: SetPosition(exercise: 0, set: 2),
                                frozen: (defaults.double(forKey: "left"), 90))
                 case "stack": StackScreen()
-                case "heart": HeartScreen(heart: WorkoutLogic.result(WatchProtocol.payload(finished)).heart!)
+                case "heart": HeartScreen(heart: WorkoutLogic.result(WatchProtocol.payload(finished)).heart!, id: "demo")
                 case "options": OptionsScreen(position: SetPosition(exercise: 0, set: 2))
                 case "style": StylePicker(position: SetPosition(exercise: 0, set: 2))
                 case "tools": ToolsPicker(position: SetPosition(exercise: 0, set: 2))

@@ -130,10 +130,10 @@ check `supabase migration list` before assuming anything else is outstanding.
   `xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app`.
   `flutter install` over Wi-Fi has hung for hours. The same `._*` files in
   `.git` cause harmless `non-monotonic index` errors: `find .git -iname '._*' -delete`.
-- **iOS builds carry no Apple Watch app** since `58158c00`: the Runner target
-  has no "Embed Watch Content" phase, although the build prints "Watch
-  companion app found". Check that `Runner.app/Watch` exists before assuming
-  the watch was updated.
+- **The iOS build embeds the Apple Watch app** (detached by `58158c00`, back
+  since `5276b568`). "Watch companion app found" in the build log proves
+  nothing: check that `Runner.app/Watch` exists before assuming the watch was
+  updated.
 - **Gradle:** direct `gradlew` calls need Android Studio's bundled JBR, not the
   system JDK 26. `flutter build` handles this itself.
 - **Edge Functions** are tested from `supabase/functions` with

@@ -34,7 +34,7 @@ struct FaceData {
         case "rambler": return "Say what you ate"
         case "workout":
             switch workout {
-            case .live(let done, let total, _, _): return "\(done) of \(total) sets"
+            case .live(let done, let total, _, _): return "\(done) \(HomeLogic.setsCaption(total: total))"
             case .today(let name, let exercises): return "\(name) · \(exercises) exercises"
             case .idle: return "Start workout"
             }
@@ -102,7 +102,7 @@ struct FaceView: View {
     private var cornerText: String {
         if data.metric == "rambler" { return "Say it" }
         if data.metric == "workout" {
-            if case .live(let done, let total, _, _) = data.workout { return "\(done)/\(total)" }
+            if case .live(let done, let total, _, _) = data.workout { return total > 0 ? "\(done)/\(total)" : "\(done)" }
             return "Start"
         }
         return data.piece?.text ?? "—"
@@ -118,7 +118,7 @@ struct FaceView: View {
             if case .live(let done, let total, _, _) = data.workout {
                 ring(side, FoodLogic.share(Double(done), of: Double(total)), FaceColour.of("workout")) {
                     ViewThatFits(in: .horizontal) {
-                        Text("\(done)/\(total)").font(number(side * 0.27))
+                        Text(total > 0 ? "\(done)/\(total)" : "\(done)").font(number(side * 0.27))
                         VStack(spacing: 0) {
                             Text("\(done)").font(number(side * 0.27))
                             Text("of \(total)").font(word(side * 0.2))
@@ -133,7 +133,7 @@ struct FaceView: View {
                 VStack(spacing: 0) {
                     Image(systemName: data.icon).font(.system(size: side * 0.22, weight: .bold))
                         .foregroundStyle(FaceColour.of(data.metric)).widgetAccentable()
-                    Text(data.piece?.text ?? "—").font(number(side * 0.24))
+                    Text(data.piece?.round ?? data.piece?.text ?? "—").font(number(side * 0.24))
                 }
             }
         }
@@ -207,7 +207,7 @@ struct FaceView: View {
         case .live(let done, let total, let since, let exercises):
             HStack(spacing: 6) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(done) of \(total)").font(number(18)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(total > 0 ? "\(done) of \(total)" : "\(done)").font(number(18)).lineLimit(1).minimumScaleFactor(0.7)
                         .widgetAccentable()
                     HStack(spacing: 3) {
                         Text("sets ·")

@@ -51,6 +51,8 @@ enum HomeLogic {
         return planned > 0 ? planned : max(1, WatchProtocol.int(exercise["targetSets"]))
     }
 
+    /// Beside the number of sets done. A free workout starts with none planned.
+    static func setsCaption(total: Int) -> String { total > 0 ? "of \(total) sets" : "sets" }
     static func setCounts(_ routine: WatchJSON) -> [Int] {
         (routine["exercises"] as? [WatchJSON] ?? []).map(plannedSets)
     }
