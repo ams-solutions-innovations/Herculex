@@ -173,6 +173,72 @@ void main() {
   );
 
   test(
+    'a workout discarded on the phone does not come back when the watch finishes it',
+    () async {
+      await deliver('start');
+      final id = (await db.select(db.workoutSessions).get()).single.id;
+      await repo.deleteSession(id);
+
+      fixture['payload']['endedAtEpochMs'] = 1792580400000;
+      expect(
+        await deliver('finish', action: 'finished', revision: 101),
+        isTrue,
+      );
+      expect(await db.select(db.workoutSessions).get(), isEmpty);
+    },
+  );
+
+  test(
+    'a phone workout discarded before the watch said anything stays gone',
+    () async {
+      final id = await repo.startSession(
+        sessionUuid: fixture['entityId'] as String,
+      );
+      await repo.deleteSession(id);
+
+      fixture['payload']['endedAtEpochMs'] = 1792580400000;
+      expect(await deliver('finish', action: 'finished'), isTrue);
+      expect(await db.select(db.workoutSessions).get(), isEmpty);
+    },
+  );
+
+  test('a discarded workout keeps none of what the watch sent', () async {
+    await deliver('start');
+    final id = (await db.select(db.workoutSessions).get()).single.id;
+    await repo.deleteSession(id);
+
+    final kept = await db
+        .customSelect('SELECT * FROM apple_watch_sessions')
+        .getSingle();
+    expect(kept.data['payload_json'], '{}');
+    expect(kept.data['session_id'], isNull);
+  });
+
+  test(
+    'the watch is told discarded, also after the phone app restarted',
+    () async {
+      final ends = <Map<Object?, Object?>>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(WearSyncService.channelName),
+            (call) async {
+              if (call.method == 'endWorkoutOnWatch') {
+                ends.add(call.arguments as Map<Object?, Object?>);
+              }
+              return null;
+            },
+          );
+      final uuid = fixture['entityId'] as String;
+      // Nothing was pushed by this service, as after a restart.
+      final id = await repo.startSession(sessionUuid: uuid);
+      await repo.deleteSession(id);
+      await service.notifySessionEnded(uuid);
+
+      expect(ends.single['outcome'], 'discarded');
+    },
+  );
+
+  test(
     'failed apply has no receipt or partial session and can be retried',
     () async {
       final exercise = fixture['payload']['exercises'][0] as Map;

@@ -81,6 +81,9 @@ extension WorkoutLogic {
         + changes.swapped.map { ChangeRow(badge: "Swap", name: $0) }
     }
 
+    /// Whether the phone's "end" means the workout was thrown away there.
+    static func discards(endOutcome: Any?) -> Bool { endOutcome as? String == "discarded" }
+
     /// What to say about Apple Health under workout `id`. `status` is Health's
     /// latest word and belongs to `statusId` only; nil says nothing.
     static func healthLine(id: String, saved: WatchJSON, pending: WatchJSON,

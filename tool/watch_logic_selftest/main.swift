@@ -464,6 +464,11 @@ expect(L.identity(at(1, 0), in: [row("b", "Press", [false])]) != here, "one abov
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("b", "Press", [false, false])]) == here, "a set was added")
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("c", "Press", [false])]) != here, "another row of it")
 
+// The phone ends a workout by keeping it or by throwing it away.
+expect(L.discards(endOutcome: "discarded"))
+expect(!L.discards(endOutcome: "saved"))
+expect(!L.discards(endOutcome: nil), "no word from the phone keeps the sets")
+
 // Calories without Health access are unknown, not zero.
 expect(L.result(["activeEnergyKcal": 399]).kcalText == "399")
 expect(L.result([:]).kcalText == "–")

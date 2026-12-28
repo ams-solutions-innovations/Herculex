@@ -940,7 +940,11 @@ class WearWorkoutSyncService {
       _db.workoutSessions,
     )..where((s) => s.sessionUuid.equals(entityId))).getSingleOrNull();
     if (row == null) {
-      return _pushedEntityIds.contains(entityId) ? 'discarded' : null;
+      // The set above is empty after a restart; the database still knows.
+      final gone =
+          _pushedEntityIds.contains(entityId) ||
+          await WatchCommandInbox(_db).isWorkoutOver(entityId);
+      return gone ? 'discarded' : null;
     }
     if (row.deletedAt != null) return 'discarded';
     return row.endedAt != null ? 'saved' : null;
