@@ -152,7 +152,10 @@ final class WatchStore: ObservableObject {
         if kind == "end" {
             let id = args["entity_id"] as? String ?? ""
             guard !id.isEmpty else { return false }
-            if active?["entityId"] as? String == id { finish(discard: false) }
+            // A workout discarded on the phone must not come back as finished.
+            if active?["entityId"] as? String == id {
+                finish(discard: WorkoutLogic.discards(endOutcome: args["outcome"]))
+            }
             return rememberTerminal(id)
         }
         if kind == "healthOwnership" {

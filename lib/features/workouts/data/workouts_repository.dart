@@ -6,6 +6,7 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/core/utils/failures.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/data/local/exercise_biomechanics.dart';
+import 'package:herculex/features/nutrition/data/watch_command_inbox.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/training_coaching/data/workout_behavior_repository.dart';
 import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
@@ -853,6 +854,10 @@ class WorkoutsRepository {
     )..where((t) => t.id.equals(sessionId))).getSingleOrNull();
     await _db.transaction(() async {
       await ExerciseHistoryRepository(_db, _clock).forgetSession(sessionId);
+      final uuid = existing?.sessionUuid;
+      if (uuid != null && uuid.isNotEmpty) {
+        await WatchCommandInbox(_db).forgetWorkout(uuid);
+      }
       final coaching = await (_db.select(
         _db.trainingCoachingProposals,
       )..where((p) => p.sourceSessionId.equals(sessionId))).get();
