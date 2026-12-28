@@ -27,6 +27,23 @@ enum SetField {
     }
 }
 
+/// Where the row of set blocks and its two arrows sits on the set screen, in
+/// design units. The system's back and options buttons are bigger than the drawn
+/// ones (they end 90 to 98 down), so the row starts below them.
+enum SetRow {
+    static let centre = 122.0
+    static let leftX = 42.0
+    static let rightX = 326.0
+    /// The arrow's circle, and the square that takes the tap.
+    static let arrow = 44.0
+    static let touch = 56.0
+    /// The block of the set on screen, and of the others.
+    static let current = 50.0
+    static let other = 40.0
+    static let cardTop = 150.0
+    static let cardBottom = 274.0
+}
+
 struct SetPosition: Equatable, Hashable {
     let exercise: Int
     let set: Int

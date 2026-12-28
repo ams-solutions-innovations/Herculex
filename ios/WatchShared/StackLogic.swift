@@ -43,6 +43,19 @@ struct WorkoutTool: Equatable {
 }
 
 extension WorkoutLogic {
+    /// The overview's columns: how many whole ones fit in `width` and how wide
+    /// each is drawn, so none is ever cut at the sides.
+    static func columnFit(count: Int, width: Double, minimum: Double, gap: Double) -> (shown: Int, width: Double) {
+        guard count > 0 else { return (0, 0) }
+        let shown = max(1, min(count, Int((width + gap) / (minimum + gap))))
+        return (shown, max(0, (width - gap * Double(shown - 1)) / Double(shown)))
+    }
+
+    /// The column the row opens at, with `chosen` among those shown.
+    static func firstColumn(count: Int, shown: Int, chosen: Int) -> Int {
+        max(0, min(chosen - shown / 2, count - shown))
+    }
+
     /// The first set still to do; the last one when all are done.
     static func firstOpenSet(_ sets: [WatchJSON]) -> Int {
         sets.firstIndex { $0["completed"] as? Bool != true } ?? max(0, sets.count - 1)

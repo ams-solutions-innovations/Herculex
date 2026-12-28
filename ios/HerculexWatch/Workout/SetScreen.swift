@@ -134,15 +134,17 @@ struct SetScreen: View {
 
     @ViewBuilder private func blocks(_ u: HxScale) -> some View {
         let counts = store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }
-        Rectangle().fill(HxTheme.dim).at(u, 64, 109, 240, 6)
-        turn(u, "chevron.left", "Previous set", counts: counts, by: -1).at(u, 14, 84, 56, 56)
+        let top = SetRow.centre - SetRow.touch / 2
+        Rectangle().fill(HxTheme.dim).at(u, 64, SetRow.centre - 3, 240, 6)
+        turn(u, "chevron.left", "Previous set", counts: counts, by: -1)
+            .at(u, SetRow.leftX - SetRow.touch / 2, top, SetRow.touch, SetRow.touch)
         HStack(spacing: u(7)) {
             ForEach(Array(WorkoutLogic.blockWindow(count: sets.count, current: position.set)), id: \.self) { index in
                 let here = index == position.set, logged = sets[index]["completed"] as? Bool == true
                 Button { go(SetPosition(exercise: position.exercise, set: index)) } label: {
                     Text("\(index + 1)").font(u.title(26))
                         .foregroundStyle(here ? Color.black : .white)
-                        .frame(maxWidth: u(48)).frame(height: u(here ? 56 : 44))
+                        .frame(maxWidth: u(48)).frame(height: u(here ? SetRow.current : SetRow.other))
                         .background(here ? Color.white : logged ? HxTheme.deepBlue : HxTheme.dim,
                                     in: RoundedRectangle(cornerRadius: u(13), style: .continuous))
                 }
@@ -150,17 +152,19 @@ struct SetScreen: View {
                 .accessibilityLabel("Set \(index + 1)" + (logged ? ", done" : ""))
             }
         }
-        .at(u, 78, 84, 212, 56)
+        .at(u, 78, top, 212, SetRow.touch)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 20).onEnded { move(by: $0.translation.width < 0 ? 1 : -1) })
-        turn(u, "chevron.right", "Next set", counts: counts, by: 1).at(u, 298, 84, 56, 56)
+        turn(u, "chevron.right", "Next set", counts: counts, by: 1)
+            .at(u, SetRow.rightX - SetRow.touch / 2, top, SetRow.touch, SetRow.touch)
     }
 
     private func turn(_ u: HxScale, _ symbol: String, _ label: String, counts: [Int], by delta: Int) -> some View {
         let there = WorkoutLogic.neighbour(counts: counts, exercise: position.exercise, set: position.set, by: delta)
         return Button { move(by: delta) } label: {
-            Image(systemName: symbol).font(.system(size: u(24), weight: .bold))
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(HxTheme.button, in: Circle())
+            Image(systemName: symbol).font(.system(size: u(22), weight: .bold))
+                .frame(width: u(SetRow.arrow), height: u(SetRow.arrow)).background(HxTheme.button, in: Circle())
+                .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
         }
         .buttonStyle(.plain).opacity(there == nil ? 0.35 : 1).disabled(there == nil)
         .accessibilityLabel(label)
@@ -172,7 +176,7 @@ struct SetScreen: View {
     @ViewBuilder private func hero(_ u: HxScale, _ field: SetField) -> some View {
         let value = current(field), text = WorkoutLogic.value(value, of: field)
         HxCard(u: u, radius: 34, ringed: big == nil && (ringed ?? fields[0]) == field)
-            .at(u, 14, 148, 340, 126)
+            .at(u, 14, SetRow.cardTop, 340, SetRow.cardBottom - SetRow.cardTop)
             .onTapGesture { ringed = field }
         // A long number takes room from the drawing.
         let long = text.count >= 6

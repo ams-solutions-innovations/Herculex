@@ -450,5 +450,6 @@ homeChecks()
 bodyChecks()
 foodChecks()
 faceChecks()
+layoutChecks()
 
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }
