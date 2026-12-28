@@ -129,4 +129,12 @@ expect(L.nextStep(skipped, routineId: "4", setsConfirmed: true) == .result)
 expect(L.nextStep(grown, routineId: "4", setsConfirmed: false) == .askKeep)
 expect(L.nextStep(grown, routineId: nil, setsConfirmed: true) == .result, "free workouts are never asked")
 
+// The log kept while the workout runs: one reading per 5 seconds.
+var log: [[Int]] = []
+for (second, bpm) in [(0, 100), (2, 101), (5, 0), (6, 110), (11, 120), (3, 130), (16, 125)] {
+    log = HeartLog.append(log, second: second, bpm: bpm)
+}
+expect(log == [[0, 100], [6, 110], [11, 120], [16, 125]], "\(log)")
+expect(HeartLog.append([], second: -4, bpm: 90) == [], "clock moved backwards")
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

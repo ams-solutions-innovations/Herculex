@@ -346,6 +346,7 @@ final class WatchStore: ObservableObject {
         var body = payload
         body["endedAtEpochMs"] = WatchProtocol.now
         body["activeEnergyKcal"] = WorkoutHealth.shared.energy
+        if !discard, let heart = WorkoutHealth.shared.summary(id: id) { body["heartRate"] = heart.json }
         let final = WatchProtocol.envelope(entity: "active_workout", id: id, revision: revision, payload: body)
         guard send(final, action: discard ? "discarded" : "finished", saveTemplate: saveTemplate, terminal: true) else { return }
         summary = discard ? nil : final

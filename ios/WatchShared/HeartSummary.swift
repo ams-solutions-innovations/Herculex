@@ -34,3 +34,15 @@ struct HeartSummary: Equatable {
         }
     }
 }
+
+/// Readings kept while the workout runs, so they survive the app being closed.
+enum HeartLog {
+    static let interval = 5
+
+    /// One reading per `interval` seconds; 0 bpm and earlier times are ignored.
+    static func append(_ log: [[Int]], second: Int, bpm: Int) -> [[Int]] {
+        guard bpm > 0, second >= 0 else { return log }
+        if let last = log.last, last.count == 2, second < last[0] + interval { return log }
+        return log + [[second, bpm]]
+    }
+}

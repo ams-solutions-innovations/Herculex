@@ -17,10 +17,53 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     private var preparing = false
     private var pendingBuilders: [String: HKWorkoutBuilder] = [:]
     private var saving: Set<String> = []
+    private var log: [[Int]] = []
+    private var logId: String?
+    private var logStart: Date?
+    private var lastLogWrite = Date.distantPast
+    private var lastReadingAt: Date?
+
+    /// Whether the heart rate on screen is recent enough to be called live.
+    var isLive: Bool { lastReadingAt.map { Date().timeIntervalSince($0) < 15 } ?? false }
+
+    /// Average, highest and graph of workout `id`, or nil without a reading.
+    /// HealthKit's own numbers win when the live session is still attached.
+    func summary(id: String) -> HeartSummary? {
+        let recorded = HeartSummary.make(id == logId ? log : storedLog(id))
+        let statistics = id == workoutId ? builder?.statistics(for: HKQuantityType(.heartRate)) : nil
+        let average = statistics?.averageQuantity()?.doubleValue(for: Self.bpm) ?? 0
+        let highest = statistics?.maximumQuantity()?.doubleValue(for: Self.bpm) ?? 0
+        guard average > 0, highest > 0 else { return recorded }
+        return HeartSummary(average: Int(average.rounded()), highest: Int(highest.rounded()),
+                            samples: recorded?.samples ?? [])
+    }
+    private static let bpm = HKUnit.count().unitDivided(by: .minute())
+    private func storedLog(_ id: String) -> [[Int]] {
+        WatchProtocol.json(disk.read("heartLog"))[id] as? [[Int]] ?? []
+    }
+    private func openLog(_ id: String, start: Date?) {
+        logId = id; log = storedLog(id); logStart = start; lastReadingAt = nil
+    }
+    private func record(_ bpm: Double, at date: Date) {
+        guard let id = logId, let start = logStart else { return }
+        lastReadingAt = date
+        let next = HeartLog.append(log, second: Int(date.timeIntervalSince(start)), bpm: Int(bpm.rounded()))
+        guard next.count != log.count else { return }
+        log = next
+        if Date().timeIntervalSince(lastLogWrite) >= 30 { writeLog(id) }
+    }
+    private func writeLog(_ id: String) {
+        lastLogWrite = Date()
+        _ = disk.update { state in
+            var logs = state["heartLog"] as? WatchJSON ?? [:]
+            logs[id] = log; state["heartLog"] = logs
+        }
+    }
 
     func start(id: String, start: Date) {
         guard workoutId != id, session == nil, !preparing, HKHealthStore.isHealthDataAvailable() else { return }
         heartRate = 0; energy = 0
+        openLog(id, start: start)
         preparing = true
         let types: Set<HKSampleType> = [.workoutType(), HKQuantityType(.activeEnergyBurned)]
         let read: Set<HKObjectType> = [.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
@@ -68,6 +111,10 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
                 if let recovered = recovered, let id = self.disk.read("healthActiveId") as? String {
                     recoveredId = id
                     self.attach(recovered, id: id)
+                    let body = WatchStore.shared.payload
+                    let started = WatchProtocol.number(body["startedAtEpochMs"]) / 1000
+                    self.openLog(id, start: recovered.startDate
+                        ?? (started > 0 ? Date(timeIntervalSince1970: started) : nil))
                     let finish = WatchProtocol.json(WatchProtocol.json(self.disk.read("healthFinishes"))[id])
                     if !finish.isEmpty {
                         self.finish(id: id, discard: finish["discard"] as? Bool == true)
@@ -84,6 +131,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
         guard workoutId == id, let session = session, let builder = builder else { return }
         guard !finishing else { return }
         finishing = true
+        if logId == id { writeLog(id) }
         let previous = WatchProtocol.json(WatchProtocol.json(disk.read("healthFinishes"))[id])
         let endMs = previous["endedAt"] as? NSNumber ?? NSNumber(value: WatchProtocol.now)
         guard disk.update({ state in
@@ -205,6 +253,12 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             if state["healthActiveId"] as? String == id { state.removeValue(forKey: "healthActiveId") }
             var snapshots = state["healthWorkoutSnapshots"] as? WatchJSON ?? [:]
             snapshots.removeValue(forKey: id); state["healthWorkoutSnapshots"] = snapshots
+            // The phone may take over the Health export mid-workout; the
+            // readings still belong to this workout's result.
+            if WatchStore.shared.active?["entityId"] as? String != id {
+                var logs = state["heartLog"] as? WatchJSON ?? [:]
+                logs.removeValue(forKey: id); state["heartLog"] = logs
+            }
         }
         pendingBuilders.removeValue(forKey: id); saving.remove(id)
         if workoutId == id { session = nil; builder = nil; workoutId = nil; finishing = false; heartRate = 0; energy = 0 }
@@ -218,8 +272,12 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
         DispatchQueue.main.async {
             guard self.builder === workoutBuilder else { return }
-            if let value = workoutBuilder.statistics(for: HKQuantityType(.heartRate))?.mostRecentQuantity() {
-                self.heartRate = value.doubleValue(for: .count().unitDivided(by: .minute()))
+            let heart = workoutBuilder.statistics(for: HKQuantityType(.heartRate))
+            if let value = heart?.mostRecentQuantity() {
+                self.heartRate = value.doubleValue(for: Self.bpm)
+                if collectedTypes.contains(HKQuantityType(.heartRate)) {
+                    self.record(self.heartRate, at: heart?.mostRecentQuantityDateInterval()?.end ?? Date())
+                }
             }
             if let value = workoutBuilder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity() {
                 self.energy = value.doubleValue(for: .kilocalorie())
