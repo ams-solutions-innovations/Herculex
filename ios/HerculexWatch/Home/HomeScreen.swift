@@ -147,7 +147,7 @@ private struct HomeFront: View {
     @ViewBuilder private func live(_ u: HxScale, done: Int, total: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: u(8)) {
             Text("\(done)").font(u.title(58)).monospacedDigit()
-            Text("of \(total) sets").font(u.text(24))
+            Text(HomeLogic.setsCaption(total: total)).font(u.text(24))
         }
         .lineLimit(1)
         .at(u, 24, 12, 200, 70, alignment: .leading)

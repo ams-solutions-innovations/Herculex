@@ -96,8 +96,9 @@ struct FoodWeekScreen: View {
         let u = HxScale(size: WKInterfaceDevice.current().screenBounds.size)
         let value = store.macroValue(nutrient.key)
         let goal = WatchProtocol.number(store.macros[nutrient.goalKey])
-        let week = goal > 0 ? FoodLogic.week(WatchProtocol.array(store.macros["nutrient_trends_json"]), nutrient,
-                                             today: WatchProtocol.day(), todayValue: value, goal: goal) : nil
+        // A goal of 0 is still a week of food, only without a goal line.
+        let week = FoodLogic.week(WatchProtocol.array(store.macros["nutrient_trends_json"]), nutrient,
+                                  today: WatchProtocol.day(), todayValue: value, goal: goal)
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: u(10)) {
@@ -155,7 +156,7 @@ struct FoodWeekScreen: View {
 
     private func total(_ u: HxScale, value: Double, goal: Double) -> some View {
         let big = Text(nutrient.amount(value)).font(u.title(68)).monospacedDigit()
-        let rest = Text("of \(nutrient.amount(goal)) \(nutrient.unit) today").font(u.text(24, bold: false))
+        let rest = Text(goal > 0 ? "of \(nutrient.amount(goal)) \(nutrient.unit) today" : "\(nutrient.unit) today").font(u.text(24, bold: false))
             .foregroundStyle(HxTheme.secondary)
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: u(8)) { big.lineLimit(1); rest.lineLimit(1) }

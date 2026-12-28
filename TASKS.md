@@ -15,9 +15,8 @@ The day-to-day list is in Todoist ("Herculex"); this is the short version.
 - [ ] **Phone check: Simplified S6 and S7** (needs a new build; Todoist
       `6jFqg2rVRcXQrPQw`). S4b + S5 are still unticked there too.
 - [ ] **Simplified S6 parts D and E** (automatic night, then the review).
-- [ ] **Put the Apple Watch app back into the iOS build** (detached by
-      `58158c00`): re-attach "Embed Watch Content", register the watch for
-      signing, install by cable.
+- [x] **Put the Apple Watch app back into the iOS build** (detached by
+      `58158c00`, back since `5276b568`, on the watch since 2026-12-28).
 - [x] **Registration Input Minimization & Whitelisting**: `AuthValidator` enforcing RFC 5322 email regex, 2-30 character display name whitelist, 8-72 character password bounds to prevent hashing DoS.
 - [x] **Anti-Spam, Anti-Bot & In-Flight Debounce**: `AuthRateLimiter` with 30s lockout after 5 consecutive failures, and `_authBusy` double-tap prevention in onboarding and profile auth sheets.
 - [x] **Legal & App Store Compliance Docs**:

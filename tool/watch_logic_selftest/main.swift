@@ -464,6 +464,25 @@ expect(L.identity(at(1, 0), in: [row("b", "Press", [false])]) != here, "one abov
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("b", "Press", [false, false])]) == here, "a set was added")
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("c", "Press", [false])]) != here, "another row of it")
 
+// Calories without Health access are unknown, not zero.
+expect(L.result(["activeEnergyKcal": 399]).kcalText == "399")
+expect(L.result([:]).kcalText == "–")
+
+// A free workout has no plan to count against.
+expect(HomeLogic.setsCaption(total: 0) == "sets")
+expect(HomeLogic.setsCaption(total: 19) == "of 19 sets")
+
+// The line under a result is about that workout, not the one Health saw last.
+func health(saved: WatchJSON = [:], pending: WatchJSON = [:], statusId: String?, status: String) -> String? {
+    L.healthLine(id: "a", saved: saved, pending: pending, statusId: statusId, status: status)
+}
+expect(health(saved: ["a": "uuid"], statusId: "b", status: "Recording in Apple Health") == "Saved in Apple Health")
+expect(health(statusId: "a", status: "Health access off · manual logging available")
+       == "Health access off · manual logging available")
+expect(health(pending: ["a": ["discard": false]], statusId: "b", status: "Recording in Apple Health") == "Health save pending")
+expect(health(statusId: "b", status: "Saved in Apple Health") == nil, "another workout's save")
+expect(health(statusId: nil, status: "Apple Health optional") == nil)
+
 homeChecks()
 bodyChecks()
 foodChecks()

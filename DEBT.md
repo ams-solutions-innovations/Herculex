@@ -61,13 +61,6 @@ them.
   adapter, never as a description of the current build. Costs real time —
   it was mistaken for live code while planning the Workout Bubble.
 
-## iOS build without the watch app
-
-- Since `58158c00` the Runner target has no "Embed Watch Content" phase and no
-  dependency on HerculexWatch, so iPhone builds ship without the watch app
-  (`Runner.app/Watch` is missing even though the build prints "Watch companion
-  app found"). `docs/apple-watch.md` still says Runner embeds it.
-
 ## Sage leftovers (Simplified design)
 
 What is left after S9 (2026-12-25). Each was looked at and left for the reason

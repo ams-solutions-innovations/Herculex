@@ -238,7 +238,12 @@ struct RPEScreen: View, SetOptions {
         let stored = WatchProtocol.number(row["rpe"])
         return stored > 0 ? WorkoutLogic.roundRPE(stored) : 8
     }
-    private func pick(_ value: Double) { change { $0["rpe"] = WorkoutLogic.roundRPE(value) } }
+    /// The crown keeps its own position, so it has to follow every other way of picking.
+    private func pick(_ value: Double) {
+        let rounded = WorkoutLogic.roundRPE(value)
+        change { $0["rpe"] = rounded }
+        if crown.rounded() != rounded * 2 { crown = rounded * 2 }
+    }
 
     var body: some View {
         let colours: [UInt32] = [0x30D158, 0x7AD33C, 0xB9D51F, 0xFFD60A, 0xFFBB0A, 0xFF9F0A, 0xFF8220, 0xFF642D, 0xFF453A]
