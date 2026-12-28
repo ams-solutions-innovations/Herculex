@@ -87,12 +87,16 @@ class OnboardingIntroPage extends StatelessWidget {
     required this.onNext,
     required this.onSkipIntro,
     this.onBack,
+    this.onUseOtherAccount,
   });
 
   final int index;
   final VoidCallback onNext;
   final VoidCallback onSkipIntro;
   final VoidCallback? onBack;
+
+  /// Signs out. Null hides the link.
+  final VoidCallback? onUseOtherAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -108,26 +112,41 @@ class OnboardingIntroPage extends StatelessWidget {
       topPadding: 4,
       ctaLabel: isLast ? 'Set up my profile' : 'Next',
       onCta: onNext,
-      footer: Center(
-        child: Semantics(
-          label: 'Page ${index + 1} of ${introPillars.length}',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < introPillars.length; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == index ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: i == index ? hx.primary : hx.outlineVariant,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-            ],
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Semantics(
+              label: 'Page ${index + 1} of ${introPillars.length}',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < introPillars.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == index ? 24 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == index ? hx.primary : hx.outlineVariant,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
+          if (onUseOtherAccount != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: onUseOtherAccount,
+              child: Text(
+                'Use a different account',
+                style: text.labelLarge?.copyWith(color: hx.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -79,6 +79,8 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   /// Already signed in (returning to finish setup): nothing to ask on the
   /// welcome page, so the flow opens on the intro.
   void _resolveInitialStage(bool signedIn) {
+    // Signed out: the next session starts the flow afresh.
+    if (!signedIn && _stage == _Stage.auth) _stageChosen = false;
     if (_stageChosen) return;
     // Whichever sign-in page is showing: after "Create account" the user
     // waits on the email form, and the session arrives when the emailed
@@ -96,6 +98,18 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     _introIndex = 0;
     _stageChosen = true;
   });
+
+  /// The way out of a wrong, brand-new account: an empty phone offers no
+  /// other sign-out before setup is done. Nothing is asked when the right
+  /// account then signs in, as there is no data to lose.
+  Future<void> _useOtherAccount() async {
+    await ref.read(authRepositoryProvider).signOut();
+    if (!mounted) return;
+    setState(() {
+      _direction = SlideDirection.back;
+      _stage = _Stage.auth;
+    });
+  }
 
   void _enterSteps() => setState(() {
     _direction = SlideDirection.forward;
@@ -356,6 +370,9 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
         onNext: _introNext,
         onSkipIntro: _enterSteps,
         onBack: _introIndex == 0 && signedIn ? null : _introBack,
+        onUseOtherAccount: _introIndex == 0 && signedIn
+            ? _useOtherAccount
+            : null,
       ),
       _Stage.steps => _buildStep(),
     };
