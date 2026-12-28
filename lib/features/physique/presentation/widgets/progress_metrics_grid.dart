@@ -7,6 +7,7 @@ import 'package:herculex/features/physique/application/physique_providers.dart';
 import 'package:herculex/features/physique/application/physique_schedule_provider.dart';
 import 'package:herculex/features/physique/data/physique_date_keys.dart';
 import 'package:herculex/features/physique/domain/goal_progress.dart';
+import 'package:herculex/features/physique/presentation/sheets/roadmap_editor_sheet.dart';
 import 'package:herculex/features/physique/presentation/widgets/physique_design_kit.dart';
 
 /// Weight, body fat, waist and lean mass in a 2 × 2 grid: where each stands,
@@ -91,6 +92,10 @@ class ProgressMetricsGrid extends ConsumerWidget {
           ? 1
           : ((startKg - weight) / (startKg - dreamKg)).clamp(0.0, 1.0),
       bar: hx.primary,
+      // The start and goal weight are changed in the roadmap editor.
+      onTap: goal.status == 'active'
+          ? () => RoadmapEditorSheet.show(context, goalId: goalId)
+          : null,
     );
     final bfTile = _Metric(
       icon: Icons.water_drop_outlined,
@@ -185,6 +190,7 @@ class _Metric extends StatelessWidget {
     required this.goal,
     required this.progress,
     required this.bar,
+    this.onTap,
   });
 
   final IconData icon;
@@ -197,12 +203,14 @@ class _Metric extends StatelessWidget {
   final double? progress;
   final Color bar;
 
+  /// Opens where this number is changed; the tile then shows a pencil.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final hx = context.hx;
-    return Container(
+    final content = Padding(
       padding: const EdgeInsets.all(14),
-      decoration: physiqueCard(context, radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -210,7 +218,7 @@ class _Metric extends StatelessWidget {
             children: [
               Icon(icon, size: 15, color: hx.secondary),
               const SizedBox(width: 5),
-              Flexible(
+              Expanded(
                 child: Text(
                   label,
                   style: TextStyle(
@@ -221,6 +229,8 @@ class _Metric extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onTap != null)
+                Icon(Icons.edit_outlined, size: 14, color: hx.primaryText),
             ],
           ),
           const SizedBox(height: 4),
@@ -287,6 +297,23 @@ class _Metric extends StatelessWidget {
           ],
         ],
       ),
+    );
+    return Container(
+      decoration: physiqueCard(context, radius: 20),
+      child: onTap == null
+          ? content
+          : Semantics(
+              button: true,
+              hint: 'Change your start or goal weight',
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(20),
+                  child: content,
+                ),
+              ),
+            ),
     );
   }
 }
