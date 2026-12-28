@@ -112,6 +112,51 @@ void main() {
     });
   });
 
+  testWidgets('no meal chip is cut off at the edge of a phone', (tester) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          clockProvider.overrideWithValue(clock),
+          geminiBackendProvider.overrideWithValue(_FakeBackend()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => RamblerFoodDialog.show(
+                  context,
+                  date: day,
+                  initialMealKey: 'lunch',
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final chips = find.byType(ChoiceChip);
+    expect(chips, findsAtLeastNWidgets(3));
+    for (var i = 0; i < chips.evaluate().length; i++) {
+      final rect = tester.getRect(chips.at(i));
+      expect(rect.left, greaterThanOrEqualTo(20), reason: 'chip $i');
+      expect(rect.right, lessThanOrEqualTo(402 - 20), reason: 'chip $i');
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('photo and words become foods in the meals that were named', (
     tester,
   ) async {

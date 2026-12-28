@@ -470,44 +470,43 @@ class _RamblerFoodDialogState extends ConsumerState<RamblerFoodDialog>
       ? _selectedMealKey == key
       : _drafts.every((d) => d.mealKey == key);
 
+  /// Wraps, so no meal is cut off at the edge: how many there are and what
+  /// they are called is the member's choice.
   Widget _buildMealSlotChips(List<MealSlot> slots) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final slot in slots)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(slot.label),
-                selected: _isChipSelected(slot.key),
-                onSelected: (selected) {
-                  if (selected) {
-                    Haptics.selection();
-                    setState(() {
-                      _selectedMealKey = slot.key;
-                      for (final draft in _drafts) {
-                        draft.mealKey = slot.key;
-                      }
-                    });
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final slot in slots)
+          ChoiceChip(
+            label: Text(slot.label),
+            // The chip's own padding is enough; four meals then share a row.
+            labelPadding: EdgeInsets.zero,
+            selected: _isChipSelected(slot.key),
+            onSelected: (selected) {
+              if (selected) {
+                Haptics.selection();
+                setState(() {
+                  _selectedMealKey = slot.key;
+                  for (final draft in _drafts) {
+                    draft.mealKey = slot.key;
                   }
-                },
-                selectedColor: AppColors.primary,
-                labelStyle: TextStyle(
-                  color: _isChipSelected(slot.key)
-                      ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
-                      : AppColors.onSurface,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-                backgroundColor: AppColors.surfaceContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
+                });
+              }
+            },
+            selectedColor: AppColors.primary,
+            labelStyle: TextStyle(
+              color: _isChipSelected(slot.key)
+                  ? context.hxSwap(Colors.white, (hx) => hx.onPrimary)
+                  : AppColors.onSurface,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
             ),
-        ],
-      ),
+            backgroundColor: AppColors.surfaceContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+      ],
     );
   }
 
