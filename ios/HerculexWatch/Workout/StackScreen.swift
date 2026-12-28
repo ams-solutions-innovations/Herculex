@@ -43,7 +43,8 @@ struct StackScreen: View {
                 .padding(.horizontal, u(12))
             }
         }
-        .navigationTitle(title)
+        // A long name is cut short; the system title would scroll it off both sides.
+        .navigationTitle { Text(title).lineLimit(1).truncationMode(.tail) }
         .navigationDestination(item: $opened) { SetScreen(exercise: $0.exercise, set: $0.set) }
         .navigationDestination(isPresented: $adding) { ExercisePicker(replacing: nil) { adding = false } }
         .confirmationDialog("Discard this workout?", isPresented: $discarding) {
@@ -73,31 +74,41 @@ struct StackScreen: View {
 
     private func columns(_ u: HxScale) -> some View {
         HStack(spacing: u(6)) {
-            if exercises.count > 6 {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal) {
-                        HStack(spacing: u(6)) {
-                            ForEach(exercises.indices, id: \.self) { column(u, $0).frame(width: u(40)).id($0) }
-                        }
-                    }
-                    .onAppear { proxy.scrollTo(chosen, anchor: .center) }
-                }
+            if exercises.isEmpty {
+                Spacer()
             } else {
-                ForEach(exercises.indices, id: \.self) { column(u, $0).frame(maxWidth: .infinity) }
+                GeometryReader { room in row(u, width: room.size.width) }
             }
-            if exercises.isEmpty { Spacer() }
             Button { adding = true } label: {
                 Image(systemName: "plus").font(.system(size: u(24), weight: .bold))
                     .frame(width: u(42), height: u(128))
                     .overlay {
                         RoundedRectangle(cornerRadius: u(15), style: .continuous)
-                            .strokeBorder(HxTheme.hex(0x52617A), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                            .strokeBorder(HxTheme.classic(0x52617A, or: HxTheme.dim), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                     }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel("Add an exercise")
         }
         .frame(height: u(128))
+    }
+
+    /// Whole columns only. With more than fit, the row scrolls and stops on one.
+    private func row(_ u: HxScale, width: CGFloat) -> some View {
+        let fit = WorkoutLogic.columnFit(count: exercises.count, width: width, minimum: u(40), gap: u(6))
+        let first = WorkoutLogic.firstColumn(count: exercises.count, shown: fit.shown, chosen: chosen)
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: u(6)) {
+                    ForEach(exercises.indices, id: \.self) { column(u, $0).frame(width: fit.width).id($0) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+            .scrollDisabled(fit.shown == exercises.count)
+            .onAppear { proxy.scrollTo(first, anchor: .leading) }
+        }
     }
 
     private func column(_ u: HxScale, _ index: Int) -> some View {
@@ -113,13 +124,13 @@ struct StackScreen: View {
                 ForEach(Array(list.indices.reversed()), id: \.self) { set in
                     RoundedRectangle(cornerRadius: u(min(8, block / 2)), style: .continuous)
                         .fill(list[set]["completed"] as? Bool == true ? HxTheme.blue
-                              : set == next ? .white : HxTheme.hex(0x4A5D7E))
+                              : set == next ? .white : HxTheme.classic(0x4A5D7E, or: HxTheme.muted.opacity(0.55)))
                         .frame(height: u(max(3, block)))
                 }
             }
             .padding(u(6))
             .frame(height: u(128))
-            .background(index == chosen ? HxTheme.hex(0x26354F) : .clear,
+            .background(index == chosen ? HxTheme.classic(0x26354F, or: HxTheme.button) : .clear,
                         in: RoundedRectangle(cornerRadius: u(15), style: .continuous))
             .contentShape(Rectangle())
         }

@@ -94,7 +94,10 @@ struct OptionsScreen: View, SetOptions {
     @State private var swapping = false
     @State private var removing = false
 
-    private var rpeShown: Bool { WorkoutLogic.rpeEnabled(payload: store.payload, workouts: store.workouts) }
+    /// On only while the phone records RPE and the watch switch is on.
+    private var rpeShown: Bool {
+        store.layout.switches.rpe && WorkoutLogic.rpeEnabled(payload: store.payload, workouts: store.workouts)
+    }
 
     var body: some View {
         OptionList(title: "Options") { u in
@@ -184,7 +187,7 @@ struct ToolsPicker: View, SetOptions {
                             HStack {
                                 Spacer()
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: u(30)))
-                                    .foregroundStyle(on ? .white : HxTheme.hex(0x7C8DA8))
+                                    .foregroundStyle(on ? .white : HxTheme.classic(0x7C8DA8, or: HxTheme.muted))
                             }
                             Spacer(minLength: 0)
                             Text(tool.title).font(u.title(24)).lineLimit(2).multilineTextAlignment(.leading)
@@ -256,7 +259,8 @@ struct RPEScreen: View, SetOptions {
                 dismiss()
             } label: {
                 Text("Done").font(u.title(32)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(HxTheme.primary, in: Capsule())
+                    .foregroundStyle(HxTheme.ink)
+                    .background(HxTheme.action, in: Capsule())
             }
             .buttonStyle(.plain)
             .at(u, 14, 354, 340, 78)

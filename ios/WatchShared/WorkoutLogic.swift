@@ -129,9 +129,11 @@ enum WorkoutLogic {
 
     enum FinishStep { case askSets, askKeep, result }
 
-    static func nextStep(_ changes: Changes, routineId: String?, setsConfirmed: Bool) -> FinishStep {
+    /// `askKeep`: the member's switch. Off, the routine is left as it is.
+    static func nextStep(_ changes: Changes, routineId: String?, setsConfirmed: Bool,
+                         askKeep: Bool = true) -> FinishStep {
         if changes.setsLeft > 0 && !setsConfirmed { return .askSets }
-        if let id = routineId, !id.isEmpty, changes.touchesRoutine { return .askKeep }
+        if askKeep, let id = routineId, !id.isEmpty, changes.touchesRoutine { return .askKeep }
         return .result
     }
 }

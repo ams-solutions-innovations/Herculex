@@ -55,13 +55,27 @@ enum WatchDemo {
         loadPhoneData(into: store)
         // These screens are seen between workouts, or with nothing from the phone.
         let idle = ["home", "homeempty", "workouts", "start", "readiness", "muscles", "fasting",
-                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face", "free"]
+                    "fastingoff", "endfast", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face", "free",
+                    "edit", "colours"]
         if let screen = screen, idle.contains(screen) { store.active = nil }
         if screen == "homeempty" || UserDefaults.standard.bool(forKey: "empty") { store.cache = [:] }
         // A workout just started with nothing in it.
         if screen == "free" {
             let body: WatchJSON = ["template": ["name": "Free workout"], "startedAtEpochMs": WatchProtocol.now,
                                    "exercises": [WatchJSON]()]
+            store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+        }
+        // `-many 10`: a long routine with a long name, one set done. `-at 7`
+        // finishes the first seven exercises, so the overview opens further on.
+        let many = UserDefaults.standard.integer(forKey: "many")
+        let at = UserDefaults.standard.integer(forKey: "at")
+        if many > 0, screen != "face" {
+            let lifts = (0..<many).map { index in
+                exercise(index == 0 ? "Clean" : "Lift \(index + 1)", "dumbbell", sets: [3, 3, 2, 4][index % 4],
+                         kg: 16, reps: 5, last: (16, 5), best: 24, done: index < at ? 4 : index == at ? 1 : 0)
+            }
+            let body: WatchJSON = ["template": ["name": "NIMAŠ ČASA | 8 MIN | Kettlebell", "routineId": 1],
+                                   "startedAtEpochMs": WatchProtocol.now - 80_000, "exercises": lifts]
             store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
         }
         // `-long 1`: over an hour in, 20 of 24 sets done.
@@ -77,6 +91,11 @@ enum WatchDemo {
             fast["nextFastEpochMs"] = WatchProtocol.now + 26_000_000
             store.cache["fasting"] = fast
         }
+        // `-layoutFile <path>`: the phone's `layout` message, read from the Mac.
+        let message = UserDefaults.standard.string(forKey: "layoutFile")
+            .flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        store.cache["layout"] = message.map { ["layout_json": $0] }
+        store.applyLayout()
     }
 
     private static func routine(_ name: String, _ id: String, today: Bool, _ sets: [(String, String, Int)]) -> WatchJSON {
@@ -177,11 +196,14 @@ enum WatchDemo {
         // Home and what opens from it, through the real navigation.
         case "home", "homelive", "homeempty": WatchHomeView()
         case "more": WatchHomeView(page: 1)
+        case "edit": WatchHomeView(path: ["edit:\(defaults.string(forKey: "tile") ?? "food")"])
+        case "colours": WatchHomeView(path: ["edit:workout", "colours"])
         case "workouts": WatchHomeView(path: ["workouts"])
         case "start": WatchHomeView(path: ["start:1"])
         case "readiness": WatchHomeView(path: ["cns"])
         case "muscles": WatchHomeView(path: ["volume"])
         case "fasting", "fastingoff": WatchHomeView(path: ["fasting"])
+        case "endfast": NavigationStack { FastingScreen(asking: true) }
         case "food": WatchHomeView(path: ["nutrition"])
         case "protein": WatchHomeView(path: ["nutrition", "week"])
         case "free": WatchHomeView(path: HomeLogic.startedPath(exercises: 0))

@@ -16,7 +16,8 @@ struct FinishFlow: View {
                 // Finished or discarded somewhere else while asking.
                 Color.black.onAppear(perform: done)
             } else {
-                switch WorkoutLogic.nextStep(store.changes, routineId: store.routineId, setsConfirmed: setsConfirmed) {
+                switch WorkoutLogic.nextStep(store.changes, routineId: store.routineId, setsConfirmed: setsConfirmed,
+                                             askKeep: store.layout.switches.askKeep) {
                 case .askSets:
                     AskSetsScreen(keepTraining: keepTraining) { setsConfirmed = true }
                 case .askKeep:
@@ -51,7 +52,7 @@ struct AskSetsScreen: View {
             }
             .at(u, 24, 92 + u.clockShift, 190, 132, alignment: .leading)
             columns(u).at(u, 204, 96 + u.clockShift, 140, 118, alignment: .bottomTrailing)
-            HxWideButton(u: u, title: "Keep training", fill: HxTheme.blue, action: keepTraining)
+            HxWideButton(u: u, title: "Keep training", fill: HxTheme.blue, ink: HxTheme.ink, action: keepTraining)
                 .at(u, 14, 246, 340, 76)
             HxWideButton(u: u, title: sure ? "Sure?" : "Discard", fill: HxTheme.heartTile,
                          ink: HxTheme.hex(0xFF8A80), size: 27) {
@@ -83,7 +84,7 @@ struct AskSetsScreen: View {
                 VStack(spacing: u(4)) {
                     ForEach(Array(sets.indices.reversed()), id: \.self) { block in
                         RoundedRectangle(cornerRadius: u(min(5, height / 2)), style: .continuous)
-                            .fill(block < done ? HxTheme.hex(0x33456A) : HxTheme.amber)
+                            .fill(block < done ? HxTheme.classic(0x33456A, or: HxTheme.dim) : HxTheme.amber)
                             .frame(width: u(18), height: u(max(3, height)))
                     }
                 }
@@ -115,7 +116,7 @@ struct AskKeepScreen: View {
                 if rows.count > 2 { chip(u, "+\(rows.count - 1)", "more changes") }
             }
             .at(u, 14, 132 + u.clockShift / 2, 340, 124)
-            HxWideButton(u: u, title: "Keep in routine", fill: HxTheme.blue) { answer(true) }
+            HxWideButton(u: u, title: "Keep in routine", fill: HxTheme.blue, ink: HxTheme.ink) { answer(true) }
                 .at(u, 14, 266, 340, 78)
             HxWideButton(u: u, title: "Just today", fill: HxTheme.button) { answer(false) }
                 .at(u, 14, 353, 340, 78)

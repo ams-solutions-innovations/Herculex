@@ -32,7 +32,8 @@ final class AppleWatchBridge {
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         let args = call.arguments as? WatchJSON ?? [:]
         let snapshots = ["syncMacros": "macros", "syncCnsToWear": "cns", "syncFastingSnapshot": "fasting",
-                         "syncQuickAddFoods": "quickadd", "syncWorkouts": "workouts", "syncCatalog": "catalog"]
+                         "syncQuickAddFoods": "quickadd", "syncWorkouts": "workouts", "syncCatalog": "catalog",
+                         "syncWatchLayout": "layout"]
         if let kind = snapshots[call.method] {
             transport.publish(kind: kind, payload: args, file: kind == "catalog" || kind == "workouts")
             result(nil); return
@@ -64,7 +65,7 @@ final class AppleWatchBridge {
         case "getWatchSyncStatus":
             result(["reachable": transport.reachable, "pending": transport.pending,
                     "lastConfirmedAtEpochMs": transport.disk.read("lastConfirmedAt") ?? 0])
-        case "markWatchFastingCommandApplied", "markWatchQuickAddCommandApplied", "markWatchMacroCommandApplied", "markWatchRamblerCommandApplied":
+        case "markWatchFastingCommandApplied", "markWatchQuickAddCommandApplied", "markWatchMacroCommandApplied", "markWatchRamblerCommandApplied", "markWatchLayoutCommandApplied":
             if let command = pendingCommand, args["command_id"] as? String == command.0, call.method == command.1 {
                 pendingCommand = nil; command.2(true)
             }
@@ -93,7 +94,8 @@ final class AppleWatchBridge {
                 "fastingCommand": ("onWatchFastingCommand", "markWatchFastingCommandApplied"),
                 "quickaddCommand": ("onWatchQuickAddCommand", "markWatchQuickAddCommandApplied"),
                 "macroCommand": ("onWatchMacroCommand", "markWatchMacroCommandApplied"),
-                "ramblerCommand": ("onWatchRamblerCommand", "markWatchRamblerCommandApplied")]
+                "ramblerCommand": ("onWatchRamblerCommand", "markWatchRamblerCommandApplied"),
+                "layoutCommand": ("onWatchLayoutCommand", "markWatchLayoutCommandApplied")]
             guard let pair = methods[kind], let id = payload["commandId"] as? String else { done(false); return }
             pendingCommand = (id, pair.1, done)
             channel.invokeMethod(pair.0, arguments: ["command_json": WatchProtocol.encode(payload)])

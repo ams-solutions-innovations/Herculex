@@ -6,6 +6,7 @@ import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/features/fasting/domain/fasting_sync_snapshot.dart';
 
 part 'wear_sync_service/_access_gate.part.dart';
+part 'wear_sync_service/_watch_layout.part.dart';
 
 enum _WatchEventType { started, updated, ended }
 
@@ -172,6 +173,9 @@ class WearSyncService {
         case 'onWatchRamblerCommand':
           _deliverRamblerCommand(call.arguments?['command_json'] as String?);
           break;
+        case 'onWatchLayoutCommand':
+          WatchLayoutInbox._deliver(call.arguments?['command_json'] as String?);
+          break;
         case 'onRequestSync':
           await onRequestSync?.call();
           await onRequestNutritionSync?.call();
@@ -321,6 +325,7 @@ class WearSyncService {
     _pendingQuickAddCommands.clear();
     _pendingMacroCommands.clear();
     _pendingRamblerCommands.clear();
+    WatchLayoutInbox._reset();
   }
 
   /// Tells the native host the watch's session is now in the phone's database,

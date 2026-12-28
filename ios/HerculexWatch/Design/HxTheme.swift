@@ -2,24 +2,55 @@
 import SwiftUI
 
 enum HxTheme {
-    static let tile = hex(0x161E2E)
-    static let blue = hex(0x0A84FF)
-    static let deepBlue = hex(0x0063CC)
-    static let primary = hex(0x0A6CE0)
-    static let secondary = hex(0xCBD5E1)
-    static let muted = hex(0x7F92B3)
+    /// The member's colours; nil draws the classic ones written here.
+    static var palette: WatchPalette?
+
+    private static func themed(_ key: KeyPath<WatchPalette, UInt32>, _ classic: UInt32) -> Color {
+        hex(palette?[keyPath: key] ?? classic)
+    }
+
+    static var tile: Color { themed(\.card, 0x161E2E) }
+    /// The accent, and what is written on it.
+    static var blue: Color { themed(\.hero, 0x0A84FF) }
+    static var ink: Color { themed(\.ink, 0xFFFFFF) }
+    /// Behind white text: selected rows and buttons.
+    static var deepBlue: Color { themed(\.deep, 0x0063CC) }
+    /// Log set and Save: written on in `ink`.
+    static var action: Color { themed(\.hero, 0x0A6CE0) }
+    /// Sets not done, on the accent.
+    static var off: Color { themed(\.deep, 0x0056B3) }
+    static var secondary: Color { themed(\.sub, 0xCBD5E1) }
+    static var muted: Color { themed(\.muted, 0x7F92B3) }
+    static var button: Color { themed(\.button, 0x202A3C) }
+    static var arrow: Color { themed(\.edge, 0x2B3B58) }
+    static var dim: Color { themed(\.line, 0x3B4C69) }
+    static var repBlue: Color { themed(\.rep, 0x4DA3FF) }
+    static var food: Color { themed(\.food, 0x30D158) }
+    static var ready: Color { themed(\.ready, 0xBF5AF2) }
+    static var water: Color { themed(\.water, 0x4DA3FF) }
+    static var fast: Color { themed(\.fast, 0x64D2FF) }
+    /// The top of the big value's panel.
+    static var glow: Color { themed(\.card, 0x0F2747) }
+    /// The play arrow in the card's round button, and the mark beside "Today".
+    static var playGlyph: Color { palette == nil ? deepBlue : blue }
+    static var mark: Color { palette == nil ? blue : .white }
+
+    /// A tint written for Classic Blue; a theme draws its own in that place.
+    static func classic(_ value: UInt32, or themed: Color) -> Color { palette == nil ? hex(value) : themed }
+
+    /// The unfilled part of a ring: a dark shade of its tint.
+    static func track(_ tint: Color, classic: UInt32) -> Color {
+        palette == nil ? hex(classic) : tint.opacity(0.28)
+    }
+
+    // What these mean does not change with the theme.
     static let green = hex(0x30D158)
     static let red = hex(0xFF453A)
     static let amber = hex(0xFF9F0A)
     static let purple = hex(0xBF5AF2)
-    static let cyan = hex(0x64D2FF)
     static let yellow = hex(0xFFD60A)
-    static let button = hex(0x202A3C)
-    static let arrow = hex(0x2B3B58)
-    static let dim = hex(0x3B4C69)
     static let bar = hex(0x94A3B8)
     static let heartTile = hex(0x3A1418)
-    static let repBlue = hex(0x4DA3FF)
 
     static func hex(_ value: UInt32) -> Color {
         Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
@@ -33,7 +64,7 @@ enum HxTheme {
 
     static func load(_ colour: LoadColour) -> Color {
         switch colour {
-        case .blue: return blue
+        case .blue: return hex(0x0A84FF)
         case .green: return green
         case .yellow: return yellow
         case .orange: return amber

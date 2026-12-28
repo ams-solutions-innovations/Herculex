@@ -54,19 +54,25 @@ struct RestScreen: View {
             .lineLimit(1)
             .at(u, 70, 90, 228, 200)
             Text(line).font(u.text(24)).lineLimit(1).minimumScaleFactor(0.7).at(u, 14, 326, 340, 32)
-            Button { store.extendRest(15) } label: {
-                Text("+15").font(u.title(28)).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(HxTheme.button, in: Capsule())
-            }
-            .buttonStyle(.plain).accessibilityLabel("15 seconds more")
-            .at(u, 14, 364, 96, 70)
+            nudge(u, "−15", by: -15, "15 seconds less").at(u, 14, 364, 84, 70)
             Button(action: skip) {
                 Text("I’m ready").font(u.title(30)).foregroundStyle(.black)
+                    .lineLimit(1).minimumScaleFactor(u.fit(30, 0.8))
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(colour, in: Capsule())
             }
             .buttonStyle(.plain)
-            .at(u, 120, 364, 234, 70)
+            .at(u, 106, 364, 156, 70)
+            nudge(u, "+15", by: 15, "15 seconds more").at(u, 270, 364, 84, 70)
         }
+    }
+
+    private func nudge(_ u: HxScale, _ title: String, by seconds: Int, _ label: String) -> some View {
+        Button { store.adjustRest(seconds) } label: {
+            Text(title).font(u.title(28)).monospacedDigit().lineLimit(1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(HxTheme.button, in: Capsule())
+        }
+        .buttonStyle(.plain).accessibilityLabel(label)
     }
 
     /// The last five seconds: a full circle each second. Tap to start now.
@@ -112,9 +118,10 @@ struct RestScreen: View {
 /// The heart and its number in one line.
 struct HeartLine: View {
     let u: HxScale
+    @EnvironmentObject var store: WatchStore
     @ObservedObject private var health = WorkoutHealth.shared
     var body: some View {
-        if health.isLive && health.heartRate > 0 {
+        if store.layout.switches.heart && health.isLive && health.heartRate > 0 {
             HStack(spacing: u(6)) {
                 Image(systemName: "heart.fill").font(.system(size: u(21))).foregroundStyle(HxTheme.red)
                 Text("\(Int(health.heartRate))").font(u.text(24)).foregroundStyle(HxTheme.secondary)

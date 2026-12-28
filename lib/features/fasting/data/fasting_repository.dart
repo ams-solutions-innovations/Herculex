@@ -76,6 +76,21 @@ class FastingRepository {
         );
   }
 
+  /// The fast that began at [start], running or saved. The database keeps
+  /// whole seconds and the watch milliseconds, hence the second of leeway.
+  Future<FastingSessionData?> sessionStartedAt(DateTime start) {
+    const leeway = Duration(seconds: 1);
+    return (_db.select(_db.fastingSessions)
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.startedAt.isBiggerThanValue(start.subtract(leeway)) &
+                t.startedAt.isSmallerThanValue(start.add(leeway)),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
   Future<void> deleteSession(int id) async {
     await (_db.delete(_db.fastingSessions)..where((t) => t.id.equals(id))).go();
   }

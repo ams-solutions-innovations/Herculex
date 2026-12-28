@@ -63,20 +63,10 @@ final class WatchStore: ObservableObject {
         return total
     }
     var fasting: WatchJSON {
-        var result = WatchProtocol.payload(WatchProtocol.json(cache["fasting"]))
-        for packet in transport.disk.read("outbox") as? [WatchJSON] ?? [] where packet["kind"] as? String == "fastingCommand" {
-            let command = WatchProtocol.json(packet["payload"])
-            if command["action"] as? String == "start" {
-                result["hasActiveFast"] = true
-                result["startedAtEpochMs"] = command["startedAtEpochMs"]
-                result["targetSeconds"] = command["targetSeconds"]
-            } else {
-                result["hasActiveFast"] = false
-                result["lastFastDurationSeconds"] = max(0, (WatchProtocol.number(command["endedAtEpochMs"]) - WatchProtocol.number(command["startedAtEpochMs"])) / 1000)
-                result.removeValue(forKey: "startedAtEpochMs")
-            }
-        }
-        return result
+        let waiting = (transport.disk.read("outbox") as? [WatchJSON] ?? [])
+            .filter { $0["kind"] as? String == "fastingCommand" }
+            .map { WatchProtocol.json($0["payload"]) }
+        return BodyLogic.fasting(WatchProtocol.payload(WatchProtocol.json(cache["fasting"])), after: waiting)
     }
     var workouts: [WatchJSON] {
         WatchProtocol.array(WatchProtocol.json(cache["workouts"])["workouts_json"])
@@ -84,6 +74,39 @@ final class WatchStore: ObservableObject {
     }
     var catalog: [WatchJSON] { WatchProtocol.array(WatchProtocol.json(cache["catalog"])["catalog_json"]) }
     var quickadd: WatchJSON { WatchProtocol.decode(WatchProtocol.json(cache["quickadd"])["quickadd_json"]) }
+    /// What the member arranged on the phone or here.
+    @Published private(set) var layout = WatchLayout.standard
+    /// Reads the arrangement again and puts its colours on.
+    func applyLayout() {
+        let phone = LayoutLogic.message(WatchProtocol.json(cache["layout"]))
+        let next = LayoutLogic.layout(phone: phone, local: WatchProtocol.json(transport.disk.read("layoutLocal")))
+        // Before the publish, so what redraws finds the new colours.
+        HxTheme.palette = LayoutLogic.palette(next, phone: phone)
+        layout = next
+    }
+    /// The colours the phone offers; none before the first message.
+    var colourChoices: [ColourChoice] {
+        LayoutLogic.choices(phone: LayoutLogic.message(WatchProtocol.json(cache["layout"])))
+    }
+    /// A change made here: kept, drawn at once and sent to the phone.
+    func arrange(_ change: (inout WatchLayout) -> Void) {
+        var next = layout
+        change(&next)
+        guard next != layout else { return }
+        next.stamp(now: WatchProtocol.now)
+        guard transport.disk.update({ $0["layoutLocal"] = next.json }) else {
+            notice = "Could not save. Please try again."
+            return
+        }
+        applyLayout()
+        tellPhoneLayout()
+    }
+    /// The phone's copy is behind: after a change here, or one it never got.
+    private func tellPhoneLayout() {
+        guard let mine = LayoutLogic.unheard(phone: LayoutLogic.message(WatchProtocol.json(cache["layout"])),
+                                             local: WatchProtocol.json(transport.disk.read("layoutLocal"))) else { return }
+        command("layoutCommand", values: ["layout_json": WatchProtocol.encode(mine.json)], quiet: true, replacing: true)
+    }
     func isToday(_ item: WatchJSON) -> Bool {
         item["scheduledToday"] as? Bool == true && item["scheduledDate"] as? String == WatchProtocol.day()
     }
@@ -91,6 +114,7 @@ final class WatchStore: ObservableObject {
         active = transport.disk.read("active") as? WatchJSON
         summary = transport.disk.read("summary") as? WatchJSON
         cache = transport.disk.read("cache") as? WatchJSON ?? [:]
+        applyLayout()
         transport.onPacket = { [weak self] packet, done in
             guard let self = self else { done(false); return }
             if packet["kind"] as? String == "rest" {
@@ -148,7 +172,7 @@ final class WatchStore: ObservableObject {
             WKInterfaceDevice.current().play(.success)
             return true
         }
-        guard ["macros", "cns", "fasting", "quickadd", "catalog", "workouts"].contains(kind) else { return false }
+        guard ["macros", "cns", "fasting", "quickadd", "catalog", "workouts", "layout"].contains(kind) else { return false }
         if kind != "fasting",
            WatchProtocol.number(WatchProtocol.json(cache[kind])["snapshotAtEpochMs"]) > WatchProtocol.number(args["snapshotAtEpochMs"]) { return true }
         var next = cache
@@ -160,6 +184,7 @@ final class WatchStore: ObservableObject {
         } else { next[kind] = args }
         guard transport.disk.update({ $0["cache"] = next }) else { return false }
         cache = next
+        if kind == "layout" { applyLayout(); tellPhoneLayout() }
         projectWidgets()
         return true
     }
@@ -344,7 +369,9 @@ final class WatchStore: ObservableObject {
         guard completed else { return nil }
         WKInterfaceDevice.current().play(.success)
         // Editing an old set is not a new effort, so it starts no rest.
-        if !wasCompleted { startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise])) }
+        if !wasCompleted && layout.switches.autoRest {
+            startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise]))
+        }
         return WorkoutLogic.record(template: template(of: exercise), set: edited, previous: before)
     }
     func removeExercise(_ index: Int) {
@@ -415,12 +442,14 @@ final class WatchStore: ObservableObject {
     }
     /// Queues a change for the phone. `quiet` leaves the popup out where the
     /// screen already shows that it worked.
-    @discardableResult func command(_ kind: String, values: WatchJSON, quiet: Bool = false) -> Bool {
+    /// `replacing`: only the latest of this kind is worth delivering.
+    @discardableResult func command(_ kind: String, values: WatchJSON, quiet: Bool = false,
+                                    replacing: Bool = false) -> Bool {
         var command = values
         command["commandId"] = UUID().uuidString
         command["createdAtEpochMs"] = WatchProtocol.now
         command["localDate"] = WatchProtocol.day()
-        if transport.enqueue(kind: kind, payload: command, id: command["commandId"] as! String) {
+        if transport.enqueue(kind: kind, payload: command, id: command["commandId"] as! String, replacing: replacing) {
             WKInterfaceDevice.current().play(.success)
             if !quiet { notice = transport.reachable ? "Saved · syncing with iPhone" : "Saved on watch · waiting for iPhone" }
             objectWillChange.send()
@@ -430,27 +459,31 @@ final class WatchStore: ObservableObject {
         notice = "Could not save. Please try again."
         return false
     }
-    func toggleFast(hours: Int = 16) {
-        let running = fasting["hasActiveFast"] as? Bool == true
-        let now = WatchProtocol.now
-        let target = running ? WatchProtocol.int(fasting["targetSeconds"]) : hours * 3600
-        var values: WatchJSON = ["action": running ? "stop" : "start", "targetSeconds": target, "completed": running]
-        values["startedAtEpochMs"] = running ? fasting["startedAtEpochMs"] : now
-        if running { values["endedAtEpochMs"] = now }
-        command("fastingCommand", values: values)
-        projectWidgets()
+    /// `startedAt`: the fast the question was about; starting one needs none.
+    func fast(_ action: FastAction, startedAt: Int64? = nil, hours: Int = 16) {
+        guard let values = BodyLogic.fastCommand(action, fasting: fasting, startedAt: startedAt, hours: hours,
+                                                 now: WatchProtocol.now) else {
+            if action != .start { notice = "This fast has already ended" }
+            return
+        }
+        if command("fastingCommand", values: values, quiet: action == .discard), action == .discard {
+            notice = "Fast discarded"
+        }
     }
     func startRest(seconds: Int) {
         guard seconds > 0 else { cancelRest(); return }
         _ = scheduleRest(["endsAtEpochMs": WatchProtocol.now + Int64(seconds * 1000), "totalSeconds": seconds, "alert": true])
     }
     var restTotal: Double { WatchProtocol.number(WatchProtocol.json(transport.disk.read("rest"))["totalSeconds"]) }
-    func extendRest(_ seconds: Int) {
-        var rest = WatchProtocol.json(transport.disk.read("rest"))
+    /// The rest screen's -15 and +15. Taking more than is left ends the rest.
+    func adjustRest(_ seconds: Int) {
         guard let end = restEnd, end > Date() else { return }
-        rest["endsAtEpochMs"] = Int64(WatchProtocol.number(rest["endsAtEpochMs"])) + Int64(seconds * 1000)
-        rest["totalSeconds"] = WatchProtocol.int(rest["totalSeconds"]) + seconds
-        _ = scheduleRest(rest)
+        let rest = WatchProtocol.json(transport.disk.read("rest"))
+        if let moved = WorkoutLogic.adjustedRest(rest, by: seconds, now: WatchProtocol.now) {
+            _ = scheduleRest(moved)
+        } else {
+            cancelRest()
+        }
     }
     /// Taps on 3, 2, 1 and a stronger one at 0. The workout session keeps the
     /// app running, so these land with the wrist down too.

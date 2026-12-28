@@ -141,6 +141,34 @@ void main() {
     expect(find.text('Health'), findsNothing);
   });
 
+  testWidgets('My watch is offered where an Apple Watch can be paired', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const SettingsView(),
+      platform: const PlatformCapabilities(
+        isWeb: false,
+        platform: TargetPlatform.iOS,
+      ),
+    );
+
+    expect(find.text('My watch'), findsOneWidget);
+  });
+
+  testWidgets('Android has no My watch row', (tester) async {
+    await pump(
+      tester,
+      const SettingsView(),
+      platform: const PlatformCapabilities(
+        isWeb: false,
+        platform: TargetPlatform.android,
+      ),
+    );
+
+    expect(find.text('My watch'), findsNothing);
+  });
+
   testWidgets('hub shows the signed-in email under Account', (tester) async {
     await pump(tester, const SettingsView(), session: _session);
     expect(find.text('me@example.com'), findsOneWidget);

@@ -45,6 +45,8 @@ class SettingsView extends ConsumerWidget {
         .hasDeviceCalendar;
     final calendar = ref.watch(calendarConnectionProvider);
     final healthOn = ref.watch(platformCapabilitiesProvider).hasHealthPlatform;
+    // The arrangement is sent to Apple Watch only.
+    final appleWatch = ref.watch(platformCapabilitiesProvider).isIOS;
 
     return HxScreenShell(
       title: 'Settings',
@@ -102,6 +104,16 @@ class SettingsView extends ConsumerWidget {
               chevron: true,
               onTap: () => context.push(AppRoutes.settingsWorkouts),
             ),
+            if (appleWatch) ...[
+              const HxSettingsDivider(),
+              HxSettingsTile(
+                icon: Icons.watch_rounded,
+                label: 'My watch',
+                subtitle: 'Home tiles, switches, colours',
+                chevron: true,
+                onTap: () => context.push(AppRoutes.settingsWatch),
+              ),
+            ],
             const HxSettingsDivider(),
             HxSettingsTile(
               icon: Icons.tune_rounded,

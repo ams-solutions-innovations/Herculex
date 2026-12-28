@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/watch/application/watch_layout_provider.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/rest_rule.dart';
@@ -75,6 +76,13 @@ void _startRestFor(
   List<SetEntryData> sets,
   List<WorkoutExerciseData> sessionExercises,
 ) {
+  // "Rest starts by itself" is the watch's switch, so it decides for the sets
+  // ticked there. Sets ticked on the phone rest as the phone is set.
+  final onWatch = ref
+      .read(wearWorkoutSyncServiceProvider)
+      .takeCompletedOnWatch(set.id);
+  if (onWatch && !ref.read(watchLayoutProvider).switches.autoRest) return;
+
   final catalogEntry = ref
       .read(exerciseCatalogSnapshotProvider)
       .valueOrNull

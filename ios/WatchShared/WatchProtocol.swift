@@ -71,6 +71,37 @@ enum WatchProtocol {
     }
 }
 
+/// How snapshots go over WatchConnectivity.
+enum WatchWire {
+    /// The snapshot kinds every installed watch app reads. Anything newer travels
+    /// beside "snapshots_json" under its own key: an app that does not know it
+    /// looks past it, where an unknown kind inside would sit at the head of its
+    /// queue and hold up everything behind it.
+    static let firstKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session"]
+    private static let beside = "_snapshot_json"
+
+    static func message(_ snapshots: WatchJSON) -> WatchJSON {
+        var message: WatchJSON = ["snapshots_json": WatchProtocol.encode(snapshots.filter { firstKinds.contains($0.key) })]
+        for (kind, value) in snapshots where !firstKinds.contains(kind) {
+            message[kind + beside] = WatchProtocol.encode(value)
+        }
+        return message
+    }
+    /// Every snapshot [message] carries, by kind; nil when it is not a snapshot message.
+    static func snapshots(_ message: WatchJSON) -> WatchJSON? {
+        guard let json = message["snapshots_json"] as? String else { return nil }
+        var all = WatchProtocol.decode(json)
+        for (key, value) in message where key.hasSuffix(beside) {
+            all[String(key.dropLast(beside.count))] = WatchProtocol.decode(value)
+        }
+        return all
+    }
+    /// Copies written for a file transfer that nothing is sending any more.
+    static func strays(_ files: [String], sending: Set<String>) -> [String] {
+        files.filter { $0.hasPrefix("hx-") && $0.hasSuffix(".json") && !sending.contains($0) }
+    }
+}
+
 // The phone-side outbox. Pure functions so a macOS script can exercise them
 // (tool/watch_outbox_selftest.sh); no WatchConnectivity in here.
 //

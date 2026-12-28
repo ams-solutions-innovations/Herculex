@@ -28,9 +28,10 @@ struct RecordScreen: View {
             }
             .font(u.text(24)).lineLimit(1)
             .at(u, 24, 286 + u.clockShift, 320, 64, alignment: .topLeading)
-            HxWideButton(u: u, title: button, fill: .white, ink: HxTheme.deepBlue, action: action)
+            HxWideButton(u: u, title: button, fill: HxTheme.ink, ink: HxTheme.playGlyph, action: action)
                 .at(u, 14, 356, 340, 78)
         }
+        .foregroundStyle(HxTheme.ink)
         // Covers the whole board, under it the set screen.
         .accessibilityAddTraits(.isModal)
     }

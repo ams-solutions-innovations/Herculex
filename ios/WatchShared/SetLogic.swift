@@ -27,6 +27,23 @@ enum SetField {
     }
 }
 
+/// Where the row of set blocks and its two arrows sits on the set screen, in
+/// design units. The system's back and options buttons are bigger than the drawn
+/// ones (they end 90 to 98 down), so the row starts below them.
+enum SetRow {
+    static let centre = 122.0
+    static let leftX = 42.0
+    static let rightX = 326.0
+    /// The arrow's circle, and the square that takes the tap.
+    static let arrow = 44.0
+    static let touch = 56.0
+    /// The block of the set on screen, and of the others.
+    static let current = 50.0
+    static let other = 40.0
+    static let cardTop = 150.0
+    static let cardBottom = 274.0
+}
+
 struct SetPosition: Equatable, Hashable {
     let exercise: Int
     let set: Int
@@ -199,6 +216,19 @@ extension WorkoutLogic {
             if let seconds = value as? NSNumber { return seconds.intValue }
         }
         return 90
+    }
+
+    /// A running rest with its end moved by `seconds`, either way. Nil when
+    /// nothing would be left of it, or none is running.
+    static func adjustedRest(_ rest: WatchJSON, by seconds: Int, now: Int64) -> WatchJSON? {
+        let old = Int64(WatchProtocol.number(rest["endsAtEpochMs"]))
+        let end = old + Int64(seconds) * 1000
+        guard old > now, end > now else { return nil }
+        var out = rest
+        out["endsAtEpochMs"] = end
+        // What has passed stays passed, so the ring does not jump back.
+        out["totalSeconds"] = max(WatchProtocol.int(rest["totalSeconds"]) + seconds, Int((end - now + 999) / 1000))
+        return out
     }
 
     /// Marks a set done or not; a set that was already done keeps its time.

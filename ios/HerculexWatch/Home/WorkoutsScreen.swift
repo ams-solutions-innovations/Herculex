@@ -29,7 +29,7 @@ struct WorkoutsScreen: View {
                 } else if store.workouts.isEmpty {
                     note(u, "No routines yet. Make one on your iPhone.")
                 }
-                wide(u, "Free workout", "plus", HxTheme.hex(0x1C4A7E)) { open("start:") }
+                wide(u, "Free workout", "plus", HxTheme.classic(0x1C4A7E, or: HxTheme.deepBlue)) { open("start:") }
             }
             .padding(.horizontal, u(12))
         }
@@ -72,7 +72,7 @@ struct WorkoutsScreen: View {
                 }
                 Spacer(minLength: 0)
                 StackIcon(u: u, counts: counts, height: today ? 84 : 58,
-                          fill: today ? .white : HxTheme.hex(0x52688C))
+                          fill: today ? .white : HxTheme.classic(0x52688C, or: HxTheme.muted.opacity(0.55)))
             }
             .padding(.horizontal, u(22))
             .frame(maxWidth: .infinity, minHeight: u(today ? 128 : 96))
@@ -155,7 +155,8 @@ struct StartScreen: View {
 
     private func board(_ u: HxScale, exercises: [WatchJSON], sets: Int) -> some View {
         ZStack(alignment: .topLeading) {
-            RadialGradient(colors: [HxTheme.hex(0x1C4A7E), HxTheme.hex(0x0D1B2A), .black],
+            RadialGradient(colors: [HxTheme.classic(0x1C4A7E, or: HxTheme.deepBlue),
+                                    HxTheme.classic(0x0D1B2A, or: HxTheme.tile), .black],
                            center: UnitPoint(x: 0.66, y: 0.4), startRadius: 0, endRadius: u(250))
                 .at(u, 0, 0, 368, 360)
             FigureArt(slug: exercises.first?["slug"] as? String).at(u, 134, 68, 206, 206)
@@ -177,6 +178,7 @@ struct StartScreen: View {
                 }
                 .lineLimit(1).minimumScaleFactor(u.fit(32, 0.7))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(HxTheme.ink)
                 .background(HxTheme.blue, in: Capsule())
                 .contentShape(Capsule())
             }
