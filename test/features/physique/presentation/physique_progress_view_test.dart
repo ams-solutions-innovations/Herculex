@@ -175,6 +175,7 @@ class _Data {
     this.resumed,
     this.analysisAt,
     this.targetsOffer,
+    this.weighIns = const [],
   }) : goal = goal ?? _goal(accepted: !proposal),
        phases = phases ?? _phases,
        photos = photos ?? [_photo(1, 'baseline')];
@@ -191,6 +192,7 @@ class _Data {
   final DateTime? now;
   final bool hasActiveGoal;
   final ResumedCapture? resumed;
+  final List<WeightLog> weighIns;
 
   /// When the newest analysis was made; null for none.
   final DateTime? analysisAt;
@@ -207,9 +209,7 @@ class _Data {
       weightFormatProvider.overrideWithValue(
         const WeightFormat(MeasurementUnit.metric),
       ),
-      physiqueWeightLogsProvider.overrideWith(
-        (ref) => Stream.value(const <WeightLog>[]),
-      ),
+      physiqueWeightLogsProvider.overrideWith((ref) => Stream.value(weighIns)),
       physiqueMeasuredWaistProvider.overrideWith(
         (ref) => Stream.value(const <BodyMeasurementData>[]),
       ),
@@ -436,6 +436,23 @@ void main() {
 
       expect(find.byKey(const Key('plan-goal')), findsNothing);
     });
+  });
+
+  testWidgets('the weight is the latest weigh-in, as on the profile', (
+    tester,
+  ) async {
+    final d = _Data(
+      weighIns: [
+        WeightLog(DateTime(2026, 9, 26), 91.3),
+        WeightLog(DateTime(2026, 9, 29), 91.7),
+        WeightLog(DateTime(2026, 10, 1), 92.1),
+      ],
+    );
+    await _pump(tester, _host(d));
+
+    // The week averages 91.7; the profile shows 92.1.
+    expect(find.textContaining('92.1', findRichText: true), findsWidgets);
+    expect(find.textContaining('91.7', findRichText: true), findsNothing);
   });
 
   group('archived goal (D-03)', () {

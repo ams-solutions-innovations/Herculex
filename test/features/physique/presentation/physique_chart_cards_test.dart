@@ -150,8 +150,10 @@ void main() {
       expect(find.text('Trend'), findsOneWidget);
       expect(find.text('Target range'), findsOneWidget);
       expect(find.text('Down 3.0 kg over 3 months.'), findsOneWidget);
-      expect(find.text('87 kg'), findsNothing);
-      expect(find.text('87.0 kg'), findsOneWidget);
+      // The headline is the last weigh-in (87.3), not where the trend line
+      // ends (87.0): it has to match the weight shown everywhere else.
+      expect(find.text('87.3 kg'), findsOneWidget);
+      expect(find.text('87.0 kg'), findsNothing);
     });
 
     testWidgets('${t.$1}: weight card draws the plan as a dashed line', (

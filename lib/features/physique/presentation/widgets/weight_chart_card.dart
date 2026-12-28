@@ -23,9 +23,11 @@ class WeightChartCard extends ConsumerWidget {
     final data = ref.watch(physiqueWeightChartProvider(goalId));
     final hx = context.hx;
     final trend = data.trend;
-    final latest = trend.isEmpty
+    // The line is the trend; the headline is the last weigh-in, so that it
+    // matches the tile above and the profile.
+    final latest = data.raw.isEmpty
         ? null
-        : '${trend.last.value.toStringAsFixed(1)} kg';
+        : '${data.raw.last.value.toStringAsFixed(1)} kg';
 
     return PhysiqueChartCard(
       title: 'Bodyweight',

@@ -32,16 +32,9 @@ class ProgressMetricsGrid extends ConsumerWidget {
         .watch(physiqueRoadmapScheduleProvider(goalId))
         ?.dreamWeightKg;
 
-    // A 7-day average around the newest weigh-in steadies day-to-day noise.
-    double? weight;
-    if (logs.isNotEmpty) {
-      final newest = logs.last.date;
-      final week = [
-        for (final l in logs)
-          if (newest.difference(l.date).inDays < 7) l.kg,
-      ];
-      weight = week.reduce((a, b) => a + b) / week.length;
-    }
+    // The newest weigh-in: the number the profile shows as current. The
+    // chart below draws the trend.
+    final weight = logs.lastOrNull?.kg;
     final startKg = goal.startWeightKg;
     final startBf = goal.startBfPercent;
     final bfNow = bf.percent;
