@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:drift/drift.dart' show Value, Variable;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, QueryRow, TableUpdate, Value, Variable;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
@@ -13,19 +14,25 @@ import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
+import 'package:herculex/features/workouts/data/accessories_repository.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
+import 'package:herculex/features/workouts/data/watch_lift_history.dart';
+import 'package:herculex/features/workouts/data/workout_heart_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/active_workout_notification_target.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
+import 'package:herculex/features/workouts/domain/routine_keep.dart';
 import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
 import 'package:herculex/features/workouts/domain/watch_exercise_resolver.dart';
 import 'package:herculex/features/workouts/domain/workout_target_resolver.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'apple_watch_workout_sync.part.dart';
+part 'wear_workout_sync_service/watch_extras.part.dart';
 
 class WearWorkoutSyncService {
   final WorkoutsRepository _workoutsRepository;
@@ -245,6 +252,7 @@ class WearWorkoutSyncService {
               ],
               equipmentVariant: ex.equipmentVariant,
               trainingMethod: ex.trainingMethod,
+              restSeconds: ex.restSeconds,
               isNextMode: isNextMode,
               weightFmt: weightFmt,
             ),
@@ -259,6 +267,9 @@ class WearWorkoutSyncService {
           'scheduledToday': true,
           'scheduledDate': scheduledDate,
           'scheduleTitle': today.title,
+          if (today.template != null && _sendsWatchFields)
+            'routineId': today.template!.id,
+          ..._watchSettingsFields(),
           'exercises': exJsonList,
         });
         final templateId = today.template?.id;
@@ -289,6 +300,7 @@ class WearWorkoutSyncService {
             targetSets: ex.targetSets,
             supersetGroup: ex.supersetGroup,
             targetRepsMin: ex.targetRepsMin,
+            restSeconds: ex.targetRestSeconds,
             sets: [
               for (final ts in templateSets[ex.id] ?? const <TemplateSetData>[])
                 _WearSetTarget(
@@ -326,6 +338,8 @@ class WearWorkoutSyncService {
         if (template.folderId != null) 'folderId': template.folderId,
         if (folderNames[template.folderId] != null)
           'folderName': folderNames[template.folderId],
+        if (_sendsWatchFields) 'routineId': template.id,
+        ..._watchSettingsFields(),
         'exercises': exJsonList,
       });
     }
@@ -347,6 +361,7 @@ class WearWorkoutSyncService {
     required WeightFormat weightFmt,
     String? equipmentVariant,
     String? trainingMethod,
+    int? restSeconds,
   }) async {
     if (sets.isEmpty) {
       sets = List.generate(
@@ -461,6 +476,11 @@ class WearWorkoutSyncService {
       'prevWeight': first?.weightKg ?? 0,
       'prevReps': first?.reps ?? 0,
       'plannedSets': plannedSetsJson,
+      ...await _watchExerciseFields(
+        catalogItem,
+        variant: equipmentVariant,
+        restSeconds: restSeconds,
+      ),
     };
   }
 
@@ -1341,6 +1361,17 @@ class WearWorkoutSyncService {
             );
           }
 
+          final restSeconds = (exData['restSeconds'] as num?)?.toInt();
+          if (restSeconds != null) {
+            await (_db.update(
+              _db.workoutExercises,
+            )..where((t) => t.id.equals(workoutExerciseId))).write(
+              WorkoutExercisesCompanion(
+                targetRestSeconds: Value(restSeconds),
+              ),
+            );
+          }
+
           // Sync sets, matched by wire identity for the same reason as
           // exercises above.
           final sets = exData['sets'] as List<dynamic>? ?? [];
@@ -1406,8 +1437,10 @@ class WearWorkoutSyncService {
               setData['syncVersions'],
               fallback: fallbackStamp,
             );
+            final tools = setData['tools'] as List<dynamic>?;
 
             if (existing != null) {
+              if (tools != null) await _applyWatchTools(existing.id, tools);
               matchedSetIds.add(existing.id);
               final priorState =
                   _setSyncStates[_setSyncStateKey(
@@ -1488,6 +1521,7 @@ class WearWorkoutSyncService {
                 distanceM: distanceM,
                 completedAt: completedAt,
               );
+              if (tools != null) await _applyWatchTools(newSetId, tools);
               final rawPlans =
                   template['plannedSets'] as List<dynamic>? ?? const [];
               final planned = rawPlans
@@ -1756,6 +1790,8 @@ class WearWorkoutSyncService {
           if (setEntry.rpeX10 != null) {
             setJson['rpe'] = setEntry.rpeX10! / 10.0;
           }
+          final tools = await _watchTools(setEntry.id);
+          if (tools.isNotEmpty) setJson['tools'] = tools;
           setsJsonList.add(setJson);
         }
 
@@ -1815,6 +1851,11 @@ class WearWorkoutSyncService {
                   'Wave ${ex.plannedWaveIndex! + 1}/${ex.plannedWaveCount}',
             'prescriptionReason': ex.plannedPrescriptionWhy,
             'plannedSets': plannedSetsJson,
+            ...await _watchExerciseFields(
+              catalogItem,
+              variant: ex.equipmentVariant,
+              restSeconds: ex.targetRestSeconds,
+            ),
           },
           'sets': setsJsonList,
         });
@@ -1842,6 +1883,7 @@ class WearWorkoutSyncService {
         'currentExerciseIndex': _lastCurrentExerciseIndex,
         'currentSetIndex': _lastCurrentSetIndex,
         'startedAtEpochMs': session.startedAt.millisecondsSinceEpoch,
+        ..._watchSettingsFields(),
         'exercises': exJsonList,
       };
 

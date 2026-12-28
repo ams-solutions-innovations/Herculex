@@ -2,11 +2,13 @@ import 'package:drift/drift.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
+import 'package:herculex/features/workouts/domain/routine_keep.dart';
 import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
 part 'templates_repository/session_export.part.dart';
+part 'templates_repository/session_merge.part.dart';
 
 class TemplatesRepository {
   static const archiveFolderName = 'Archive';
@@ -526,6 +528,12 @@ class TemplatesRepository {
       sessionUuid: sessionUuid ?? const Uuid().v4(),
     );
   }
+
+  /// Adds what a watch workout changed to its routine ("Keep in routine").
+  Future<void> keepSessionChanges({
+    required int templateId,
+    required RoutineKeep keep,
+  }) => _keepSessionChanges(_db, this, templateId, keep);
 
   /// Saves a completed workout session as a template.
   Future<int> saveSessionAsTemplate(

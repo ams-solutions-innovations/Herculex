@@ -74,7 +74,23 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
           }
           final wasTerminal =
               previous.isNotEmpty && previous.single.data['terminal'] == 1;
-          if (wasTerminal || existing?.endedAt != null) return;
+          if (wasTerminal || existing?.endedAt != null) {
+            // The workout itself stays as it ended. The watch's choices still
+            // count once, and its heart rate is worth keeping whenever it
+            // arrives.
+            if (existing == null) return;
+            final isFinal = action == 'finished';
+            if (!wasTerminal && isFinal) {
+              await _applyWatchChoices(data, existing.id);
+            }
+            await _storeWatchHeartRate(
+              envelope,
+              previous,
+              existing.id,
+              terminal: isFinal,
+            );
+            return;
+          }
           if (previous.isNotEmpty &&
               (previous.single.data['revision'] as int) >= envelope.revision) {
             return;
@@ -120,6 +136,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
                 ),
                 caloriesBurned: (data['activeEnergyKcal'] as num?)?.round(),
               );
+              await _applyWatchChoices(data, sessionId);
             } else {
               _lastSyncedSessionId = sessionId;
               _lastSyncedEntityId = envelope.entityId;
@@ -140,6 +157,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
               sessionId,
             ],
           );
+          _db.notifyUpdates({const TableUpdate(WorkoutHeartRepository.table)});
         });
         committed = true;
         await _wearSyncService.syncAppleHealthOwnership(
@@ -155,7 +173,10 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
           ..addAll(stateBefore!);
         _persistSetSyncStates();
       }
-      debugPrint('Apple Watch event retained for retry: $error\n$stack');
+      // Only the type: a database error quotes the message, heart rate included.
+      debugPrint(
+        'Apple Watch event retained for retry: ${error.runtimeType}\n$stack',
+      );
       return false;
     }
   }

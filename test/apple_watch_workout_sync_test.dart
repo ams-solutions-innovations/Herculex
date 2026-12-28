@@ -10,7 +10,9 @@ import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_contract.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
+import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
+import 'package:herculex/features/workouts/data/workout_heart_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -225,4 +227,150 @@ void main() {
       expect(health.data['owner'], 'phone');
     },
   );
+
+  const heart = {
+    'average': 126,
+    'highest': 153,
+    'samples': [
+      [0, 101],
+      [5, 153],
+    ],
+  };
+
+  Future<bool> finish(String eventId, {int revision = 101}) {
+    fixture['payload']['endedAtEpochMs'] = 1792580400000;
+    fixture['payload']['activeEnergyKcal'] = 210;
+    return deliver(eventId, action: 'finished', revision: revision);
+  }
+
+  test('the final message brings the heart rate of the workout', () async {
+    fixture['payload']['heartRate'] = heart;
+    expect(await finish('finish'), isTrue);
+    final session = (await db.select(db.workoutSessions).get()).single;
+    final summary = await WorkoutHeartRepository(db).watch(session.id).first;
+    expect((summary!.average, summary.highest), (126, 153));
+    expect(summary.samples.last, (second: 5, bpm: 153));
+  });
+
+  test(
+    'heart rate still arrives when the phone finished the workout first',
+    () async {
+      expect(await deliver('start'), isTrue);
+      final session = (await db.select(db.workoutSessions).get()).single;
+      final ended = DateTime.fromMillisecondsSinceEpoch(1792579000000);
+      await repo.endSession(session.id, endedAt: ended, caloriesBurned: 99);
+      final setsBefore = await db.select(db.setEntries).get();
+      final updates = WorkoutHeartRepository(db).watch(session.id);
+      final seen = <int?>[];
+      final sub = updates.listen((s) => seen.add(s?.highest));
+      await pumpEventQueue();
+
+      fixture['payload']['heartRate'] = heart;
+      ((fixture['payload']['exercises'] as List).first['sets'] as List)
+              .first['reps'] =
+          20;
+      expect(await finish('late-finish'), isTrue);
+      await pumpEventQueue();
+      await sub.cancel();
+
+      expect(seen, [null, 153], reason: 'the open result refreshes itself');
+      final after = (await db.select(db.workoutSessions).get()).single;
+      expect(after.endedAt, ended);
+      expect(after.caloriesBurned, 99);
+      expect(await db.select(db.setEntries).get(), setsBefore);
+    },
+  );
+
+  test('heart rate stays out of every synced table', () async {
+    fixture['payload']['heartRate'] = heart;
+    expect(await finish('finish'), isTrue);
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get();
+    for (final table in tables) {
+      final name = table.data['name'] as String;
+      if (name == 'apple_watch_sessions') continue;
+      for (final row in await db.customSelect('SELECT * FROM "$name"').get()) {
+        final text = row.data.toString();
+        expect(text, isNot(contains('"highest"')), reason: name);
+        expect(text, isNot(contains('heartRate')), reason: name);
+      }
+    }
+  });
+
+  Future<int> routine() async {
+    final templates = TemplatesRepository(db);
+    final catalogId =
+        ((fixture['payload']['exercises'] as List).first['template']
+                as Map)['catalogExerciseId']
+            as int;
+    final id = (await templates.createTemplate(name: 'Push A')).id;
+    await templates.addExerciseToTemplate(
+      templateId: id,
+      exerciseId: catalogId,
+      targetSets: 1,
+      targetWeightKg: 80,
+    );
+    return id;
+  }
+
+  void keepOneExtraSet(int templateId) {
+    final template =
+        (fixture['payload']['exercises'] as List).first['template'] as Map;
+    fixture['payload']['keepInRoutine'] = true;
+    fixture['payload']['routineId'] = templateId;
+    fixture['payload']['routineEdits'] = {
+      'extraSets': [
+        {'exercise': template, 'count': 1},
+      ],
+    };
+  }
+
+  test('keep in routine applies once, however often it arrives', () async {
+    final templateId = await routine();
+    keepOneExtraSet(templateId);
+    expect(await finish('finish'), isTrue);
+    expect(await finish('finish'), isTrue);
+    expect(await finish('finish-again', revision: 102), isTrue);
+    expect(await db.select(db.templateSets).get(), hasLength(2));
+  });
+
+  test('a deleted routine does not stop the workout being saved', () async {
+    final templateId = await routine();
+    await TemplatesRepository(db).deleteTemplate(templateId);
+    keepOneExtraSet(templateId);
+    expect(await finish('finish'), isTrue);
+    expect(
+      (await db.select(db.workoutSessions).get()).single.endedAt,
+      isNotNull,
+    );
+  });
+
+  test('tools are attached and notes added to the workout once', () async {
+    final set =
+        ((fixture['payload']['exercises'] as List).first['sets'] as List).first
+            as Map;
+    set['tools'] = ['belt', 'straps'];
+    fixture['payload']['notes'] = ['Watch Fixture Press, set 1: Felt heavy'];
+    expect(await finish('finish'), isTrue);
+    expect(await finish('finish-again', revision: 102), isTrue);
+
+    final attached = await db.select(db.setAccessories).get();
+    final kinds = {
+      for (final a in await db.select(db.accessories).get()) a.id: a.kind,
+    };
+    expect(
+      {for (final a in attached) kinds[a.accessoryId]},
+      {'belt', 'straps'},
+    );
+    final session = (await db.select(db.workoutSessions).get()).single;
+    expect(session.notes, 'Watch Fixture Press, set 1: Felt heavy');
+  });
+
+  test('a rest time changed on the watch is kept', () async {
+    (fixture['payload']['exercises'] as List).first['restSeconds'] = 150;
+    expect(await deliver('start'), isTrue);
+    final row = (await db.select(db.workoutExercises).get()).single;
+    expect(row.targetRestSeconds, 150);
+  });
 }
