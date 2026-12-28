@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
-import 'package:herculex/design_system/components/hx_nav_bar.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
 import 'package:herculex/services/platform/app_shortcuts_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';

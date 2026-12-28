@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +7,6 @@ import 'package:herculex/features/coach/data/coach_story_notification_scheduler.
 import 'package:herculex/features/coach/data/coach_story_taps.dart';
 import 'package:herculex/features/coach/domain/coach_story_notification.dart';
 import 'package:herculex/features/notifications/application/notification_settings_provider.dart';
-import 'package:herculex/features/notifications/data/notification_settings_repository.dart';
 import 'package:herculex/features/sleep/application/sleep_check_in_scheduling.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in_notification.dart';
 import 'package:shared_preferences/shared_preferences.dart';
