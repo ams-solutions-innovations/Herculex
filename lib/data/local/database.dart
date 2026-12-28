@@ -8,6 +8,7 @@ import 'package:herculex/data/local/exercise_importer.dart';
 import 'package:herculex/data/local/exercise_merge.dart';
 import 'package:herculex/data/local/exercise_merges.dart';
 import 'package:herculex/data/local/fk_repair.dart';
+import 'package:herculex/data/local/history_indexes.dart';
 import 'package:herculex/data/local/migrations/nutrition_snapshot_backfill.dart';
 import 'package:herculex/data/local/migrations/sync_backfill.dart';
 import 'package:herculex/data/local/migrations/sync_triggers.dart';
@@ -1496,6 +1497,7 @@ class AppDatabase extends _$AppDatabase {
     // above always runs with enforcement off.
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await ensureHistoryIndexes(this);
       // The exercise catalogue is an app asset, not a schema concern. Refresh
       // it on every open so catalogue-only releases (e.g. cardio entries)
       // become visible on existing installs without a database migration.

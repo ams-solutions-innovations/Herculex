@@ -30,37 +30,27 @@ class WatchLiftHistory {
 
   /// Null for an exercise never done and without a typed-in 1RM.
   Future<LiftHistory?> of(ExerciseCatalogData exercise) async {
-    final rows =
-        await (_db.select(_db.setEntries).join([
-                innerJoin(
-                  _db.workoutExercises,
-                  _db.workoutExercises.id.equalsExp(
-                    _db.setEntries.workoutExerciseId,
-                  ),
-                ),
-                innerJoin(
-                  _db.workoutSessions,
-                  _db.workoutSessions.id.equalsExp(
-                    _db.workoutExercises.sessionId,
-                  ),
-                ),
-              ])
-              ..where(
-                _db.workoutExercises.exerciseId.equals(exercise.id) &
-                    _db.setEntries.deletedAt.isNull() &
-                    _db.workoutExercises.deletedAt.isNull() &
-                    _db.workoutSessions.deletedAt.isNull() &
-                    _db.workoutSessions.endedAt.isNotNull() &
-                    _db.setEntries.isCompleted.equals(true) &
-                    _db.setEntries.isWarmup.equals(false),
-              )
+    final done =
+        _db.workoutExercises.exerciseId.equals(exercise.id) &
+        _db.setEntries.deletedAt.isNull() &
+        _db.workoutExercises.deletedAt.isNull() &
+        _db.workoutSessions.deletedAt.isNull() &
+        _db.workoutSessions.endedAt.isNotNull() &
+        _db.setEntries.isCompleted.equals(true) &
+        _db.setEntries.isWarmup.equals(false);
+    // This runs for every exercise on every push, so only the newest set is
+    // read back, never the whole history.
+    final newest =
+        await (_db.select(_db.setEntries).join(_workoutJoins())
+              ..where(done)
               ..orderBy([
                 OrderingTerm.desc(_db.workoutSessions.startedAt),
                 OrderingTerm.desc(_db.workoutSessions.id),
                 OrderingTerm.desc(_db.setEntries.setIndex),
-              ]))
-            .get();
-    final sets = [for (final row in rows) row.readTable(_db.setEntries)];
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    final last = newest?.readTable(_db.setEntries);
 
     // More assistance is easier, so it can never be a best; neither can a
     // hold or a carry.
@@ -70,19 +60,8 @@ class WatchLiftHistory {
     double? best;
     if (comparable) {
       best = OwnOneRepMaxes.read(_prefs).of(exercise);
-      if (best == null) {
-        for (final set in sets) {
-          final estimate = OneRepMax.estimate(
-            weightKg: set.weightKg,
-            reps: set.reps,
-          );
-          if (estimate != null && (best == null || estimate > best)) {
-            best = estimate;
-          }
-        }
-      }
+      best ??= await _bestEstimate(done);
     }
-    final last = sets.firstOrNull;
     if (last == null && best == null) return null;
     return LiftHistory(
       lastWeightKg: last?.weightKg,
@@ -90,6 +69,44 @@ class WatchLiftHistory {
       bestOneRepMaxKg: best,
     );
   }
+
+  /// The highest estimate across the sets matching [done]. Repeats of the
+  /// same weight and reps give the same number, so SQLite drops them first.
+  Future<double?> _bestEstimate(Expression<bool> done) async {
+    final weight = _db.setEntries.weightKg;
+    final reps = _db.setEntries.reps;
+    final pairs =
+        await (_db.selectOnly(_db.setEntries, distinct: true)
+              ..addColumns([weight, reps])
+              ..join(_workoutJoins())
+              ..where(done))
+            .get();
+    double? best;
+    for (final pair in pairs) {
+      final estimate = OneRepMax.estimate(
+        weightKg: pair.read(weight)!,
+        reps: pair.read(reps)!,
+      );
+      if (estimate != null && (best == null || estimate > best)) {
+        best = estimate;
+      }
+    }
+    return best;
+  }
+
+  /// A set's exercise and session, filtered on but not read back.
+  List<Join> _workoutJoins() => [
+    innerJoin(
+      _db.workoutExercises,
+      _db.workoutExercises.id.equalsExp(_db.setEntries.workoutExerciseId),
+      useColumns: false,
+    ),
+    innerJoin(
+      _db.workoutSessions,
+      _db.workoutSessions.id.equalsExp(_db.workoutExercises.sessionId),
+      useColumns: false,
+    ),
+  ];
 }
 
 /// How the watch should draw and step the load: the per-log variant if there is

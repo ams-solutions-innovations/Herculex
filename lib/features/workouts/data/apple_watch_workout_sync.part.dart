@@ -86,9 +86,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
             if (existing == null) {
               // Discarded here while running, yet finished over there.
               if (action == 'finished') {
-                await WatchDiscardQuestions(
-                  _db,
-                ).hold(envelope.entityId, event);
+                await WatchDiscardQuestions(_db).hold(envelope.entityId, event);
               }
               return;
             }
@@ -173,6 +171,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
           _db.notifyUpdates({const TableUpdate(WorkoutHeartRepository.table)});
         });
         committed = true;
+        await _adoptWatchRest(envelope);
         await _wearSyncService.syncAppleHealthOwnership(
           envelope.entityId,
           await _appleHealthExport(envelope.entityId),

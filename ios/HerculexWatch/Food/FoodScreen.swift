@@ -73,6 +73,8 @@ struct FoodScreen: View {
 
 /// A thin bar. At zero it is empty.
 struct HxBar: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let fraction: Double
     let tint: Color
     var body: some View {

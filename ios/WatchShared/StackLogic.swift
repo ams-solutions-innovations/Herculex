@@ -127,7 +127,8 @@ extension WorkoutLogic {
         var old = exercises[index]
         let sets = old["sets"] as? [WatchJSON] ?? []
         let done = sets.filter { $0["completed"] as? Bool == true }
-        let count = max(1, done.isEmpty ? sets.count : sets.count - done.count)
+        let left = done.isEmpty ? sets : sets.filter { $0["completed"] as? Bool != true }
+        let count = max(1, left.count)
         let row = (fresh["sets"] as? [WatchJSON])?.first ?? ["setType": "standard"]
         var next = fresh
         next["supersetGroup"] = old["supersetGroup"] ?? NSNull()
@@ -136,6 +137,12 @@ extension WorkoutLogic {
             set["wireId"] = newId()
             set["setIndex"] = offset + 1
             set["weight"] = 0; set["reps"] = 0; set["completed"] = false
+            // A warm-up stays a warm-up, and a drop set a drop set.
+            if left.indices.contains(offset) {
+                set["isWarmup"] = left[offset]["isWarmup"] as? Bool == true
+                let type = left[offset]["setType"] as? String ?? ""
+                if ["drop", "down_sets"].contains(type) { set["setType"] = type }
+            }
             return set
         }
         var out = exercises

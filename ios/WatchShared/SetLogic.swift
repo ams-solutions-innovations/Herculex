@@ -231,6 +231,13 @@ extension WorkoutLogic {
         return out
     }
 
+    /// Of a rest changed on both devices, the later change wins. A rest the
+    /// watch started by itself has no time, so the phone's plan replaces it.
+    static func restWins(_ incoming: WatchJSON, over current: WatchJSON) -> Bool {
+        let theirs = WatchProtocol.number(incoming["changedAtEpochMs"])
+        return theirs == 0 || theirs >= WatchProtocol.number(current["changedAtEpochMs"])
+    }
+
     /// Marks a set done or not; a set that was already done keeps its time.
     static func stamped(_ set: WatchJSON, wasCompleted: Bool, completed: Bool, now: Int64) -> WatchJSON {
         var out = set

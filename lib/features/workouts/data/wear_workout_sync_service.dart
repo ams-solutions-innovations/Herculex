@@ -12,6 +12,7 @@ import 'package:herculex/features/nutrition/data/wear_sync_contract.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:herculex/features/workouts/application/workout_options_providers.dart';
@@ -1907,6 +1908,7 @@ class WearWorkoutSyncService {
         'currentSetIndex': _lastCurrentSetIndex,
         'startedAtEpochMs': session.startedAt.millisecondsSinceEpoch,
         ..._watchSettingsFields(),
+        if (_sendsWatchFields) 'swaps': await _watchSwaps(session.id, catalog),
         'exercises': exJsonList,
       };
 

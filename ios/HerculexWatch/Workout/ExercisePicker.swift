@@ -99,6 +99,8 @@ private struct EquipmentPicker: View {
 
 /// The exercise's picture in a circle; a dumbbell when there is none.
 struct ExerciseDisc: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let slug: String?
     let size: CGFloat
     private var picture: UIImage? {

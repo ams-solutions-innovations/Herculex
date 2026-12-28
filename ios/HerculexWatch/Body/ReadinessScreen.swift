@@ -34,6 +34,8 @@ struct ReadinessScreen: View {
 
 /// Said instead of numbers until the phone has sent some.
 struct PhoneNeeded: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let u: HxScale
 
     var body: some View {

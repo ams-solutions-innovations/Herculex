@@ -20,6 +20,8 @@ struct HxArrow: View {
 
 /// A rounded tile; `ringed` marks the value the crown changes.
 struct HxCard: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let u: HxScale
     let radius: CGFloat
     let ringed: Bool

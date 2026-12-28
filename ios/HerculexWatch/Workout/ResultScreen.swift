@@ -44,9 +44,9 @@ struct ResultScreen: View {
             Image(systemName: symbol).font(.system(size: u(26), weight: .semibold)).foregroundStyle(tint)
                 .frame(width: u(30))
             VStack(alignment: .leading, spacing: 0) {
-                Text(value).font(u.title(31)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text(value).font(u.title(31)).monospacedDigit().lineLimit(1).minimumScaleFactor(u.fit(31, 0.7))
                 Text(label).font(u.text(22, bold: false)).foregroundStyle(HxTheme.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(u.fit(22, 0.8))
             }
             Spacer(minLength: 0)
         }
@@ -74,7 +74,7 @@ struct HealthLine: View {
                 Image(systemName: "checkmark").font(.system(size: u(20), weight: .bold)).foregroundStyle(HxTheme.green)
             }
             Text(line ?? "").font(u.text(22)).foregroundStyle(HxTheme.secondary)
-                .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(u.fit(22, 0.7)).multilineTextAlignment(.center)
         }
     }
 }

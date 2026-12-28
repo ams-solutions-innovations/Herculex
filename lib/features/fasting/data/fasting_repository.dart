@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/calendar_dates.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/nutrition/data/watch_command_inbox.dart';
 
 class FastingRepository {
   final AppDatabase _db;
@@ -91,9 +92,27 @@ class FastingRepository {
         .getSingleOrNull();
   }
 
-  Future<void> deleteSession(int id) async {
+  /// Whether any fast, running or saved, shares time with [start]..[end].
+  Future<bool> overlaps(DateTime start, DateTime end) async =>
+      (await (_db.select(_db.fastingSessions)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.startedAt.isSmallerThanValue(end) &
+                  (t.endedAt.isNull() | t.endedAt.isBiggerThanValue(start)),
+            )
+            ..limit(1))
+          .getSingleOrNull()) !=
+      null;
+
+  Future<void> deleteSession(int id) => _db.transaction(() async {
+    final session = await (_db.select(
+      _db.fastingSessions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (session == null) return;
+    await WatchCommandInbox(_db).forgetFast(session.startedAt);
     await (_db.delete(_db.fastingSessions)..where((t) => t.id.equals(id))).go();
-  }
+  });
 
   /// Correct an ended fast, or close the specific running fast shown by
   /// the end dialog. A watch sync may have replaced it while the picker was

@@ -53,7 +53,7 @@ struct RestScreen: View {
             }
             .lineLimit(1)
             .at(u, 70, 90, 228, 200)
-            Text(line).font(u.text(24)).lineLimit(1).minimumScaleFactor(0.7).at(u, 14, 326, 340, 32)
+            Text(line).font(u.text(24)).lineLimit(1).minimumScaleFactor(u.fit(24, 0.7)).at(u, 14, 326, 340, 32)
             nudge(u, "−15", by: -15, "15 seconds less").at(u, 14, 364, 84, 70)
             Button(action: skip) {
                 Text("I’m ready").font(u.title(30)).foregroundStyle(.black)
@@ -88,7 +88,7 @@ struct RestScreen: View {
                 .rotationEffect(.degrees(-90))
                 .at(u, 34, 74, 300, 300)
             Text(text).font(u.title(number ? 180 : 58)).monospacedDigit().lineLimit(1).at(u, 34, 124, 300, 200)
-            Text(line).font(u.text(25)).lineLimit(1).minimumScaleFactor(0.7).at(u, 70, 298, 228, 34)
+            Text(line).font(u.text(25)).lineLimit(1).minimumScaleFactor(u.fit(25, 0.7)).at(u, 70, 298, 228, 34)
             Button(action: skip) { Color.clear.contentShape(Rectangle()) }
                 .buttonStyle(.plain).accessibilityLabel("Start the set now")
                 .at(u, 0, 0, 368, 448)
@@ -110,7 +110,7 @@ struct RestScreen: View {
     }
 
     private func skip() {
-        store.cancelRest()
+        store.skipRest()
         dismiss()
     }
 }

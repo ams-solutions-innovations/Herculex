@@ -90,35 +90,52 @@ var changes = L.changes(payload: payload([true, false]), edits: [:])
 expect(changes.setsLeft == 1 && changes.added.isEmpty && changes.swapped.isEmpty && changes.extraSets.isEmpty)
 expect(!changes.touchesRoutine, "a skipped set does not touch the routine")
 
-var edits = RoutineEdits.setAdded([:], squat)
-edits = RoutineEdits.added(edits, curl)
-changes = L.changes(payload: payload([true]), edits: edits)
-expect(changes.extraSets == ["Squat": 1])
-expect(changes.added == ["Curl"] && changes.swapped.isEmpty)
-expect(changes.touchesRoutine)
+// "Keep in routine" is the workout now against the routine as it started, so it
+// does not matter whether the watch or the phone made the change.
+func lift(_ who: WatchJSON, _ sets: Int, warmups: Int = 0, type: String = "standard", done: Bool = true) -> WatchJSON {
+    let warm = (0..<warmups).map { _ in ["isWarmup": true, "completed": done] as WatchJSON }
+    let work = (0..<sets).map { _ in ["setType": type, "completed": done] as WatchJSON }
+    return ["template": who, "sets": warm + work]
+}
+func swap(_ from: WatchJSON, _ to: WatchJSON) -> WatchJSON { ["from": from, "to": to] }
+func diff(_ now: [WatchJSON], _ swaps: [WatchJSON] = [], from start: [WatchJSON]? = nil) -> L.Changes {
+    let baseline = RoutineEdits.baseline(start ?? [lift(squat, 3, warmups: 1)])
+    return L.changes(payload: ["exercises": now], edits: RoutineEdits.since(baseline, now: now, swaps: swaps))
+}
+expect(!diff([lift(squat, 3, warmups: 1)]).touchesRoutine, "as planned")
+expect(!diff([lift(squat, 3, warmups: 1, done: false)]).touchesRoutine, "skipped is not removed")
+expect(!diff([lift(squat, 3)]).touchesRoutine, "removing never removes from the routine")
+expect(diff([lift(squat, 4)]).extraSets == ["Squat": 1])
+// Removing a planned set and adding one leaves the routine as it is.
+expect(!diff([lift(squat, 2), lift(curl, 0)], from: [lift(squat, 3), lift(curl, 0)]).touchesRoutine)
+expect(!diff([lift(squat, 3)], from: [lift(squat, 3)]).touchesRoutine)
+expect(!diff([lift(squat, 3, warmups: 3)]).touchesRoutine, "extra warm-ups are not extra sets")
+var chain = lift(squat, 3)
+chain["sets"] = (chain["sets"] as? [WatchJSON] ?? []) + [["setType": "drop"], ["setType": "down_sets"]]
+expect(!diff([chain]).touchesRoutine, "drop and down set tails belong to their set")
+expect(diff([lift(squat, 3), lift(curl, 2)]).added == ["Curl"])
+expect(diff([lift(squat, 3), lift(curl, 2)]).extraSets.isEmpty, "a new exercise carries its sets")
+expect(!diff([]).touchesRoutine, "a removed exercise stays in the routine")
 
-// A set added to a new exercise is part of adding it, not an extra set.
-expect(L.changes(payload: payload([true]), edits: RoutineEdits.setAdded(edits, curl)).extraSets == ["Squat": 1])
-// Deleting the added set, or the added exercise, takes the question back.
-var undone = RoutineEdits.setRemoved(edits, squat)
-undone = RoutineEdits.removed(undone, curl)
-expect(!L.changes(payload: payload([true]), edits: undone).touchesRoutine)
+changes = diff([lift(press, 3)], [swap(squat, press)])
+expect(changes.swapped == ["Press"] && changes.added.isEmpty && changes.extraSets.isEmpty)
+expect(diff([lift(press, 4)], [swap(squat, press)]).extraSets == ["Press": 1])
+// Swapped after a set was done: both are in the workout, still one swap.
+changes = diff([lift(squat, 1), lift(press, 2)], [swap(squat, press)])
+expect(changes.swapped == ["Press"] && changes.added.isEmpty && changes.extraSets.isEmpty)
+// Twice, in whatever order the two devices report it.
+changes = diff([lift(curl, 3)], [swap(press, curl), swap(squat, press)])
+expect(changes.swapped == ["Curl"] && changes.added.isEmpty)
+expect(!diff([lift(squat, 3)], [swap(squat, press), swap(press, squat)]).touchesRoutine, "swapping back is no change")
+expect(!diff([], [swap(squat, press)]).touchesRoutine, "a removed replacement changes nothing")
+changes = diff([lift(press, 2)], [swap(curl, press)])
+expect(changes.added == ["Press"] && changes.swapped.isEmpty, "swapping an added one is still an added one")
+// Onto an exercise the routine already has.
+changes = diff([lift(press, 3), lift(press, 2)], [swap(squat, press)], from: [lift(squat, 3), lift(press, 2)])
+expect(changes.swapped == ["Press"] && changes.added.isEmpty && changes.extraSets.isEmpty)
 
-var swapped = RoutineEdits.swapped([:], from: squat, to: press)
-changes = L.changes(payload: payload([true]), edits: swapped)
-expect(changes.swapped == ["Press"] && changes.added.isEmpty)
-// Swapping twice keeps the routine's own exercise as the origin.
-swapped = RoutineEdits.swapped(swapped, from: press, to: curl)
-expect((swapped["swapped"] as? [WatchJSON])?.count == 1)
-expect(WatchProtocol.json((swapped["swapped"] as? [WatchJSON])?.first?["from"])["name"] as? String == "Squat")
-expect(!L.changes(payload: payload([true]), edits: RoutineEdits.swapped(swapped, from: curl, to: squat)).touchesRoutine,
-       "swapping back is no change")
-// Removing a swapped-in exercise never removes anything from the routine.
-expect(!L.changes(payload: payload([true]), edits: RoutineEdits.removed(swapped, curl)).touchesRoutine)
-// Swapping an added exercise is still just an added one.
-let readded = RoutineEdits.swapped(RoutineEdits.added([:], curl), from: curl, to: press)
-expect(L.changes(payload: payload([true]), edits: readded).added == ["Press"])
-expect(L.changes(payload: payload([true]), edits: readded).swapped.isEmpty)
+var edits = RoutineEdits.since(RoutineEdits.baseline([lift(squat, 3)]), now: [lift(squat, 4), lift(curl, 2)], swaps: [])
+expect((edits["extraSets"] as? [WatchJSON])?.first?["count"] as? Int == 1)
 
 let clean = L.changes(payload: payload([true]), edits: [:])
 let skipped = L.changes(payload: payload([false]), edits: [:])
@@ -384,6 +401,14 @@ expect(HeartSummary.plot(beats)[1][1] == 0 && abs(HeartSummary.plot(beats)[0][1]
 expect(HeartSummary.plot([[3, 90]]) == [[0.5, 0]])
 expect(HeartSummary.plot([]).isEmpty)
 expect(abs(HeartSummary.height(120, in: beats) - 20.0 / 48) < 0.001)
+
+// A rest from the phone loses to a newer change made here.
+let changedHere: WatchJSON = ["endsAtEpochMs": 90_000, "changedAtEpochMs": 5_000]
+expect(L.restWins(["endsAtEpochMs": 80_000, "changedAtEpochMs": 4_000], over: changedHere) == false, "older")
+expect(L.restWins(["endsAtEpochMs": 0, "changedAtEpochMs": 6_000], over: changedHere), "the phone skipped since")
+expect(L.restWins(["endsAtEpochMs": 90_000, "changedAtEpochMs": 5_000], over: changedHere), "our own, sent back")
+expect(L.restWins(["endsAtEpochMs": 80_000, "changedAtEpochMs": 4_000], over: ["endsAtEpochMs": 70_000]), "a rest that started by itself")
+expect(L.restWins(["endsAtEpochMs": 80_000], over: changedHere), "a phone that says no time")
 
 // After a set: the next open one; a workout ends by itself only if it went to plan.
 func row(_ wire: String, _ name: String, _ done: [Bool], id: Int? = nil) -> WatchJSON {

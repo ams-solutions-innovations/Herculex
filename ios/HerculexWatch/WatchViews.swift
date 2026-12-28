@@ -125,8 +125,8 @@ struct WatchRestView: View {
     var body: some View {
         List {
             CrownNumber(title: "Rest · seconds", value: $seconds, step: 15, maximum: 600, minimum: 15)
-            Button("Start rest") { store.startRest(seconds: Int(seconds)) }
-            Button("Cancel rest") { store.cancelRest() }
+            Button("Start rest") { store.startRest(seconds: Int(seconds), byHand: true) }
+            Button("Cancel rest") { store.skipRest() }
         }.navigationTitle("Rest")
     }
 }

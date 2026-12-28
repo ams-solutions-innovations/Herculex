@@ -3,6 +3,8 @@
 import SwiftUI
 
 struct WeightShape: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let kind: LoadKind
     /// Nil draws in the theme's accent: the member turned weight colours off.
     let colour: LoadColour?
@@ -74,6 +76,8 @@ struct WeightShape: View {
 
 /// The reps as marks: blue up to last time, green beyond it.
 struct RepsShape: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let reps: Int
     let last: Int
 

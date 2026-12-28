@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
@@ -144,5 +144,24 @@ void main() {
     expect(watchEquipment(ez, null), 'other_bar');
     expect(watchEquipment(smith, null), 'smith');
     expect(watchEquipment(bar, 'dumbbell'), 'dumbbell');
+  });
+
+  // Without these the lookup reads every set ever logged, once per exercise,
+  // on every push to the watch.
+  test('a new install has the indexes the lookup filters on', () async {
+    Future<bool> indexed(String table, String column) async {
+      final rows = await db
+          .customSelect(
+            'SELECT 1 FROM pragma_index_list(?) i '
+            'JOIN pragma_index_info(i.name) c WHERE c.name = ? AND c.seqno = 0',
+            variables: [Variable(table), Variable(column)],
+          )
+          .get();
+      return rows.isNotEmpty;
+    }
+
+    expect(await indexed('set_entries', 'workout_exercise_id'), isTrue);
+    expect(await indexed('workout_exercises', 'exercise_id'), isTrue);
+    expect(await indexed('workout_exercises', 'session_id'), isTrue);
   });
 }

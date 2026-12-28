@@ -2,6 +2,8 @@
 import SwiftUI
 
 struct HeartScreen: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let heart: HeartSummary
     let id: String
 

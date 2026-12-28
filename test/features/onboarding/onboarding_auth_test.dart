@@ -290,4 +290,53 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'the first setup page can sign out of the wrong account, and the next '
+    'sign-in starts setup again',
+    (tester) async {
+      final (service, _) = await _pump(tester);
+      const wrong = AuthSession(
+        uid: 'wrong',
+        email: 'wrong@example.com',
+        provider: AuthProvider.google,
+        isEmailVerified: true,
+      );
+      service.emit(wrong);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Use a different account'));
+      await tester.pumpAndSettle();
+
+      expect(service.signOutCalls, 1);
+      // What Supabase reports once the sign-out has happened.
+      service.emit(null);
+      await tester.pumpAndSettle();
+      expect(find.text(_introHeadline), findsNothing);
+      expect(find.text('Sign up with email'), findsOneWidget);
+
+      service.emit(
+        const AuthSession(
+          uid: 'right',
+          email: 'right@example.com',
+          provider: AuthProvider.google,
+          isEmailVerified: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(_introHeadline), findsOneWidget);
+    },
+  );
+
+  testWidgets('without an account there is nothing to sign out of', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.text('Continue without an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_introHeadline), findsOneWidget);
+    expect(find.text('Use a different account'), findsNothing);
+  });
 }

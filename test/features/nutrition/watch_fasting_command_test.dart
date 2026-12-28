@@ -177,4 +177,49 @@ void main() {
     expect(fasts, hasLength(1));
     expect(fasts.single.endedAt, started.add(const Duration(hours: 12)));
   });
+
+  test('a late End fast never ends a different fast', () async {
+    final newer = started.add(const Duration(hours: 20));
+    await container
+        .read(fastingRepositoryProvider)
+        .startSession(57600, customStartTime: newer);
+    await command(
+      'stop',
+      from: started,
+      to: started.add(const Duration(hours: 15)),
+    );
+
+    final fasts = await allFasts()
+      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    // The fast the phone never heard of is saved; the newer one keeps running.
+    expect(fasts.map((f) => f.startedAt), [started, newer]);
+    expect(fasts.last.endedAt, isNull);
+    expect(reminders.cancelled, 0);
+  });
+
+  test('a late End fast does not bring back a discarded fast', () async {
+    await startFast();
+    final repo = container.read(fastingRepositoryProvider);
+    await repo.deleteSession((await repo.activeSession())!.id);
+    await command(
+      'stop',
+      from: started.add(const Duration(milliseconds: 640)),
+      to: started.add(const Duration(hours: 15)),
+    );
+
+    expect(await allFasts(), isEmpty);
+  });
+
+  test('an End fast overlapping the running one adds no copy', () async {
+    await startFast();
+    await command(
+      'stop',
+      from: started.add(const Duration(minutes: 30)),
+      to: started.add(const Duration(hours: 15)),
+    );
+
+    final fasts = await allFasts();
+    expect(fasts, hasLength(1));
+    expect(fasts.single.endedAt, isNull);
+  });
 }
