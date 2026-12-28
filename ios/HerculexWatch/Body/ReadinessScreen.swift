@@ -40,7 +40,7 @@ struct PhoneNeeded: View {
         VStack(spacing: u(14)) {
             Image(systemName: "iphone").font(.system(size: u(44))).foregroundStyle(HxTheme.secondary)
             Text("Open Herculex on your iPhone").font(u.title(28))
-                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(u.fit(28, 0.8))
         }
         .accessibilityElement(children: .combine)
     }

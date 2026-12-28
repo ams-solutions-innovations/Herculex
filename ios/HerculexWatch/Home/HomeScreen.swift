@@ -109,8 +109,8 @@ private struct HomeFront: View {
 
     @ViewBuilder private func heading(_ u: HxScale, _ title: String, _ line: String) -> some View {
         VStack(alignment: .leading, spacing: u(2)) {
-            Text(title).font(u.title(42)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(line).font(u.text(24, bold: false)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(u.title(42)).lineLimit(1).minimumScaleFactor(u.fit(42, 0.6))
+            Text(line).font(u.text(24, bold: false)).lineLimit(1).minimumScaleFactor(u.fit(24, 0.8))
         }
         .shadow(color: HxTheme.deepBlue.opacity(0.6), radius: u(4))
         .at(u, 24, 15, 214, 84, alignment: .topLeading)
@@ -136,7 +136,7 @@ private struct HomeFront: View {
     private func noData(_ u: HxScale) -> some View {
         VStack(spacing: u(8)) {
             Text("Open Herculex on your iPhone").font(u.title(30)).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.8)
+                .lineLimit(2).minimumScaleFactor(u.fit(30, 0.8))
             Text("Tap to sync").font(u.text(22, bold: false)).foregroundStyle(HxTheme.secondary)
         }
         .padding(.horizontal, u(20))
@@ -215,7 +215,7 @@ private struct HomeFront: View {
                 .frame(width: u(67), height: u(67))
                 .padding(.top, u(9))
                 Text(value?.text ?? "—").font(u.title(29)).monospacedDigit().lineLimit(1)
-                    .minimumScaleFactor(0.8).padding(.top, u(9))
+                    .minimumScaleFactor(u.fit(29, 0.8)).padding(.top, u(9))
                 ViewThatFits(in: .horizontal) {
                     Text(style.unit).fixedSize()
                     Text(style.short).fixedSize()

@@ -105,3 +105,10 @@ enum HomeLogic {
             : String(format: "%d:%02d:%02d", value / 3600, value / 60 % 60, value % 60)
     }
 }
+
+/// The smallest a text may be squeezed to: never under 11 pt on the watch.
+enum TextFit {
+    static func factor(points: Double, wanted: Double) -> Double {
+        max(wanted, min(1, 11 / max(11, points)))
+    }
+}

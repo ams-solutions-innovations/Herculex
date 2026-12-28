@@ -73,7 +73,7 @@ struct FastingScreen: View {
                 }
                 .at(u, 68, 76 + u.clockShift, 232, 232)
                 Text(note(last: last, next: next)).font(u.text(22, bold: false)).foregroundStyle(HxTheme.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(u.fit(22, 0.8))
                     .at(u, 14, 314, 340, 32)
             } else {
                 PhoneNeeded(u: u).at(u, 76, 86, 216, 180)

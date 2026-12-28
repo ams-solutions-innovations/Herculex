@@ -50,7 +50,7 @@ enum WatchDemo {
         loadPhoneData(into: store)
         // These screens are seen between workouts, or with nothing from the phone.
         let idle = ["home", "homeempty", "workouts", "start", "readiness", "muscles", "fasting",
-                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler"]
+                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face"]
         if let screen = screen, idle.contains(screen) { store.active = nil }
         if screen == "homeempty" || UserDefaults.standard.bool(forKey: "empty") { store.cache = [:] }
     }
@@ -103,9 +103,9 @@ enum WatchDemo {
         let slots = [("breakfast", "Breakfast"), ("lunch", "Lunch"), ("dinner", "Dinner"), ("snack", "Snacks")]
         store.cache["quickadd"] = ["quickadd_json": WatchProtocol.encode([
             "mealSlots": slots.map { ["key": $0.0, "label": $0.1] },
-            "suggested": [food("Greek yoghurt", "200 g", 146, 1), food("Whey shake", "1 scoop", 120, 2),
-                          food("Chicken and rice", "1 plate", 520, 3), food("Banana", "1 medium", 105, 4)],
-            "recent": [food("Banana", "1 medium", 105, 4)], "recipes": [],
+            "suggested": [food("Banana", "1 medium", 105, 4)],
+            "recent": [food("Greek yoghurt", "200 g", 146, 1), food("Whey shake", "1 scoop", 120, 2),
+                       food("Chicken and rice", "1 plate", 520, 3), food("Banana", "1 medium", 105, 4)], "recipes": [],
         ] as WatchJSON)]
     }
 
@@ -159,6 +159,8 @@ enum WatchDemo {
         case "muscles": WatchHomeView(path: ["volume"])
         case "fasting", "fastingoff": WatchHomeView(path: ["fasting"])
         case "food": WatchHomeView(path: ["nutrition"])
+        case "protein": WatchHomeView(path: ["nutrition", "week"])
+        case "face": FaceDemo()
         case "water": WatchHomeView(path: ["water"])
         case "logfood": WatchHomeView(path: ["logfood"])
         case "rambler": WatchHomeView(path: ["rambler"])
@@ -168,6 +170,55 @@ enum WatchDemo {
                 drive(screen, WatchStore.shared)
             }
         default: pushed(screen, big: big)
+        }
+    }
+
+    /// The watch face pieces at about the size the face gives them.
+    private struct FaceDemo: View {
+        @EnvironmentObject var store: WatchStore
+
+        var body: some View {
+            let live = UserDefaults.standard.bool(forKey: "live")
+            let active = live ? demoWorkout : [:]
+            func data(_ metric: String, _ title: String, _ icon: String) -> FaceData {
+                FaceData.make(metric: metric, title: title, icon: icon, cache: store.cache, active: active,
+                              updatedAt: Date(), date: Date())
+            }
+            // `-lower 1` leaves out the top pieces, so the rest fit one picture.
+            let lower = UserDefaults.standard.bool(forKey: "lower")
+            return ScrollView {
+                VStack(spacing: 8) {
+                    if !lower {
+                        FaceView(data: data("workout", "Workout", "dumbbell.fill"), family: .accessoryRectangular)
+                            .frame(width: 166, height: 60)
+                        HStack(spacing: 6) {
+                            ForEach([("calories", "Calories", "fork.knife"), ("cns", "Readiness", "bolt.fill"),
+                                     ("rambler", "Rambler", "mic.fill")], id: \.0) { metric, title, icon in
+                                FaceView(data: data(metric, title, icon), family: .accessoryCircular)
+                                    .frame(width: 47, height: 47)
+                            }
+                        }
+                        HStack(spacing: 6) {
+                            ForEach([("workout", "Workout", "dumbbell.fill"), ("water_ml", "Water", "waterbottle.fill"),
+                                     ("fasting", "Fasting", "timer")], id: \.0) { metric, title, icon in
+                                FaceView(data: data(metric, title, icon), family: .accessoryCircular)
+                                    .frame(width: 47, height: 47)
+                            }
+                        }
+                    }
+                    ForEach([("protein", "Protein", "p.circle.fill"), ("rambler", "Rambler", "mic.fill")], id: \.0) { metric, title, icon in
+                        FaceView(data: data(metric, title, icon), family: .accessoryRectangular)
+                            .frame(width: 166, height: 60)
+                    }
+                    FaceView(data: data("calories", "Calories", "fork.knife"), family: .accessoryInline).font(.footnote)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+
+        private var demoWorkout: WatchJSON {
+            let body: WatchJSON = ["startedAtEpochMs": WatchProtocol.now - 1_450_000, "exercises": WatchDemo.exercises]
+            return WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
         }
     }
 
@@ -190,6 +241,10 @@ enum WatchDemo {
         return NavigationStack {
             Color.black.navigationDestination(isPresented: .constant(true)) {
                 switch screen {
+                case "portion":
+                    PortionScreen(food: ["name": "Greek yoghurt", "portionLabel": "200 g", "kcal": 146, "foodId": 1,
+                                         "portionAmount": 200, "portionUnit": "g"]) { _ in }
+                case "heard": RamblerScreen(heard: "Two eggs, toast and a glass of milk")
                 case "rest":
                     RestScreen(next: SetPosition(exercise: 0, set: 2),
                                frozen: (defaults.double(forKey: "left"), 90))

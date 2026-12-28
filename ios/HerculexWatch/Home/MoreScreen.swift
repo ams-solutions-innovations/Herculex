@@ -55,7 +55,7 @@ struct MoreScreen: View {
                     }
                     name(u, label, tint)
                 }
-                Text(value).font(u.title(34)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                Text(value).font(u.title(34)).monospacedDigit().lineLimit(1).minimumScaleFactor(u.fit(34, 0.7))
             }
             .padding(.horizontal, u(12))
             .frame(maxWidth: .infinity, minHeight: u(108), alignment: .leading)

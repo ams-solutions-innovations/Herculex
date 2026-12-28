@@ -549,7 +549,7 @@ final wearSyncControllerProvider = Provider<void>((ref) {
             .round(),
         'carbs': (dayTotals?.carbsG ?? (i == 0 ? totals.carbsG : 0.0)).round(),
         'fats': (dayTotals?.fatG ?? (i == 0 ? totals.fatG : 0.0)).round(),
-        'water': 0,
+        'water': await ref.read(nutritionRepositoryProvider).waterMlFor(d),
       });
     }
 

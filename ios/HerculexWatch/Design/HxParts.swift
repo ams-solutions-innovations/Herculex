@@ -43,7 +43,7 @@ struct HxWideButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(u.title(size)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(u.title(size)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(u.fit(size, 0.7))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(fill, in: Capsule())
                 .contentShape(Capsule())

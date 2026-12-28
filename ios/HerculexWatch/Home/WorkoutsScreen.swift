@@ -65,10 +65,10 @@ struct WorkoutsScreen: View {
         return Button { open("start:" + (routine["id"] as? String ?? "")) } label: {
             HStack(spacing: u(12)) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(HxWatch.name(routine)).font(u.title(today ? 34 : 28)).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(HxWatch.name(routine)).font(u.title(today ? 34 : 28)).lineLimit(2).minimumScaleFactor(u.fit(today ? 34 : 28, 0.8))
                         .multilineTextAlignment(.leading)
                     Text(sub).font(u.text(22, bold: false)).foregroundStyle(today ? Color.white : HxTheme.secondary)
-                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .lineLimit(1).minimumScaleFactor(u.fit(22, 0.8))
                 }
                 Spacer(minLength: 0)
                 StackIcon(u: u, counts: counts, height: today ? 84 : 58,
@@ -89,7 +89,7 @@ struct WorkoutsScreen: View {
         Button(action: action) {
             HStack(spacing: u(12)) {
                 Image(systemName: symbol).font(.system(size: u(26), weight: .bold))
-                Text(title).font(u.title(28)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(u.title(28)).lineLimit(1).minimumScaleFactor(u.fit(28, 0.8))
             }
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity, minHeight: u(88))
@@ -163,11 +163,11 @@ struct StartScreen: View {
                 .at(u, 0, 190, 368, 258)
             VStack(alignment: .leading, spacing: u(4)) {
                 Text(routine.map(HxWatch.name) ?? "Free workout").font(u.title(54))
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .lineLimit(1).minimumScaleFactor(u.fit(54, 0.5))
                 Text(routine == nil ? "Add exercises as you go"
                      : "\(exercises.count) " + (exercises.count == 1 ? "exercise" : "exercises") + " · \(sets) sets")
                     .font(u.text(24, bold: false)).foregroundStyle(HxTheme.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .lineLimit(1).minimumScaleFactor(u.fit(24, 0.8))
             }
             .at(u, 24, 244, 320, 96, alignment: .bottomLeading)
             Button(action: start) {
@@ -175,7 +175,7 @@ struct StartScreen: View {
                     Image(systemName: "play.fill").font(.system(size: u(26)))
                     Text(store.active == nil ? "Start" : "Open workout").font(u.title(32))
                 }
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(u.fit(32, 0.7))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(HxTheme.blue, in: Capsule())
                 .contentShape(Capsule())

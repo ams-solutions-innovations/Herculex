@@ -49,10 +49,10 @@ xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
 | Workouts | Today's schedule, folders, templates, free workouts, an overview with one column per exercise, add/swap/remove exercises, finish with questions, discard and result |
 | Set logging | Set screen drawn per equipment, crown and arrows; set styles, tools, rest time, notes and RPE under Options; time, distance, calories, mini-sets and extra reps under More details |
 | Training feedback | Rest screen from tired to ready with taps at 3, 2, 1, live heart rate, energy, estimated-1RM records against the phone's history, achievement messages |
-| Nutrition | Macro/water goals, trends, suggested/recent foods, recipes, portion multiplier, meal selection, manual macros/water and Rambler |
+| Nutrition | Today's food as a ring and bars, the week against the goal, water, suggested/recent foods, recipes, portion and meal, manual macros/water, and Rambler with the meal picked by time of day |
 | Fasting | Start/stop, local elapsed time, goal, next scheduled fast, last duration and bundled stage descriptions |
 | Readiness | Phone-computed CNS readiness and weekly muscle volume |
-| Watch surfaces | Eleven WidgetKit complications/widgets, Smart Stack and deep links |
+| Watch surfaces | Eleven WidgetKit complications/widgets (sets done during a workout), Smart Stack and deep links |
 | Music | Full-screen system `NowPlayingView` for the current iPhone/watch audio source |
 
 Rambler uses watchOS system text input/dictation. Dictation availability depends
@@ -77,6 +77,18 @@ and `flow`, `flowresult`, `flowdiscard` for the real finish; see
   changes planned weights. Logging the last open set starts the same questions.
 - **Records** need the best estimated 1RM sent by the phone. An exercise never
   done before shows none.
+
+## Home, body and food screens
+
+Home shows one card (today's routine or the running workout) over three tiles;
+everything else is on the page below, with Now Playing, settings, sync status and
+the last workout at the end. Before the phone has sent anything, screens say
+"Open Herculex on your iPhone" instead of showing zeros. Demo screens:
+`home`, `homelive`, `more`, `workouts`, `start`, `readiness`, `muscles`,
+`fasting`, `fastingoff`, `food`, `protein`, `water`, `logfood`, `portion`,
+`rambler`, `heard` and `face` (the watch face pieces; `-live 1` for a running
+workout, `-lower 1` for the rectangular ones). `-empty 1` shows any of them with
+no data from the phone.
 
 ## Heart rate
 
