@@ -85,6 +85,11 @@ extension WorkoutLogic {
     static func startingValues(set: WatchJSON, previous: [WatchJSON], template: WatchJSON) -> WatchJSON {
         guard set["completed"] as? Bool != true else { return set }
         var out = set
+        // The phone keeps the plan in the template, not on the running sets.
+        let plan = plannedRow(for: set, in: template)
+        for key in ["targetWeightKg", "targetReps", "targetDistanceM", "targetRpe"] where out[key] == nil {
+            out[key] = plan[key]
+        }
         let done = previous.filter { $0["completed"] as? Bool == true }
         for (key, target, last) in [("weight", "targetWeightKg", "lastWeight"), ("reps", "targetReps", "lastReps"),
                                     ("distanceM", "targetDistanceM", ""), ("durationSeconds", "", ""),
@@ -97,6 +102,17 @@ extension WorkoutLogic {
             if let proposed = proposed { out[key] = proposed }
         }
         return out
+    }
+
+    /// The plan's row for a set: the one with its id. Rows of a routine started
+    /// on the watch have no ids, so there the set number counts.
+    static func plannedRow(for set: WatchJSON, in template: WatchJSON) -> WatchJSON {
+        let rows = template["plannedSets"] as? [WatchJSON] ?? []
+        if let wire = set["wireId"] as? String, let row = rows.first(where: { $0["wireId"] as? String == wire }) {
+            return row
+        }
+        let number = WatchProtocol.int(set["setIndex"])
+        return rows.first { $0["wireId"] == nil && number > 0 && WatchProtocol.int($0["setIndex"]) == number } ?? [:]
     }
 
     /// "30 × 9" from the last workout with this exercise, or nothing.

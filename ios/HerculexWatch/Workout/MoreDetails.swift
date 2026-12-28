@@ -70,10 +70,10 @@ struct MoreDetailsView: View {
             if completed { Button("Mark incomplete") { persist(completed: false); dismiss() } }
             Button("Delete set", role: .destructive) {
                 store.removeSet(exercise: exerciseIndex, index: setIndex)
-                dismiss()
             }
         }
         .navigationTitle("Set \(setIndex + 1)")
+        .modifier(ClosesWhenMoved(position: SetPosition(exercise: exerciseIndex, set: setIndex)))
     }
 
     private var metaKeys: [String] {

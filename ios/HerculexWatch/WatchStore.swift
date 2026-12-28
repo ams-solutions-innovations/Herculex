@@ -14,6 +14,8 @@ final class WatchStore: ObservableObject {
     /// The finish questions are on screen.
     @Published var finishing = false
     private(set) var finishSavesTemplate = false
+    /// Where the set screen goes next, after a swap.
+    var focus: SetPosition?
     /// Goes up when a workout is discarded here, so Home can say so.
     @Published private(set) var discards = 0
     let transport = WatchTransport.shared
@@ -284,7 +286,8 @@ final class WatchStore: ObservableObject {
         objectWillChange.send()
     }
     private func template(of index: Int) -> WatchJSON { WatchProtocol.json(exercises[index]["template"]) }
-    func addExercise(_ template: WatchJSON) {
+    func addExercise(_ exercise: WatchJSON) {
+        let template = WorkoutLogic.added(exercise)
         editRoutine { RoutineEdits.added($0, template) }
         mutateExercises { $0.append(makeExercise(template)) }
     }
@@ -296,6 +299,7 @@ final class WatchStore: ObservableObject {
         mutateExercises {
             $0 = WorkoutLogic.swapping($0, at: index, for: fresh) { "watch_set_" + UUID().uuidString }
         }
+        focus = WorkoutLogic.focus(afterSwapping: fresh, in: exercises)
     }
     /// Changes a set's style, tools or effort: no new weight, no rest, no record.
     func editSet(exercise: Int, index: Int, _ edit: (inout WatchJSON) -> Void) {
@@ -332,14 +336,8 @@ final class WatchStore: ObservableObject {
         guard before.indices.contains(index) else { return nil }
         let wasCompleted = before[index]["completed"] as? Bool == true
         var edited = WorkoutLogic.stamped(set, wasCompleted: wasCompleted, completed: completed, now: WatchProtocol.now)
-        let stamp: WatchJSON = ["revision": revision, "origin": "watch"]
-        var versions = WatchProtocol.json(edited["syncVersions"])
-        for (field, key) in [("weight", "weight"), ("reps", "reps"), ("completion", "completed")] {
-            if WatchProtocol.encode(["v": before[index][key] ?? NSNull()]) != WatchProtocol.encode(["v": edited[key] ?? NSNull()]) {
-                versions[field] = stamp
-            }
-        }
-        edited["syncVersions"] = versions
+        edited["syncVersions"] = WorkoutLogic.versions(before: before[index], after: edited,
+                                                       newStamp: ["revision": revision, "origin": "watch"])
         mutateExercises { list in var sets = before; sets[index] = edited; list[exercise]["sets"] = sets }
         guard completed else { return nil }
         WKInterfaceDevice.current().play(.success)

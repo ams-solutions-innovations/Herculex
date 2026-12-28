@@ -19,6 +19,8 @@ struct SetScreen: View {
     @State private var resting: SetPosition?
     /// Shown over everything until it is tapped away.
     @State private var record: LiftRecord?
+    /// The list as this screen last saw it.
+    @State private var seen: [ExerciseMark] = []
 
     init(exercise: Int, set: Int, holdBig: SetField? = nil) {
         _position = State(initialValue: SetPosition(exercise: exercise, set: set))
@@ -87,13 +89,8 @@ struct SetScreen: View {
             if !Task.isCancelled { big = nil }
         }
         .onChange(of: values) { _, _ in overrides = [:] }
-        // An exercise or set removed elsewhere must not leave this on nothing.
-        .onChange(of: store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }) { _, counts in
-            guard !counts.isEmpty else { return dismiss() }
-            let exercise = min(position.exercise, counts.count - 1)
-            let next = SetPosition(exercise: exercise, set: min(position.set, max(0, counts[exercise] - 1)))
-            if next != position { go(next) }
-        }
+        .onAppear { sync() }
+        .onChange(of: WorkoutLogic.marks(store.exercises)) { _, _ in sync() }
         .navigationDestination(item: $resting) { RestScreen(next: $0) }
         // The big value takes over the top, where the two buttons are.
         .toolbar(big == nil && record == nil ? .visible : .hidden, for: .navigationBar)
@@ -342,6 +339,25 @@ struct SetScreen: View {
         overrides = [:]; ringed = nil; big = nil
     }
 
+    /// Stays on its own exercise when the list changes: a swap here, or a change
+    /// on the phone. Closes when that exercise is gone.
+    private func sync() {
+        let now = WorkoutLogic.marks(store.exercises), before = seen
+        seen = now
+        if let focus = store.focus {
+            store.focus = nil
+            return go(focus)
+        }
+        guard !before.isEmpty, before != now else { return }
+        guard let next = WorkoutLogic.follow(position, from: before, to: now) else { return dismiss() }
+        let was = before[position.exercise].sets, sets = now[next.exercise].sets
+        if was.indices.contains(position.set), sets.indices.contains(next.set), was[position.set] == sets[next.set] {
+            position = next
+        } else {
+            go(next)
+        }
+    }
+
     private func move(by delta: Int) {
         let counts = store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }
         if let next = WorkoutLogic.neighbour(counts: counts, exercise: position.exercise, set: position.set, by: delta) {
@@ -382,20 +398,30 @@ struct SetScreen: View {
         if let made = made { record = made } else { proceed() }
     }
 
-    private var allDone: Bool {
-        let all = store.exercises.flatMap { $0["sets"] as? [WatchJSON] ?? [] }
-        return !all.isEmpty && all.allSatisfy { $0["completed"] as? Bool == true }
+    private var after: AfterSet {
+        WorkoutLogic.afterLogging(store.exercises, at: position,
+                                  toPlan: store.routineId != nil && !store.changes.touchesRoutine)
     }
     private var restRunning: Bool { store.restEnd.map { $0 > Date() } ?? false }
-    private var nextTitle: String { allDone ? "Finish" : restRunning ? "Rest" : "Next" }
+    private var nextTitle: String {
+        switch after {
+        case .finish: return "Finish"
+        case .overview: return "Done"
+        case .go: return restRunning ? "Rest" : "Next"
+        }
+    }
 
-    /// After a set: the finish once nothing is left, otherwise the next set.
+    /// After a set: the next open one. With none left, a workout that went to
+    /// plan asks to finish; any other goes back to the overview.
     private func proceed() {
-        if allDone {
+        switch after {
+        case .finish:
             store.cancelRest()
             store.askToFinish()
-        } else {
-            move(by: 1)
+        case .overview:
+            dismiss()
+        case .go(let next):
+            go(next)
             if restRunning { resting = position }
         }
     }

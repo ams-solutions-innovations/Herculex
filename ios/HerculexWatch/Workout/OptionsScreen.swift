@@ -25,6 +25,27 @@ extension SetOptions {
     }
 }
 
+/// A screen about one set closes once something else is at its place, so it
+/// never changes or removes the wrong exercise.
+struct ClosesWhenMoved: ViewModifier {
+    @EnvironmentObject var store: WatchStore
+    @Environment(\.dismiss) private var dismiss
+    let position: SetPosition
+    @State private var opened: String?
+
+    private var here: String { WorkoutLogic.identity(position, in: store.exercises) }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                if opened == nil { opened = here } else if opened != here { dismiss() }
+            }
+            .onChange(of: here) { _, now in
+                if opened != now { dismiss() }
+            }
+    }
+}
+
 /// One row of an options list.
 struct OptionRow: View {
     let u: HxScale
@@ -69,7 +90,6 @@ struct OptionList<Content: View>: View {
 
 struct OptionsScreen: View, SetOptions {
     @EnvironmentObject var store: WatchStore
-    @Environment(\.dismiss) private var dismiss
     let position: SetPosition
     @State private var swapping = false
     @State private var removing = false
@@ -124,9 +144,9 @@ struct OptionsScreen: View, SetOptions {
         .confirmationDialog("Remove exercise?", isPresented: $removing) {
             Button("Remove", role: .destructive) {
                 store.removeExercise(position.exercise)
-                dismiss()
             }
         }
+        .modifier(ClosesWhenMoved(position: position))
     }
 }
 
@@ -144,6 +164,7 @@ struct StylePicker: View, SetOptions {
             }
         }
         .buttonStyle(.plain)
+        .modifier(ClosesWhenMoved(position: position))
     }
 }
 
@@ -180,6 +201,7 @@ struct ToolsPicker: View, SetOptions {
             .padding(.horizontal, u(12))
         }
         .navigationTitle("Tools")
+        .modifier(ClosesWhenMoved(position: position))
     }
 }
 
@@ -199,6 +221,7 @@ struct NotePicker: View, SetOptions {
             }
         }
         .buttonStyle(.plain)
+        .modifier(ClosesWhenMoved(position: position))
     }
 }
 
@@ -239,6 +262,7 @@ struct RPEScreen: View, SetOptions {
             .at(u, 14, 354, 340, 78)
         }
         .navigationTitle("RPE")
+        .modifier(ClosesWhenMoved(position: position))
         .focusable()
         .digitalCrownRotation($crown, from: 12, through: 20, by: 1, sensitivity: .low,
                               isContinuous: false, isHapticFeedbackEnabled: true)

@@ -60,6 +60,12 @@ enum WatchProtocol {
                 versions[field] = localStamp
             } else { versions[field] = remoteStamp }
         }
+        // Details added here travel with the completion stamp; never remove theirs.
+        if newer(localVersions["completion"] as? WatchJSON ?? [:],
+                 than: remoteVersions["completion"] as? WatchJSON ?? fallback),
+           let meta = local["setTypeMetaJson"] {
+            result["setTypeMetaJson"] = meta
+        }
         result["syncVersions"] = versions
         return result
     }

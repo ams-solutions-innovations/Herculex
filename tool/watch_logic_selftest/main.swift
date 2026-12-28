@@ -367,4 +367,83 @@ expect(HeartSummary.plot([[3, 90]]) == [[0.5, 0]])
 expect(HeartSummary.plot([]).isEmpty)
 expect(abs(HeartSummary.height(120, in: beats) - 20.0 / 48) < 0.001)
 
+// After a set: the next open one; a workout ends by itself only if it went to plan.
+func row(_ wire: String, _ name: String, _ done: [Bool], id: Int? = nil) -> WatchJSON {
+    var template: WatchJSON = ["name": name]
+    if let id = id { template["catalogExerciseId"] = id }
+    return ["wireId": wire, "template": template,
+            "sets": done.enumerated().map { ["wireId": "\(wire)_\($0.offset)", "completed": $0.element] as WatchJSON }]
+}
+func at(_ exercise: Int, _ set: Int) -> SetPosition { SetPosition(exercise: exercise, set: set) }
+var sheet = [row("a", "Squat", [true, false]), row("b", "Press", [false])]
+expect(L.afterLogging(sheet, at: at(0, 0), toPlan: true) == .go(at(0, 1)))
+sheet = [row("a", "Squat", [false, true]), row("b", "Press", [true])]
+expect(L.afterLogging(sheet, at: at(1, 0), toPlan: true) == .go(at(0, 0)), "back to what was skipped, not stuck")
+sheet = [row("a", "Squat", [true])]
+expect(L.afterLogging(sheet, at: at(0, 0), toPlan: true) == .finish)
+expect(L.afterLogging(sheet, at: at(0, 0), toPlan: false) == .overview, "a free workout never ends by itself")
+expect(WatchProtocol.int(L.added(["name": "Bench"])["targetSets"]) == 3, "an added exercise gets three sets")
+expect(WatchProtocol.int(L.added(["name": "Bench", "targetSets": 5])["targetSets"]) == 5)
+expect(L.added(["name": "Bench", "plannedSets": [["setIndex": 1]]])["targetSets"] == nil)
+
+// Planned weights as the phone sends them: in the template, not on the sets.
+let phoneTemplate: WatchJSON = ["plannedSets": [
+    ["wireId": "set_1", "setIndex": 1, "targetWeightKg": 40, "targetReps": 8],
+    ["wireId": "set_2", "setIndex": 2, "targetWeightKg": 82.5, "targetReps": 5]], "lastWeight": 80, "lastReps": 6]
+let first: WatchJSON = ["wireId": "set_1", "setIndex": 1, "weight": 0, "reps": 0, "completed": false]
+var from = L.startingValues(set: first, previous: [], template: phoneTemplate)
+expect(WatchProtocol.number(from["weight"]) == 40 && WatchProtocol.number(from["reps"]) == 8, "the planned warm-up, not last time")
+from = L.startingValues(set: ["wireId": "set_2", "setIndex": 2, "completed": false],
+                        previous: [["completed": true, "weight": 40, "reps": 8]], template: phoneTemplate)
+expect(WatchProtocol.number(from["weight"]) == 82.5 && WatchProtocol.number(from["reps"]) == 5, "planned before the set before")
+from = L.startingValues(set: ["wireId": "watch_new", "setIndex": 2, "completed": false], previous: [], template: phoneTemplate)
+expect(WatchProtocol.number(from["weight"]) == 80, "a set the plan does not know takes no other set's target")
+from = L.startingValues(set: ["setIndex": 1, "completed": false], previous: [],
+                        template: ["plannedSets": [["setIndex": 1, "targetWeightKg": 60]]])
+expect(WatchProtocol.number(from["weight"]) == 60, "routine rows have no ids, so the number counts")
+
+// A change to a set's details has to be newer than the phone's copy to arrive.
+let newStamp: WatchJSON = ["revision": 9, "origin": "watch"]
+let logged: WatchJSON = ["weight": 50, "reps": 5, "completed": true, "setTypeMetaJson": "{}",
+                         "syncVersions": ["completion": ["revision": 1, "origin": "watch"]]]
+var changed = logged
+expect(WatchProtocol.int(WatchProtocol.json(L.versions(before: logged, after: changed, newStamp: newStamp)["completion"])["revision"]) == 1)
+changed["setTypeMetaJson"] = "{\"miniSets\":[3]}"
+var stamped = L.versions(before: logged, after: changed, newStamp: newStamp)
+expect(WatchProtocol.int(WatchProtocol.json(stamped["completion"])["revision"]) == 9 && stamped["weight"] == nil)
+changed = logged; changed["weight"] = 52.5
+stamped = L.versions(before: logged, after: changed, newStamp: newStamp)
+expect(WatchProtocol.int(WatchProtocol.json(stamped["weight"])["revision"]) == 9)
+changed["syncVersions"] = stamped
+let older: WatchJSON = ["completed": true, "setTypeMetaJson": "{}", "syncVersions": ["completion": ["revision": 2, "origin": "phone"]]]
+var mine: WatchJSON = ["completed": true, "setTypeMetaJson": "{\"miniSets\":[3]}", "syncVersions": ["completion": ["revision": 9, "origin": "watch"]]]
+expect(WatchProtocol.mergeSet(older, local: mine, fallback: [:])["setTypeMetaJson"] as? String == mine["setTypeMetaJson"] as? String)
+mine.removeValue(forKey: "setTypeMetaJson")
+expect(WatchProtocol.mergeSet(older, local: mine, fallback: [:])["setTypeMetaJson"] as? String == "{}", "nothing of mine, theirs stays")
+
+// The screen follows its exercise when the list changes under it.
+let before = L.marks([row("a", "Squat", [false, false], id: 1), row("b", "Press", [false, false], id: 2)])
+func moved(_ rows: [WatchJSON], _ from: SetPosition) -> SetPosition? { L.follow(from, from: before, to: L.marks(rows)) }
+expect(moved([row("b", "Press", [false, false], id: 2)], at(1, 1)) == at(0, 1), "one above it was removed")
+expect(moved([row("b", "Press", [false, false], id: 2)], at(0, 1)) == nil, "its own exercise is gone")
+expect(moved([row("x9", "Press", [false, false], id: 2), row("x8", "Squat", [false, false], id: 1)], at(0, 1)) == at(1, 1),
+       "new row ids from the phone, same movement")
+expect(moved([row("a", "Squat", [false], id: 1), row("b", "Press", [false, false], id: 2)], at(0, 1)) == at(0, 0), "a set was deleted")
+var reordered = [row("a", "Squat", [false, false], id: 1), row("b", "Press", [false, false], id: 2)]
+reordered[0]["sets"] = [["wireId": "a_1"]]
+expect(moved(reordered, at(0, 1)) == at(0, 0), "the same set, one place up")
+
+// A swap leaves the screen on the new exercise.
+let fresh2 = row("new", "Pec deck", [false])
+var afterSwap = L.swapping([row("a", "Fly", [true, false])], at: 0, for: fresh2, newId: ids)
+expect(L.focus(afterSwapping: fresh2, in: afterSwap) == at(1, 0))
+afterSwap = L.swapping([row("a", "Fly", [false, false])], at: 0, for: fresh2, newId: ids)
+expect(L.focus(afterSwapping: fresh2, in: afterSwap) == at(0, 0))
+
+// An options screen knows when something else took its place.
+let here = L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("b", "Press", [false])])
+expect(L.identity(at(1, 0), in: [row("b", "Press", [false])]) != here, "one above was removed")
+expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("b", "Press", [false, false])]) == here, "a set was added")
+expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("c", "Press", [false])]) != here, "another row of it")
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }
