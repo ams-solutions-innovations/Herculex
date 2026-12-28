@@ -84,7 +84,7 @@ struct StackScreen: View {
                     .frame(width: u(42), height: u(128))
                     .overlay {
                         RoundedRectangle(cornerRadius: u(15), style: .continuous)
-                            .strokeBorder(HxTheme.hex(0x52617A), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                            .strokeBorder(HxTheme.classic(0x52617A, or: HxTheme.dim), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                     }
                     .contentShape(Rectangle())
             }
@@ -124,13 +124,13 @@ struct StackScreen: View {
                 ForEach(Array(list.indices.reversed()), id: \.self) { set in
                     RoundedRectangle(cornerRadius: u(min(8, block / 2)), style: .continuous)
                         .fill(list[set]["completed"] as? Bool == true ? HxTheme.blue
-                              : set == next ? .white : HxTheme.hex(0x4A5D7E))
+                              : set == next ? .white : HxTheme.classic(0x4A5D7E, or: HxTheme.muted.opacity(0.55)))
                         .frame(height: u(max(3, block)))
                 }
             }
             .padding(u(6))
             .frame(height: u(128))
-            .background(index == chosen ? HxTheme.hex(0x26354F) : .clear,
+            .background(index == chosen ? HxTheme.classic(0x26354F, or: HxTheme.button) : .clear,
                         in: RoundedRectangle(cornerRadius: u(15), style: .continuous))
             .contentShape(Rectangle())
         }

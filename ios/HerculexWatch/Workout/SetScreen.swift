@@ -182,7 +182,7 @@ struct SetScreen: View {
         let long = text.count >= 6
         Group {
             if field == .weight {
-                WeightShape(kind: kind, colour: WorkoutLogic.colour(kg: value, best: best),
+                WeightShape(kind: kind, colour: loadColour(value),
                             size: WorkoutLogic.size(kg: value, best: best, kind: kind))
                     .at(u, 32, 156, long ? 92 : 116, 52)
             } else if field == .reps {
@@ -269,10 +269,16 @@ struct SetScreen: View {
         }
     }
 
+    /// Nil with weight colours off.
+    private func loadColour(_ kg: Double) -> LoadColour? {
+        store.layout.switches.weightColours ? WorkoutLogic.colour(kg: kg, best: best) : nil
+    }
+
     // MARK: bottom and the big value
 
     @ViewBuilder private func bottom(_ u: HxScale) -> some View {
-        HeartTile(u: u).at(u, 14, 356, 78, 78)
+        let heart = store.layout.switches.heart
+        if heart { HeartTile(u: u).at(u, 14, 356, 78, 78) }
         Button(action: log) {
             VStack(spacing: u(1)) {
                 Text(done ? "Save set" : "Log set").font(u.title(30))
@@ -281,10 +287,11 @@ struct SetScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(HxTheme.primary, in: Capsule())
+            .foregroundStyle(HxTheme.ink)
+            .background(HxTheme.action, in: Capsule())
         }
         .buttonStyle(.plain)
-        .at(u, 100, 356, 254, 78)
+        .at(u, heart ? 100 : 14, 356, heart ? 254 : 340, 78)
     }
 
     @ViewBuilder private func bigValue(_ u: HxScale, _ field: SetField) -> some View {
@@ -296,7 +303,7 @@ struct SetScreen: View {
         Color.black.at(u, 0, 0, 368, height)
         UnevenRoundedRectangle(topLeadingRadius: u(40), bottomLeadingRadius: u(height == 214 ? 0 : 40),
                                bottomTrailingRadius: u(height == 214 ? 0 : 40), topTrailingRadius: u(40), style: .continuous)
-            .fill(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: HxTheme.hex(0x0F2747), location: 0.4),
+            .fill(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: HxTheme.glow, location: 0.4),
                                          .init(color: HxTheme.tile, location: 1)], startPoint: .top, endPoint: .bottom))
             .at(u, 14, 0, 340, height)
         // The system clock stays in the middle, so the note sits under it.
@@ -311,7 +318,7 @@ struct SetScreen: View {
         .lineLimit(1)
         .at(u, 14, 72 + u.clockShift, 340, 76)
         if weight {
-            WeightShape(kind: kind, colour: WorkoutLogic.colour(kg: value, best: best),
+            WeightShape(kind: kind, colour: loadColour(value),
                         size: WorkoutLogic.size(kg: value, best: best, kind: kind))
                 .at(u, 34, 148 + u.clockShift, 300, 62 - u.clockShift)
         } else if field == .reps {

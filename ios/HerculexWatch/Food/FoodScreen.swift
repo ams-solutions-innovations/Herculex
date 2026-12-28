@@ -13,7 +13,7 @@ struct FoodScreen: View {
         HxCanvas { u in
             HxTitle(u: u, text: "Food", x: 100)
             if let energy = energy {
-                HxRing(u: u, width: 20, fraction: energy.fraction, tint: HxTheme.green, track: HxTheme.hex(0x173A28)) {
+                HxRing(u: u, width: 20, fraction: energy.fraction, tint: HxTheme.food, track: HxTheme.track(HxTheme.food, classic: 0x173A28)) {
                     VStack(spacing: u(2)) {
                         Text(energy.text).font(u.title(44)).monospacedDigit().lineLimit(1).minimumScaleFactor(u.fit(44, 0.7))
                         Text("kcal left").font(u.text(22, bold: false)).foregroundStyle(HxTheme.secondary).lineLimit(1)
@@ -33,8 +33,8 @@ struct FoodScreen: View {
                 PhoneNeeded(u: u).at(u, 30, 110, 308, 200)
             }
             Button { open("water") } label: {
-                Image(systemName: "drop.fill").font(.system(size: u(36))).foregroundStyle(HxTheme.repBlue)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(HxTheme.hex(0x12305A), in: Circle())
+                Image(systemName: "drop.fill").font(.system(size: u(36))).foregroundStyle(HxTheme.water)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(HxTheme.track(HxTheme.water, classic: 0x12305A), in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -175,7 +175,7 @@ struct FoodWeekScreen: View {
                 path.move(to: CGPoint(x: u(18), y: u(y)))
                 path.addLine(to: CGPoint(x: u(350), y: u(y)))
             }
-            .stroke(HxTheme.hex(0x52617A), style: StrokeStyle(lineWidth: u(2), dash: [u(8), u(6)]))
+            .stroke(HxTheme.classic(0x52617A, or: HxTheme.dim), style: StrokeStyle(lineWidth: u(2), dash: [u(8), u(6)]))
             Text("goal \(nutrient.amount(goal))").font(u.text(22, bold: false)).foregroundStyle(HxTheme.muted)
                 .lineLimit(1).at(u, 190, y - 32, 158, 28, alignment: .trailing)
         }
@@ -183,7 +183,7 @@ struct FoodWeekScreen: View {
             ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
                 VStack(spacing: u(6)) {
                     RoundedRectangle(cornerRadius: u(12), style: .continuous)
-                        .fill(day.today ? HxTheme.repBlue : HxTheme.hex(0x2B374E))
+                        .fill(day.today ? HxTheme.repBlue : HxTheme.classic(0x2B374E, or: HxTheme.button))
                         .frame(height: u(190 * day.height))
                     Text(day.label).font(u.text(22)).foregroundStyle(day.today ? Color.white : HxTheme.muted)
                         .frame(height: u(28))

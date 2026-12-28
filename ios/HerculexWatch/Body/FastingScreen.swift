@@ -49,7 +49,7 @@ struct FastingScreen: View {
                 ZStack(alignment: .topLeading) {
                     HxTitle(u: u, text: "Fasting", x: 100)
                     HxRing(u: u, width: 18, fraction: target > 0 ? min(1, elapsed / Double(target)) : 0,
-                           tint: HxTheme.cyan, track: HxTheme.hex(0x14313D)) {
+                           tint: HxTheme.fast, track: HxTheme.track(HxTheme.fast, classic: 0x14313D)) {
                         VStack(spacing: u(2)) {
                             Text(HomeLogic.hours(Int(elapsed))).font(u.title(68)).monospacedDigit().lineLimit(1)
                             Text("of \(target / 3600) hours").font(u.text(24, bold: false))
@@ -58,7 +58,7 @@ struct FastingScreen: View {
                     }
                     .accessibilityElement(children: .combine)
                     .at(u, 60, 82 + u.clockShift, 248, 248)
-                    HxWideButton(u: u, title: "End fast", fill: HxTheme.hex(0x14313D), ink: HxTheme.cyan, size: 30) { ending = began }
+                    HxWideButton(u: u, title: "End fast", fill: HxTheme.track(HxTheme.fast, classic: 0x14313D), ink: HxTheme.fast, size: 30) { ending = began }
                         .at(u, 14, 352, 340, 76)
                 }
                 .frame(width: u(368), height: u(448), alignment: .topLeading)
@@ -82,7 +82,7 @@ struct FastingScreen: View {
         HxCanvas { u in
             HxTitle(u: u, text: "Fasting", x: 100)
             if known {
-                HxRing(u: u, width: 18, fraction: 0, tint: HxTheme.cyan, track: HxTheme.hex(0x14313D)) {
+                HxRing(u: u, width: 18, fraction: 0, tint: HxTheme.fast, track: HxTheme.track(HxTheme.fast, classic: 0x14313D)) {
                     goal(u, last: BodyLogic.lastInRing(last: last, next: next))
                 }
                 .at(u, 68, 76 + u.clockShift, 232, 232)
@@ -95,7 +95,7 @@ struct FastingScreen: View {
             }
             step(u, "minus", "One hour less", by: -1).at(u, 6, 164, 58, 58)
             step(u, "plus", "One hour more", by: 1).at(u, 304, 164, 58, 58)
-            HxWideButton(u: u, title: "Start fast", fill: HxTheme.cyan, ink: HxTheme.hex(0x04141A), size: 30) {
+            HxWideButton(u: u, title: "Start fast", fill: HxTheme.fast, ink: HxTheme.hex(0x04141A), size: 30) {
                 store.fast(.start, hours: Int(hours))
             }
             .at(u, 30, 352, 308, 76)

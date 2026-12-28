@@ -18,7 +18,7 @@ struct MoreScreen: View {
                          store.cache["workouts"] == nil ? "—" : "\(store.workouts.count)", "workouts")
                     tile(u, "figure.arms.open", HxTheme.amber, "Muscles",
                          BodyLogic.week(store.macros).map { "\($0.sets) sets" } ?? "—", "volume")
-                    tile(u, "timer", HxTheme.cyan, "Fasting",
+                    tile(u, "timer", HxTheme.fast, "Fasting",
                          HomeLogic.fasting(store.fasting, now: WatchProtocol.now)?.text ?? "—", "fasting")
                     tile(u, "fork.knife", HxTheme.green, "Food",
                          HomeLogic.food(eaten: store.macroValue("calories"),

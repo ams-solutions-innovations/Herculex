@@ -10,7 +10,7 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     let disk = WatchDiskStore(name: "watch-transport")
     #endif
     // Snapshot kinds: only the newest one is worth sending.
-    static let snapshotKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session"]
+    static let snapshotKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session", "layout"]
     var onPacket: ((WatchJSON, @escaping (Bool) -> Void) -> Void)?
     var onStatus: (() -> Void)?
     /// An acknowledged entry left the outbox, so what the watch added up changed.

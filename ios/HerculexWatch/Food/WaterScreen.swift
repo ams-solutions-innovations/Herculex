@@ -38,7 +38,7 @@ struct WaterScreen: View {
     }
 
     private func pour(_ u: HxScale, _ ml: Int) -> some View {
-        HxWideButton(u: u, title: "+\(ml)", fill: HxTheme.blue) {
+        HxWideButton(u: u, title: "+\(ml)", fill: HxTheme.blue, ink: HxTheme.ink) {
             // The bottle filling is the answer; no popup over it.
             store.command("macroCommand", values: ["kind": "water", "waterMl": ml], quiet: true)
         }
@@ -51,16 +51,16 @@ struct WaterScreen: View {
         let inside = UnevenRoundedRectangle(cornerRadii: .init(topLeading: u(30), bottomLeading: u(16),
                                                                bottomTrailing: u(16), topTrailing: u(30)), style: .continuous)
         return VStack(spacing: u(6)) {
-            RoundedRectangle(cornerRadius: u(8), style: .continuous).fill(HxTheme.repBlue)
+            RoundedRectangle(cornerRadius: u(8), style: .continuous).fill(HxTheme.water)
                 .frame(width: u(44), height: u(24))
             ZStack(alignment: .bottom) {
-                Rectangle().fill(HxTheme.hex(0x0D1B2A))
-                Rectangle().fill(HxTheme.blue).frame(height: u(178) * fill)
+                Rectangle().fill(HxTheme.classic(0x0D1B2A, or: HxTheme.tile))
+                Rectangle().fill(HxTheme.classic(0x0A84FF, or: HxTheme.water)).frame(height: u(178) * fill)
             }
             .frame(width: u(90), height: u(178))
             .clipShape(inside)
             .frame(width: u(112), height: u(200))
-            .overlay { body.strokeBorder(HxTheme.repBlue, lineWidth: u(5)) }
+            .overlay { body.strokeBorder(HxTheme.water, lineWidth: u(5)) }
         }
         .accessibilityHidden(true)
     }

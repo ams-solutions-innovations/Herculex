@@ -50,7 +50,7 @@ struct BodyFigure: View {
                 path.closeSubpath()
                 return path
             }
-            for part in map.silhouette { context.fill(path(part), with: .color(HxTheme.hex(0x1E2A3F))) }
+            for part in map.silhouette { context.fill(path(part), with: .color(HxTheme.classic(0x1E2A3F, or: HxTheme.tile))) }
             for region in regions {
                 let heat = BodyLogic.heat(week.load(region.muscle))
                 context.fill(path(region.points), with: .color(Color(

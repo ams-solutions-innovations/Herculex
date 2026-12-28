@@ -451,5 +451,6 @@ bodyChecks()
 foodChecks()
 faceChecks()
 layoutChecks()
+arrangeChecks()
 
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

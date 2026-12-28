@@ -28,7 +28,7 @@ struct ResultScreen: View {
             }
             .at(u, 14, 82 + u.clockShift, 340, 244, alignment: .top)
             HealthLine(u: u).at(u, 14, result.heart == nil ? 270 : 330 + u.clockShift, 340, 36)
-            HxWideButton(u: u, title: "Done", fill: HxTheme.blue, action: done)
+            HxWideButton(u: u, title: "Done", fill: HxTheme.blue, ink: HxTheme.ink, action: done)
                 .at(u, 48, 370, 272, 66)
         }
     }

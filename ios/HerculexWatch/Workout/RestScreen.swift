@@ -112,9 +112,10 @@ struct RestScreen: View {
 /// The heart and its number in one line.
 struct HeartLine: View {
     let u: HxScale
+    @EnvironmentObject var store: WatchStore
     @ObservedObject private var health = WorkoutHealth.shared
     var body: some View {
-        if health.isLive && health.heartRate > 0 {
+        if store.layout.switches.heart && health.isLive && health.heartRate > 0 {
             HStack(spacing: u(6)) {
                 Image(systemName: "heart.fill").font(.system(size: u(21))).foregroundStyle(HxTheme.red)
                 Text("\(Int(health.heartRate))").font(u.text(24)).foregroundStyle(HxTheme.secondary)

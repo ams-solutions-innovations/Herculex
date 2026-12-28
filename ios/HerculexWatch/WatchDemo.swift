@@ -90,6 +90,11 @@ enum WatchDemo {
             fast["nextFastEpochMs"] = WatchProtocol.now + 26_000_000
             store.cache["fasting"] = fast
         }
+        // `-layoutFile <path>`: the phone's `layout` message, read from the Mac.
+        let message = UserDefaults.standard.string(forKey: "layoutFile")
+            .flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        store.cache["layout"] = message.map { ["layout_json": $0] }
+        store.applyLayout()
     }
 
     private static func routine(_ name: String, _ id: String, today: Bool, _ sets: [(String, String, Int)]) -> WatchJSON {

@@ -6,6 +6,7 @@ import 'package:herculex/core/notifications/in_app_notification_model.dart';
 import 'package:herculex/features/fasting/domain/fasting_sync_snapshot.dart';
 
 part 'wear_sync_service/_access_gate.part.dart';
+part 'wear_sync_service/_watch_layout.part.dart';
 
 enum _WatchEventType { started, updated, ended }
 

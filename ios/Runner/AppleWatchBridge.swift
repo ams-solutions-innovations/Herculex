@@ -32,7 +32,8 @@ final class AppleWatchBridge {
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         let args = call.arguments as? WatchJSON ?? [:]
         let snapshots = ["syncMacros": "macros", "syncCnsToWear": "cns", "syncFastingSnapshot": "fasting",
-                         "syncQuickAddFoods": "quickadd", "syncWorkouts": "workouts", "syncCatalog": "catalog"]
+                         "syncQuickAddFoods": "quickadd", "syncWorkouts": "workouts", "syncCatalog": "catalog",
+                         "syncWatchLayout": "layout"]
         if let kind = snapshots[call.method] {
             transport.publish(kind: kind, payload: args, file: kind == "catalog" || kind == "workouts")
             result(nil); return

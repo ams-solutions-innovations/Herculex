@@ -4,7 +4,8 @@ import SwiftUI
 
 struct WeightShape: View {
     let kind: LoadKind
-    let colour: LoadColour
+    /// Nil draws in the theme's accent: the member turned weight colours off.
+    let colour: LoadColour?
     /// 0 (nothing loaded) to 1 (at or over the best).
     let size: Double
 
@@ -12,7 +13,7 @@ struct WeightShape: View {
         Canvas { context, canvas in
             let width = canvas.width, height = canvas.height, middle = canvas.height / 2
             let t = CGFloat(min(1, max(0, size)))
-            let fill = HxTheme.load(colour)
+            let fill = colour.map(HxTheme.load) ?? HxTheme.blue
             // Black would vanish on black, so a new best is outlined in white.
             let outline: CGFloat = colour == .black ? (height > 30 ? 2 : 1.5) : 0
 

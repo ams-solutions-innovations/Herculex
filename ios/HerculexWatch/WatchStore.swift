@@ -74,6 +74,16 @@ final class WatchStore: ObservableObject {
     }
     var catalog: [WatchJSON] { WatchProtocol.array(WatchProtocol.json(cache["catalog"])["catalog_json"]) }
     var quickadd: WatchJSON { WatchProtocol.decode(WatchProtocol.json(cache["quickadd"])["quickadd_json"]) }
+    /// What the member arranged on the phone or here.
+    @Published private(set) var layout = WatchLayout.standard
+    /// Reads the arrangement again and puts its colours on.
+    func applyLayout() {
+        let phone = LayoutLogic.message(WatchProtocol.json(cache["layout"]))
+        let next = LayoutLogic.layout(phone: phone, local: WatchProtocol.json(transport.disk.read("layoutLocal")))
+        // Before the publish, so what redraws finds the new colours.
+        HxTheme.palette = LayoutLogic.palette(next, phone: phone)
+        layout = next
+    }
     func isToday(_ item: WatchJSON) -> Bool {
         item["scheduledToday"] as? Bool == true && item["scheduledDate"] as? String == WatchProtocol.day()
     }
@@ -81,6 +91,7 @@ final class WatchStore: ObservableObject {
         active = transport.disk.read("active") as? WatchJSON
         summary = transport.disk.read("summary") as? WatchJSON
         cache = transport.disk.read("cache") as? WatchJSON ?? [:]
+        applyLayout()
         transport.onPacket = { [weak self] packet, done in
             guard let self = self else { done(false); return }
             if packet["kind"] as? String == "rest" {
@@ -138,7 +149,7 @@ final class WatchStore: ObservableObject {
             WKInterfaceDevice.current().play(.success)
             return true
         }
-        guard ["macros", "cns", "fasting", "quickadd", "catalog", "workouts"].contains(kind) else { return false }
+        guard ["macros", "cns", "fasting", "quickadd", "catalog", "workouts", "layout"].contains(kind) else { return false }
         if kind != "fasting",
            WatchProtocol.number(WatchProtocol.json(cache[kind])["snapshotAtEpochMs"]) > WatchProtocol.number(args["snapshotAtEpochMs"]) { return true }
         var next = cache
@@ -150,6 +161,7 @@ final class WatchStore: ObservableObject {
         } else { next[kind] = args }
         guard transport.disk.update({ $0["cache"] = next }) else { return false }
         cache = next
+        if kind == "layout" { applyLayout() }
         projectWidgets()
         return true
     }
@@ -334,7 +346,9 @@ final class WatchStore: ObservableObject {
         guard completed else { return nil }
         WKInterfaceDevice.current().play(.success)
         // Editing an old set is not a new effort, so it starts no rest.
-        if !wasCompleted { startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise])) }
+        if !wasCompleted && layout.switches.autoRest {
+            startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise]))
+        }
         return WorkoutLogic.record(template: template(of: exercise), set: edited, previous: before)
     }
     func removeExercise(_ index: Int) {

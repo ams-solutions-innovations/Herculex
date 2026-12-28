@@ -74,6 +74,7 @@ import 'package:herculex/features/supplements/data/pending_supplement_action_que
 import 'package:herculex/features/supplements/data/supplement_repository.dart';
 import 'package:herculex/features/supplements/domain/supplement.dart';
 import 'package:herculex/features/supplements/domain/supplement_notification_payload.dart';
+import 'package:herculex/features/watch/application/watch_layout_provider.dart';
 import 'package:herculex/features/weekly_report/application/weekly_report_deep_link.dart';
 import 'package:herculex/features/weekly_report/application/weekly_report_resume.dart';
 import 'package:herculex/features/weekly_report/data/weekly_report_action_queue.dart';
@@ -1310,6 +1311,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
       // Initialize wear sync listening.
       ref.watch(wearSyncControllerProvider);
       ref.watch(wearWorkoutSyncControllerProvider);
+      // How the member arranged the Apple Watch, and in which colours.
+      ref.watch(watchLayoutSyncProvider);
       // Rest countdown + "IT'S GO TIME" on the watch.
       ref.watch(restTimerWearBridgeProvider);
       // Labs stays on the device (GDPR Art. 9); not offered on the web.

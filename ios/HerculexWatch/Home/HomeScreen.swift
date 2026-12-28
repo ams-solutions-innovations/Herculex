@@ -3,14 +3,14 @@ import SwiftUI
 import WatchKit
 
 struct HomeScreen: View {
-    var tiles: [HomeTile] = HomeTile.standard
+    @EnvironmentObject var store: WatchStore
     /// Which page is open; the demo pictures can start on the second.
     @State var page = 0
     let open: (String) -> Void
 
     var body: some View {
         TabView(selection: $page) {
-            HomeFront(tiles: tiles, open: open).tag(0)
+            HomeFront(tiles: store.layout.homeTiles, open: open).tag(0)
             MoreScreen(open: open).tag(1)
         }
         .tabViewStyle(.verticalPage)
@@ -30,11 +30,11 @@ struct HomeTileStyle {
 
     static func of(_ tile: HomeTile) -> HomeTileStyle {
         switch tile {
-        case .workout: return HomeTileStyle(symbol: "play.fill", tint: HxTheme.blue, track: HxTheme.hex(0x0A2A55), short: "", unit: "", route: "workouts", name: "Workout")
-        case .food: return HomeTileStyle(symbol: "flame.fill", tint: HxTheme.green, track: HxTheme.hex(0x173A28), short: "kcal", unit: "kcal left", route: "nutrition", name: "Calories")
-        case .readiness: return HomeTileStyle(symbol: "bolt.fill", tint: HxTheme.purple, track: HxTheme.hex(0x33204A), short: "Ready", unit: "Ready", route: "cns", name: "Readiness")
-        case .water: return HomeTileStyle(symbol: "drop.fill", tint: HxTheme.repBlue, track: HxTheme.hex(0x12305A), short: "litres", unit: "litres", route: "water", name: "Water")
-        case .fasting: return HomeTileStyle(symbol: "moon.fill", tint: HxTheme.cyan, track: HxTheme.hex(0x14313D), short: "fast", unit: "fasting", route: "fasting", name: "Fasting")
+        case .workout: return HomeTileStyle(symbol: "play.fill", tint: HxTheme.blue, track: HxTheme.track(HxTheme.blue, classic: 0x0A2A55), short: "", unit: "", route: "workouts", name: "Workout")
+        case .food: return HomeTileStyle(symbol: "flame.fill", tint: HxTheme.food, track: HxTheme.track(HxTheme.food, classic: 0x173A28), short: "kcal", unit: "kcal left", route: "nutrition", name: "Calories")
+        case .readiness: return HomeTileStyle(symbol: "bolt.fill", tint: HxTheme.ready, track: HxTheme.track(HxTheme.ready, classic: 0x33204A), short: "Ready", unit: "Ready", route: "cns", name: "Readiness")
+        case .water: return HomeTileStyle(symbol: "drop.fill", tint: HxTheme.water, track: HxTheme.track(HxTheme.water, classic: 0x12305A), short: "litres", unit: "litres", route: "water", name: "Water")
+        case .fasting: return HomeTileStyle(symbol: "moon.fill", tint: HxTheme.fast, track: HxTheme.track(HxTheme.fast, classic: 0x14313D), short: "fast", unit: "fasting", route: "fasting", name: "Fasting")
         case .heart: return HomeTileStyle(symbol: "heart.fill", tint: HxTheme.red, track: HxTheme.heartTile, short: "avg", unit: "average", route: "summary", name: "Heart")
         }
     }
@@ -55,7 +55,7 @@ private struct HomeFront: View {
         HxCanvas { u in
             HStack(spacing: u(12)) {
                 Image("Mark").renderingMode(.template).resizable().scaledToFit()
-                    .frame(width: u(46)).foregroundStyle(HxTheme.blue)
+                    .frame(width: u(46)).foregroundStyle(HxTheme.mark)
                 Text("Today").font(u.title(30))
             }
             .accessibilityElement(children: .combine)
@@ -85,6 +85,7 @@ private struct HomeFront: View {
                 }
             }
             .frame(width: u(340), height: u(172), alignment: .topLeading)
+            .foregroundStyle(card == .noData ? Color.white : HxTheme.ink)
             .background(card == .noData ? HxTheme.tile : HxTheme.blue)
             .clipShape(shape)
             .contentShape(shape)
@@ -102,8 +103,8 @@ private struct HomeFront: View {
     }
 
     private func play(_ u: HxScale) -> some View {
-        Image(systemName: "play.fill").font(.system(size: u(23))).foregroundStyle(HxTheme.deepBlue)
-            .frame(width: u(52), height: u(52)).background(.white, in: Circle())
+        Image(systemName: "play.fill").font(.system(size: u(23))).foregroundStyle(HxTheme.playGlyph)
+            .frame(width: u(52), height: u(52)).background(HxTheme.ink, in: Circle())
             .at(u, 20, 107, 52, 52)
     }
 
@@ -112,7 +113,8 @@ private struct HomeFront: View {
             Text(title).font(u.title(42)).lineLimit(1).minimumScaleFactor(u.fit(42, 0.6))
             Text(line).font(u.text(24, bold: false)).lineLimit(1).minimumScaleFactor(u.fit(24, 0.8))
         }
-        .shadow(color: HxTheme.deepBlue.opacity(0.6), radius: u(4))
+        // Lifts white text off the art; dark text needs none.
+        .shadow(color: HxTheme.deepBlue.opacity(HxTheme.palette == nil ? 0.6 : 0), radius: u(4))
         .at(u, 24, 15, 214, 84, alignment: .topLeading)
     }
 
@@ -126,7 +128,7 @@ private struct HomeFront: View {
     }
 
     @ViewBuilder private func browse(_ u: HxScale, _ count: Int) -> some View {
-        Image(systemName: "dumbbell.fill").font(.system(size: u(76))).foregroundStyle(.white.opacity(0.35))
+        Image(systemName: "dumbbell.fill").font(.system(size: u(76))).foregroundStyle(HxTheme.ink.opacity(0.35))
             .at(u, 204, 46, 120, 100)
         heading(u, count == 0 ? "Free workout" : "Workouts",
                 count == 0 ? "No routines yet" : count == 1 ? "1 routine" : "\(count) routines")
@@ -154,7 +156,7 @@ private struct HomeFront: View {
             let started = WatchProtocol.number(store.payload["startedAtEpochMs"]) / 1000
             VStack(alignment: .leading, spacing: 0) {
                 Text(HomeLogic.clock(Int(context.date.timeIntervalSince1970 - started)))
-                if health.isLive && health.heartRate > 0 {
+                if store.layout.switches.heart && health.isLive && health.heartRate > 0 {
                     HStack(spacing: u(5)) {
                         Image(systemName: "heart.fill").font(.system(size: u(19)))
                         Text("\(Int(health.heartRate))")
@@ -179,7 +181,7 @@ private struct HomeFront: View {
                 VStack(spacing: u(min(4, height / 3))) {
                     ForEach(Array(sets.enumerated().reversed()), id: \.offset) { _, done in
                         RoundedRectangle(cornerRadius: u(min(5, height / 3)), style: .continuous)
-                            .fill(done ? Color.white : HxTheme.hex(0x0056B3))
+                            .fill(done ? HxTheme.ink : HxTheme.off)
                             .frame(width: u(width), height: u(height))
                     }
                 }
