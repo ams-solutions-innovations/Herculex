@@ -82,7 +82,11 @@ extension WorkoutLogic {
     }
 
     /// Whether the phone's "end" means the workout was thrown away there.
-    static func discards(endOutcome: Any?) -> Bool { endOutcome as? String == "discarded" }
+    static func discards(endOutcome: Any?) -> Bool {
+        endOutcome as? String == "discarded" || removes(endOutcome: endOutcome)
+    }
+    /// The answer to "keep or discard?": it goes even if already finished here.
+    static func removes(endOutcome: Any?) -> Bool { endOutcome as? String == "removed" }
 
     /// What to say about Apple Health under workout `id`. `status` is Health's
     /// latest word and belongs to `statusId` only; nil says nothing.

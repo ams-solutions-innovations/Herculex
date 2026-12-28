@@ -11,6 +11,7 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_contract.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/data/watch_discard_questions.dart';
 import 'package:herculex/features/workouts/data/wear_workout_sync_service.dart';
 import 'package:herculex/features/workouts/data/workout_heart_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
@@ -210,8 +211,89 @@ void main() {
     final kept = await db
         .customSelect('SELECT * FROM apple_watch_sessions')
         .getSingle();
-    expect(kept.data['payload_json'], '{}');
+    expect(kept.data['payload_json'], isNot(contains('exercises')));
     expect(kept.data['session_id'], isNull);
+  });
+
+  group('finished on the watch, discarded on the phone', () {
+    late WatchDiscardQuestions questions;
+
+    /// Starts on the watch, is discarded here, then the watch's finish arrives.
+    Future<void> conflict() async {
+      questions = WatchDiscardQuestions(db);
+      await deliver('start');
+      await repo.deleteSession(
+        (await db.select(db.workoutSessions).get()).single.id,
+      );
+      fixture['payload']['endedAtEpochMs'] = 1792580400000;
+      await deliver('finish', action: 'finished', revision: 101);
+    }
+
+    test('waits for an answer instead of coming back', () async {
+      await conflict();
+
+      expect(await db.select(db.workoutSessions).get(), isEmpty);
+      final asked = await questions.watch().first;
+      expect(asked.single.workoutName, 'Watch fixture');
+    });
+
+    test('keeping it brings in the watch workout, once', () async {
+      await conflict();
+      final asked = (await questions.watch().first).single;
+
+      expect(await questions.keep(asked), isTrue);
+      expect(await questions.keep(asked), isTrue);
+
+      final session = (await db.select(db.workoutSessions).get()).single;
+      expect(session.endedAt, isNotNull);
+      expect((await db.select(db.setEntries).get()).single.weightKg, 80.5);
+      expect(await questions.watch().first, isEmpty);
+    });
+
+    test('discarding it tells the watch to remove it', () async {
+      final ends = <Map<Object?, Object?>>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel(WearSyncService.channelName),
+            (call) async {
+              if (call.method == 'endWorkoutOnWatch') {
+                ends.add(call.arguments as Map<Object?, Object?>);
+              }
+              return null;
+            },
+          );
+      await conflict();
+
+      await questions.discard((await questions.watch().first).single);
+      await deliver('again', action: 'finished', revision: 102);
+
+      expect(ends.single['outcome'], 'removed');
+      expect(ends.single['entity_id'], fixture['entityId']);
+      expect(await questions.watch().first, isEmpty);
+      expect(await db.select(db.workoutSessions).get(), isEmpty);
+    });
+
+    test('deleting a finished workout from history never asks', () async {
+      questions = WatchDiscardQuestions(db);
+      fixture['payload']['endedAtEpochMs'] = 1792580400000;
+      await deliver('finish', action: 'finished', revision: 101);
+      await repo.deleteSession(
+        (await db.select(db.workoutSessions).get()).single.id,
+      );
+
+      await deliver('again', action: 'finished', revision: 102);
+
+      expect(await questions.watch().first, isEmpty);
+    });
+
+    test('a workout discarded on the watch never asks', () async {
+      questions = WatchDiscardQuestions(db);
+      await deliver('start');
+      await deliver('discard', action: 'discarded', revision: 101);
+      await deliver('late', action: 'finished', revision: 102);
+
+      expect(await questions.watch().first, isEmpty);
+    });
   });
 
   test(

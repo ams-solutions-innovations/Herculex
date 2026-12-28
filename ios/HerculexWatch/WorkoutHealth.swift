@@ -164,6 +164,27 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             }
         }
     }
+    /// The person threw this finished workout away: nothing of it stays.
+    func remove(id: String) {
+        pendingBuilders[id]?.discardWorkout()
+        clear(id)
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier,
+                                                    allowedValues: ["com.ams.herculex." + id])
+        let query = HKSampleQuery(sampleType: .workoutType(), predicate: predicate, limit: 1,
+                                  sortDescriptors: nil) { _, samples, _ in
+            guard let workout = samples?.first as? HKWorkout else { return }
+            // The energy it added is separate and would stay in the day's total.
+            self.health.deleteObjects(of: HKQuantityType(.activeEnergyBurned),
+                                      predicate: HKQuery.predicateForObjects(from: workout)) { _, _, _ in
+                self.health.delete(workout) { _, _ in }
+            }
+        }
+        health.execute(query)
+        _ = disk.update { state in
+            var exports = state["healthSaved"] as? WatchJSON ?? [:]
+            exports.removeValue(forKey: id); state["healthSaved"] = exports
+        }
+    }
     func resolveOwnership(id: String, ownership: WatchJSON) {
         if ownership["owner"] as? String == "phone", ownership["status"] as? String != "unclaimed" {
             if workoutId == id, session != nil { finish(id: id, discard: true); return }

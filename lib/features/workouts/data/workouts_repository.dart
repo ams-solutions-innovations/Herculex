@@ -13,6 +13,7 @@ import 'package:herculex/features/workout_report/data/workout_report_journal.dar
 import 'package:herculex/features/workout_report/data/workout_report_repository.dart';
 import 'package:herculex/features/workout_report/domain/effort_rating.dart';
 import 'package:herculex/features/workouts/data/exercise_history_repository.dart';
+import 'package:herculex/features/workouts/data/watch_discard_questions.dart';
 import 'package:herculex/features/workouts/data/workout_energy_service.dart';
 import 'package:herculex/features/workouts/domain/active_workout_notification_target.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
@@ -856,7 +857,12 @@ class WorkoutsRepository {
       await ExerciseHistoryRepository(_db, _clock).forgetSession(sessionId);
       final uuid = existing?.sessionUuid;
       if (uuid != null && uuid.isNotEmpty) {
-        await WatchCommandInbox(_db).forgetWorkout(uuid);
+        await WatchCommandInbox(_db).forgetWorkout(
+          uuid,
+          state: existing!.endedAt == null
+              ? WatchDiscardQuestions.awaiting
+              : '{}',
+        );
       }
       final coaching = await (_db.select(
         _db.trainingCoachingProposals,

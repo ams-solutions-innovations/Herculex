@@ -155,6 +155,8 @@ final class WatchStore: ObservableObject {
             // A workout discarded on the phone must not come back as finished.
             if active?["entityId"] as? String == id {
                 finish(discard: WorkoutLogic.discards(endOutcome: args["outcome"]))
+            } else if WorkoutLogic.removes(endOutcome: args["outcome"]) {
+                guard forgetFinished(id) else { return false }
             }
             return rememberTerminal(id)
         }
@@ -423,6 +425,15 @@ final class WatchStore: ObservableObject {
         cancelRest()
         WorkoutHealth.shared.finish(id: id, discard: discard)
         projectWidgets()
+    }
+    /// Takes a finished workout out of "Last workout" and Apple Health.
+    private func forgetFinished(_ id: String) -> Bool {
+        if summary?["entityId"] as? String == id {
+            guard transport.disk.update({ $0.removeValue(forKey: "summary") }) else { return false }
+            summary = nil
+        }
+        WorkoutHealth.shared.remove(id: id)
+        return true
     }
     @discardableResult private func rememberTerminal(_ id: String) -> Bool {
         transport.disk.update { state in
