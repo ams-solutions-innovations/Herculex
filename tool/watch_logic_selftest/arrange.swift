@@ -77,4 +77,54 @@ func arrangeChecks() {
     let grown = WorkoutLogic.Changes(setsLeft: 0, added: ["Curl"], swapped: [], extraSets: [:])
     expect(WorkoutLogic.nextStep(grown, routineId: "4", setsConfirmed: false, askKeep: false) == .result)
     expect(WorkoutLogic.nextStep(grown, routineId: "4", setsConfirmed: false, askKeep: true) == .askKeep)
+
+    // Arranging on the watch: one place up or down, hide and show.
+    var mine = WatchLayout()
+    mine.move("water", by: -1)
+    expect(mine.homeTiles == [.workout, .food, .water, .readiness])
+    mine.move("workout", by: -1)
+    mine.move("heart", by: 1)
+    expect(mine.knownTiles.first?.id == "workout" && mine.knownTiles.last?.id == "heart", "the ends stay put")
+    mine.toggle("workout")
+    expect(mine.homeTiles.contains(.workout), "Workout cannot be hidden")
+    mine.toggle("food")
+    mine.toggle("fasting")
+    mine.toggle("heart")
+    expect(HomeLogic.shown(mine.homeTiles) == [.water, .readiness, .fasting])
+    expect(mine.noRoom("heart") && !mine.noRoom("fasting") && !mine.noRoom("workout"))
+    expect(!mine.noRoom("food"), "a hidden tile is hidden, not out of room")
+
+    var odd = WatchLayout(message(5, tiles: [("sleep", true), ("food", true), ("workout", true)]))
+    odd.move("food", by: 1)
+    expect(odd.knownTiles.prefix(2).map(\.id) == ["workout", "food"])
+    expect(odd.tiles.last?.id == "sleep", "an unknown tile is kept, out of the way")
+    odd.move("sleep", by: -1)
+    expect(odd.tiles.last?.id == "sleep")
+
+    // An edit is stamped after the one it was made on, even with a slow clock.
+    var stamped = WatchLayout()
+    stamped.updatedAt = 100
+    stamped.stamp(now: 50)
+    expect(stamped.updatedAt == 101)
+    stamped.stamp(now: 500)
+    expect(stamped.updatedAt == 500)
+
+    // Page 2 takes over the screens Home does not show.
+    expect(LayoutLogic.offHome(WatchLayout()).isEmpty)
+    var few = WatchLayout()
+    few.toggle("food")
+    few.toggle("water")
+    expect(LayoutLogic.offHome(few) == [.food, .water])
+    var full = WatchLayout()
+    full.toggle("heart")
+    for _ in 0..<4 { full.move("heart", by: -1) }
+    expect(LayoutLogic.offHome(full) == [.water], "pushed off Home counts too")
+
+    // The colours to choose from are the ones the phone sent.
+    var listed = message(5, phone: "sage")
+    listed["choices"] = [["id": "phone", "name": "Same as phone"], ["id": "pinky", "name": "Pinky"],
+                         ["id": "neon", "name": "No palette"]]
+    expect(L.choices(phone: listed) == [ColourChoice(id: "phone", name: "Same as phone", swatch: 200),
+                                        ColourChoice(id: "pinky", name: "Pinky", swatch: 300)])
+    expect(L.choices(phone: [:]).isEmpty)
 }

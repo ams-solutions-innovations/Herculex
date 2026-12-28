@@ -66,8 +66,11 @@ struct WatchHomeView: View {
             StartScreen(id: String(route.dropFirst(6))) {
                 path = HomeLogic.startedPath(exercises: store.exercises.count)
             }
+        } else if route.hasPrefix("edit:") {
+            EditHomeScreen(selected: String(route.dropFirst(5))) { path.append($0) }
         } else {
             switch route {
+            case "colours": WatchColoursScreen()
             case "workouts": WorkoutsScreen { path.append($0) }
             case "active": StackScreen()
             case "set":

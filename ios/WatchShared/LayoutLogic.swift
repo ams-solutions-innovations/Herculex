@@ -78,6 +78,39 @@ struct WatchLayout: Equatable {
 
     /// What Home is given: the shown tiles it knows, in order.
     var homeTiles: [HomeTile] { tiles.filter(\.shown).compactMap { HomeTile(rawValue: $0.id) } }
+
+    /// The tiles this build can draw, in the member's order.
+    var knownTiles: [Tile] { tiles.filter { HomeTile(rawValue: $0.id) != nil } }
+
+    /// Shown, but past the three small places Home has.
+    func noRoom(_ id: String) -> Bool {
+        guard let tile = HomeTile(rawValue: id), tile != .workout, homeTiles.contains(tile) else { return false }
+        return !HomeLogic.shown(homeTiles).contains(tile)
+    }
+
+    /// One place up (-1) or down (+1). Tiles this build does not know stay at the end.
+    mutating func move(_ id: String, by step: Int) {
+        var known = knownTiles
+        guard let from = known.firstIndex(where: { $0.id == id }), known.indices.contains(from + step) else { return }
+        known.swapAt(from, from + step)
+        tiles = known + tiles.filter { HomeTile(rawValue: $0.id) == nil }
+    }
+
+    /// Hide or show. Workout stays.
+    mutating func toggle(_ id: String) {
+        guard id != HomeTile.workout.rawValue, let index = tiles.firstIndex(where: { $0.id == id }) else { return }
+        tiles[index].shown.toggle()
+    }
+
+    /// Later than the edit it was made on, even if the other clock runs ahead.
+    mutating func stamp(now: Int64) { updatedAt = max(now, updatedAt + 1) }
+}
+
+/// One entry of the watch's colour list.
+struct ColourChoice: Equatable, Identifiable {
+    let id: String
+    let name: String
+    let swatch: UInt32
 }
 
 enum LayoutLogic {
@@ -91,6 +124,25 @@ enum LayoutLogic {
     static func layout(phone: WatchJSON, local: WatchJSON) -> WatchLayout {
         let mine = WatchLayout(local), theirs = WatchLayout(phone)
         return !local.isEmpty && (phone.isEmpty || mine.updatedAt > theirs.updatedAt) ? mine : theirs
+    }
+
+    /// The screens reached from a Home tile that Home does not show now: the
+    /// second page offers them instead, so nothing becomes unreachable.
+    static func offHome(_ layout: WatchLayout) -> [HomeTile] {
+        let drawn = HomeLogic.shown(layout.homeTiles)
+        return [.food, .readiness, .water].filter { !drawn.contains($0) }
+    }
+
+    /// The phone's list of colours. One it sent no palette for is left out.
+    static func choices(phone: WatchJSON) -> [ColourChoice] {
+        let worn = phone["phoneColours"] as? String ?? "classicBlue"
+        let palettes = WatchProtocol.json(phone["palettes"])
+        return (phone["choices"] as? [WatchJSON] ?? []).compactMap { row in
+            guard let id = row["id"] as? String, let name = row["name"] as? String else { return nil }
+            let palette = WatchProtocol.json(palettes[id == WatchLayout.phoneColours ? worn : id])
+            guard let hero = WatchPalette(palette)?.hero else { return nil }
+            return ColourChoice(id: id, name: name, swatch: hero)
+        }
     }
 
     /// Nil means the classic colours the watch is built with.

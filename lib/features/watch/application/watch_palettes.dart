@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_design.dart';
+import 'package:herculex/features/watch/domain/watch_layout.dart';
 
 /// The colours the Apple Watch draws with, one set per choice it offers, taken
 /// from the phone's night palettes: the watch face is always black. All of
@@ -22,6 +23,23 @@ Map<String, Map<String, int>> watchPalettes() => {
 /// Which of [watchPalettes] the phone itself is wearing.
 String watchPhoneColours(AppColorTheme theme, HxDesign design) =>
     design.isSimplified ? design.name : theme.name;
+
+/// The colours to choose from, in the order both devices list them. Classic
+/// Blue and Sage lead.
+final List<({String id, String name})> watchColourChoices = [
+  (id: WatchLayout.phoneColours, name: 'Same as phone'),
+  (id: AppColorTheme.classicBlue.name, name: AppColorTheme.classicBlue.label),
+  (id: HxDesign.sage.name, name: 'Sage'),
+  for (final theme in AppColorTheme.values)
+    if (theme != AppColorTheme.classicBlue) (id: theme.name, name: theme.label),
+];
+
+/// What the watch draws with when [colours] is chosen and the phone wears
+/// [phoneColours]. A choice this version does not know follows the phone.
+Map<String, int> watchPaletteFor(String colours, String phoneColours) {
+  final all = watchPalettes();
+  return all[colours] ?? all[phoneColours]!;
+}
 
 int _rgb(Color colour) => colour.toARGB32() & 0xFFFFFF;
 

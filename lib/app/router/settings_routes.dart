@@ -6,6 +6,7 @@ import 'package:herculex/features/settings/presentation/calendar_settings_view.d
 import 'package:herculex/features/settings/presentation/data_library_settings_view.dart';
 import 'package:herculex/features/settings/presentation/permissions_settings_view.dart';
 import 'package:herculex/features/settings/presentation/preferences_settings_view.dart';
+import 'package:herculex/features/watch/presentation/views/my_watch_view.dart';
 import 'package:herculex/features/workouts/presentation/views/workout_settings_view.dart';
 
 /// The pages one tap from Settings.
@@ -37,5 +38,9 @@ List<RouteBase> settingsRoutes() => [
   GoRoute(
     path: AppRoutes.settingsCalendar,
     builder: (_, _) => const CalendarSettingsView(),
+  ),
+  GoRoute(
+    path: AppRoutes.settingsWatch,
+    builder: (_, _) => const MyWatchView(),
   ),
 ];

@@ -20,11 +20,10 @@ struct MoreScreen: View {
                          BodyLogic.week(store.macros).map { "\($0.sets) sets" } ?? "—", "volume")
                     tile(u, "timer", HxTheme.fast, "Fasting",
                          HomeLogic.fasting(store.fasting, now: WatchProtocol.now)?.text ?? "—", "fasting")
-                    tile(u, "fork.knife", HxTheme.green, "Food",
-                         HomeLogic.food(eaten: store.macroValue("calories"),
-                                        goal: WatchProtocol.number(store.macros["calorie_goal"]))?.text ?? "—", "nutrition")
+                    tile(u, "slider.horizontal.3", HxTheme.secondary, "Home", "Edit", "edit:workout")
                     tile(u, "mic.fill", HxTheme.amber, "Rambler", "Say it", "rambler")
                     tile(u, "plus.circle.fill", HxTheme.green, "Log food", "Recent", "logfood")
+                    ForEach(LayoutLogic.offHome(store.layout), id: \.self) { offHome(u, $0) }
                 }
                 row(u, "music.note", "Now Playing", "music")
                 if store.summary != nil { row(u, "checkmark.circle", "Last workout", "summary") }
@@ -40,6 +39,24 @@ struct MoreScreen: View {
                 .accessibilityHint("Syncs with your iPhone")
             }
             .padding(.horizontal, u(14))
+        }
+    }
+
+    /// A screen whose Home tile is hidden or out of room.
+    @ViewBuilder private func offHome(_ u: HxScale, _ screen: HomeTile) -> some View {
+        switch screen {
+        case .food:
+            tile(u, "fork.knife", HxTheme.green, "Food",
+                 HomeLogic.food(eaten: store.macroValue("calories"),
+                                goal: WatchProtocol.number(store.macros["calorie_goal"]))?.text ?? "—", "nutrition")
+        case .readiness:
+            tile(u, "bolt.fill", HxTheme.ready, "Readiness",
+                 HomeLogic.readiness(WatchProtocol.json(store.cache["cns"]))?.text ?? "—", "cns")
+        case .water:
+            tile(u, "drop.fill", HxTheme.water, "Water",
+                 HomeLogic.water(ml: store.macroValue("water_ml"),
+                                 goal: WatchProtocol.number(store.macros["water_goal"]))?.text ?? "—", "water")
+        case .workout, .fasting, .heart: EmptyView()
         }
     }
 

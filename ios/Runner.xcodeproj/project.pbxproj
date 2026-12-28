@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C031E38CB97E502B835964E7 /* EditHomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CDC27B5B5ED935B1EC1EC1E /* EditHomeScreen.swift */; };
 		1D3FDBA1165B546F49D30C2C /* LayoutLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9C1A26F23807CA13C9A4A69 /* LayoutLogic.swift */; };
 		1CBDB7B87978CDC9309214D7 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */; };
 		B678E00CF7782B12AE25D2A9 /* Manrope-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */; };
@@ -147,6 +148,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2CDC27B5B5ED935B1EC1EC1E /* EditHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EditHomeScreen.swift; path = HerculexWatch/Home/EditHomeScreen.swift; sourceTree = SOURCE_ROOT; };
 		E9C1A26F23807CA13C9A4A69 /* LayoutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LayoutLogic.swift; path = WatchShared/LayoutLogic.swift; sourceTree = SOURCE_ROOT; };
 		0A3CF57E835BD2310226FE6F /* FaceLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FaceLogic.swift; path = WatchShared/FaceLogic.swift; sourceTree = SOURCE_ROOT; };
 		492E1D2676E10AEECE744EA9 /* FaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FaceViews.swift; path = HerculexWatchWidgets/FaceViews.swift; sourceTree = SOURCE_ROOT; };
@@ -370,6 +372,7 @@
 				FB602A1670F1DC8B6F240F98 /* WaterScreen.swift */,
 				EC1B5251F3118ED0BE957255 /* LogFoodScreen.swift */,
 				62C68F6CA1C9D246B1C6AE6F /* RamblerScreen.swift */,
+				2CDC27B5B5ED935B1EC1EC1E /* EditHomeScreen.swift */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -793,6 +796,7 @@
 				4EE53948BA4AECA66CEC3243 /* FaceViews.swift in Sources */,
 				8043A7E3FB471837CBD3FD30 /* FaceLogic.swift in Sources */,
 				1D3FDBA1165B546F49D30C2C /* LayoutLogic.swift in Sources */,
+				C031E38CB97E502B835964E7 /* EditHomeScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

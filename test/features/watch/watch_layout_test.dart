@@ -8,6 +8,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
 import 'package:herculex/design_system/tokens/hx_design.dart';
+import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/watch/application/watch_layout_provider.dart';
 import 'package:herculex/features/watch/application/watch_palettes.dart';
@@ -96,6 +97,26 @@ void main() {
       expect(layout.toJson(), WatchLayout.standard.toJson());
     });
 
+    test('moving and hiding keeps a tile this version does not know', () {
+      final layout = WatchLayout.fromJson({
+        'tiles': [
+          {'id': 'sleep', 'shown': true},
+          {'id': 'workout', 'shown': true},
+          {'id': 'food', 'shown': true},
+        ],
+      });
+
+      final moved = layout
+          .withTileAt('food', 0)
+          .withTileShown('food', shown: false)
+          .withTileShown('workout', shown: false);
+
+      expect(ids(moved).first, 'food');
+      expect(ids(moved).last, 'sleep');
+      expect(shown(moved), ['workout', 'sleep']);
+      expect(moved.withTileAt('sleep', 0), same(moved));
+    });
+
     test('the newest edit wins, and a tie keeps this one', () {
       final mine = WatchLayout.standard.copyWith(
         updatedAtEpochMs: 10,
@@ -170,6 +191,123 @@ void main() {
         'pinky',
       );
       expect(watchPhoneColours(AppColorTheme.pinky, HxDesign.sage), 'sage');
+    });
+  });
+
+  group('arranged on the watch', () {
+    const channel = MethodChannel(WearSyncService.channelName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late SharedPreferences prefs;
+    late List<MethodCall> sent;
+    late ProviderContainer container;
+
+    setUp(() async {
+      WearSyncService.resetForTesting();
+      sent = [];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        sent.add(call);
+        return null;
+      });
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      // Creating the service hooks the channel up, as the app does at start.
+      container.read(wearSyncServiceProvider);
+    });
+
+    tearDown(() {
+      container.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      WearSyncService.resetForTesting();
+    });
+
+    Future<void> fromWatch(String id, String layoutJson) async {
+      await messenger.handlePlatformMessage(
+        WearSyncService.channelName,
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('onWatchLayoutCommand', {
+            'command_json': jsonEncode({
+              'commandId': id,
+              'layout_json': layoutJson,
+            }),
+          }),
+        ),
+        (_) {},
+      );
+      await pumpEventQueue();
+    }
+
+    String arranged(int at, String colours) => jsonEncode(
+      WatchLayout.standard
+          .copyWith(updatedAtEpochMs: at, colours: colours)
+          .toJson(),
+    );
+
+    List<Object?> acknowledged() => [
+      for (final call in sent)
+        if (call.method == 'markWatchLayoutCommandApplied')
+          (call.arguments as Map)['command_id'],
+    ];
+
+    test('the watch\'s edit is kept and acknowledged', () async {
+      container.read(watchLayoutInboxProvider);
+      await fromWatch('a', arranged(50, 'sage'));
+
+      expect(container.read(watchLayoutProvider).colours, 'sage');
+      expect(acknowledged(), ['a']);
+    });
+
+    test('an older edit changes nothing and is still acknowledged', () async {
+      container.read(watchLayoutInboxProvider);
+      await fromWatch('new', arranged(50, 'sage'));
+      await fromWatch('old', arranged(40, 'pinky'));
+
+      expect(container.read(watchLayoutProvider).colours, 'sage');
+      expect(acknowledged(), ['new', 'old']);
+    });
+
+    test('an edit that arrives before the app listens waits for it', () async {
+      await fromWatch('early', arranged(50, 'sage'));
+      expect(acknowledged(), isEmpty);
+
+      container.read(watchLayoutInboxProvider);
+      await pumpEventQueue();
+
+      expect(container.read(watchLayoutProvider).colours, 'sage');
+      expect(acknowledged(), ['early']);
+    });
+
+    test(
+      'an unreadable edit is dropped instead of being sent forever',
+      () async {
+        container.read(watchLayoutInboxProvider);
+        await fromWatch('broken', 'not json');
+
+        expect(container.read(watchLayoutProvider), isA<WatchLayout>());
+        expect(container.read(watchLayoutProvider).updatedAtEpochMs, 0);
+        expect(acknowledged(), ['broken']);
+      },
+    );
+
+    test('the message offers the same colours as the phone page', () {
+      final message =
+          jsonDecode(
+                encodeWatchLayout(WatchLayout.standard, phoneColours: 'sage'),
+              )
+              as Map<String, dynamic>;
+      final choices = message['choices'] as List;
+
+      expect(choices.first, {'id': 'phone', 'name': 'Same as phone'});
+      expect(
+        [for (final c in choices) (c as Map)['id']],
+        [for (final c in watchColourChoices) c.id],
+      );
+      expect([
+        for (final c in choices.skip(1)) (c as Map)['id'],
+      ], everyElement(isIn((message['palettes'] as Map).keys)));
     });
   });
 

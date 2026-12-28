@@ -84,6 +84,23 @@ final class WatchStore: ObservableObject {
         HxTheme.palette = LayoutLogic.palette(next, phone: phone)
         layout = next
     }
+    /// The colours the phone offers; none before the first message.
+    var colourChoices: [ColourChoice] {
+        LayoutLogic.choices(phone: LayoutLogic.message(WatchProtocol.json(cache["layout"])))
+    }
+    /// A change made here: kept, drawn at once and sent to the phone.
+    func arrange(_ change: (inout WatchLayout) -> Void) {
+        var next = layout
+        change(&next)
+        guard next != layout else { return }
+        next.stamp(now: WatchProtocol.now)
+        guard transport.disk.update({ $0["layoutLocal"] = next.json }) else {
+            notice = "Could not save. Please try again."
+            return
+        }
+        applyLayout()
+        command("layoutCommand", values: ["layout_json": WatchProtocol.encode(next.json)], quiet: true, replacing: true)
+    }
     func isToday(_ item: WatchJSON) -> Bool {
         item["scheduledToday"] as? Bool == true && item["scheduledDate"] as? String == WatchProtocol.day()
     }
@@ -419,12 +436,14 @@ final class WatchStore: ObservableObject {
     }
     /// Queues a change for the phone. `quiet` leaves the popup out where the
     /// screen already shows that it worked.
-    @discardableResult func command(_ kind: String, values: WatchJSON, quiet: Bool = false) -> Bool {
+    /// `replacing`: only the latest of this kind is worth delivering.
+    @discardableResult func command(_ kind: String, values: WatchJSON, quiet: Bool = false,
+                                    replacing: Bool = false) -> Bool {
         var command = values
         command["commandId"] = UUID().uuidString
         command["createdAtEpochMs"] = WatchProtocol.now
         command["localDate"] = WatchProtocol.day()
-        if transport.enqueue(kind: kind, payload: command, id: command["commandId"] as! String) {
+        if transport.enqueue(kind: kind, payload: command, id: command["commandId"] as! String, replacing: replacing) {
             WKInterfaceDevice.current().play(.success)
             if !quiet { notice = transport.reachable ? "Saved · syncing with iPhone" : "Saved on watch · waiting for iPhone" }
             objectWillChange.send()

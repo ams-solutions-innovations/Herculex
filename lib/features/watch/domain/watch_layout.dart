@@ -150,6 +150,53 @@ class WatchLayout {
     'switches': switches.toJson(),
   };
 
+  /// The tiles this version can draw, in the member's order.
+  List<WatchTile> get knownTiles => [
+    for (final tile in tiles)
+      if (tileIds.contains(tile.id)) tile,
+  ];
+
+  /// The small tiles Home has room for, in order.
+  List<String> get smallShown => [
+    for (final tile in knownTiles)
+      if (tile.shown && tile.id != workoutTile) tile.id,
+  ].take(3).toList();
+
+  /// Whether the big card sits above the small tiles.
+  bool get workoutLeads {
+    for (final tile in knownTiles) {
+      if (tile.shown) return tile.id == workoutTile;
+    }
+    return true;
+  }
+
+  /// Shows or hides a tile. Workout stays.
+  WatchLayout withTileShown(String id, {required bool shown}) {
+    if (id == workoutTile) return this;
+    return copyWith(
+      tiles: [
+        for (final tile in tiles)
+          tile.id == id ? WatchTile(id, shown: shown) : tile,
+      ],
+    );
+  }
+
+  /// [id] moved to [index] among [knownTiles]; unknown ones follow.
+  WatchLayout withTileAt(String id, int index) {
+    final known = knownTiles;
+    final from = known.indexWhere((tile) => tile.id == id);
+    if (from < 0) return this;
+    final moved = known.removeAt(from);
+    known.insert(index.clamp(0, known.length), moved);
+    return copyWith(
+      tiles: [
+        ...known,
+        for (final tile in tiles)
+          if (!tileIds.contains(tile.id)) tile,
+      ],
+    );
+  }
+
   /// [other] when it was changed after this one.
   WatchLayout newer(WatchLayout other) =>
       other.updatedAtEpochMs > updatedAtEpochMs ? other : this;

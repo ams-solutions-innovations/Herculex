@@ -173,6 +173,9 @@ class WearSyncService {
         case 'onWatchRamblerCommand':
           _deliverRamblerCommand(call.arguments?['command_json'] as String?);
           break;
+        case 'onWatchLayoutCommand':
+          WatchLayoutInbox._deliver(call.arguments?['command_json'] as String?);
+          break;
         case 'onRequestSync':
           await onRequestSync?.call();
           await onRequestNutritionSync?.call();
@@ -322,6 +325,7 @@ class WearSyncService {
     _pendingQuickAddCommands.clear();
     _pendingMacroCommands.clear();
     _pendingRamblerCommands.clear();
+    WatchLayoutInbox._reset();
   }
 
   /// Tells the native host the watch's session is now in the phone's database,

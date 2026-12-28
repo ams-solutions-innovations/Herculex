@@ -75,22 +75,21 @@ private struct HomeFront: View {
 
     private func big(_ u: HxScale) -> some View {
         let shape = RoundedRectangle(cornerRadius: u(38), style: .continuous)
-        return Button(action: tapCard) {
-            ZStack(alignment: .topLeading) {
-                switch card {
-                case .live(let done, let total): live(u, done: done, total: total)
-                case .today(let index): today(u, index)
-                case .browse(let count): browse(u, count)
-                case .noData: noData(u)
-                }
+        return ZStack(alignment: .topLeading) {
+            switch card {
+            case .live(let done, let total): live(u, done: done, total: total)
+            case .today(let index): today(u, index)
+            case .browse(let count): browse(u, count)
+            case .noData: noData(u)
             }
-            .frame(width: u(340), height: u(172), alignment: .topLeading)
-            .foregroundStyle(card == .noData ? Color.white : HxTheme.ink)
-            .background(card == .noData ? HxTheme.tile : HxTheme.blue)
-            .clipShape(shape)
-            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .frame(width: u(340), height: u(172), alignment: .topLeading)
+        .foregroundStyle(card == .noData ? Color.white : HxTheme.ink)
+        .background(card == .noData ? HxTheme.tile : HxTheme.blue)
+        .clipShape(shape)
+        .contentShape(shape)
+        .accessibilityElement(children: .combine)
+        .holdable(edit: { open("edit:workout") }, tap: tapCard)
     }
 
     private func tapCard() {
@@ -209,29 +208,41 @@ private struct HomeFront: View {
     private func tile(_ u: HxScale, _ tile: HomeTile) -> some View {
         let style = HomeTileStyle.of(tile), value = value(tile)
         let shape = RoundedRectangle(cornerRadius: u(34), style: .continuous)
-        return Button { open(style.route) } label: {
-            VStack(spacing: 0) {
-                HxRing(u: u, width: 9, fraction: value?.fraction ?? 0, tint: style.tint, track: style.track) {
-                    Image(systemName: style.symbol).font(.system(size: u(24))).foregroundStyle(style.tint)
-                }
-                .frame(width: u(67), height: u(67))
-                .padding(.top, u(9))
-                Text(value?.text ?? "—").font(u.title(29)).monospacedDigit().lineLimit(1)
-                    .minimumScaleFactor(u.fit(29, 0.8)).padding(.top, u(9))
-                ViewThatFits(in: .horizontal) {
-                    Text(style.unit).fixedSize()
-                    Text(style.short).fixedSize()
-                }
-                .font(u.text(22, bold: false)).tracking(-0.2).foregroundStyle(HxTheme.secondary)
-                .padding(.horizontal, u(6))
+        return VStack(spacing: 0) {
+            HxRing(u: u, width: 9, fraction: value?.fraction ?? 0, tint: style.tint, track: style.track) {
+                Image(systemName: style.symbol).font(.system(size: u(24))).foregroundStyle(style.tint)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(HxTheme.tile, in: shape)
-            .contentShape(shape)
+            .frame(width: u(67), height: u(67))
+            .padding(.top, u(9))
+            Text(value?.text ?? "—").font(u.title(29)).monospacedDigit().lineLimit(1)
+                .minimumScaleFactor(u.fit(29, 0.8)).padding(.top, u(9))
+            ViewThatFits(in: .horizontal) {
+                Text(style.unit).fixedSize()
+                Text(style.short).fixedSize()
+            }
+            .font(u.text(22, bold: false)).tracking(-0.2).foregroundStyle(HxTheme.secondary)
+            .padding(.horizontal, u(6))
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(HxTheme.tile, in: shape)
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(style.name), \(value.map { "\($0.text) \($0.unit)" } ?? "no data")")
-        .accessibilityAddTraits(.isButton)
+        .holdable(edit: { open("edit:" + tile.rawValue) }, tap: { open(style.route) })
+    }
+}
+
+private extension View {
+    /// Tap to open, hold to arrange. Not a Button: that would open the tile
+    /// again when the finger lifts after a hold.
+    func holdable(edit: @escaping () -> Void, tap: @escaping () -> Void) -> some View {
+        onTapGesture(perform: tap)
+            .onLongPressGesture(minimumDuration: 0.55) {
+                WKInterfaceDevice.current().play(.click)
+                edit()
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tap() }
+            .accessibilityAction(named: "Edit Home") { edit() }
     }
 }

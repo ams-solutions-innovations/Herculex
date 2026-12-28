@@ -110,6 +110,7 @@ abstract final class AppRoutes {
   static const settingsData = '/settings/data';
   static const settingsAccount = '/settings/account';
   static const settingsCalendar = '/settings/calendar';
+  static const settingsWatch = '/settings/watch';
   static const dreamPhysique = '/dream-physique';
   static const dreamPhysiquePriorities = '/dream-physique/priorities';
   static const dreamPhysiqueHistory = '/dream-physique/history';

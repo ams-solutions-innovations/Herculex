@@ -68,12 +68,46 @@ String encodeWatchLayout(WatchLayout layout, {required String phoneColours}) =>
       ...layout.toJson(),
       'phoneColours': phoneColours,
       'palettes': watchPalettes(),
+      'choices': [
+        for (final choice in watchColourChoices)
+          {'id': choice.id, 'name': choice.name},
+      ],
     });
+
+/// Takes what the member arranged on the watch, then tells the watch it landed.
+final watchLayoutInboxProvider = Provider<void>((ref) {
+  final service = ref.watch(wearSyncServiceProvider);
+  WatchLayoutInbox.listen((commandJson) {
+    final command = _decode(commandJson);
+    final layout = _decode(command?['layout_json']);
+    if (layout != null) {
+      ref
+          .read(watchLayoutProvider.notifier)
+          .adopt(WatchLayout.fromJson(layout));
+    }
+    // An unreadable edit is acknowledged too, or the watch would keep sending it.
+    if (command?['commandId'] case final String id) {
+      unawaited(service.markWatchLayoutCommandApplied(id));
+    }
+  });
+});
+
+Map<String, dynamic>? _decode(Object? text) {
+  if (text is! String) return null;
+  try {
+    final json = jsonDecode(text);
+    return json is Map<String, dynamic> ? json : null;
+  } on FormatException catch (e) {
+    debugPrint('Unreadable watch layout command: ${e.message}');
+    return null;
+  }
+}
 
 /// Keeps the Apple Watch's copy current: at start, and whenever the
 /// arrangement, the colour theme or the design changes.
 final watchLayoutSyncProvider = Provider<void>((ref) {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+  ref.watch(watchLayoutInboxProvider);
   final message = encodeWatchLayout(
     ref.watch(watchLayoutProvider),
     phoneColours: watchPhoneColours(
