@@ -177,6 +177,14 @@ class WearWorkoutSyncService {
       _lastSyncedSessionId != null ||
       (_lastSyncedEntityId != null && _lastSyncedEntityId!.isNotEmpty);
 
+  /// Sets ticked off on the watch, so the rest that follows one can honour the
+  /// watch's "Rest starts by itself" switch.
+  final Set<int> _completedOnWatch = {};
+
+  /// Whether [setId] was ticked off on the watch. Answers once: ticking the
+  /// same set again on the phone is the phone's own tick.
+  bool takeCompletedOnWatch(int setId) => _completedOnWatch.remove(setId);
+
   /// [scheduledToday] are resolved from their program day (rotation,
   /// periodisation and prescription applied, exactly what the phone would
   /// start) and sent as extra entries flagged `scheduledToday`. A scheduled
@@ -1480,6 +1488,9 @@ class WearWorkoutSyncService {
                   existing.bodyweightKg != bodyweightKg ||
                   existing.chainsKg != chainsKg ||
                   existing.distanceM != distanceM) {
+                if (!existing.isCompleted && merged.isCompleted) {
+                  _completedOnWatch.add(existing.id);
+                }
                 await _workoutsRepository.updateSet(
                   setId: existing.id,
                   weightKg: merged.weightKg,
@@ -1519,6 +1530,7 @@ class WearWorkoutSyncService {
                 distanceM: distanceM,
                 completedAt: completedAt,
               );
+              if (isCompleted) _completedOnWatch.add(newSetId);
               if (tools != null) await _applyWatchTools(newSetId, tools);
               final rawPlans =
                   template['plannedSets'] as List<dynamic>? ?? const [];
