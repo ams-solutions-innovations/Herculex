@@ -4,22 +4,31 @@ import WidgetKit
 struct HerculexEntry: TimelineEntry {
     let date: Date
     let cache: WatchJSON
+    /// The running workout's envelope, empty when none runs.
+    let active: WatchJSON
     let updatedAt: Date?
 }
 
 struct HerculexTimeline: TimelineProvider {
-    func placeholder(in context: Context) -> HerculexEntry { HerculexEntry(date: .now, cache: [:], updatedAt: nil) }
+    func placeholder(in context: Context) -> HerculexEntry { HerculexEntry(date: .now, cache: [:], active: [:], updatedAt: nil) }
     func getSnapshot(in context: Context, completion: @escaping (HerculexEntry) -> Void) { completion(load()) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<HerculexEntry>) -> Void) {
         let entry = load()
         let midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: entry.date))!
-        let nextDay = HerculexEntry(date: midnight, cache: entry.cache, updatedAt: entry.updatedAt)
-        completion(Timeline(entries: [entry, nextDay], policy: .after(min(midnight, Date().addingTimeInterval(15 * 60)))))
+        let refresh = min(midnight, entry.date.addingTimeInterval(15 * 60))
+        // A running fast counts in minutes, so it needs an entry for each.
+        let fasting = WatchProtocol.payload(WatchProtocol.json(entry.cache["fasting"]))["hasActiveFast"] as? Bool == true
+        let minutes = fasting ? (1..<15).map { entry.date.addingTimeInterval(Double($0) * 60) }.filter { $0 < refresh } : []
+        let later = (minutes + [midnight]).map {
+            HerculexEntry(date: $0, cache: entry.cache, active: entry.active, updatedAt: entry.updatedAt)
+        }
+        completion(Timeline(entries: [entry] + later, policy: .after(refresh)))
     }
     private func load() -> HerculexEntry {
         let disk = WatchDiskStore(name: "watch-widgets", shared: true)
         let timestamp = WatchProtocol.number(disk.read("updatedAt"))
         return HerculexEntry(date: .now, cache: WatchProtocol.json(disk.read("cache")),
+                            active: WatchProtocol.json(disk.read("active")),
                             updatedAt: timestamp > 0 ? Date(timeIntervalSince1970: timestamp / 1000) : nil)
     }
 }
@@ -36,7 +45,7 @@ struct HerculexComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.ams.herculex.watch." + metric, provider: HerculexTimeline()) { entry in
             HerculexWidgetView(entry: entry, metric: metric, title: title, icon: icon)
-                .containerBackground(Color.black.gradient, for: .widget)
+                .containerBackground(Color.black, for: .widget)
         }
         .configurationDisplayName("Herculex · " + title)
         .description("Your Herculex " + title.lowercased() + " at a glance.")
@@ -50,59 +59,13 @@ struct HerculexWidgetView: View {
     let title: String
     let icon: String
     @Environment(\.widgetFamily) private var family
-    private var macros: WatchJSON { WatchProtocol.json(entry.cache["macros"]) }
-    private var stale: Bool { entry.updatedAt == nil || (entry.updatedAt.map { entry.date.timeIntervalSince($0) > 3600 } ?? true) }
-    private var value: String {
-        if metric == "rambler" { return "Log food" }
-        if metric == "workout" { return "Start workout" }
-        if metric == "cns" {
-            let cns = WatchProtocol.json(entry.cache["cns"])
-            return entry.updatedAt == nil ? "—" : "\(WatchProtocol.int(cns["readiness_pct"]))%"
-        }
-        if metric == "fasting" {
-            let fast = WatchProtocol.payload(WatchProtocol.json(entry.cache["fasting"]))
-            guard fast["hasActiveFast"] as? Bool == true else { return "No fast" }
-            let elapsed = max(0, Int(entry.date.timeIntervalSince1970 - WatchProtocol.number(fast["startedAtEpochMs"]) / 1000))
-            return "\(elapsed / 3600)h \(elapsed / 60 % 60)m"
-        }
-        if metric.hasPrefix("weekly") { return WatchProtocol.number(macros[metric]).formatted(.number.precision(.fractionLength(0))) }
-        guard macros["day"] as? String == WatchProtocol.day(entry.date) else { return "—" }
-        return WatchProtocol.number(macros[metric]).formatted(.number.precision(.fractionLength(0)))
-    }
-    private var route: String {
-        if metric == "workout" { return "workouts" }
-        if metric.hasPrefix("weekly") { return "volume" }
-        return ["fasting", "cns", "rambler"].contains(metric) ? metric : "nutrition"
-    }
-    @ViewBuilder private var metricValue: some View {
-        let fast = WatchProtocol.payload(WatchProtocol.json(entry.cache["fasting"]))
-        if metric == "fasting", fast["hasActiveFast"] as? Bool == true {
-            Text(Date(timeIntervalSince1970: WatchProtocol.number(fast["startedAtEpochMs"]) / 1000), style: .timer)
-                .monospacedDigit()
-        } else { Text(value) }
-    }
     var body: some View {
-        Group {
-            switch family {
-            case .accessoryInline:
-                Label { HStack { Text(title); metricValue } } icon: { Image(systemName: icon) }
-            case .accessoryCorner:
-                metricValue.widgetLabel { Label(title, systemImage: icon) }
-            case .accessoryCircular:
-                VStack(spacing: 2) {
-                    Image(systemName: icon).widgetAccentable()
-                    metricValue.font(.caption.bold()).minimumScaleFactor(0.5).lineLimit(1)
-                }.widgetLabel { Text(title) }
-            default:
-                VStack(alignment: .leading) {
-                    Label(title, systemImage: icon).font(.caption).widgetAccentable()
-                    metricValue.font(.headline)
-                    if stale { Text("Cached · open to sync").font(.caption2).foregroundStyle(.secondary) }
-                }
-            }
-        }
-        .widgetURL(URL(string: "herculex://" + route))
-        .accessibilityLabel(title + " " + value)
+        let data = FaceData.make(metric: metric, title: title, icon: icon, cache: entry.cache,
+                                 active: entry.active, updatedAt: entry.updatedAt, date: entry.date)
+        FaceView(data: data, family: family)
+            .widgetURL(URL(string: "herculex://" + FaceLogic.route(metric, live: data.live)))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(data.sentence)
     }
 }
 
@@ -116,7 +79,7 @@ struct HerculexWatchWidgets: WidgetBundle {
 
 struct NutritionWidgets: WidgetBundle {
     var body: some Widget {
-        HerculexComplication(metric: "calories", title: "Calories", icon: "flame.fill")
+        HerculexComplication(metric: "calories", title: "Calories", icon: "fork.knife")
         HerculexComplication(metric: "protein", title: "Protein", icon: "p.circle.fill")
         HerculexComplication(metric: "carbs", title: "Carbs", icon: "leaf.fill")
         HerculexComplication(metric: "fats", title: "Fat", icon: "drop.fill")
@@ -127,7 +90,7 @@ struct NutritionWidgets: WidgetBundle {
 struct ActivityWidgets: WidgetBundle {
     var body: some Widget {
         HerculexComplication(metric: "fasting", title: "Fasting", icon: "timer")
-        HerculexComplication(metric: "cns", title: "CNS", icon: "heart.fill")
+        HerculexComplication(metric: "cns", title: "Readiness", icon: "bolt.fill")
         HerculexComplication(metric: "weekly_sets", title: "Weekly sets", icon: "number")
         HerculexComplication(metric: "weekly_tonnage", title: "Weekly volume", icon: "chart.bar.fill")
         HerculexComplication(metric: "rambler", title: "Rambler", icon: "mic.fill")

@@ -13,6 +13,8 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     static let snapshotKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session"]
     var onPacket: ((WatchJSON, @escaping (Bool) -> Void) -> Void)?
     var onStatus: (() -> Void)?
+    /// An acknowledged entry left the outbox, so what the watch added up changed.
+    var onTotalsChanged: (() -> Void)?
     private var applying = false
     private var context: WatchJSON = [:]
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
@@ -158,10 +160,14 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     private func receive(_ raw: WatchJSON) {
         let packet = unpack(raw)
         if let ack = packet["ack"] as? String {
+            var changed = false
             _ = disk.update { state in
-                state["outbox"] = (state["outbox"] as? [WatchJSON] ?? []).filter { $0["id"] as? String != ack }
+                let result = WatchOutbox.acknowledging(ack, in: state["outbox"] as? [WatchJSON] ?? [])
+                changed = result.changesTotals
+                state["outbox"] = result.outbox
                 state["lastConfirmedAt"] = WatchProtocol.now
             }
+            if changed { onTotalsChanged?() }
             onStatus?()
             return
         }

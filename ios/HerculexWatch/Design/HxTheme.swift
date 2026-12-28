@@ -58,6 +58,9 @@ struct HxScale {
     }
     func callAsFunction(_ px: CGFloat) -> CGFloat { px * k / 2 }
 
+    /// How far text of this design size may shrink to fit.
+    func fit(_ px: CGFloat, _ wanted: CGFloat) -> CGFloat { TextFit.factor(points: self(px), wanted: wanted) }
+
     /// Space Grotesk, for titles and numbers. Never under 11 pt.
     func title(_ px: CGFloat) -> Font { .custom("SpaceGrotesk-Light_Bold", fixedSize: max(11, self(px))) }
     /// Manrope, for the rest.

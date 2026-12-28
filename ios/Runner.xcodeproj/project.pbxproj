@@ -7,6 +7,30 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1CBDB7B87978CDC9309214D7 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */; };
+		B678E00CF7782B12AE25D2A9 /* Manrope-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */; };
+		316BB189A9B91138DF23CB09 /* FaceLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3CF57E835BD2310226FE6F /* FaceLogic.swift */; };
+		FBFC8849E6232438EF81F7AB /* FoodLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA424FE657015F75B7536974 /* FoodLogic.swift */; };
+		F2236BBD78F284087B3110CA /* HomeLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */; };
+		E18667AE1B01FEBA8DEAAAC4 /* FaceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 492E1D2676E10AEECE744EA9 /* FaceViews.swift */; };
+		8043A7E3FB471837CBD3FD30 /* FaceLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3CF57E835BD2310226FE6F /* FaceLogic.swift */; };
+		4EE53948BA4AECA66CEC3243 /* FaceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 492E1D2676E10AEECE744EA9 /* FaceViews.swift */; };
+		82E51B94F2DADC527DD17D03 /* FoodLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA424FE657015F75B7536974 /* FoodLogic.swift */; };
+		76B5DA9C6726E7E8E74F31BF /* RamblerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C68F6CA1C9D246B1C6AE6F /* RamblerScreen.swift */; };
+		D679D84E335F6816811C0E1F /* LogFoodScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC1B5251F3118ED0BE957255 /* LogFoodScreen.swift */; };
+		C84ECC36E75E06DE2B7E0F60 /* WaterScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB602A1670F1DC8B6F240F98 /* WaterScreen.swift */; };
+		478900C30AA2C8455A7F10F7 /* FoodScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB89C2D4F27561FACD2DE299 /* FoodScreen.swift */; };
+		4C6B4BD9E1A79129DFC1F666 /* body_map.json in Resources */ = {isa = PBXBuildFile; fileRef = 81293CEC01D6C51F8D58799D /* body_map.json */; };
+		48CCE30445246AD387892A13 /* FastingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5EF4BE3E8BAC1D1FD95E9A8 /* FastingScreen.swift */; };
+		789AD01699605AFA8B011BAA /* MusclesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 785ED2CF49C4A26018A226DF /* MusclesScreen.swift */; };
+		AC63B7477BCE6D5219460CBF /* ReadinessScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8559C8020EE32DE8E3980203 /* ReadinessScreen.swift */; };
+		67EB14C4CEDA003CF25194D4 /* FigureArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3691049BDB72DF3ECD623F02 /* FigureArt.swift */; };
+		7E96A9703CD0F60A8769BAD0 /* WorkoutsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C16CA8CF7C09BBF9EF8C3E6 /* WorkoutsScreen.swift */; };
+		BAD9910E18F632E5BDCE1A67 /* MoreScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2339956241D764D9ACCB5C52 /* MoreScreen.swift */; };
+		0ED49D8310EC990AA580055E /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 286FE67E6EB3960841268E01 /* HomeScreen.swift */; };
+		0AC52DC0E81E3B101EB232FA /* ArtLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4342342C6DBB3C4228E4F2AB /* ArtLogic.swift */; };
+		4AF2EB4A3B083796A79F10E9 /* BodyLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29461B70A08B9E77699E6C4A /* BodyLogic.swift */; };
+		2806039ED875708FD7B27FE9 /* HomeLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */; };
 		68811276410E4722016F2A59 /* FollowLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */; };
 		03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */; };
 		CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */; };
@@ -122,6 +146,24 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0A3CF57E835BD2310226FE6F /* FaceLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FaceLogic.swift; path = WatchShared/FaceLogic.swift; sourceTree = SOURCE_ROOT; };
+		492E1D2676E10AEECE744EA9 /* FaceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FaceViews.swift; path = HerculexWatchWidgets/FaceViews.swift; sourceTree = SOURCE_ROOT; };
+		BA424FE657015F75B7536974 /* FoodLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoodLogic.swift; path = WatchShared/FoodLogic.swift; sourceTree = SOURCE_ROOT; };
+		62C68F6CA1C9D246B1C6AE6F /* RamblerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RamblerScreen.swift; path = HerculexWatch/Food/RamblerScreen.swift; sourceTree = SOURCE_ROOT; };
+		EC1B5251F3118ED0BE957255 /* LogFoodScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LogFoodScreen.swift; path = HerculexWatch/Food/LogFoodScreen.swift; sourceTree = SOURCE_ROOT; };
+		FB602A1670F1DC8B6F240F98 /* WaterScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WaterScreen.swift; path = HerculexWatch/Food/WaterScreen.swift; sourceTree = SOURCE_ROOT; };
+		CB89C2D4F27561FACD2DE299 /* FoodScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoodScreen.swift; path = HerculexWatch/Food/FoodScreen.swift; sourceTree = SOURCE_ROOT; };
+		81293CEC01D6C51F8D58799D /* body_map.json */ = {isa = PBXFileReference; lastKnownFileType = file; name = body_map.json; path = HerculexWatch/body_map.json; sourceTree = SOURCE_ROOT; };
+		A5EF4BE3E8BAC1D1FD95E9A8 /* FastingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FastingScreen.swift; path = HerculexWatch/Body/FastingScreen.swift; sourceTree = SOURCE_ROOT; };
+		785ED2CF49C4A26018A226DF /* MusclesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MusclesScreen.swift; path = HerculexWatch/Body/MusclesScreen.swift; sourceTree = SOURCE_ROOT; };
+		8559C8020EE32DE8E3980203 /* ReadinessScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReadinessScreen.swift; path = HerculexWatch/Body/ReadinessScreen.swift; sourceTree = SOURCE_ROOT; };
+		3691049BDB72DF3ECD623F02 /* FigureArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FigureArt.swift; path = HerculexWatch/Design/FigureArt.swift; sourceTree = SOURCE_ROOT; };
+		8C16CA8CF7C09BBF9EF8C3E6 /* WorkoutsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorkoutsScreen.swift; path = HerculexWatch/Home/WorkoutsScreen.swift; sourceTree = SOURCE_ROOT; };
+		2339956241D764D9ACCB5C52 /* MoreScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MoreScreen.swift; path = HerculexWatch/Home/MoreScreen.swift; sourceTree = SOURCE_ROOT; };
+		286FE67E6EB3960841268E01 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = HerculexWatch/Home/HomeScreen.swift; sourceTree = SOURCE_ROOT; };
+		4342342C6DBB3C4228E4F2AB /* ArtLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArtLogic.swift; path = WatchShared/ArtLogic.swift; sourceTree = SOURCE_ROOT; };
+		29461B70A08B9E77699E6C4A /* BodyLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BodyLogic.swift; path = WatchShared/BodyLogic.swift; sourceTree = SOURCE_ROOT; };
+		3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeLogic.swift; path = WatchShared/HomeLogic.swift; sourceTree = SOURCE_ROOT; };
 		91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FollowLogic.swift; path = WatchShared/FollowLogic.swift; sourceTree = SOURCE_ROOT; };
 		26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordScreen.swift; path = HerculexWatch/Workout/RecordScreen.swift; sourceTree = SOURCE_ROOT; };
 		C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartScreen.swift; path = HerculexWatch/Workout/HeartScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -242,6 +284,7 @@
 		70E60227A02DB3A6E2B31640 /* HerculexWatchWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				492E1D2676E10AEECE744EA9 /* FaceViews.swift */,
 				5D761DFE90FA95F634E1B804 /* HerculexWatchWidgets.swift */,
 				65DA7B8CDBC6DF0E2F7D1106 /* Info.plist */,
 				4DA276EE87A6065B9F00E0C5 /* HerculexWatchWidgets.entitlements */,
@@ -313,6 +356,18 @@
 				1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */,
 				C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */,
 				26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */,
+				286FE67E6EB3960841268E01 /* HomeScreen.swift */,
+				2339956241D764D9ACCB5C52 /* MoreScreen.swift */,
+				8C16CA8CF7C09BBF9EF8C3E6 /* WorkoutsScreen.swift */,
+				3691049BDB72DF3ECD623F02 /* FigureArt.swift */,
+				8559C8020EE32DE8E3980203 /* ReadinessScreen.swift */,
+				785ED2CF49C4A26018A226DF /* MusclesScreen.swift */,
+				A5EF4BE3E8BAC1D1FD95E9A8 /* FastingScreen.swift */,
+				81293CEC01D6C51F8D58799D /* body_map.json */,
+				CB89C2D4F27561FACD2DE299 /* FoodScreen.swift */,
+				FB602A1670F1DC8B6F240F98 /* WaterScreen.swift */,
+				EC1B5251F3118ED0BE957255 /* LogFoodScreen.swift */,
+				62C68F6CA1C9D246B1C6AE6F /* RamblerScreen.swift */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -374,6 +429,11 @@
 				7D92E2A7F4D92F21537674F5 /* StackLogic.swift */,
 				C5B3C0140E2B7AC4BAB9CB6F /* FinishLogic.swift */,
 				91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */,
+				3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */,
+				29461B70A08B9E77699E6C4A /* BodyLogic.swift */,
+				4342342C6DBB3C4228E4F2AB /* ArtLogic.swift */,
+				BA424FE657015F75B7536974 /* FoodLogic.swift */,
+				0A3CF57E835BD2310226FE6F /* FaceLogic.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -522,6 +582,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B678E00CF7782B12AE25D2A9 /* Manrope-Variable.ttf in Resources */,
+				1CBDB7B87978CDC9309214D7 /* SpaceGrotesk-Variable.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -534,6 +596,7 @@
 				498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */,
 				5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */,
 				01DA331899332213C9E09424 /* ExerciseArtwork in Resources */,
+				4C6B4BD9E1A79129DFC1F666 /* body_map.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -709,6 +772,23 @@
 				CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */,
 				03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */,
 				68811276410E4722016F2A59 /* FollowLogic.swift in Sources */,
+				2806039ED875708FD7B27FE9 /* HomeLogic.swift in Sources */,
+				4AF2EB4A3B083796A79F10E9 /* BodyLogic.swift in Sources */,
+				0AC52DC0E81E3B101EB232FA /* ArtLogic.swift in Sources */,
+				0ED49D8310EC990AA580055E /* HomeScreen.swift in Sources */,
+				BAD9910E18F632E5BDCE1A67 /* MoreScreen.swift in Sources */,
+				7E96A9703CD0F60A8769BAD0 /* WorkoutsScreen.swift in Sources */,
+				67EB14C4CEDA003CF25194D4 /* FigureArt.swift in Sources */,
+				AC63B7477BCE6D5219460CBF /* ReadinessScreen.swift in Sources */,
+				789AD01699605AFA8B011BAA /* MusclesScreen.swift in Sources */,
+				48CCE30445246AD387892A13 /* FastingScreen.swift in Sources */,
+				478900C30AA2C8455A7F10F7 /* FoodScreen.swift in Sources */,
+				C84ECC36E75E06DE2B7E0F60 /* WaterScreen.swift in Sources */,
+				D679D84E335F6816811C0E1F /* LogFoodScreen.swift in Sources */,
+				76B5DA9C6726E7E8E74F31BF /* RamblerScreen.swift in Sources */,
+				82E51B94F2DADC527DD17D03 /* FoodLogic.swift in Sources */,
+				4EE53948BA4AECA66CEC3243 /* FaceViews.swift in Sources */,
+				8043A7E3FB471837CBD3FD30 /* FaceLogic.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -718,6 +798,10 @@
 			files = (
 				7C199F2A50FF1823671F8102 /* WatchProtocol.swift in Sources */,
 				DE0CC224F0C1F3B77CEF6B27 /* HerculexWatchWidgets.swift in Sources */,
+				E18667AE1B01FEBA8DEAAAC4 /* FaceViews.swift in Sources */,
+				F2236BBD78F284087B3110CA /* HomeLogic.swift in Sources */,
+				FBFC8849E6232438EF81F7AB /* FoodLogic.swift in Sources */,
+				316BB189A9B91138DF23CB09 /* FaceLogic.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

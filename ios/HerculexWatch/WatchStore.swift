@@ -101,6 +101,8 @@ final class WatchStore: ObservableObject {
             done(self.receive(packet))
         }
         transport.onStatus = { [weak self] in self?.refreshStatus() }
+        // The phone's totals may already hold it; the face must not count both.
+        transport.onTotalsChanged = { [weak self] in self?.projectWidgets() }
         transport.activate()
         retryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.transport.flush() }
         WorkoutHealth.shared.onMetrics = { [weak self] _, _ in self?.objectWillChange.send() }
@@ -411,16 +413,22 @@ final class WatchStore: ObservableObject {
             snapshots.removeValue(forKey: id); state["healthWorkoutSnapshots"] = snapshots
         }
     }
-    func command(_ kind: String, values: WatchJSON) {
+    /// Queues a change for the phone. `quiet` leaves the popup out where the
+    /// screen already shows that it worked.
+    @discardableResult func command(_ kind: String, values: WatchJSON, quiet: Bool = false) -> Bool {
         var command = values
         command["commandId"] = UUID().uuidString
         command["createdAtEpochMs"] = WatchProtocol.now
         command["localDate"] = WatchProtocol.day()
         if transport.enqueue(kind: kind, payload: command, id: command["commandId"] as! String) {
             WKInterfaceDevice.current().play(.success)
-            notice = transport.reachable ? "Saved · syncing with iPhone" : "Saved on watch · waiting for iPhone"
+            if !quiet { notice = transport.reachable ? "Saved · syncing with iPhone" : "Saved on watch · waiting for iPhone" }
             objectWillChange.send()
-        } else { notice = "Could not save. Please try again." }
+            projectWidgets()
+            return true
+        }
+        notice = "Could not save. Please try again."
+        return false
     }
     func toggleFast(hours: Int = 16) {
         let running = fasting["hasActiveFast"] as? Bool == true

@@ -72,4 +72,16 @@ syncStore.update { $0["v"] = 1 }
 check(WatchDiskStore(name: "s", directory: dir).read("v") as? Int == 1, "sync store is durable at once")
 try? FileManager.default.removeItem(at: dir)
 
+// 9. An acknowledgement that takes food, water or a fast out of the outbox
+// changes what the watch face adds up; anything else does not.
+let waiting = [packet("macroCommand", "m"), packet("workout", "w"), packet("quickaddCommand", "q"),
+               packet("fastingCommand", "f")]
+for id in ["m", "q", "f"] {
+    let acked = WatchOutbox.acknowledging(id, in: waiting)
+    check(!ids(acked.outbox).contains(id) && acked.outbox.count == 3, "\(id) left the outbox")
+    check(acked.changesTotals, "\(id) changes the totals")
+}
+check(!WatchOutbox.acknowledging("w", in: waiting).changesTotals, "a workout message is not food")
+check(!WatchOutbox.acknowledging("gone", in: waiting).changesTotals, "an unknown ack changes nothing")
+
 if failures == 0 { print("watch outbox self-test: all passed") } else { print("\(failures) failure(s)"); exit(1) }

@@ -97,6 +97,13 @@ enum WatchOutbox {
     static func kind(_ packet: WatchJSON) -> String { packet["kind"] as? String ?? "" }
     static func id(_ packet: WatchJSON) -> String { packet["id"] as? String ?? "" }
 
+    /// The outbox without an acknowledged packet, and whether that packet was
+    /// one the watch adds to the phone's totals itself.
+    static func acknowledging(_ ack: String, in outbox: [WatchJSON]) -> (outbox: [WatchJSON], changesTotals: Bool) {
+        let counted: Set<String> = ["macroCommand", "quickaddCommand", "fastingCommand"]
+        return (outbox.filter { id($0) != ack }, outbox.contains { id($0) == ack && counted.contains(kind($0)) })
+    }
+
     /// `replacing`: the new packet supersedes every queued packet of its kind.
     static func appending(_ packet: WatchJSON, to outbox: [WatchJSON], replacing: Bool = false,
                           maxPerKind: Int = WatchOutbox.maxPerKind, maxTotal: Int = WatchOutbox.maxTotal) -> Result {

@@ -446,4 +446,9 @@ expect(L.identity(at(1, 0), in: [row("b", "Press", [false])]) != here, "one abov
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("b", "Press", [false, false])]) == here, "a set was added")
 expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("c", "Press", [false])]) != here, "another row of it")
 
+homeChecks()
+bodyChecks()
+foodChecks()
+faceChecks()
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }
