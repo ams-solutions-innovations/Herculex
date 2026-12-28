@@ -29,13 +29,15 @@ CREATE TABLE IF NOT EXISTS watch_health_exports (
 
   /// The workout [entityId] was deleted on the phone. Kept as ended, so a late
   /// message from the watch cannot bring it back; what the watch sent goes.
-  Future<void> forgetWorkout(String entityId) => db.customStatement(
-    'INSERT INTO apple_watch_sessions '
-    '(entity_id, revision, terminal, payload_json, session_id) '
-    "VALUES (?, 0, 1, '{}', NULL) ON CONFLICT(entity_id) DO UPDATE SET "
-    "terminal = 1, payload_json = '{}', session_id = NULL",
-    [entityId],
-  );
+  /// [state] is what the row remembers in its place.
+  Future<void> forgetWorkout(String entityId, {String state = '{}'}) =>
+      db.customStatement(
+        'INSERT INTO apple_watch_sessions '
+        '(entity_id, revision, terminal, payload_json, session_id) '
+        'VALUES (?, 0, 1, ?, NULL) ON CONFLICT(entity_id) DO UPDATE SET '
+        'terminal = 1, payload_json = excluded.payload_json, session_id = NULL',
+        [entityId, state],
+      );
 
   /// Whether the watch's workout [entityId] is over. With no workout row left
   /// for it, that means it was thrown away.

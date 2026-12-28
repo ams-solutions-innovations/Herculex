@@ -87,6 +87,7 @@ import 'package:herculex/features/workouts/data/workout_notification_action_queu
 import 'package:herculex/features/workouts/data/workout_quick_action_settings.dart';
 import 'package:herculex/features/workouts/domain/ongoing_workout_surface_snapshot.dart';
 import 'package:herculex/features/workouts/domain/workout_notification_command.dart';
+import 'package:herculex/features/workouts/presentation/dialogs/watch_discard_question_dialog.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/active_workout_surface_sync_policy.dart';
@@ -1496,7 +1497,10 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
                       // iOS number pads have no return key.
                       showDoneBar: _caps.isIOS,
                       child: ClockFormatScope(
-                        child: child ?? const SizedBox.shrink(),
+                        child: WatchDiscardQuestionHost(
+                          navigatorKey: rootNavigatorKey,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

@@ -468,6 +468,9 @@ expect(L.identity(at(1, 0), in: [row("a", "Squat", [false]), row("c", "Press", [
 expect(L.discards(endOutcome: "discarded"))
 expect(!L.discards(endOutcome: "saved"))
 expect(!L.discards(endOutcome: nil), "no word from the phone keeps the sets")
+// The answer to "keep or discard?" also takes away a workout already finished.
+expect(L.discards(endOutcome: "removed") && L.removes(endOutcome: "removed"))
+expect(!L.removes(endOutcome: "discarded"), "the first word must leave a finished workout for the question")
 
 // Calories without Health access are unknown, not zero.
 expect(L.result(["activeEnergyKcal": 399]).kcalText == "399")

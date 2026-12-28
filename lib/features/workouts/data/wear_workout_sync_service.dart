@@ -19,6 +19,7 @@ import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/accessories_repository.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
+import 'package:herculex/features/workouts/data/watch_discard_questions.dart';
 import 'package:herculex/features/workouts/data/watch_lift_history.dart';
 import 'package:herculex/features/workouts/data/workout_heart_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';

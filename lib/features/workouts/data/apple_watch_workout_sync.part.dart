@@ -44,15 +44,20 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
             envelope.entityId.isEmpty) {
           throw const FormatException('Unsupported Apple Watch event');
         }
+        // The person chose to keep a workout they had discarded: what is
+        // remembered about deleting it no longer counts.
+        final kept = event['keptByUser'] == true;
         await WatchCommandInbox(
           _db,
         ).applyOnce('apple_workout', eventId, () async {
-          final previous = await _db
-              .customSelect(
-                'SELECT * FROM apple_watch_sessions WHERE entity_id = ?',
-                variables: [Variable(envelope.entityId)],
-              )
-              .get();
+          final previous = kept
+              ? <QueryRow>[]
+              : await _db
+                    .customSelect(
+                      'SELECT * FROM apple_watch_sessions WHERE entity_id = ?',
+                      variables: [Variable(envelope.entityId)],
+                    )
+                    .get();
           final existing =
               await (_db.select(_db.workoutSessions)
                     ..where((t) => t.sessionUuid.equals(envelope.entityId)))
@@ -78,7 +83,15 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
             // The workout itself stays as it ended. The watch's choices still
             // count once, and its heart rate is worth keeping whenever it
             // arrives.
-            if (existing == null) return;
+            if (existing == null) {
+              // Discarded here while running, yet finished over there.
+              if (action == 'finished') {
+                await WatchDiscardQuestions(
+                  _db,
+                ).hold(envelope.entityId, event);
+              }
+              return;
+            }
             final isFinal = action == 'finished';
             if (!wasTerminal && isFinal) {
               await _applyWatchChoices(data, existing.id);
