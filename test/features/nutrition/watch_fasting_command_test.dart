@@ -144,10 +144,7 @@ void main() {
 
   test('Discard leaves a fast it was not about', () async {
     await startFast();
-    await command(
-      'discard',
-      from: started.subtract(const Duration(hours: 20)),
-    );
+    await command('discard', from: started.subtract(const Duration(hours: 20)));
 
     final fasts = await allFasts();
     expect(fasts, hasLength(1));
