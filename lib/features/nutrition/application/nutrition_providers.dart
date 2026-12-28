@@ -656,7 +656,13 @@ final wearSyncControllerProvider = Provider<void>((ref) {
                   ? DateTime.fromMillisecondsSinceEpoch(endedAtEpochMs)
                   : null,
             );
-          } else if (startedAtEpochMs != null) {
+          } else if (startedAtEpochMs != null &&
+              await repo.sessionStartedAt(
+                    DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs),
+                  ) ==
+                  null) {
+            // A fast the phone never heard of. One it already saved is not
+            // saved a second time.
             final startedAt = DateTime.fromMillisecondsSinceEpoch(
               startedAtEpochMs,
             );
@@ -669,6 +675,18 @@ final wearSyncControllerProvider = Provider<void>((ref) {
               targetSeconds: targetSeconds,
               completed: decoded['completed'] as bool? ?? true,
             );
+          }
+        } else if (action == 'discard' && startedAtEpochMs != null) {
+          // Only the running fast the watch was showing: one saved or begun
+          // on the phone in the meantime stays.
+          final active = await repo.sessionStartedAt(
+            DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs),
+          );
+          if (active != null && active.endedAt == null) {
+            await repo.deleteSession(active.id);
+            await ref
+                .read(fastingNotificationSchedulerProvider)
+                .cancelFastingGoal();
           }
         }
 

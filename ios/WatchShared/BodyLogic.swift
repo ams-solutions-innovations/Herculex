@@ -31,7 +31,55 @@ enum FastState: Equatable {
     case idle(last: Int?, next: Date?)
 }
 
+/// What a button on the fasting screen asks the phone for.
+enum FastAction: String { case start, stop, discard }
+
 enum BodyLogic {
+    /// The command for a button, or nil when what it was meant for is gone:
+    /// the phone may have ended that fast, or begun one, in the meantime.
+    /// `startedAt` is the fast the question was about.
+    static func fastCommand(_ action: FastAction, fasting: WatchJSON, startedAt: Int64?, hours: Int,
+                            now: Int64) -> WatchJSON? {
+        let running = fasting["hasActiveFast"] as? Bool == true
+        if action == .start {
+            guard !running else { return nil }
+            return ["action": action.rawValue, "targetSeconds": hours * 3600, "completed": false,
+                    "startedAtEpochMs": now]
+        }
+        let began = Int64(WatchProtocol.number(fasting["startedAtEpochMs"]))
+        // The phone's copy of a start drops the milliseconds.
+        guard running, let startedAt = startedAt, abs(began - startedAt) < 1000 else { return nil }
+        var command: WatchJSON = ["action": action.rawValue, "completed": action == .stop, "startedAtEpochMs": began,
+                                  "targetSeconds": WatchProtocol.int(fasting["targetSeconds"])]
+        if action == .stop { command["endedAtEpochMs"] = now }
+        return command
+    }
+
+    /// The phone's snapshot with the commands it has not answered yet.
+    static func fasting(_ snapshot: WatchJSON, after commands: [WatchJSON]) -> WatchJSON {
+        var result = snapshot
+        for command in commands {
+            switch FastAction(rawValue: command["action"] as? String ?? "") {
+            case .start:
+                result["hasActiveFast"] = true
+                result["startedAtEpochMs"] = command["startedAtEpochMs"]
+                result["targetSeconds"] = command["targetSeconds"]
+            case .stop:
+                result["hasActiveFast"] = false
+                result["lastFastDurationSeconds"] = max(0, (WatchProtocol.number(command["endedAtEpochMs"])
+                    - WatchProtocol.number(command["startedAtEpochMs"])) / 1000)
+                result.removeValue(forKey: "startedAtEpochMs")
+            case .discard:
+                // Never the last fast: the one before it still is.
+                result["hasActiveFast"] = false
+                result.removeValue(forKey: "startedAtEpochMs")
+            case nil:
+                break
+            }
+        }
+        return result
+    }
+
     /// The phone's status speaks of fatigue; the watch shows readiness.
     static func readinessWord(_ status: String) -> String {
         switch status {

@@ -5,7 +5,10 @@ import WatchKit
 struct FastingScreen: View {
     @EnvironmentObject var store: WatchStore
     @State private var hours = 16.0
-    @State private var stop = false
+    /// The fast the question is about, by its start.
+    @State private var ending: Int64?
+    /// The demo pictures open with the question up.
+    var asking = false
 
     private static let stages: [WatchJSON] = {
         guard let url = Bundle.main.url(forResource: "fasting_stages", withExtension: "json"),
@@ -22,9 +25,20 @@ struct FastingScreen: View {
             case nil: idle(known: false, last: nil, next: nil)
             }
         }
-        .confirmationDialog("End this fast?", isPresented: $stop) {
-            Button("End fast") { store.toggleFast(hours: Int(hours)) }
+        // Kept up even if the phone ends the fast meanwhile: a dialog that left
+        // on its own would put "Start fast" under the finger.
+        .confirmationDialog("End this fast?",
+                            isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
+                            presenting: ending) { began in
+            Button("End fast") { store.fast(.stop, startedAt: began) }
+            Button("Discard", role: .destructive) { store.fast(.discard, startedAt: began) }
         }
+        .onAppear { if asking { ending = began } }
+    }
+
+    private var began: Int64? {
+        guard store.fasting["hasActiveFast"] as? Bool == true else { return nil }
+        return Int64(WatchProtocol.number(store.fasting["startedAtEpochMs"]))
     }
 
     private func running(start: Date, target: Int, stage: String?, message: String?, now: Date) -> some View {
@@ -44,7 +58,7 @@ struct FastingScreen: View {
                     }
                     .accessibilityElement(children: .combine)
                     .at(u, 60, 82 + u.clockShift, 248, 248)
-                    HxWideButton(u: u, title: "End fast", fill: HxTheme.hex(0x14313D), ink: HxTheme.cyan, size: 30) { stop = true }
+                    HxWideButton(u: u, title: "End fast", fill: HxTheme.hex(0x14313D), ink: HxTheme.cyan, size: 30) { ending = began }
                         .at(u, 14, 352, 340, 76)
                 }
                 .frame(width: u(368), height: u(448), alignment: .topLeading)
@@ -82,7 +96,7 @@ struct FastingScreen: View {
             step(u, "minus", "One hour less", by: -1).at(u, 6, 164, 58, 58)
             step(u, "plus", "One hour more", by: 1).at(u, 304, 164, 58, 58)
             HxWideButton(u: u, title: "Start fast", fill: HxTheme.cyan, ink: HxTheme.hex(0x04141A), size: 30) {
-                store.toggleFast(hours: Int(hours))
+                store.fast(.start, hours: Int(hours))
             }
             .at(u, 30, 352, 308, 76)
         }

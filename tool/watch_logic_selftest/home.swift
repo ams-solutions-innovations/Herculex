@@ -130,4 +130,47 @@ func bodyChecks() {
     expect(BodyLogic.lastInRing(last: 58_000, next: Date()) == "Last 16h 6m")
     expect(BodyLogic.lastInRing(last: 58_000, next: nil) == nil, "the note already says it")
     expect(BodyLogic.lastInRing(last: nil, next: Date()) == nil)
+
+    // What a button may send. The dialog remembers which fast it was opened
+    // for: the phone can end it, or begin another, while the question is up.
+    let clock: Int64 = 1_000_000_000
+    let began: Int64 = 950_000_000
+    let running: WatchJSON = ["hasActiveFast": true, "startedAtEpochMs": began, "targetSeconds": 57_600]
+    let idle: WatchJSON = ["hasActiveFast": false, "lastFastDurationSeconds": 50_000]
+    func send(_ action: FastAction, _ fasting: WatchJSON, _ startedAt: Int64?) -> WatchJSON? {
+        BodyLogic.fastCommand(action, fasting: fasting, startedAt: startedAt, hours: 16, now: clock)
+    }
+    let start16 = send(.start, idle, nil)
+    expect(start16?["action"] as? String == "start" && WatchProtocol.int(start16?["targetSeconds"]) == 57_600)
+    expect(send(.start, running, nil) == nil, "one is already running")
+
+    let end = send(.stop, running, began)
+    expect(end?["action"] as? String == "stop" && end?["completed"] as? Bool == true)
+    expect(WatchProtocol.number(end?["startedAtEpochMs"]) == Double(began))
+    expect(WatchProtocol.number(end?["endedAtEpochMs"]) == Double(clock))
+
+    let discard = send(.discard, running, began)
+    expect(discard?["action"] as? String == "discard" && discard?["completed"] as? Bool == false)
+    expect(WatchProtocol.number(discard?["startedAtEpochMs"]) == Double(began))
+
+    expect(send(.stop, idle, began) == nil, "the phone ended it: nothing is started")
+    expect(send(.discard, idle, began) == nil)
+    expect(send(.stop, running, began - 3_600_000) == nil, "another fast is running now")
+    expect(send(.discard, running, nil) == nil)
+    // The phone's copy of the start drops the milliseconds.
+    expect(send(.stop, running, began + 640) != nil)
+
+    // The screen before the phone has answered.
+    let saved = BodyLogic.fasting(running, after: [end!])
+    expect(saved["hasActiveFast"] as? Bool == false && WatchProtocol.int(saved["lastFastDurationSeconds"]) == 50_000)
+    let dropped = BodyLogic.fasting(running, after: [discard!])
+    expect(dropped["hasActiveFast"] as? Bool == false)
+    expect(dropped["lastFastDurationSeconds"] == nil, "a discarded fast is not the last fast")
+    expect(dropped["startedAtEpochMs"] == nil)
+    let keeps = BodyLogic.fasting(idle, after: [start16!, ["action": "discard"]])
+    expect(WatchProtocol.int(keeps["lastFastDurationSeconds"]) == 50_000, "the one before it stays the last")
+    let again = BodyLogic.fasting(idle, after: [start16!])
+    expect(again["hasActiveFast"] as? Bool == true && WatchProtocol.number(again["startedAtEpochMs"]) == Double(clock))
+    expect(BodyLogic.fasting(running, after: [["action": "later"]])["hasActiveFast"] as? Bool == true,
+           "an action this watch does not know changes nothing")
 }

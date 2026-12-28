@@ -63,20 +63,10 @@ final class WatchStore: ObservableObject {
         return total
     }
     var fasting: WatchJSON {
-        var result = WatchProtocol.payload(WatchProtocol.json(cache["fasting"]))
-        for packet in transport.disk.read("outbox") as? [WatchJSON] ?? [] where packet["kind"] as? String == "fastingCommand" {
-            let command = WatchProtocol.json(packet["payload"])
-            if command["action"] as? String == "start" {
-                result["hasActiveFast"] = true
-                result["startedAtEpochMs"] = command["startedAtEpochMs"]
-                result["targetSeconds"] = command["targetSeconds"]
-            } else {
-                result["hasActiveFast"] = false
-                result["lastFastDurationSeconds"] = max(0, (WatchProtocol.number(command["endedAtEpochMs"]) - WatchProtocol.number(command["startedAtEpochMs"])) / 1000)
-                result.removeValue(forKey: "startedAtEpochMs")
-            }
-        }
-        return result
+        let waiting = (transport.disk.read("outbox") as? [WatchJSON] ?? [])
+            .filter { $0["kind"] as? String == "fastingCommand" }
+            .map { WatchProtocol.json($0["payload"]) }
+        return BodyLogic.fasting(WatchProtocol.payload(WatchProtocol.json(cache["fasting"])), after: waiting)
     }
     var workouts: [WatchJSON] {
         WatchProtocol.array(WatchProtocol.json(cache["workouts"])["workouts_json"])
@@ -430,15 +420,16 @@ final class WatchStore: ObservableObject {
         notice = "Could not save. Please try again."
         return false
     }
-    func toggleFast(hours: Int = 16) {
-        let running = fasting["hasActiveFast"] as? Bool == true
-        let now = WatchProtocol.now
-        let target = running ? WatchProtocol.int(fasting["targetSeconds"]) : hours * 3600
-        var values: WatchJSON = ["action": running ? "stop" : "start", "targetSeconds": target, "completed": running]
-        values["startedAtEpochMs"] = running ? fasting["startedAtEpochMs"] : now
-        if running { values["endedAtEpochMs"] = now }
-        command("fastingCommand", values: values)
-        projectWidgets()
+    /// `startedAt`: the fast the question was about; starting one needs none.
+    func fast(_ action: FastAction, startedAt: Int64? = nil, hours: Int = 16) {
+        guard let values = BodyLogic.fastCommand(action, fasting: fasting, startedAt: startedAt, hours: hours,
+                                                 now: WatchProtocol.now) else {
+            if action != .start { notice = "This fast has already ended" }
+            return
+        }
+        if command("fastingCommand", values: values, quiet: action == .discard), action == .discard {
+            notice = "Fast discarded"
+        }
     }
     func startRest(seconds: Int) {
         guard seconds > 0 else { cancelRest(); return }

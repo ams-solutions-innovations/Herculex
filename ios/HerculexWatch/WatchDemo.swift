@@ -55,7 +55,7 @@ enum WatchDemo {
         loadPhoneData(into: store)
         // These screens are seen between workouts, or with nothing from the phone.
         let idle = ["home", "homeempty", "workouts", "start", "readiness", "muscles", "fasting",
-                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face", "free"]
+                    "fastingoff", "endfast", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face", "free"]
         if let screen = screen, idle.contains(screen) { store.active = nil }
         if screen == "homeempty" || UserDefaults.standard.bool(forKey: "empty") { store.cache = [:] }
         // A workout just started with nothing in it.
@@ -195,6 +195,7 @@ enum WatchDemo {
         case "readiness": WatchHomeView(path: ["cns"])
         case "muscles": WatchHomeView(path: ["volume"])
         case "fasting", "fastingoff": WatchHomeView(path: ["fasting"])
+        case "endfast": NavigationStack { FastingScreen(asking: true) }
         case "food": WatchHomeView(path: ["nutrition"])
         case "protein": WatchHomeView(path: ["nutrition", "week"])
         case "free": WatchHomeView(path: HomeLogic.startedPath(exercises: 0))
