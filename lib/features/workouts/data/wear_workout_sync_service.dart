@@ -1366,9 +1366,7 @@ class WearWorkoutSyncService {
             await (_db.update(
               _db.workoutExercises,
             )..where((t) => t.id.equals(workoutExerciseId))).write(
-              WorkoutExercisesCompanion(
-                targetRestSeconds: Value(restSeconds),
-              ),
+              WorkoutExercisesCompanion(targetRestSeconds: Value(restSeconds)),
             );
           }
 
@@ -1616,7 +1614,15 @@ class WearWorkoutSyncService {
   }
 
   Future<void> syncCatalogToWatch(List<ExerciseCatalogData> catalog) async {
-    final list = catalog.map(_templateJson).toList();
+    final list = [
+      for (final item in catalog)
+        {
+          ..._templateJson(item),
+          // The Apple Watch offers the same muscle first when swapping. Wear
+          // OS has no room for it and does not read it.
+          if (_sendsWatchFields) 'muscle': item.primaryMuscle,
+        },
+    ];
     await _wearSyncService.syncCatalog(jsonEncode(list));
   }
 

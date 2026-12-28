@@ -155,6 +155,28 @@ void main() {
     expect(((live['sets'] as List).first as Map)['tools'], ['belt']);
   });
 
+  test(
+    'the Apple Watch catalogue says which muscle an exercise trains',
+    () async {
+      Future<Map<dynamic, dynamic>> pushed(TargetPlatform platform) async {
+        debugDefaultTargetPlatformOverride = platform;
+        await service.syncCatalogToWatch(
+          await db.select(db.exerciseCatalog).get(),
+        );
+        final list =
+            jsonDecode(sent['syncCatalog']!['catalog_json'] as String) as List;
+        return list.cast<Map>().firstWhere((e) => e['slug'] == 'payload-bench');
+      }
+
+      expect((await pushed(TargetPlatform.iOS))['muscle'], 'Chest');
+      // Wear OS has a 100 KB cap on the whole list and does not read it.
+      expect(
+        (await pushed(TargetPlatform.android)).containsKey('muscle'),
+        false,
+      );
+    },
+  );
+
   test('Wear OS gets none of the extra fields', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final routine = await sendRoutines();

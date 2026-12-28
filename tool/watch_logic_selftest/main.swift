@@ -248,4 +248,67 @@ expect(L.setLine(["weight": 40, "durationSeconds": 60], fields: [.weight, .durat
 expect(L.setLine(["distanceM": 200], fields: [.distance]) == "200 m")
 expect(L.setLine([:], fields: [.weight, .reps]) == "")
 
+// Continue opens the first set still to do.
+let open2: [WatchJSON] = [["completed": true], ["completed": false], ["completed": false]]
+expect(L.firstOpenSet(open2) == 1)
+expect(L.firstOpenSet([["completed": true], ["completed": true]]) == 1, "all done: the last one")
+expect(L.firstOpenSet([]) == 0)
+expect(L.currentExercise([["sets": [["completed": true]]], ["sets": open2]]) == 1)
+expect(L.currentExercise([["sets": [["completed": true]]], ["sets": [["completed": true]]]]) == 1)
+expect(L.currentExercise([]) == 0)
+
+// Set styles: the nine drawn ones first, then the rest of the watch's.
+expect(SetStyle.all.count == 20)
+expect(SetStyle.all.prefix(9).map(\.title) == ["Warm-up", "Standard", "Drop set", "Rest-pause", "Myo reps", "Partials", "Pause reps", "Negatives", "Forced reps"])
+let known = ["standard", "drop", "rest_pause", "partials", "myo_reps", "pyramid", "forced", "cheat", "negatives", "pause", "mechanical_drop", "giant", "pre_exhaustion", "twenty_ones", "volume_20x60", "down_sets", "amrap", "emom", "for_time"]
+expect(Set(SetStyle.all.map(\.id)) == Set(known + ["warmup"]), "no style lost")
+var styled = SetStyle.all[0].apply(["setType": "drop"])
+expect(styled["isWarmup"] as? Bool == true && styled["setType"] as? String == "standard")
+styled = SetStyle.all[2].apply(styled)
+expect(styled["isWarmup"] as? Bool == false && styled["setType"] as? String == "drop")
+expect(SetStyle.of(["isWarmup": true]).title == "Warm-up" && SetStyle.of(["setType": "amrap"]).title == "AMRAP")
+expect(SetStyle.of([:]).title == "Standard")
+
+expect(L.nextRest(90) == 120 && L.nextRest(300) == 0 && L.nextRest(0) == 30 && L.nextRest(75) == 90)
+
+expect(L.tools.map(\.id) == ["belt", "knee_sleeves", "wrist_wraps", "straps", "fat_grips", "chains"])
+expect(L.toolsLabel([]) == "None" && L.toolsLabel(["straps"]) == "Straps" && L.toolsLabel(["belt", "chains"]) == "2 tools")
+
+expect(L.roundRPE(8.26) == 8.5 && L.roundRPE(3) == 6 && L.roundRPE(11) == 10)
+expect(L.repsLeft(8) == "2 reps left" && L.repsLeft(10) == "Nothing left" && L.repsLeft(8.5) == "1–2 reps left")
+expect(!L.rpeEnabled(payload: [:], workouts: []), "off unless the phone says so")
+expect(L.rpeEnabled(payload: ["rpeEnabled": true], workouts: []))
+expect(L.rpeEnabled(payload: ["template": ["rpeEnabled": true]], workouts: []))
+expect(L.rpeEnabled(payload: [:], workouts: [["rpeEnabled": true]]))
+expect(!L.rpeEnabled(payload: ["rpeEnabled": false], workouts: [["rpeEnabled": true]]), "the running workout wins")
+
+// Offering exercises: same muscle first, nothing already there.
+let shelf: [WatchJSON] = [["catalogExerciseId": 1, "name": "Curl", "muscle": "Biceps"],
+                          ["catalogExerciseId": 2, "name": "Press", "muscle": "Chest"],
+                          ["catalogExerciseId": 3, "name": "Fly", "muscle": "Chest"],
+                          ["catalogExerciseId": 4, "name": "Deadlift", "muscle": "Back"]]
+expect(L.offer(shelf, muscles: ["Chest"], without: [["catalogExerciseId": 2]], search: "").map { $0["name"] as? String } == ["Fly", "Curl", "Deadlift"])
+expect(L.offer(shelf, muscles: [], without: [], search: "  dead ").map { $0["name"] as? String } == ["Deadlift"])
+expect(L.offer(shelf, muscles: [], without: [], search: "press fly").isEmpty)
+let history2: [WatchJSON] = [["exercises": [["catalogExerciseId": 3, "lastWeight": 15, "lastReps": 12]]]]
+expect(WatchProtocol.number(L.pastTemplate(shelf[2], in: history2)?["lastWeight"]) == 15)
+expect(L.pastTemplate(shelf[0], in: history2) == nil)
+
+// A swap never throws away sets already done.
+var made = 0
+let fresh: WatchJSON = ["wireId": "new", "template": ["name": "Press"], "sets": [["wireId": "n1", "weight": 0, "completed": false]]]
+func ids() -> String { made += 1; return "id\(made)" }
+let untouched: [WatchJSON] = [["template": ["name": "Squat"], "sets": [["completed": false], ["completed": false], ["completed": false]]]]
+var after = L.swapping(untouched, at: 0, for: fresh, newId: ids)
+expect(after.count == 1 && (after[0]["sets"] as? [WatchJSON])?.count == 3, "same number of sets")
+expect(Set((after[0]["sets"] as? [WatchJSON] ?? []).compactMap { $0["wireId"] as? String }).count == 3, "each set its own id")
+expect((after[0]["sets"] as? [WatchJSON])?.map { WatchProtocol.int($0["setIndex"]) } == [1, 2, 3])
+let started: [WatchJSON] = [["template": ["name": "Squat"], "sets": [["completed": true], ["completed": false], ["completed": false]]]]
+after = L.swapping(started, at: 0, for: fresh, newId: ids)
+expect(after.count == 2 && (after[0]["sets"] as? [WatchJSON])?.count == 1, "done sets stay")
+expect((after[1]["sets"] as? [WatchJSON])?.count == 2, "the rest move to the new one")
+let finished: [WatchJSON] = [["template": ["name": "Squat"], "sets": [["completed": true]]]]
+after = L.swapping(finished, at: 0, for: fresh, newId: ids)
+expect(after.count == 2 && (after[1]["sets"] as? [WatchJSON])?.count == 1)
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

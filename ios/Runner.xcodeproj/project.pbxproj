@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01DA331899332213C9E09424 /* ExerciseArtwork in Resources */ = {isa = PBXBuildFile; fileRef = E23E6190A5C80453AA477B98 /* ExerciseArtwork */; };
+		FB9306F8C2F0344EEA04B3DA /* MoreDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E4C5DE7E3120EB84393456 /* MoreDetails.swift */; };
+		7786914D3E2222386F6019F7 /* ExercisePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB067E0519A6262CD15B008 /* ExercisePicker.swift */; };
+		131B2295A23F1B93C6064B4B /* OptionsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A31F04886B0B42DD2F4E1A /* OptionsScreen.swift */; };
+		BE63BDC8C146AD85C01EC7DF /* StackScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CFE872D564298C8CFC9756A /* StackScreen.swift */; };
+		58DCA48252F0A2882F466048 /* StackLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D92E2A7F4D92F21537674F5 /* StackLogic.swift */; };
 		6722DA03D49C28B8EAD3860C /* RestScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113B3D992DC714D5A88B3D56 /* RestScreen.swift */; };
 		5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */; };
 		498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */; };
@@ -110,6 +116,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E23E6190A5C80453AA477B98 /* ExerciseArtwork */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ExerciseArtwork; path = HerculexWatch/ExerciseArtwork; sourceTree = SOURCE_ROOT; };
+		59E4C5DE7E3120EB84393456 /* MoreDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MoreDetails.swift; path = HerculexWatch/Workout/MoreDetails.swift; sourceTree = SOURCE_ROOT; };
+		1BB067E0519A6262CD15B008 /* ExercisePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ExercisePicker.swift; path = HerculexWatch/Workout/ExercisePicker.swift; sourceTree = SOURCE_ROOT; };
+		B8A31F04886B0B42DD2F4E1A /* OptionsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OptionsScreen.swift; path = HerculexWatch/Workout/OptionsScreen.swift; sourceTree = SOURCE_ROOT; };
+		5CFE872D564298C8CFC9756A /* StackScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StackScreen.swift; path = HerculexWatch/Workout/StackScreen.swift; sourceTree = SOURCE_ROOT; };
+		7D92E2A7F4D92F21537674F5 /* StackLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StackLogic.swift; path = WatchShared/StackLogic.swift; sourceTree = SOURCE_ROOT; };
 		113B3D992DC714D5A88B3D56 /* RestScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestScreen.swift; path = HerculexWatch/Workout/RestScreen.swift; sourceTree = SOURCE_ROOT; };
 		AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = SpaceGrotesk-Variable.ttf; path = HerculexWatch/Fonts/SpaceGrotesk-Variable.ttf; sourceTree = SOURCE_ROOT; };
 		8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Manrope-Variable.ttf; path = HerculexWatch/Fonts/Manrope-Variable.ttf; sourceTree = SOURCE_ROOT; };
@@ -280,6 +292,11 @@
 				8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */,
 				AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */,
 				113B3D992DC714D5A88B3D56 /* RestScreen.swift */,
+				5CFE872D564298C8CFC9756A /* StackScreen.swift */,
+				B8A31F04886B0B42DD2F4E1A /* OptionsScreen.swift */,
+				1BB067E0519A6262CD15B008 /* ExercisePicker.swift */,
+				59E4C5DE7E3120EB84393456 /* MoreDetails.swift */,
+				E23E6190A5C80453AA477B98 /* ExerciseArtwork */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -338,6 +355,7 @@
 				7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */,
 				E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */,
 				6142975607FEE41635D5C27D /* SetLogic.swift */,
+				7D92E2A7F4D92F21537674F5 /* StackLogic.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -497,6 +515,7 @@
 				6B083EB5ED82D08F4CD73B0A /* fasting_stages.json in Resources */,
 				498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */,
 				5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */,
+				01DA331899332213C9E09424 /* ExerciseArtwork in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -661,6 +680,11 @@
 				76A62CFA2DB44B7185227DA4 /* ValueStrip.swift in Sources */,
 				AF57D109F8FDCC99F25D7E28 /* WatchDemo.swift in Sources */,
 				6722DA03D49C28B8EAD3860C /* RestScreen.swift in Sources */,
+				58DCA48252F0A2882F466048 /* StackLogic.swift in Sources */,
+				BE63BDC8C146AD85C01EC7DF /* StackScreen.swift in Sources */,
+				131B2295A23F1B93C6064B4B /* OptionsScreen.swift in Sources */,
+				7786914D3E2222386F6019F7 /* ExercisePicker.swift in Sources */,
+				FB9306F8C2F0344EEA04B3DA /* MoreDetails.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

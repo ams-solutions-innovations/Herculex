@@ -36,6 +36,13 @@ enum WatchDemo {
         let template: WatchJSON = ["name": "Push A", "routineId": 1]
         let body: WatchJSON = ["template": template, "startedAtEpochMs": started, "exercises": exercises]
         store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+        let shelf: [(String, String, String)] = [
+            ("Incline dumbbell press", "incline-dumbbell-press", "Chest"), ("Overhead press", "overhead-press", "Shoulders"),
+            ("Machine press", "incline-press-machine", "Chest"), ("Pec deck", "pec-deck", "Chest"),
+            ("Dumbbell bench press", "dumbbell-bench-press", "Chest"), ("Barbell row", "barbell-row", "Back")]
+        let rows = shelf.enumerated().map { ["catalogExerciseId": $0.offset + 1, "name": $0.element.0,
+                                            "slug": $0.element.1, "muscle": $0.element.2] as WatchJSON }
+        store.cache["catalog"] = ["catalog_json": WatchProtocol.encode(rows)]
         WorkoutHealth.shared.showDemo(heartRate: 124)
     }
 
@@ -51,6 +58,14 @@ enum WatchDemo {
                 case "rest":
                     RestScreen(next: SetPosition(exercise: 0, set: 2),
                                frozen: (defaults.double(forKey: "left"), 90))
+                case "stack": StackScreen()
+                case "options": OptionsScreen(position: SetPosition(exercise: 0, set: 2))
+                case "style": StylePicker(position: SetPosition(exercise: 0, set: 2))
+                case "tools": ToolsPicker(position: SetPosition(exercise: 0, set: 2))
+                case "note": NotePicker(position: SetPosition(exercise: 0, set: 2))
+                case "rpe": RPEScreen(position: SetPosition(exercise: 0, set: 2))
+                case "add": ExercisePicker(replacing: nil) {}
+                case "swap": ExercisePicker(replacing: 0) {}
                 default:
                     SetScreen(exercise: defaults.integer(forKey: "exercise"), set: defaults.integer(forKey: "set"), holdBig: big)
                 }

@@ -4,6 +4,7 @@ import WatchKit
 
 struct SetScreen: View {
     @EnvironmentObject var store: WatchStore
+    @Environment(\.dismiss) private var dismiss
     @State private var position: SetPosition
     /// Only what was changed here; the rest keeps following the stored set.
     @State private var overrides: [SetField: Double] = [:]
@@ -34,6 +35,10 @@ struct SetScreen: View {
     private var done: Bool { stored["completed"] as? Bool == true }
     private var start: WatchJSON {
         WorkoutLogic.startingValues(set: stored, previous: Array(sets.prefix(position.set)), template: template)
+    }
+    /// The stored values themselves; a change to them wins over what is typed.
+    private var values: [Double] {
+        fields.map { WatchProtocol.number(($0 == .calories ? WatchProtocol.decode(stored["setTypeMetaJson"]) : stored)[$0.key]) }
     }
     private func current(_ field: SetField) -> Double {
         if let changed = overrides[field] { return changed }
@@ -72,15 +77,27 @@ struct SetScreen: View {
             try? await Task.sleep(for: .milliseconds(900))
             if !Task.isCancelled { big = nil }
         }
-        .onChange(of: WatchProtocol.encode(stored)) { _, _ in overrides = [:] }
+        .onChange(of: values) { _, _ in overrides = [:] }
+        // An exercise or set removed elsewhere must not leave this on nothing.
+        .onChange(of: store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }) { _, counts in
+            guard !counts.isEmpty else { return dismiss() }
+            let exercise = min(position.exercise, counts.count - 1)
+            let next = SetPosition(exercise: exercise, set: min(position.set, max(0, counts[exercise] - 1)))
+            if next != position { go(next) }
+        }
         .navigationDestination(item: $resting) { RestScreen(next: $0) }
         // The big value takes over the top, where the two buttons are.
         .toolbar(big == nil ? .visible : .hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    WatchSetView(exerciseIndex: position.exercise, setIndex: position.set, initial: merged(), template: template)
-                } label: { Image(systemName: "slider.horizontal.3").foregroundStyle(.white) }
+                NavigationLink { OptionsScreen(position: position) } label: {
+                    Image(systemName: "slider.horizontal.3").foregroundStyle(.white)
+                        .overlay(alignment: .topTrailing) {
+                            if SetStyle.of(stored) != .standard || !(stored["tools"] as? [String] ?? []).isEmpty {
+                                Circle().fill(HxTheme.amber).frame(width: 8, height: 8).offset(x: 5, y: -4)
+                            }
+                        }
+                }
                 .tint(HxTheme.button)
                 .accessibilityLabel("Options")
             }

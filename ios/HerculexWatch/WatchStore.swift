@@ -279,17 +279,46 @@ final class WatchStore: ObservableObject {
         objectWillChange.send()
     }
     private func template(of index: Int) -> WatchJSON { WatchProtocol.json(exercises[index]["template"]) }
-    func addExercise(_ template: WatchJSON, replacing: Int? = nil) {
-        if let index = replacing, exercises.indices.contains(index) {
-            let old = self.template(of: index)
-            editRoutine { RoutineEdits.swapped($0, from: old, to: template) }
-        } else {
-            editRoutine { RoutineEdits.added($0, template) }
+    func addExercise(_ template: WatchJSON) {
+        editRoutine { RoutineEdits.added($0, template) }
+        mutateExercises { $0.append(makeExercise(template)) }
+    }
+    func swapExercise(_ index: Int, with template: WatchJSON) {
+        guard exercises.indices.contains(index) else { return }
+        let old = self.template(of: index)
+        editRoutine { RoutineEdits.swapped($0, from: old, to: template) }
+        let fresh = makeExercise(template)
+        mutateExercises {
+            $0 = WorkoutLogic.swapping($0, at: index, for: fresh) { "watch_set_" + UUID().uuidString }
         }
+    }
+    /// Changes a set's style, tools or effort: no new weight, no rest, no record.
+    func editSet(exercise: Int, index: Int, _ edit: (inout WatchJSON) -> Void) {
+        guard exercises.indices.contains(exercise) else { return }
         mutateExercises { list in
-            if let index = replacing, list.indices.contains(index) { list[index] = makeExercise(template) }
-            else { list.append(makeExercise(template)) }
+            var sets = list[exercise]["sets"] as? [WatchJSON] ?? []
+            guard sets.indices.contains(index) else { return }
+            edit(&sets[index]); list[exercise]["sets"] = sets
         }
+    }
+    func setRest(exercise: Int, seconds: Int) {
+        guard exercises.indices.contains(exercise) else { return }
+        mutateExercises { $0[exercise]["restSeconds"] = seconds }
+    }
+    /// One-tap notes, kept beside the workout until it is finished.
+    private var notes: WatchJSON {
+        let saved = WatchProtocol.json(transport.disk.read("notes"))
+        guard let id = active?["entityId"] as? String, saved["sessionId"] as? String == id else { return [:] }
+        return WatchProtocol.json(saved["rows"])
+    }
+    var noteLines: [String] { notes.keys.sorted().map { "\($0): \(notes[$0] as? String ?? "")" } }
+    func note(_ label: String) -> String? { notes[label] as? String }
+    func setNote(_ label: String, _ text: String?) {
+        guard let id = active?["entityId"] as? String else { return }
+        var rows = notes
+        rows[label] = text
+        _ = transport.disk.update { $0["notes"] = ["sessionId": id, "rows": rows] }
+        objectWillChange.send()
     }
     func saveSet(exercise: Int, index: Int, set: WatchJSON, completed: Bool) {
         guard exercises.indices.contains(exercise) else { return }
