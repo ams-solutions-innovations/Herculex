@@ -43,7 +43,34 @@ enum WatchDemo {
         let rows = shelf.enumerated().map { ["catalogExerciseId": $0.offset + 1, "name": $0.element.0,
                                             "slug": $0.element.1, "muscle": $0.element.2] as WatchJSON }
         store.cache["catalog"] = ["catalog_json": WatchProtocol.encode(rows)]
+        let edits = RoutineEdits.setAdded(RoutineEdits.added([:], ["name": "Overhead press"]),
+                                          ["name": "Incline dumbbell press"])
+        _ = store.transport.disk.update { $0["routine"] = ["sessionId": "demo", "routineId": 1, "edits": edits] }
         WorkoutHealth.shared.showDemo(heartRate: 124)
+    }
+
+    /// The sample workout as if it had just been finished.
+    private static var finished: WatchJSON {
+        let beats = (0..<40).map { index -> [Int] in
+            let wave = [-18, -6, 14, 2, 18, -12, 8, 0][index % 8]
+            return [index * 78, 116 + index / 2 + wave]
+        }
+        let started = WatchProtocol.now - 3_120_000
+        let complete = exercises.map { exercise -> WatchJSON in
+            var exercise = exercise
+            exercise["sets"] = (exercise["sets"] as? [WatchJSON] ?? []).map { set -> WatchJSON in
+                var set = set
+                set["completed"] = true
+                set["weight"] = set["targetWeightKg"]; set["reps"] = set["targetReps"]
+                return set
+            }
+            return exercise
+        }
+        let body: WatchJSON = ["template": ["name": "Push A"], "startedAtEpochMs": started,
+                               "exercises": complete]
+        let closed = WorkoutLogic.closing(body, now: WatchProtocol.now, energy: 399, heart: HeartSummary.make(beats),
+                                          routine: [:], keepInRoutine: false, notes: [])
+        return WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 2, payload: closed)
     }
 
     /// `-demo set -exercise 4 -set 0 -big weight`
@@ -51,14 +78,51 @@ enum WatchDemo {
         let defaults = UserDefaults.standard
         let big: SetField? = defaults.string(forKey: "big") == "weight" ? .weight
             : defaults.string(forKey: "big") == "reps" ? .reps : nil
-        // Pushed, as in the app, so the system back button is in the picture.
-        NavigationStack {
+        // The finish screens are the root of their own stack, as in the app.
+        switch screen {
+        case "asksets": NavigationStack { AskSetsScreen(keepTraining: {}, finish: {}) }
+        case "askkeep": NavigationStack { AskKeepScreen { _ in } }
+        case "result": NavigationStack { ResultScreen(session: finished) {} }
+        case "record":
+            NavigationStack {
+                RecordScreen(record: LiftRecord(kg: 41.2, gain: 1.2), slug: "incline-dumbbell-press", button: "Rest") {}
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        // The real Home, driven into the finish: `flow` asks about the sets
+        // left, `flowresult` has nothing to ask, `flowdiscard` throws it away.
+        case "flow", "flowresult", "flowdiscard":
+            WatchHomeView().task {
+                try? await Task.sleep(for: .seconds(1))
+                drive(screen, WatchStore.shared)
+            }
+        default: pushed(screen, big: big)
+        }
+    }
+
+    private static func drive(_ screen: String, _ store: WatchStore) {
+        switch screen {
+        case "flowdiscard": store.finish(discard: true)
+        case "flowresult":
+            var body = store.payload
+            body["exercises"] = WatchProtocol.payload(finished)["exercises"]
+            store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+            _ = store.transport.disk.update { $0.removeValue(forKey: "routine") }
+            store.askToFinish()
+        default: store.askToFinish()
+        }
+    }
+
+    // Pushed, as in the app, so the system back button is in the picture.
+    private static func pushed(_ screen: String, big: SetField?) -> some View {
+        let defaults = UserDefaults.standard
+        return NavigationStack {
             Color.black.navigationDestination(isPresented: .constant(true)) {
                 switch screen {
                 case "rest":
                     RestScreen(next: SetPosition(exercise: 0, set: 2),
                                frozen: (defaults.double(forKey: "left"), 90))
                 case "stack": StackScreen()
+                case "heart": HeartScreen(heart: WorkoutLogic.result(WatchProtocol.payload(finished)).heart!)
                 case "options": OptionsScreen(position: SetPosition(exercise: 0, set: 2))
                 case "style": StylePicker(position: SetPosition(exercise: 0, set: 2))
                 case "tools": ToolsPicker(position: SetPosition(exercise: 0, set: 2))

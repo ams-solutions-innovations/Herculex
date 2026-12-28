@@ -4,11 +4,11 @@ import WatchKit
 
 struct StackScreen: View {
     @EnvironmentObject var store: WatchStore
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var health = WorkoutHealth.shared
     @State private var selected: Int?
     @State private var opened: SetPosition?
     @State private var adding = false
-    @State private var finishing = false
     @State private var discarding = false
 
     private var exercises: [WatchJSON] { store.exercises }
@@ -28,7 +28,9 @@ struct StackScreen: View {
             if store.active == nil {
                 VStack(spacing: u(16)) {
                     Text("Workout finished").font(u.title(28))
-                    NavigationLink("Summary") { WatchSummaryView() }
+                    if let summary = store.summary {
+                        NavigationLink("Summary") { ResultScreen(session: summary) { dismiss() } }
+                    }
                 }
             } else {
                 VStack(spacing: u(8)) {
@@ -44,10 +46,6 @@ struct StackScreen: View {
         .navigationTitle(title)
         .navigationDestination(item: $opened) { SetScreen(exercise: $0.exercise, set: $0.set) }
         .navigationDestination(isPresented: $adding) { ExercisePicker(replacing: nil) { adding = false } }
-        .confirmationDialog("Save workout", isPresented: $finishing) {
-            Button("Finish") { store.finish(discard: false) }
-            Button("Finish & save routine") { store.finish(discard: false, saveTemplate: true) }
-        }
         .confirmationDialog("Discard this workout?", isPresented: $discarding) {
             Button("Discard", role: .destructive) { store.finish(discard: true) }
         }
@@ -149,7 +147,7 @@ struct StackScreen: View {
 
     private func buttons(_ u: HxScale) -> some View {
         HStack(spacing: u(10)) {
-            wide(u, "Finish", HxTheme.button) { finishing = true }
+            wide(u, "Finish", HxTheme.button) { store.askToFinish() }
             if !exercises.isEmpty {
                 wide(u, chosen == WorkoutLogic.currentExercise(exercises) ? "Continue" : "Go to it", HxTheme.deepBlue) {
                     opened = SetPosition(exercise: chosen, set: WorkoutLogic.firstOpenSet(sets(chosen)))
@@ -171,6 +169,7 @@ struct StackScreen: View {
     @ViewBuilder private func extras(_ u: HxScale) -> some View {
         NavigationLink("Rest timer") { WatchRestView() }
         NavigationLink("Music") { NowPlayingView().ignoresSafeArea() }
+        Button("Finish & save as routine") { store.askToFinish(saveTemplate: true) }
         Button("Discard workout", role: .destructive) { discarding = true }
     }
 }

@@ -311,4 +311,60 @@ let finished: [WatchJSON] = [["template": ["name": "Squat"], "sets": [["complete
 after = L.swapping(finished, at: 0, for: fresh, newId: ids)
 expect(after.count == 2 && (after[1]["sets"] as? [WatchJSON])?.count == 1)
 
+// The result tiles.
+let done: WatchJSON = ["startedAtEpochMs": 1_000_000, "endedAtEpochMs": 1_000_000 + 52 * 60_000 + 20_000,
+                       "activeEnergyKcal": 398.6,
+                       "exercises": [["template": ["loggingMetric": "weight_reps"], "sets": [
+                           ["weight": 30, "reps": 10, "completed": true],
+                           ["weight": 20, "reps": 10, "completed": true, "isWarmup": true],
+                           ["weight": 30, "reps": 10, "completed": false]]],
+                                     ["template": ["loggingMetric": "time"], "sets": [["weight": 10, "reps": 5, "completed": true]]]],
+                       "heartRate": ["average": 126, "highest": 153, "samples": [[0, 100], [5, 153]]]]
+var result = L.result(WatchProtocol.decode(WatchProtocol.encode(done)))
+expect(result.minutes == 52 && result.kcal == 399)
+expect(result.setsDone == 3 && result.setsAll == 4)
+expect(result.kgLifted == 300, "warm-ups and timed sets lift nothing")
+expect(result.heart?.average == 126 && result.heart?.highest == 153 && result.heart?.samples == [[0, 100], [5, 153]])
+result = L.result([:])
+expect(result.minutes == 0 && result.setsAll == 0 && result.heart == nil, "no heart tiles without heart rate")
+
+// A record needs history: the best the phone knows, never just today.
+let past: WatchJSON = ["bestOneRepMaxKg": 40, "lastWeight": 30, "lastReps": 9]
+expect(L.record(template: [:], set: ["weight": 100, "reps": 5], previous: []) == nil, "never done, no record")
+var record = L.record(template: past, set: ["weight": 36, "reps": 6], previous: [])
+expect(record != nil && abs((record?.kg ?? 0) - 42.5) < 0.6 && abs((record?.gain ?? 0) - 2.5) < 0.6)
+expect(L.record(template: past, set: ["weight": 30, "reps": 10], previous: []) == nil, "under the best")
+expect(L.record(template: past, set: ["weight": 36, "reps": 6, "isWarmup": true], previous: []) == nil)
+expect(L.record(template: past, set: ["weight": 36, "reps": 6], previous: [["weight": 36, "reps": 6, "completed": true]]) == nil, "once only")
+expect(L.record(template: ["bestOneRepMaxKg": 40, "lastWeight": 45, "lastReps": 3], set: ["weight": 36, "reps": 6], previous: []) == nil,
+       "a typed-in best under what was lifted last time")
+expect(L.record(template: ["bestOneRepMaxKg": 40, "loggingMetric": "weight_time"], set: ["weight": 60, "reps": 6], previous: []) == nil)
+
+// What "Keep in routine" lists.
+let rows = L.changeRows(L.Changes(setsLeft: 0, added: ["Overhead press"], swapped: ["Pec deck"], extraSets: ["Incline press": 2, "Cable fly": 1]))
+expect(rows.map(\.badge) == ["+1 set", "+2 sets", "New", "Swap"])
+expect(rows.map(\.name) == ["Cable fly", "Incline press", "Overhead press", "Pec deck"])
+
+// What the finished workout carries to the phone.
+let savedRoutine: WatchJSON = ["routineId": 7, "edits": ["added": [["name": "Press"]]]]
+var closed = L.closing(["exercises": []], now: 5_000, energy: 12, heart: HeartSummary.make([[0, 120]]),
+                       routine: savedRoutine, keepInRoutine: true, notes: ["Set 1: Felt heavy"])
+expect(closed["endedAtEpochMs"] as? Int64 == 5_000 && WatchProtocol.number(closed["activeEnergyKcal"]) == 12)
+expect(closed["keepInRoutine"] as? Bool == true && WatchProtocol.int(closed["routineId"]) == 7)
+expect(RoutineEdits.added(WatchProtocol.json(closed["routineEdits"])).count == 1)
+expect(closed["notes"] as? [String] == ["Set 1: Felt heavy"])
+expect(WatchProtocol.json(closed["heartRate"])["highest"] as? Int == 120)
+closed = L.closing(["exercises": []], now: 5_000, energy: 0, heart: nil, routine: savedRoutine, keepInRoutine: false, notes: [])
+expect(closed["keepInRoutine"] == nil && closed["routineEdits"] == nil && closed["notes"] == nil && closed["heartRate"] == nil)
+closed = L.closing([:], now: 1, energy: 0, heart: nil, routine: [:], keepInRoutine: true, notes: [])
+expect(closed["keepInRoutine"] == nil, "a free workout has no routine to keep")
+
+// The heart graph: highest at the top, lowest a little above the bottom.
+let beats = [[10, 100], [15, 140], [30, 120]]
+expect(HeartSummary.plot(beats).map { $0[0] } == [0, 0.25, 1])
+expect(HeartSummary.plot(beats)[1][1] == 0 && abs(HeartSummary.plot(beats)[0][1] - 40.0 / 48) < 0.001)
+expect(HeartSummary.plot([[3, 90]]) == [[0.5, 0]])
+expect(HeartSummary.plot([]).isEmpty)
+expect(abs(HeartSummary.height(120, in: beats) - 20.0 / 48) < 0.001)
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

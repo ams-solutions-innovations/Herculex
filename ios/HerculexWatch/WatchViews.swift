@@ -17,6 +17,27 @@ struct WatchHomeView: View {
     @EnvironmentObject var store: WatchStore
     @State private var path: [String] = []
     var body: some View {
+        Group {
+            if store.finishing {
+                FinishFlow(keepTraining: {
+                    path = store.active == nil ? [] : ["active", "set"]
+                    store.finishing = false
+                }, done: {
+                    path = []
+                    store.finishing = false
+                })
+            } else {
+                home
+            }
+        }
+        .onChange(of: store.discards) { _, _ in
+            path = []
+            store.finishing = false
+            // After Home is back on screen, so the message is not lost with the flow.
+            DispatchQueue.main.async { store.notice = "Workout discarded" }
+        }
+    }
+    private var home: some View {
         NavigationStack(path: $path) {
             List {
                 Button { store.requestSync() } label: {
@@ -38,13 +59,18 @@ struct WatchHomeView: View {
                 switch route {
                 case "workouts": WatchWorkoutsView()
                 case "active": StackScreen()
+                case "set":
+                    let index = WorkoutLogic.currentExercise(store.exercises)
+                    SetScreen(exercise: index, set: WorkoutLogic.firstOpenSet(
+                        store.exercises.indices.contains(index) ? store.exercises[index]["sets"] as? [WatchJSON] ?? [] : []))
                 case "nutrition": WatchNutritionView()
                 case "fasting": WatchFastingView()
                 case "cns": WatchCnsView()
                 case "volume": WatchVolumeView()
                 case "rambler": WatchRamblerView()
                 case "music": NowPlayingView().ignoresSafeArea()
-                case "summary": WatchSummaryView()
+                case "summary":
+                    if let summary = store.summary { ResultScreen(session: summary) { path = [] } }
                 default: WatchNutritionView()
                 }
             }
@@ -340,22 +366,6 @@ struct WatchNutrientTrendView: View {
                 }.font(.caption)
             }
         }.navigationTitle(nutrient.capitalized)
-    }
-}
-
-struct WatchSummaryView: View {
-    @EnvironmentObject var store: WatchStore
-    var body: some View {
-        let body = store.summary.map(WatchProtocol.payload) ?? [:]
-        let exercises = body["exercises"] as? [WatchJSON] ?? []
-        List {
-            Text(HxWatch.name(WatchProtocol.json(body["template"]))).font(.headline)
-            let seconds = max(0, Int((WatchProtocol.number(body["endedAtEpochMs"]) - WatchProtocol.number(body["startedAtEpochMs"])) / 1000))
-            Text("\(seconds / 60) min · \(HxWatch.value(body, "activeEnergyKcal")) kcal")
-            Text("\(exercises.count) exercises · \(exercises.flatMap { $0["sets"] as? [WatchJSON] ?? [] }.filter { $0["completed"] as? Bool == true }.count) sets")
-            Text(WorkoutHealth.shared.availability).font(.caption2).foregroundStyle(.secondary)
-            Text(store.status).font(.caption2)
-        }.navigationTitle("Summary")
     }
 }
 

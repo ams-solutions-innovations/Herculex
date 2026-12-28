@@ -11,6 +11,11 @@ final class WatchStore: ObservableObject {
     @Published var status = "Waiting for iPhone"
     @Published var cache: WatchJSON = [:]
     @Published var summary: WatchJSON?
+    /// The finish questions are on screen.
+    @Published var finishing = false
+    private(set) var finishSavesTemplate = false
+    /// Goes up when a workout is discarded here, so Home can say so.
+    @Published private(set) var discards = 0
     let transport = WatchTransport.shared
     private let widgets = WatchDiskStore(name: "watch-widgets", shared: true)
     private var retryTimer: Timer?
@@ -119,7 +124,7 @@ final class WatchStore: ObservableObject {
         if kind == "end" {
             let id = args["entity_id"] as? String ?? ""
             guard !id.isEmpty else { return false }
-            if active?["entityId"] as? String == id { finish(discard: false, notifyPhone: true) }
+            if active?["entityId"] as? String == id { finish(discard: false) }
             return rememberTerminal(id)
         }
         if kind == "healthOwnership" {
@@ -320,10 +325,11 @@ final class WatchStore: ObservableObject {
         _ = transport.disk.update { $0["notes"] = ["sessionId": id, "rows": rows] }
         objectWillChange.send()
     }
-    func saveSet(exercise: Int, index: Int, set: WatchJSON, completed: Bool) {
-        guard exercises.indices.contains(exercise) else { return }
+    /// Returns the record this set just made, if it made one.
+    @discardableResult func saveSet(exercise: Int, index: Int, set: WatchJSON, completed: Bool) -> LiftRecord? {
+        guard exercises.indices.contains(exercise) else { return nil }
         let before = exercises[exercise]["sets"] as? [WatchJSON] ?? []
-        guard before.indices.contains(index) else { return }
+        guard before.indices.contains(index) else { return nil }
         let wasCompleted = before[index]["completed"] as? Bool == true
         var edited = WorkoutLogic.stamped(set, wasCompleted: wasCompleted, completed: completed, now: WatchProtocol.now)
         let stamp: WatchJSON = ["revision": revision, "origin": "watch"]
@@ -335,12 +341,11 @@ final class WatchStore: ObservableObject {
         }
         edited["syncVersions"] = versions
         mutateExercises { list in var sets = before; sets[index] = edited; list[exercise]["sets"] = sets }
-        if completed {
-            evaluatePR(exercise: exercise, set: edited, previous: before)
-            WKInterfaceDevice.current().play(.success)
-            // Editing an old set is not a new effort, so it starts no rest.
-            if !wasCompleted { startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise])) }
-        }
+        guard completed else { return nil }
+        WKInterfaceDevice.current().play(.success)
+        // Editing an old set is not a new effort, so it starts no rest.
+        if !wasCompleted { startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise])) }
+        return WorkoutLogic.record(template: template(of: exercise), set: edited, previous: before)
     }
     func removeExercise(_ index: Int) {
         guard exercises.indices.contains(index) else { return }
@@ -370,16 +375,21 @@ final class WatchStore: ObservableObject {
             list[index]["sets"] = sets
         }
     }
-    func finish(discard: Bool, saveTemplate: Bool = false, notifyPhone: Bool = true) {
+    func askToFinish(saveTemplate: Bool = false) {
+        finishSavesTemplate = saveTemplate
+        finishing = true
+    }
+    func finish(discard: Bool, keepInRoutine: Bool = false, saveTemplate: Bool = false) {
         guard let session = active, let id = session["entityId"] as? String else { return }
-        var body = payload
-        body["endedAtEpochMs"] = WatchProtocol.now
-        body["activeEnergyKcal"] = WorkoutHealth.shared.energy
-        if !discard, let heart = WorkoutHealth.shared.summary(id: id) { body["heartRate"] = heart.json }
+        let body = WorkoutLogic.closing(
+            payload, now: WatchProtocol.now, energy: WorkoutHealth.shared.energy,
+            heart: discard ? nil : WorkoutHealth.shared.summary(id: id),
+            routine: discard ? [:] : routine, keepInRoutine: keepInRoutine, notes: discard ? [] : noteLines)
         let final = WatchProtocol.envelope(entity: "active_workout", id: id, revision: revision, payload: body)
         guard send(final, action: discard ? "discarded" : "finished", saveTemplate: saveTemplate, terminal: true) else { return }
         summary = discard ? nil : final
         active = nil
+        if discard { discards += 1 }
         cancelRest()
         WorkoutHealth.shared.finish(id: id, discard: discard)
         projectWidgets()
@@ -506,28 +516,5 @@ final class WatchStore: ObservableObject {
         projected["macros"] = projectedMacros
         _ = widgets.update { $0["cache"] = projected; $0["active"] = active ?? [:]; $0["updatedAt"] = WatchProtocol.now }
         WidgetCenter.shared.reloadAllTimelines()
-    }
-    private func evaluatePR(exercise: Int, set: WatchJSON, previous: [WatchJSON]) {
-        guard set["isWarmup"] as? Bool != true else { return }
-        let template = WatchProtocol.json(exercises[exercise]["template"])
-        let weight = WatchProtocol.number(set["weight"]), reps = WatchProtocol.number(set["reps"])
-        let estimate = WorkoutLogic.oneRepMax
-        let baseline = max(estimate(WatchProtocol.number(template["prevWeight"]), WatchProtocol.number(template["prevReps"])),
-                           previous.filter { $0["completed"] as? Bool == true && $0["isWarmup"] as? Bool != true }.map { estimate(WatchProtocol.number($0["weight"]), WatchProtocol.number($0["reps"])) }.max() ?? 0)
-        if baseline > 0 && estimate(weight, reps) > baseline + 0.4 {
-            notice = "🏆 New 1RM PR · " + (template["name"] as? String ?? "Exercise")
-        } else {
-            let peers = previous.filter { $0["completed"] as? Bool == true && $0["isWarmup"] as? Bool != true }
-            let previousWeight = WatchProtocol.number(template["prevWeight"])
-            let maximumWeight = max(previousWeight, peers.map { WatchProtocol.number($0["weight"]) }.max() ?? 0)
-            let matching = peers.filter { abs(WatchProtocol.number($0["weight"]) - weight) < 0.6 }
-            let templateReps = abs(previousWeight - weight) < 0.6 ? WatchProtocol.number(template["prevReps"]) : 0
-            let maximumReps = max(templateReps, matching.map { WatchProtocol.number($0["reps"]) }.max() ?? 0)
-            if maximumReps > 0 && reps > maximumReps {
-                notice = "🏆 Rep PR · " + (template["name"] as? String ?? "Exercise")
-            } else if maximumWeight > 0 && weight > maximumWeight + 0.4 {
-                notice = "🏆 Weight PR · " + (template["name"] as? String ?? "Exercise")
-            }
-        }
     }
 }

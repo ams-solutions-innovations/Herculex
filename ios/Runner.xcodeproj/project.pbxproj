@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */; };
+		CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */; };
+		2FBF09001B01347B6A2F3743 /* ResultScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */; };
+		091BF4AB8C61C513C8A97D90 /* FinishScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFFBA5AA903B74E3FCE3DBA /* FinishScreens.swift */; };
+		FD5554D6E398045FD0BCA737 /* FinishLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B3C0140E2B7AC4BAB9CB6F /* FinishLogic.swift */; };
 		01DA331899332213C9E09424 /* ExerciseArtwork in Resources */ = {isa = PBXBuildFile; fileRef = E23E6190A5C80453AA477B98 /* ExerciseArtwork */; };
 		FB9306F8C2F0344EEA04B3DA /* MoreDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E4C5DE7E3120EB84393456 /* MoreDetails.swift */; };
 		7786914D3E2222386F6019F7 /* ExercisePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB067E0519A6262CD15B008 /* ExercisePicker.swift */; };
@@ -116,6 +121,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordScreen.swift; path = HerculexWatch/Workout/RecordScreen.swift; sourceTree = SOURCE_ROOT; };
+		C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartScreen.swift; path = HerculexWatch/Workout/HeartScreen.swift; sourceTree = SOURCE_ROOT; };
+		1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ResultScreen.swift; path = HerculexWatch/Workout/ResultScreen.swift; sourceTree = SOURCE_ROOT; };
+		8CFFBA5AA903B74E3FCE3DBA /* FinishScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FinishScreens.swift; path = HerculexWatch/Workout/FinishScreens.swift; sourceTree = SOURCE_ROOT; };
+		C5B3C0140E2B7AC4BAB9CB6F /* FinishLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FinishLogic.swift; path = WatchShared/FinishLogic.swift; sourceTree = SOURCE_ROOT; };
 		E23E6190A5C80453AA477B98 /* ExerciseArtwork */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ExerciseArtwork; path = HerculexWatch/ExerciseArtwork; sourceTree = SOURCE_ROOT; };
 		59E4C5DE7E3120EB84393456 /* MoreDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MoreDetails.swift; path = HerculexWatch/Workout/MoreDetails.swift; sourceTree = SOURCE_ROOT; };
 		1BB067E0519A6262CD15B008 /* ExercisePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ExercisePicker.swift; path = HerculexWatch/Workout/ExercisePicker.swift; sourceTree = SOURCE_ROOT; };
@@ -297,6 +307,10 @@
 				1BB067E0519A6262CD15B008 /* ExercisePicker.swift */,
 				59E4C5DE7E3120EB84393456 /* MoreDetails.swift */,
 				E23E6190A5C80453AA477B98 /* ExerciseArtwork */,
+				8CFFBA5AA903B74E3FCE3DBA /* FinishScreens.swift */,
+				1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */,
+				C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */,
+				26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -356,6 +370,7 @@
 				E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */,
 				6142975607FEE41635D5C27D /* SetLogic.swift */,
 				7D92E2A7F4D92F21537674F5 /* StackLogic.swift */,
+				C5B3C0140E2B7AC4BAB9CB6F /* FinishLogic.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -685,6 +700,11 @@
 				131B2295A23F1B93C6064B4B /* OptionsScreen.swift in Sources */,
 				7786914D3E2222386F6019F7 /* ExercisePicker.swift in Sources */,
 				FB9306F8C2F0344EEA04B3DA /* MoreDetails.swift in Sources */,
+				FD5554D6E398045FD0BCA737 /* FinishLogic.swift in Sources */,
+				091BF4AB8C61C513C8A97D90 /* FinishScreens.swift in Sources */,
+				2FBF09001B01347B6A2F3743 /* ResultScreen.swift in Sources */,
+				CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */,
+				03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

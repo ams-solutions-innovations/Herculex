@@ -17,6 +17,8 @@ struct SetScreen: View {
     @State private var crownApplied = 0
     /// The set the running rest leads to; set while the rest screen is open.
     @State private var resting: SetPosition?
+    /// Shown over everything until it is tapped away.
+    @State private var record: LiftRecord?
 
     init(exercise: Int, set: Int, holdBig: SetField? = nil) {
         _position = State(initialValue: SetPosition(exercise: exercise, set: set))
@@ -61,6 +63,12 @@ struct SetScreen: View {
                 if fields.count > 1 { second(u, fields[1]) }
                 bottom(u)
                 if let field = big { bigValue(u, field) }
+                if let record = record {
+                    RecordScreen(record: record, slug: template["slug"] as? String, button: nextTitle) {
+                        self.record = nil
+                        proceed()
+                    }
+                }
             }
         }
         .focusable()
@@ -70,6 +78,7 @@ struct SetScreen: View {
             let steps = Int(value.rounded()) - crownApplied
             guard steps != 0 else { return }
             crownApplied += steps
+            guard record == nil else { return }
             bump(ringed ?? fields[0], by: steps, fast: false)
         }
         .task(id: bumps) {
@@ -87,7 +96,7 @@ struct SetScreen: View {
         }
         .navigationDestination(item: $resting) { RestScreen(next: $0) }
         // The big value takes over the top, where the two buttons are.
-        .toolbar(big == nil ? .visible : .hidden, for: .navigationBar)
+        .toolbar(big == nil && record == nil ? .visible : .hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink { OptionsScreen(position: position) } label: {
@@ -367,11 +376,28 @@ struct SetScreen: View {
             set["setTypeMetaJson"] = WatchProtocol.encode(meta)
         }
         let wasDone = done
-        store.saveSet(exercise: position.exercise, index: position.set, set: set, completed: true)
+        let made = store.saveSet(exercise: position.exercise, index: position.set, set: set, completed: true)
         overrides = [:]; big = nil
         guard !wasDone else { return }
-        move(by: 1)
-        if let end = store.restEnd, end > Date() { resting = position }
+        if let made = made { record = made } else { proceed() }
+    }
+
+    private var allDone: Bool {
+        let all = store.exercises.flatMap { $0["sets"] as? [WatchJSON] ?? [] }
+        return !all.isEmpty && all.allSatisfy { $0["completed"] as? Bool == true }
+    }
+    private var restRunning: Bool { store.restEnd.map { $0 > Date() } ?? false }
+    private var nextTitle: String { allDone ? "Finish" : restRunning ? "Rest" : "Next" }
+
+    /// After a set: the finish once nothing is left, otherwise the next set.
+    private func proceed() {
+        if allDone {
+            store.cancelRest()
+            store.askToFinish()
+        } else {
+            move(by: 1)
+            if restRunning { resting = position }
+        }
     }
 }
 

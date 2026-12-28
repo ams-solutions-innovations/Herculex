@@ -27,7 +27,10 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
     var isLive: Bool { lastReadingAt.map { Date().timeIntervalSince($0) < 15 } ?? false }
     #if DEBUG
     /// A fresh reading for the demo pictures; see WatchDemo.
-    func showDemo(heartRate: Double) { self.heartRate = heartRate; lastReadingAt = Date().addingTimeInterval(3600) }
+    func showDemo(heartRate: Double) {
+        self.heartRate = heartRate; lastReadingAt = Date().addingTimeInterval(3600)
+        availability = "Saved in Apple Health"
+    }
     #endif
 
     /// Average, highest and graph of workout `id`, or nil without a reading.
@@ -135,6 +138,7 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
         guard workoutId == id, let session = session, let builder = builder else { return }
         guard !finishing else { return }
         finishing = true
+        if !discard { availability = "Saving to Apple Health" }
         if logId == id { writeLog(id) }
         let previous = WatchProtocol.json(WatchProtocol.json(disk.read("healthFinishes"))[id])
         let endMs = previous["endedAt"] as? NSNumber ?? NSNumber(value: WatchProtocol.now)

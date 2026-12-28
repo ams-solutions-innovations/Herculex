@@ -22,6 +22,24 @@ struct HeartSummary: Equatable {
             samples: shortened(readings, to: maxPoints, keeping: highest))
     }
 
+    /// How far down the graph a reading sits: 0 is the highest, 1 is a little
+    /// under the lowest, so the line never lies on the floor.
+    static func height(_ bpm: Double, in samples: [[Int]]) -> Double {
+        let values = samples.filter { $0.count == 2 }.map { Double($0[1]) }
+        guard let high = values.max(), let low = values.min() else { return 0 }
+        return (high - bpm) / (high - low + 8)
+    }
+
+    /// `[across, down]`, both 0 to 1, placed by time.
+    static func plot(_ samples: [[Int]]) -> [[Double]] {
+        let rows = samples.filter { $0.count == 2 }
+        guard let first = rows.first?[0], let last = rows.last?[0] else { return [] }
+        return rows.map { row in
+            let across = last > first ? Double(row[0] - first) / Double(last - first) : 0.5
+            return [across, height(Double(row[1]), in: rows)]
+        }
+    }
+
     /// Averages equal slices; the slice holding the highest reading keeps it.
     private static func shortened(_ readings: [[Int]], to points: Int, keeping highest: Int) -> [[Int]] {
         guard readings.count > points else { return readings }
