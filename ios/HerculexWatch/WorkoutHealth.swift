@@ -25,6 +25,10 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
 
     /// Whether the heart rate on screen is recent enough to be called live.
     var isLive: Bool { lastReadingAt.map { Date().timeIntervalSince($0) < 15 } ?? false }
+    #if DEBUG
+    /// A fresh reading for the demo pictures; see WatchDemo.
+    func showDemo(heartRate: Double) { self.heartRate = heartRate; lastReadingAt = Date().addingTimeInterval(3600) }
+    #endif
 
     /// Average, highest and graph of workout `id`, or nil without a reading.
     /// HealthKit's own numbers win when the live session is still attached.

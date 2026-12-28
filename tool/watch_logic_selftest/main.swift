@@ -137,4 +137,89 @@ for (second, bpm) in [(0, 100), (2, 101), (5, 0), (6, 110), (11, 120), (3, 130),
 expect(log == [[0, 100], [6, 110], [11, 120], [16, 125]], "\(log)")
 expect(HeartLog.append([], second: -4, bpm: 90) == [], "clock moved backwards")
 
+// The set screen.
+expect(L.number(30) == "30" && L.number(7.5) == "7.5" && L.number(32.25) == "32.25" && L.number(102.25) == "102.25" && L.number(0) == "0")
+expect(L.value(90, of: .duration) == "1:30" && L.value(5, of: .duration) == "0:05" && L.value(120, of: .distance) == "120")
+
+expect(L.fields(metric: "weight_reps") == [.weight, .reps])
+expect(L.fields(metric: "reps") == [.reps])
+expect(L.fields(metric: "time_distance") == [.duration, .distance])
+expect(L.fields(metric: "weight_time") == [.weight, .duration])
+expect(L.fields(metric: "time_calories") == [.duration, .calories])
+expect(L.fields(metric: nil) == [.weight, .reps])
+expect(L.fields(metric: "something_new") == [.weight, .reps])
+
+expect(L.bump(.reps, 10, by: 1, fast: true, kind: .stack) == 11, "reps never jump")
+expect(L.bump(.reps, 0, by: -1, fast: false, kind: .stack) == 0)
+expect(L.bump(.weight, 30, by: 1, fast: false, kind: .dumbbell) == 30.25)
+expect(L.bump(.duration, 47, by: 1, fast: false, kind: .plate) == 48)
+expect(L.bump(.duration, 47, by: 1, fast: true, kind: .plate) == 50)
+expect(L.bump(.distance, 100, by: -1, fast: false, kind: .plate) == 95)
+expect(L.bump(.distance, 100, by: 1, fast: true, kind: .plate) == 150)
+
+// A set not done yet starts from the plan, then the set before, then last time.
+let history: WatchJSON = ["lastWeight": 27.5, "lastReps": 9]
+var start = L.startingValues(set: ["weight": 0, "reps": 0, "targetWeightKg": 30, "targetReps": 10], previous: [], template: history)
+expect(WatchProtocol.number(start["weight"]) == 30 && WatchProtocol.number(start["reps"]) == 10)
+start = L.startingValues(set: ["weight": 0, "reps": 0], previous: [["completed": true, "weight": 32.5, "reps": 8], ["completed": false, "weight": 50, "reps": 1]], template: history)
+expect(WatchProtocol.number(start["weight"]) == 32.5 && WatchProtocol.number(start["reps"]) == 8)
+start = L.startingValues(set: ["weight": 0, "reps": 0, "targetWeightKg": NSNull()], previous: [], template: history)
+expect(WatchProtocol.number(start["weight"]) == 27.5 && WatchProtocol.number(start["reps"]) == 9)
+start = L.startingValues(set: ["weight": 0, "reps": 0], previous: [], template: [:])
+expect(WatchProtocol.number(start["weight"]) == 0 && WatchProtocol.number(start["reps"]) == 0, "never done stays empty")
+start = L.startingValues(set: ["completed": true, "weight": 0, "reps": 12, "targetWeightKg": 30], previous: [], template: history)
+expect(WatchProtocol.number(start["weight"]) == 0, "a logged set is shown as logged")
+
+expect(L.lastTime(history, fields: [.weight, .reps]) == "27.5 × 9")
+expect(L.lastTime(["lastReps": 12], fields: [.reps]) == "12 reps")
+expect(L.lastTime(["lastWeight": 0, "lastReps": 12], fields: [.weight, .reps]) == "12 reps")
+expect(L.lastTime([:], fields: [.weight, .reps]) == nil)
+expect(L.lastTime(history, fields: [.duration]) == nil)
+
+// The line above the big number.
+expect(L.loadNote(85, kind: .barbell, last: 80) == "25 + 5 + 2.5 a side")
+expect(L.loadNote(20, kind: .barbell, last: 80) == "Empty bar")
+expect(L.loadNote(85.25, kind: .barbell, last: 80) == "+5.25 on last", "no plates make it")
+expect(L.loadNote(32.25, kind: .dumbbell, last: 30) == "+2.25 on last")
+expect(L.loadNote(30, kind: .dumbbell, last: 30) == "Same as last")
+expect(L.loadNote(27.5, kind: .stack, last: 30) == "-2.5 on last")
+expect(L.loadNote(27.5, kind: .stack, last: nil) == "")
+expect(L.changeNote(11, last: 9) == "+2 on last" && L.changeNote(9, last: nil) == "")
+
+expect(L.stackPin(size: 0) == 0 && L.stackPin(size: 0.0125) == 1, "any weight shows the first plate")
+expect(L.stackPin(size: 0.5) == 5 && L.stackPin(size: 1) == 10)
+
+// Sliding the strip: slowly in fine steps, a flick in equipment steps.
+var drag = L.drag(travel: -12, speed: 60)
+expect(drag.steps == 2 && !drag.fast && drag.used == -11, "\(drag)")
+drag = L.drag(travel: 4, speed: 60)
+expect(drag.steps == 0 && drag.used == 0, "small movements wait")
+drag = L.drag(travel: -30, speed: 400)
+expect(drag.steps == 2 && drag.fast && drag.used == -28, "\(drag)")
+drag = L.drag(travel: 6, speed: -60)
+expect(drag.steps == -1 && drag.used == 5.5, "dragging right goes down")
+
+// Set blocks: previous and next cross into the neighbouring exercise.
+expect(L.neighbour(counts: [3, 2], exercise: 0, set: 1, by: 1)! == SetPosition(exercise: 0, set: 2))
+expect(L.neighbour(counts: [3, 2], exercise: 0, set: 2, by: 1)! == SetPosition(exercise: 1, set: 0))
+expect(L.neighbour(counts: [3, 2], exercise: 1, set: 0, by: -1)! == SetPosition(exercise: 0, set: 2))
+expect(L.neighbour(counts: [3, 0, 2], exercise: 0, set: 2, by: 1)! == SetPosition(exercise: 2, set: 0), "an exercise with no sets is skipped")
+expect(L.neighbour(counts: [3, 2], exercise: 0, set: 0, by: -1) == nil)
+expect(L.neighbour(counts: [3, 2], exercise: 1, set: 1, by: 1) == nil)
+expect(L.blockWindow(count: 4, current: 3) == 0..<4)
+expect(L.blockWindow(count: 12, current: 0) == 0..<5)
+expect(L.blockWindow(count: 12, current: 6) == 4..<9)
+expect(L.blockWindow(count: 12, current: 11) == 7..<12)
+
+// Names fit between the two buttons: at most 15 characters.
+expect(L.shortName("Bench press") == "Bench press")
+expect(L.shortName("Weighted dips") == "Weighted dips")
+expect(L.shortName("Incline dumbbell press") == "Incline press")
+expect(L.shortName("Barbell bench press") == "Bench press")
+expect(L.shortName("Incline Bench Press (Dumbbell)") == "Bench Press")
+expect(L.shortName("Seated cable row") == "Seated row")
+expect(L.shortName("Standing cable crunch") == "Standing crunch")
+expect(L.shortName("Triceps pushdown") == "Pushdown")
+expect(L.shortName("Bulgarian split squat") == "Split squat")
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

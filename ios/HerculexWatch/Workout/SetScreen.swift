@@ -1,0 +1,359 @@
+// Do a set: the weight and reps, drawn large and changed with one thumb.
+import SwiftUI
+import WatchKit
+
+struct SetScreen: View {
+    @EnvironmentObject var store: WatchStore
+    @State private var position: SetPosition
+    /// Only what was changed here; the rest keeps following the stored set.
+    @State private var overrides: [SetField: Double] = [:]
+    /// The value the crown changes.
+    @State private var ringed: SetField?
+    /// The value shown large while it is moving.
+    @State private var big: SetField?
+    @State private var bumps = 0
+    @State private var crown = 0.0
+    @State private var crownApplied = 0
+
+    init(exercise: Int, set: Int, holdBig: SetField? = nil) {
+        _position = State(initialValue: SetPosition(exercise: exercise, set: set))
+        _big = State(initialValue: holdBig)
+    }
+
+    private var exercise: WatchJSON? {
+        store.exercises.indices.contains(position.exercise) ? store.exercises[position.exercise] : nil
+    }
+    private var sets: [WatchJSON] { exercise?["sets"] as? [WatchJSON] ?? [] }
+    private var stored: WatchJSON { sets.indices.contains(position.set) ? sets[position.set] : [:] }
+    private var template: WatchJSON { WatchProtocol.json(exercise?["template"]) }
+    private var kind: LoadKind { LoadKind(equipment: template["equipment"] as? String) }
+    private var fields: [SetField] { WorkoutLogic.fields(metric: template["loggingMetric"] as? String) }
+    private var best: Double { WatchProtocol.number(template["bestOneRepMaxKg"]) }
+    private var done: Bool { stored["completed"] as? Bool == true }
+    private var start: WatchJSON {
+        WorkoutLogic.startingValues(set: stored, previous: Array(sets.prefix(position.set)), template: template)
+    }
+    private func current(_ field: SetField) -> Double {
+        if let changed = overrides[field] { return changed }
+        let source = field == .calories ? WatchProtocol.decode(start["setTypeMetaJson"]) : start
+        return WatchProtocol.number(source[field.key])
+    }
+    private func lastValue(_ field: SetField) -> Double? {
+        let value = WatchProtocol.number(template[field == .weight ? "lastWeight" : field == .reps ? "lastReps" : ""])
+        return value > 0 ? value : nil
+    }
+
+    var body: some View {
+        HxCanvas { u in
+            if exercise == nil {
+                Text("Workout finished").font(u.title(28)).at(u, 0, 190, 368, 60)
+            } else {
+                name(u)
+                blocks(u)
+                hero(u, fields[0])
+                if fields.count > 1 { second(u, fields[1]) }
+                bottom(u)
+                if let field = big { bigValue(u, field) }
+            }
+        }
+        .focusable()
+        .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low,
+                              isContinuous: false, isHapticFeedbackEnabled: false)
+        .onChange(of: crown) { _, value in
+            let steps = Int(value.rounded()) - crownApplied
+            guard steps != 0 else { return }
+            crownApplied += steps
+            bump(ringed ?? fields[0], by: steps, fast: false)
+        }
+        .task(id: bumps) {
+            guard bumps > 0 else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            if !Task.isCancelled { big = nil }
+        }
+        .onChange(of: WatchProtocol.encode(stored)) { _, _ in overrides = [:] }
+        // The big value takes over the top, where the two buttons are.
+        .toolbar(big == nil ? .visible : .hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    WatchSetView(exerciseIndex: position.exercise, setIndex: position.set, initial: merged(), template: template)
+                } label: { Image(systemName: "slider.horizontal.3").foregroundStyle(.white) }
+                .tint(HxTheme.button)
+                .accessibilityLabel("Options")
+            }
+        }
+    }
+
+    // MARK: top
+
+    private func name(_ u: HxScale) -> some View {
+        Text(WorkoutLogic.shortName(template["name"] as? String ?? "Exercise"))
+            .font(u.title(24)).lineLimit(1).minimumScaleFactor(0.92)
+            .at(u, 92, 50 + u.clockShift, 184, 28)
+    }
+
+    @ViewBuilder private func blocks(_ u: HxScale) -> some View {
+        let counts = store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }
+        Rectangle().fill(HxTheme.dim).at(u, 64, 109, 240, 6)
+        turn(u, "chevron.left", "Previous set", counts: counts, by: -1).at(u, 14, 84, 56, 56)
+        HStack(spacing: u(7)) {
+            ForEach(Array(WorkoutLogic.blockWindow(count: sets.count, current: position.set)), id: \.self) { index in
+                let here = index == position.set, logged = sets[index]["completed"] as? Bool == true
+                Button { go(SetPosition(exercise: position.exercise, set: index)) } label: {
+                    Text("\(index + 1)").font(u.title(26))
+                        .foregroundStyle(here ? Color.black : .white)
+                        .frame(maxWidth: u(48)).frame(height: u(here ? 56 : 44))
+                        .background(here ? Color.white : logged ? HxTheme.deepBlue : HxTheme.dim,
+                                    in: RoundedRectangle(cornerRadius: u(13), style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Set \(index + 1)" + (logged ? ", done" : ""))
+            }
+        }
+        .at(u, 78, 84, 212, 56)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 20).onEnded { move(by: $0.translation.width < 0 ? 1 : -1) })
+        turn(u, "chevron.right", "Next set", counts: counts, by: 1).at(u, 298, 84, 56, 56)
+    }
+
+    private func turn(_ u: HxScale, _ symbol: String, _ label: String, counts: [Int], by delta: Int) -> some View {
+        let there = WorkoutLogic.neighbour(counts: counts, exercise: position.exercise, set: position.set, by: delta)
+        return Button { move(by: delta) } label: {
+            Image(systemName: symbol).font(.system(size: u(24), weight: .bold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(HxTheme.button, in: Circle())
+        }
+        .buttonStyle(.plain).opacity(there == nil ? 0.35 : 1).disabled(there == nil)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: values
+
+    /// The first value: number and drawing over a strip with an arrow at each end.
+    @ViewBuilder private func hero(_ u: HxScale, _ field: SetField) -> some View {
+        let value = current(field), text = WorkoutLogic.value(value, of: field)
+        HxCard(u: u, radius: 34, ringed: big == nil && (ringed ?? fields[0]) == field)
+            .at(u, 14, 148, 340, 126)
+            .onTapGesture { ringed = field }
+        // A long number takes room from the drawing.
+        let long = text.count >= 6
+        Group {
+            if field == .weight {
+                WeightShape(kind: kind, colour: WorkoutLogic.colour(kg: value, best: best),
+                            size: WorkoutLogic.size(kg: value, best: best, kind: kind))
+                    .at(u, 32, 156, long ? 92 : 116, 52)
+            } else if field == .reps {
+                RepsShape(reps: Int(value), last: Int(lastValue(.reps) ?? 0)).at(u, 34, 162, 130, 40)
+            }
+        }
+        .allowsHitTesting(false)
+        Text(text)
+            .font(u.title(long ? 44 : text.count == 5 ? 48 : 56)).monospacedDigit().lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .at(u, long ? 126 : 148, 156, long ? 158 : 136, 56, alignment: .trailing)
+            .allowsHitTesting(false)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(delta(field)).font(u.text(22)).foregroundStyle(HxTheme.green).lineLimit(1).minimumScaleFactor(0.8)
+            Text(field == .duration ? "" : field.unit).font(u.text(23))
+        }
+        .at(u, 288, 158, 62, 52, alignment: .leading)
+        .allowsHitTesting(false)
+        strip(u, field).at(u, 14, 216, 340, 56)
+        HxArrow(u: u, symbol: "chevron.left", label: "Less \(field.unit)") { bump(field, by: -1, fast: false) }
+            .at(u, 14, 216, 58, 54)
+        HxArrow(u: u, symbol: "chevron.right", label: "More \(field.unit)") { bump(field, by: 1, fast: false) }
+            .at(u, 296, 216, 58, 54)
+    }
+
+    private func strip(_ u: HxScale, _ field: SetField) -> ValueStrip {
+        let tick: Double, every: Int
+        switch field {
+        case .weight: (tick, every) = (WorkoutLogic.fineStep, 8)
+        case .distance: (tick, every) = (5, 10)
+        case .reps: (tick, every) = (1, 5)
+        case .duration, .calories: (tick, every) = (1, 10)
+        }
+        return ValueStrip(u: u, value: current(field), tick: tick, every: every,
+                          label: { WorkoutLogic.value($0, of: field) },
+                          onBump: { bump(field, by: $0, fast: $1) })
+    }
+
+    private func delta(_ field: SetField) -> String {
+        if field == .weight && template["loadIsAssistance"] as? Bool == true { return "help" }
+        guard let last = lastValue(field), current(field) > last else { return "" }
+        return "+" + WorkoutLogic.number(((current(field) - last) * 100).rounded() / 100)
+    }
+
+    /// The second value: the number you did, its neighbours and two arrows.
+    @ViewBuilder private func second(_ u: HxScale, _ field: SetField) -> some View {
+        let value = current(field)
+        HxCard(u: u, radius: 32, ringed: big == nil && ringed == field)
+            .at(u, 14, 282, 340, 66)
+            .onTapGesture { ringed = field }
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach([-1, 0, 1], id: \.self) { offset in cell(u, field, value: value, offset: offset) }
+        }
+        .at(u, 70, 282, 228, 52)
+        if field == .reps {
+            RepsShape(reps: Int(value), last: Int(lastValue(.reps) ?? 0))
+                .at(u, 100, 334, 168, 9).allowsHitTesting(false)
+        }
+        HxArrow(u: u, symbol: "chevron.left", label: "Less \(field.unit)") { bump(field, by: -1, fast: false) }
+            .at(u, 14, 288, 58, 54)
+        HxArrow(u: u, symbol: "chevron.right", label: "More \(field.unit)") { bump(field, by: 1, fast: false) }
+            .at(u, 296, 288, 58, 54)
+    }
+
+    @ViewBuilder private func cell(_ u: HxScale, _ field: SetField, value: Double, offset: Int) -> some View {
+        let neighbour = offset == 0 ? value : WorkoutLogic.bump(field, value, by: offset, fast: false, kind: kind)
+        let shown = offset == 0 || neighbour != value
+        let text = shown ? WorkoutLogic.value(neighbour, of: field) : ""
+        if offset == 0 {
+            HStack(alignment: .firstTextBaseline, spacing: u(6)) {
+                Text(text).font(u.title(44)).monospacedDigit()
+                Text(field == .duration ? "" : field.unit).font(u.title(23))
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: u(136), height: u(52))
+            .onTapGesture { ringed = field }
+        } else {
+            Button { pick(field, neighbour) } label: {
+                Text(text).font(u.title(30)).monospacedDigit().foregroundStyle(HxTheme.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(width: u(46), height: u(52)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(!shown)
+        }
+    }
+
+    // MARK: bottom and the big value
+
+    @ViewBuilder private func bottom(_ u: HxScale) -> some View {
+        HeartTile(u: u).at(u, 14, 356, 78, 78)
+        Button(action: log) {
+            VStack(spacing: u(1)) {
+                Text(done ? "Save set" : "Log set").font(u.title(30))
+                if let last = WorkoutLogic.lastTime(template, fields: fields) {
+                    Text("Last time \(last)").font(u.text(22)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(HxTheme.primary, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .at(u, 100, 356, 254, 78)
+    }
+
+    @ViewBuilder private func bigValue(_ u: HxScale, _ field: SetField) -> some View {
+        let value = current(field), text = WorkoutLogic.value(value, of: field)
+        let weight = field == .weight
+        let height: CGFloat = field == fields[0] ? 214 : 282
+        let note = weight ? WorkoutLogic.loadNote(value, kind: kind, last: lastValue(.weight))
+            : WorkoutLogic.changeNote(value, last: lastValue(field))
+        Color.black.at(u, 0, 0, 368, height)
+        UnevenRoundedRectangle(topLeadingRadius: u(40), bottomLeadingRadius: u(height == 214 ? 0 : 40),
+                               bottomTrailingRadius: u(height == 214 ? 0 : 40), topTrailingRadius: u(40), style: .continuous)
+            .fill(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: HxTheme.hex(0x0F2747), location: 0.4),
+                                         .init(color: HxTheme.tile, location: 1)], startPoint: .top, endPoint: .bottom))
+            .at(u, 14, 0, 340, height)
+        // The system clock stays in the middle, so the note sits under it.
+        Text(note).font(u.text(24))
+            .foregroundStyle(note.hasPrefix("+") ? HxTheme.green : HxTheme.secondary)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .at(u, 24, 46 + u.clockShift, 320, 30)
+        HStack(alignment: .firstTextBaseline, spacing: u(8)) {
+            Text(text).font(u.title(text.count >= 6 ? 72 : text.count == 5 ? 80 : 86)).monospacedDigit()
+            if field != .duration { Text(field.unit).font(u.title(29)).foregroundStyle(HxTheme.secondary) }
+        }
+        .lineLimit(1)
+        .at(u, 14, 72 + u.clockShift, 340, 76)
+        if weight {
+            WeightShape(kind: kind, colour: WorkoutLogic.colour(kg: value, best: best),
+                        size: WorkoutLogic.size(kg: value, best: best, kind: kind))
+                .at(u, 34, 148 + u.clockShift, 300, 62 - u.clockShift)
+        } else if field == .reps {
+            RepsShape(reps: Int(value), last: Int(lastValue(.reps) ?? 0))
+                .at(u, 44, 152 + u.clockShift, 280, height == 214 ? 56 - u.clockShift : 108)
+        }
+    }
+
+    // MARK: actions
+
+    private func bump(_ field: SetField, by steps: Int, fast: Bool) {
+        let value = current(field)
+        let next = WorkoutLogic.bump(field, value, by: steps, fast: fast, kind: kind)
+        ringed = field
+        guard next != value else { return }
+        pick(field, next)
+    }
+
+    private func pick(_ field: SetField, _ value: Double) {
+        ringed = field
+        overrides[field] = value
+        big = field
+        bumps += 1
+        WKInterfaceDevice.current().play(.click)
+    }
+
+    private func go(_ next: SetPosition) {
+        position = next
+        overrides = [:]; ringed = nil; big = nil
+    }
+
+    private func move(by delta: Int) {
+        let counts = store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).count }
+        if let next = WorkoutLogic.neighbour(counts: counts, exercise: position.exercise, set: position.set, by: delta) {
+            go(next)
+        }
+    }
+
+    /// The stored set with what was changed here.
+    private func merged() -> WatchJSON {
+        var set = start
+        var meta = WatchProtocol.decode(set["setTypeMetaJson"])
+        let hadMeta = !meta.isEmpty
+        for (field, value) in overrides {
+            switch field {
+            case .calories: meta["calories"] = value
+            case .reps: set[field.key] = Int(value)
+            case .weight, .duration, .distance: set[field.key] = value
+            }
+        }
+        if hadMeta || overrides[.calories] != nil { set["setTypeMetaJson"] = WatchProtocol.encode(meta) }
+        return set
+    }
+
+    private func log() {
+        var set = merged()
+        // A running exercise timer stops with the set.
+        var meta = WatchProtocol.decode(set["setTypeMetaJson"])
+        if let started = meta["watchTimerStartedAtEpochMs"] as? NSNumber {
+            let elapsed = max(0, (Double(WatchProtocol.now) - started.doubleValue) / 1000).rounded()
+            set["durationSeconds"] = WatchProtocol.number(set["durationSeconds"]) + elapsed
+            meta.removeValue(forKey: "watchTimerStartedAtEpochMs")
+            set["setTypeMetaJson"] = WatchProtocol.encode(meta)
+        }
+        let wasDone = done
+        store.saveSet(exercise: position.exercise, index: position.set, set: set, completed: true)
+        overrides = [:]; big = nil
+        if !wasDone { move(by: 1) }
+    }
+}
+
+/// Live heart rate; a dash when no reading is fresh.
+struct HeartTile: View {
+    let u: HxScale
+    @ObservedObject private var health = WorkoutHealth.shared
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            VStack(spacing: u(4)) {
+                Image(systemName: "heart.fill").font(.system(size: u(24))).foregroundStyle(HxTheme.red)
+                Text(health.isLive && health.heartRate > 0 ? "\(Int(health.heartRate))" : "—")
+                    .font(u.title(27)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(width: u(78), height: u(78))
+            .background(HxTheme.heartTile, in: Circle())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Heart rate")
+    }
+}

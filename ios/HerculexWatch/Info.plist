@@ -9,6 +9,7 @@
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>WKApplication</key><true/>
+    <key>UIAppFonts</key><array><string>Manrope-Variable.ttf</string><string>SpaceGrotesk-Variable.ttf</string></array>
     <key>WKCompanionAppBundleIdentifier</key><string>com.ams.herculex</string>
     <key>WKRunsIndependentlyOfCompanionApp</key><false/>
     <key>NSHealthShareUsageDescription</key><string>Read heart rate and active energy during your Herculex workout.</string>

@@ -179,7 +179,7 @@ struct WatchExerciseView: View {
                 ExerciseArtworkView(slug: template["slug"] as? String)
                 Text(HxWatch.name(template)).font(.headline)
                 ForEach(Array((exercise["sets"] as? [WatchJSON] ?? []).enumerated()), id: \.offset) { setIndex, set in
-                    NavigationLink { WatchSetView(exerciseIndex: index, setIndex: setIndex, initial: set, template: template) } label: {
+                    NavigationLink { SetScreen(exercise: index, set: setIndex) } label: {
                         HStack {
                             Image(systemName: set["completed"] as? Bool == true ? "checkmark.circle.fill" : "circle").foregroundStyle(HxWatch.cyan)
                             VStack(alignment: .leading) {

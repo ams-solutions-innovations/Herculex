@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */; };
+		498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */; };
+		AF57D109F8FDCC99F25D7E28 /* WatchDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */; };
+		76A62CFA2DB44B7185227DA4 /* ValueStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D0E94AFFB6561FFBE81FFF /* ValueStrip.swift */; };
+		C9ADBC7AD1143ACF3AAEBD41 /* SetScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED671FCE7E655AFAC78B744 /* SetScreen.swift */; };
+		0967FF7EF46F407A77281EED /* WeightShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5F8DA87D975673BE97BC6A /* WeightShape.swift */; };
+		2C15AFD4CB0B88BDE9EAE45C /* HxParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B936B6A36D8CEDC3FBA1441E /* HxParts.swift */; };
+		490A3BDD56B025C634A18E9C /* HxTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8499466E4E3A2DA24E0CDC4B /* HxTheme.swift */; };
+		837E84C3349147DE62CE42E1 /* SetLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6142975607FEE41635D5C27D /* SetLogic.swift */; };
 		207329BF2D0714310E91CC3B /* HeartSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */; };
 		B67C8E2DCDED4F5D1075151F /* WorkoutLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */; };
 		13D44ABB025E8F3476A56254 /* HerculexWatchWidgets.appex in Embed Watch Widgets */ = {isa = PBXBuildFile; fileRef = D9F1E1EDA5680EEE874092F7 /* HerculexWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -100,6 +109,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = SpaceGrotesk-Variable.ttf; path = HerculexWatch/Fonts/SpaceGrotesk-Variable.ttf; sourceTree = SOURCE_ROOT; };
+		8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Manrope-Variable.ttf; path = HerculexWatch/Fonts/Manrope-Variable.ttf; sourceTree = SOURCE_ROOT; };
+		B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchDemo.swift; path = HerculexWatch/WatchDemo.swift; sourceTree = SOURCE_ROOT; };
+		07D0E94AFFB6561FFBE81FFF /* ValueStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ValueStrip.swift; path = HerculexWatch/Workout/ValueStrip.swift; sourceTree = SOURCE_ROOT; };
+		9ED671FCE7E655AFAC78B744 /* SetScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetScreen.swift; path = HerculexWatch/Workout/SetScreen.swift; sourceTree = SOURCE_ROOT; };
+		0B5F8DA87D975673BE97BC6A /* WeightShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WeightShape.swift; path = HerculexWatch/Design/WeightShape.swift; sourceTree = SOURCE_ROOT; };
+		B936B6A36D8CEDC3FBA1441E /* HxParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HxParts.swift; path = HerculexWatch/Design/HxParts.swift; sourceTree = SOURCE_ROOT; };
+		8499466E4E3A2DA24E0CDC4B /* HxTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HxTheme.swift; path = HerculexWatch/Design/HxTheme.swift; sourceTree = SOURCE_ROOT; };
+		6142975607FEE41635D5C27D /* SetLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetLogic.swift; path = WatchShared/SetLogic.swift; sourceTree = SOURCE_ROOT; };
 		E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartSummary.swift; path = WatchShared/HeartSummary.swift; sourceTree = SOURCE_ROOT; };
 		7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorkoutLogic.swift; path = WatchShared/WorkoutLogic.swift; sourceTree = SOURCE_ROOT; };
 		05A808F356FDF8516B63919C /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
@@ -251,6 +269,14 @@
 				0AB218257D530F4D649687DD /* fasting_stages.json */,
 				254DF6E0F2F3924FD6966509 /* Info.plist */,
 				DC5ADFD7C429FAFB59B2793C /* HerculexWatch.entitlements */,
+				8499466E4E3A2DA24E0CDC4B /* HxTheme.swift */,
+				B936B6A36D8CEDC3FBA1441E /* HxParts.swift */,
+				0B5F8DA87D975673BE97BC6A /* WeightShape.swift */,
+				9ED671FCE7E655AFAC78B744 /* SetScreen.swift */,
+				07D0E94AFFB6561FFBE81FFF /* ValueStrip.swift */,
+				B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */,
+				8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */,
+				AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -308,6 +334,7 @@
 				556EB6131D66311C70D9A7A2 /* Watch.xcconfig */,
 				7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */,
 				E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */,
+				6142975607FEE41635D5C27D /* SetLogic.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -465,6 +492,8 @@
 			files = (
 				BE9F01DC66FECCE50E024E45 /* Assets.xcassets in Resources */,
 				6B083EB5ED82D08F4CD73B0A /* fasting_stages.json in Resources */,
+				498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */,
+				5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -621,6 +650,13 @@
 				F7F0D05FBAC238F77DDE99C8 /* WatchTransport.swift in Sources */,
 				B67C8E2DCDED4F5D1075151F /* WorkoutLogic.swift in Sources */,
 				207329BF2D0714310E91CC3B /* HeartSummary.swift in Sources */,
+				837E84C3349147DE62CE42E1 /* SetLogic.swift in Sources */,
+				490A3BDD56B025C634A18E9C /* HxTheme.swift in Sources */,
+				2C15AFD4CB0B88BDE9EAE45C /* HxParts.swift in Sources */,
+				0967FF7EF46F407A77281EED /* WeightShape.swift in Sources */,
+				C9ADBC7AD1143ACF3AAEBD41 /* SetScreen.swift in Sources */,
+				76A62CFA2DB44B7185227DA4 /* ValueStrip.swift in Sources */,
+				AF57D109F8FDCC99F25D7E28 /* WatchDemo.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

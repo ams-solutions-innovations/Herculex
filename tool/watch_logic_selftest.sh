@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 out="$(mktemp -d)/watch_logic_selftest"
 xcrun swiftc -O ios/WatchShared/WatchProtocol.swift ios/WatchShared/WorkoutLogic.swift \
-  ios/WatchShared/HeartSummary.swift tool/watch_logic_selftest/main.swift -o "$out"
+  ios/WatchShared/HeartSummary.swift ios/WatchShared/SetLogic.swift tool/watch_logic_selftest/main.swift -o "$out"
 "$out"
