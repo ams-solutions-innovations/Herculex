@@ -228,6 +228,24 @@ expect(L.restSeconds(["template": ["restSeconds": 60]]) == 60)
 expect(L.restSeconds(["template": [:]]) == 90)
 expect(L.restSeconds(["template": ["restSeconds": 0]]) == 0, "rest switched off stays off")
 
+// -15 and +15 move the end of a running rest; taking more than is left ends it.
+do {
+    let running: WatchJSON = ["endsAtEpochMs": Int64(100_000), "totalSeconds": 90, "alert": true]
+    func end(_ rest: WatchJSON?) -> Double { WatchProtocol.number(rest?["endsAtEpochMs"]) }
+    func total(_ rest: WatchJSON?) -> Int { WatchProtocol.int(rest?["totalSeconds"]) }
+    let less = L.adjustedRest(running, by: -15, now: 40_000)
+    expect(end(less) == 85_000 && total(less) == 75, "15 seconds less")
+    expect(less?["alert"] as? Bool == true, "the rest keeps its alert")
+    let more = L.adjustedRest(running, by: 15, now: 40_000)
+    expect(end(more) == 115_000 && total(more) == 105, "15 seconds more")
+    expect(L.adjustedRest(running, by: -15, now: 85_000) == nil, "nothing left: the rest is over")
+    expect(L.adjustedRest(running, by: -15, now: 90_000) == nil)
+    expect(L.adjustedRest(running, by: 15, now: 200_000) == nil, "a finished rest is not restarted")
+    expect(L.adjustedRest([:], by: 15, now: 0) == nil)
+    let odd: WatchJSON = ["endsAtEpochMs": Int64(100_000), "totalSeconds": 10]
+    expect(total(L.adjustedRest(odd, by: -15, now: 40_000)) == 45, "the ring never counts less than is left")
+}
+
 // Editing a logged set keeps its time; only a new one is stamped.
 var stamp = L.stamped(["weight": 30], wasCompleted: false, completed: true, now: 1000)
 expect(stamp["completed"] as? Bool == true && WatchProtocol.number(stamp["completedAtEpochMs"]) == 1000)

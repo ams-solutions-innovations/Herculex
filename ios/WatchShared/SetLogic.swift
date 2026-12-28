@@ -218,6 +218,19 @@ extension WorkoutLogic {
         return 90
     }
 
+    /// A running rest with its end moved by `seconds`, either way. Nil when
+    /// nothing would be left of it, or none is running.
+    static func adjustedRest(_ rest: WatchJSON, by seconds: Int, now: Int64) -> WatchJSON? {
+        let old = Int64(WatchProtocol.number(rest["endsAtEpochMs"]))
+        let end = old + Int64(seconds) * 1000
+        guard old > now, end > now else { return nil }
+        var out = rest
+        out["endsAtEpochMs"] = end
+        // What has passed stays passed, so the ring does not jump back.
+        out["totalSeconds"] = max(WatchProtocol.int(rest["totalSeconds"]) + seconds, Int((end - now + 999) / 1000))
+        return out
+    }
+
     /// Marks a set done or not; a set that was already done keeps its time.
     static func stamped(_ set: WatchJSON, wasCompleted: Bool, completed: Bool, now: Int64) -> WatchJSON {
         var out = set

@@ -450,12 +450,15 @@ final class WatchStore: ObservableObject {
         _ = scheduleRest(["endsAtEpochMs": WatchProtocol.now + Int64(seconds * 1000), "totalSeconds": seconds, "alert": true])
     }
     var restTotal: Double { WatchProtocol.number(WatchProtocol.json(transport.disk.read("rest"))["totalSeconds"]) }
-    func extendRest(_ seconds: Int) {
-        var rest = WatchProtocol.json(transport.disk.read("rest"))
+    /// The rest screen's -15 and +15. Taking more than is left ends the rest.
+    func adjustRest(_ seconds: Int) {
         guard let end = restEnd, end > Date() else { return }
-        rest["endsAtEpochMs"] = Int64(WatchProtocol.number(rest["endsAtEpochMs"])) + Int64(seconds * 1000)
-        rest["totalSeconds"] = WatchProtocol.int(rest["totalSeconds"]) + seconds
-        _ = scheduleRest(rest)
+        let rest = WatchProtocol.json(transport.disk.read("rest"))
+        if let moved = WorkoutLogic.adjustedRest(rest, by: seconds, now: WatchProtocol.now) {
+            _ = scheduleRest(moved)
+        } else {
+            cancelRest()
+        }
     }
     /// Taps on 3, 2, 1 and a stronger one at 0. The workout session keeps the
     /// app running, so these land with the wrist down too.
