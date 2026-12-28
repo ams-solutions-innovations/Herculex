@@ -125,7 +125,7 @@ type GeminiRequest = {
 type ValidImage = { mimeType: string; data: string };
 
 const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
-const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
+const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen";
 
 /// Model, na katerega se zatecemo, ko primarni vrne 429 (kvota) ali 503
 /// (preobremenjen). Razlika med "AI ne dela" in "AI je malo slabsi".
@@ -1632,9 +1632,12 @@ export async function generate({
           ? { system_instruction: buildSystemInstruction(systemInstruction) }
           : {}),
         generationConfig: {
-          temperature,
-          // `low` is accepted by both default models; `minimal` is not.
-          ...(model.startsWith("gemini-3")
+          // Gemini 4 ignores sampling settings, rejects out-of-range ones and
+          // Google asks for them to be left out.
+          ...(model.startsWith("gemini-4") ? {} : { temperature }),
+          // `low` is accepted by both default models; `minimal` is not. Left
+          // out, Gemini 4 would think at `high`.
+          ...(/^gemini-[34]/.test(model)
             ? { thinkingConfig: { thinkingLevel: "low" } }
             : {}),
           ...(responseMimeType
