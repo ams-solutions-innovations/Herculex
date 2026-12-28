@@ -64,6 +64,17 @@ enum WatchDemo {
                                    "exercises": [WatchJSON]()]
             store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
         }
+        // `-many 10`: a long routine with a long name, one set done.
+        let many = UserDefaults.standard.integer(forKey: "many")
+        if many > 0, screen != "face" {
+            let lifts = (0..<many).map { index in
+                exercise(index == 0 ? "Clean" : "Lift \(index + 1)", "dumbbell", sets: [3, 3, 2, 4][index % 4],
+                         kg: 16, reps: 5, last: (16, 5), best: 24, done: index == 0 ? 1 : 0)
+            }
+            let body: WatchJSON = ["template": ["name": "NIMAŠ ČASA | 8 MIN | Kettlebell", "routineId": 1],
+                                   "startedAtEpochMs": WatchProtocol.now - 80_000, "exercises": lifts]
+            store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+        }
         // `-long 1`: over an hour in, 20 of 24 sets done.
         if UserDefaults.standard.bool(forKey: "long") {
             let body: WatchJSON = ["template": template, "startedAtEpochMs": WatchProtocol.now - 3_723_000,
