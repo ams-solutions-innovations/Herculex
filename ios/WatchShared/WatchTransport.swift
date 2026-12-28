@@ -77,7 +77,9 @@ final class WatchTransport: NSObject, WCSessionDelegate {
             var latest = state["latestSnapshots"] as? WatchJSON ?? [:]
             latest[kind] = payload; state["latestSnapshots"] = latest
         }) else { return }
-        if file || WatchProtocol.encode(payload).utf8.count > 48_000 {
+        // A newer kind is small and never queued: see WatchWire.
+        let queueable = WatchWire.firstKinds.contains(kind)
+        if queueable && (file || WatchProtocol.encode(payload).utf8.count > 48_000) {
             // Retain file payloads in our outbox too: a failed WC file transfer
             // is retried after activation/reconnection rather than forgotten.
             _ = enqueue(kind: kind, payload: payload, asFile: true, replacing: true)
@@ -85,16 +87,16 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         }
         var candidate = context
         candidate[kind] = payload
-        if WatchProtocol.encode(["snapshots_json": WatchProtocol.encode(candidate)]).utf8.count > 48_000 {
+        if queueable && WatchProtocol.encode(WatchWire.message(candidate)).utf8.count > 48_000 {
             _ = enqueue(kind: kind, payload: payload, asFile: true, replacing: true)
             return
         }
         context[kind] = payload
         _ = disk.update { $0["context"] = context }
         if session.activationState == .activated {
-            try? session.updateApplicationContext(["snapshots_json": WatchProtocol.encode(context)])
+            try? session.updateApplicationContext(WatchWire.message(context))
             if session.isReachable {
-                session.sendMessage(["snapshots_json": WatchProtocol.encode([kind: payload])], replyHandler: nil, errorHandler: { _ in })
+                session.sendMessage(WatchWire.message([kind: payload]), replyHandler: nil, errorHandler: { _ in })
             }
         }
     }
@@ -126,7 +128,7 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     func flush() {
         guard session?.activationState == .activated else { return }
         for packet in disk.read("outbox") as? [WatchJSON] ?? [] { transmit(packet) }
-        if !context.isEmpty { try? session?.updateApplicationContext(["snapshots_json": WatchProtocol.encode(context)]) }
+        if !context.isEmpty { try? session?.updateApplicationContext(WatchWire.message(context)) }
         drain()
         onStatus?()
     }
@@ -171,8 +173,7 @@ final class WatchTransport: NSObject, WCSessionDelegate {
             onStatus?()
             return
         }
-        if let json = packet["snapshots_json"] as? String {
-            let snapshots = WatchProtocol.decode(json)
+        if let snapshots = WatchWire.snapshots(packet) {
             for key in snapshots.keys.sorted() {
                 receive(["id": "snapshot-" + key + "-" + WatchProtocol.digest(snapshots[key]!),
                          "kind": key, "payload": snapshots[key]!])
@@ -217,7 +218,20 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         session.transferUserInfo(["ack": id])
     }
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        DispatchQueue.main.async { self.flush() }
+        DispatchQueue.main.async {
+            if activationState == .activated { self.removeStrayCopies() }
+            self.flush()
+        }
+    }
+    /// Older builds left the copy of a file transfer behind when it was cancelled or failed.
+    private func removeStrayCopies() {
+        guard let session = session else { return }
+        let folder = FileManager.default.temporaryDirectory
+        let sending = Set(session.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in WatchWire.strays(files, sending: sending) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
     }
     func sessionReachabilityDidChange(_ session: WCSession) { DispatchQueue.main.async { self.flush() } }
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { DispatchQueue.main.async { self.receive(message) } }
@@ -242,7 +256,12 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         DispatchQueue.main.async { self.receive(packet) }
     }
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
-        if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
+        // Also after a failure or a cancel: a retry writes the copy again from
+        // the outbox. A newer transfer of the same packet keeps the file.
+        let url = fileTransfer.file.fileURL
+        if !session.outstandingFileTransfers.contains(where: { $0 !== fileTransfer && $0.file.fileURL == url }) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
     #if os(iOS)
     func sessionDidBecomeInactive(_ session: WCSession) {}

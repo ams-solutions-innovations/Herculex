@@ -126,6 +126,15 @@ enum LayoutLogic {
         return !local.isEmpty && (phone.isEmpty || mine.updatedAt > theirs.updatedAt) ? mine : theirs
     }
 
+    /// The arrangement made here that the phone should still hear about. Only
+    /// once the phone has sent a layout of its own: an older iPhone app cannot
+    /// read the message, and it would hold up every message behind it.
+    static func unheard(phone: WatchJSON, local: WatchJSON) -> WatchLayout? {
+        guard !phone.isEmpty, !local.isEmpty else { return nil }
+        let mine = WatchLayout(local)
+        return mine.updatedAt > WatchLayout(phone).updatedAt ? mine : nil
+    }
+
     /// The screens reached from a Home tile that Home does not show now: the
     /// second page offers them instead, so nothing becomes unreachable.
     static func offHome(_ layout: WatchLayout) -> [HomeTile] {

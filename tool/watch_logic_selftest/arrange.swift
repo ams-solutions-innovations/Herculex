@@ -127,4 +127,16 @@ func arrangeChecks() {
     expect(L.choices(phone: listed) == [ColourChoice(id: "phone", name: "Same as phone", swatch: 200),
                                         ColourChoice(id: "pinky", name: "Pinky", swatch: 300)])
     expect(L.choices(phone: [:]).isEmpty)
+
+    // The phone is told of an arrangement made here only once it has sent one
+    // itself: an older iPhone app cannot read the message, and it would hold up
+    // every message behind it, workouts included.
+    var made = WatchLayout()
+    made.toggle("food")
+    made.stamp(now: 100)
+    expect(L.unheard(phone: [:], local: made.json) == nil, "no layout from the phone yet")
+    expect(L.unheard(phone: message(50), local: made.json) == made, "the phone is behind")
+    expect(L.unheard(phone: message(100), local: made.json) == nil, "the phone has it")
+    expect(L.unheard(phone: message(200), local: made.json) == nil, "the phone's is newer")
+    expect(L.unheard(phone: message(50), local: [:]) == nil, "nothing made here")
 }

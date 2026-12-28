@@ -99,7 +99,13 @@ final class WatchStore: ObservableObject {
             return
         }
         applyLayout()
-        command("layoutCommand", values: ["layout_json": WatchProtocol.encode(next.json)], quiet: true, replacing: true)
+        tellPhoneLayout()
+    }
+    /// The phone's copy is behind: after a change here, or one it never got.
+    private func tellPhoneLayout() {
+        guard let mine = LayoutLogic.unheard(phone: LayoutLogic.message(WatchProtocol.json(cache["layout"])),
+                                             local: WatchProtocol.json(transport.disk.read("layoutLocal"))) else { return }
+        command("layoutCommand", values: ["layout_json": WatchProtocol.encode(mine.json)], quiet: true, replacing: true)
     }
     func isToday(_ item: WatchJSON) -> Bool {
         item["scheduledToday"] as? Bool == true && item["scheduledDate"] as? String == WatchProtocol.day()
@@ -178,7 +184,7 @@ final class WatchStore: ObservableObject {
         } else { next[kind] = args }
         guard transport.disk.update({ $0["cache"] = next }) else { return false }
         cache = next
-        if kind == "layout" { applyLayout() }
+        if kind == "layout" { applyLayout(); tellPhoneLayout() }
         projectWidgets()
         return true
     }

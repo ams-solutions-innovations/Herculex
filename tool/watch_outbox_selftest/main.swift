@@ -84,4 +84,20 @@ for id in ["m", "q", "f"] {
 check(!WatchOutbox.acknowledging("w", in: waiting).changesTotals, "a workout message is not food")
 check(!WatchOutbox.acknowledging("gone", in: waiting).changesTotals, "an unknown ack changes nothing")
 
+// 10. A kind the first watch app does not know travels beside the others. Inside
+// "snapshots_json" it would sit at the head of that app's queue and hold up
+// everything behind it.
+let wire = WatchWire.message(["macros": ["kcal": 1], "layout": ["layout_json": "{}"]])
+check(Array(WatchProtocol.decode(wire["snapshots_json"]).keys) == ["macros"], "an old watch sees only kinds it knows")
+let read = WatchWire.snapshots(wire) ?? [:]
+check(read.keys.sorted() == ["layout", "macros"], "a new watch reads both: \(read.keys.sorted())")
+check(WatchProtocol.json(read["layout"])["layout_json"] as? String == "{}", "the newer kind arrives whole")
+check(WatchProtocol.int(WatchProtocol.json(read["macros"])["kcal"]) == 1, "and so does a known one")
+check(WatchProtocol.decode(WatchWire.message(["layout": [:]])["snapshots_json"]).isEmpty, "a newer kind alone leaves nothing inside")
+check(WatchWire.snapshots(["ack": "x"]) == nil, "an acknowledgement carries no snapshots")
+
+// 11. Copies written for a file transfer are removed once nothing is sending them.
+let tmp = ["hx-a.json", "hx-b.json", "other.json", "hx-c.txt"]
+check(WatchWire.strays(tmp, sending: ["hx-b.json"]) == ["hx-a.json"], "only our own unsent copies: \(WatchWire.strays(tmp, sending: ["hx-b.json"]))")
+
 if failures == 0 { print("watch outbox self-test: all passed") } else { print("\(failures) failure(s)"); exit(1) }
