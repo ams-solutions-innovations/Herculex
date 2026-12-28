@@ -20,6 +20,17 @@ final class WatchStore: ObservableObject {
     }
     var payload: WatchJSON { active.map(WatchProtocol.payload) ?? [:] }
     var exercises: [WatchJSON] { payload["exercises"] as? [WatchJSON] ?? [] }
+    /// The routine the active workout was started from, and what the watch
+    /// changed in it. Empty for free workouts and for ones started on the phone.
+    var routine: WatchJSON {
+        let saved = WatchProtocol.json(transport.disk.read("routine"))
+        guard let id = active?["entityId"] as? String, saved["sessionId"] as? String == id else { return [:] }
+        return saved
+    }
+    var routineId: String? { (routine["routineId"] as? NSNumber)?.stringValue ?? routine["routineId"] as? String }
+    var changes: WorkoutLogic.Changes {
+        WorkoutLogic.changes(payload: payload, edits: WatchProtocol.json(routine["edits"]))
+    }
     var macros: WatchJSON { WatchProtocol.json(cache["macros"]) }
     func macroValue(_ key: String) -> Double {
         var total = macros["day"] as? String == WatchProtocol.day() ? WatchProtocol.number(macros[key]) : 0
@@ -209,6 +220,10 @@ final class WatchStore: ObservableObject {
         let envelope = WatchProtocol.envelope(entity: "active_workout", id: id, revision: revision, payload: body)
         guard send(envelope, action: "updated") else { return }
         active = envelope
+        if let routineId = template["routineId"] {
+            _ = transport.disk.update { $0["routine"] = ["sessionId": id, "routineId": routineId,
+                                                          "name": template["name"] ?? "", "edits": [:]] }
+        }
         WorkoutHealth.shared.start(id: id, start: Date())
         projectWidgets()
     }
@@ -256,7 +271,21 @@ final class WatchStore: ObservableObject {
         var body = payload; var list = exercises
         change(&list); body["exercises"] = list; commit(body)
     }
+    private func editRoutine(_ change: (WatchJSON) -> WatchJSON) {
+        var saved = routine
+        guard !saved.isEmpty else { return }
+        saved["edits"] = change(WatchProtocol.json(saved["edits"]))
+        _ = transport.disk.update { $0["routine"] = saved }
+        objectWillChange.send()
+    }
+    private func template(of index: Int) -> WatchJSON { WatchProtocol.json(exercises[index]["template"]) }
     func addExercise(_ template: WatchJSON, replacing: Int? = nil) {
+        if let index = replacing, exercises.indices.contains(index) {
+            let old = self.template(of: index)
+            editRoutine { RoutineEdits.swapped($0, from: old, to: template) }
+        } else {
+            editRoutine { RoutineEdits.added($0, template) }
+        }
         mutateExercises { list in
             if let index = replacing, list.indices.contains(index) { list[index] = makeExercise(template) }
             else { list.append(makeExercise(template)) }
@@ -284,7 +313,26 @@ final class WatchStore: ObservableObject {
             WKInterfaceDevice.current().play(.success)
         }
     }
+    func removeExercise(_ index: Int) {
+        guard exercises.indices.contains(index) else { return }
+        let old = template(of: index)
+        editRoutine { RoutineEdits.removed($0, old) }
+        mutateExercises { $0.remove(at: index) }
+    }
+    func removeSet(exercise: Int, index: Int) {
+        guard exercises.indices.contains(exercise) else { return }
+        let old = template(of: exercise)
+        editRoutine { RoutineEdits.setRemoved($0, old) }
+        mutateExercises { list in
+            var sets = list[exercise]["sets"] as? [WatchJSON] ?? []
+            guard sets.indices.contains(index) else { return }
+            sets.remove(at: index); list[exercise]["sets"] = sets
+        }
+    }
     func appendSet(_ index: Int) {
+        guard exercises.indices.contains(index) else { return }
+        let added = template(of: index)
+        editRoutine { RoutineEdits.setAdded($0, added) }
         mutateExercises { list in
             guard list.indices.contains(index) else { return }
             var sets = list[index]["sets"] as? [WatchJSON] ?? []
@@ -408,11 +456,7 @@ final class WatchStore: ObservableObject {
         guard set["isWarmup"] as? Bool != true else { return }
         let template = WatchProtocol.json(exercises[exercise]["template"])
         let weight = WatchProtocol.number(set["weight"]), reps = WatchProtocol.number(set["reps"])
-        func estimate(_ w: Double, _ r: Double) -> Double {
-            guard w > 0 && r >= 1 else { return 0 }
-            if r == 1 { return w }
-            return r <= 12 ? (w * (1 + r / 30) + w * 36 / (37 - r)) / 2 : w * (1 + r / 30)
-        }
+        let estimate = WorkoutLogic.oneRepMax
         let baseline = max(estimate(WatchProtocol.number(template["prevWeight"]), WatchProtocol.number(template["prevReps"])),
                            previous.filter { $0["completed"] as? Bool == true && $0["isWarmup"] as? Bool != true }.map { estimate(WatchProtocol.number($0["weight"]), WatchProtocol.number($0["reps"])) }.max() ?? 0)
         if baseline > 0 && estimate(weight, reps) > baseline + 0.4 {

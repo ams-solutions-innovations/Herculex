@@ -192,10 +192,7 @@ struct WatchExerciseView: View {
                         }
                     }
                     .swipeActions { Button("Delete", role: .destructive) {
-                        store.mutateExercises { list in
-                            var sets = list[index]["sets"] as? [WatchJSON] ?? []
-                            sets.remove(at: setIndex); list[index]["sets"] = sets
-                        }
+                        store.removeSet(exercise: index, index: setIndex)
                     } }
                 }
                 Button("Add set") { store.appendSet(index) }
@@ -204,7 +201,7 @@ struct WatchExerciseView: View {
             }
         }.navigationTitle("Exercise")
             .confirmationDialog("Remove exercise?", isPresented: $removing) {
-                Button("Remove", role: .destructive) { store.mutateExercises { $0.remove(at: index) } }
+                Button("Remove", role: .destructive) { store.removeExercise(index) }
             }
     }
 }

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		207329BF2D0714310E91CC3B /* HeartSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */; };
+		B67C8E2DCDED4F5D1075151F /* WorkoutLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */; };
 		13D44ABB025E8F3476A56254 /* HerculexWatchWidgets.appex in Embed Watch Widgets */ = {isa = PBXBuildFile; fileRef = D9F1E1EDA5680EEE874092F7 /* HerculexWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2AF972AA3858ABDA39C0B4D4 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D576D0EAF26565E99E4BC5B /* WatchViews.swift */; };
@@ -98,6 +100,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartSummary.swift; path = WatchShared/HeartSummary.swift; sourceTree = SOURCE_ROOT; };
+		7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorkoutLogic.swift; path = WatchShared/WorkoutLogic.swift; sourceTree = SOURCE_ROOT; };
 		05A808F356FDF8516B63919C /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		0AB218257D530F4D649687DD /* fasting_stages.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ../assets/data/fasting_stages.json; sourceTree = SOURCE_ROOT; };
 		137E3B7E1661D05437D3FA32 /* HerculexWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HerculexWatch/HerculexWatchApp.swift; sourceTree = SOURCE_ROOT; };
@@ -302,6 +306,8 @@
 				ACDBD5F0EA588413149C8D5A /* WatchProtocol.swift */,
 				3A95F9FEECBD3FBE5340E212 /* WatchTransport.swift */,
 				556EB6131D66311C70D9A7A2 /* Watch.xcconfig */,
+				7F6B4B9A4E85688AAC7046B5 /* WorkoutLogic.swift */,
+				E83D586F60DF0FF3C358E1BA /* HeartSummary.swift */,
 			);
 			name = WatchShared;
 			sourceTree = "<group>";
@@ -613,6 +619,8 @@
 				8C6D11ED1C2135CC863A97EF /* HerculexWatchApp.swift in Sources */,
 				C0B474487318E6283CA46B22 /* WatchProtocol.swift in Sources */,
 				F7F0D05FBAC238F77DDE99C8 /* WatchTransport.swift in Sources */,
+				B67C8E2DCDED4F5D1075151F /* WorkoutLogic.swift in Sources */,
+				207329BF2D0714310E91CC3B /* HeartSummary.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
