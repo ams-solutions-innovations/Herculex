@@ -134,6 +134,7 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
   @override
   void didUpdateWidget(_ProfileBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _followWeight(oldWidget.profile?.weightKg);
     if (oldWidget.profile != widget.profile && _autoSaveTimer == null) {
       final p = widget.profile;
       _goal = p?.goal ?? FitnessGoal.maintenance;
@@ -148,9 +149,6 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
       }
       final weightFmt = ref.read(weightFormatProvider);
       final heightFmt = ref.read(heightFormatProvider);
-      final weightStr = p?.weightKg == null
-          ? ''
-          : weightFmt.formatValue(p!.weightKg!);
       final targetKg = ref.read(goalTargetProvider).targetKg;
       final targetStr = targetKg == null ? '' : weightFmt.formatValue(targetKg);
       final heightStr = p?.heightCm == null
@@ -165,7 +163,6 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
       final torsoStr = p?.torsoCm == null
           ? ''
           : heightFmt.formatValue(p!.torsoCm!);
-      if (_weightCtrl.text != weightStr) _weightCtrl.text = weightStr;
       if (_targetWeightCtrl.text != targetStr) {
         _targetWeightCtrl.text = targetStr;
       }
@@ -174,6 +171,21 @@ class _ProfileBodyState extends ConsumerState<_ProfileBody> {
       if (_armSpanCtrl.text != armSpanStr) _armSpanCtrl.text = armSpanStr;
       if (_torsoCtrl.text != torsoStr) _torsoCtrl.text = torsoStr;
     }
+  }
+
+  /// Takes a weigh-in logged anywhere else into the field, or the next save
+  /// would write the old weight back over it. A field holding something typed
+  /// and not yet saved is left alone.
+  void _followWeight(double? before) {
+    final after = widget.profile?.weightKg;
+    if (before == after) return;
+    final format = ref.read(weightFormatProvider);
+    String shown(double? kg) => kg == null ? '' : format.formatValue(kg);
+    final typed = parseDecimal(_weightCtrl.text.trim());
+    if (shown(typed == null ? null : format.toKg(typed)) != shown(before)) {
+      return;
+    }
+    _weightCtrl.text = shown(after);
   }
 
   void _onFieldChanged([String? _]) {

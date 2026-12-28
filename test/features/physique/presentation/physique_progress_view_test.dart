@@ -10,6 +10,7 @@ import 'package:herculex/app/router/routes.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/domain/diet_phase.dart';
 import 'package:herculex/features/nutrition/domain/phase_eligibility.dart';
 import 'package:herculex/features/nutrition/domain/tdee_trend.dart';
@@ -18,6 +19,7 @@ import 'package:herculex/features/physique/application/physique_capture_provider
 import 'package:herculex/features/physique/application/physique_chart_providers.dart';
 import 'package:herculex/features/physique/application/physique_check_in_flow.dart';
 import 'package:herculex/features/physique/application/physique_providers.dart';
+import 'package:herculex/features/physique/application/physique_roadmap_suggestion_provider.dart';
 import 'package:herculex/features/physique/domain/physique_series.dart';
 import 'package:herculex/features/physique/domain/roadmap_exit_criteria.dart';
 import 'package:herculex/features/physique/presentation/views/physique_progress_view.dart';
@@ -173,6 +175,7 @@ class _Data {
     this.resumed,
     this.analysisAt,
     this.targetsOffer,
+    this.weighIns = const [],
   }) : goal = goal ?? _goal(accepted: !proposal),
        phases = phases ?? _phases,
        photos = photos ?? [_photo(1, 'baseline')];
@@ -189,6 +192,7 @@ class _Data {
   final DateTime? now;
   final bool hasActiveGoal;
   final ResumedCapture? resumed;
+  final List<WeightLog> weighIns;
 
   /// When the newest analysis was made; null for none.
   final DateTime? analysisAt;
@@ -205,9 +209,7 @@ class _Data {
       weightFormatProvider.overrideWithValue(
         const WeightFormat(MeasurementUnit.metric),
       ),
-      physiqueWeightLogsProvider.overrideWith(
-        (ref) => Stream.value(const <WeightLog>[]),
-      ),
+      physiqueWeightLogsProvider.overrideWith((ref) => Stream.value(weighIns)),
       physiqueMeasuredWaistProvider.overrideWith(
         (ref) => Stream.value(const <BodyMeasurementData>[]),
       ),
@@ -268,6 +270,7 @@ Widget _host(
   int? goalId,
   SharedPreferences? prefs,
   bool roadmap = false,
+  List<Override> extra = const [],
 }) {
   final router = GoRouter(
     routes: [
@@ -295,7 +298,10 @@ Widget _host(
     ],
   );
   return ProviderScope(
-    overrides: d.overrides(prefs: prefs),
+    overrides: [
+      ...d.overrides(prefs: prefs),
+      ...extra,
+    ],
     child: MaterialApp.router(
       theme: theme ?? AppTheme.lightTheme,
       routerConfig: router,
@@ -392,6 +398,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('DREAM PHYSIQUE'), findsOneWidget);
     });
+  });
+
+  group('changing the weight', () {
+    // What the roadmap editor reads on top of what the screen does.
+    final editor = [
+      profileProvider.overrideWith(
+        (ref) => Stream.value(
+          const Profile(
+            goal: FitnessGoal.weightLoss,
+            activityLevel: ActivityLevel.active,
+            ageYears: 30,
+            weightKg: 90,
+          ),
+        ),
+      ),
+      physiqueRoadmapSuggestionProvider(_id).overrideWith((ref) => null),
+      maintenanceKcalProvider.overrideWith((ref) => 2500),
+    ];
+
+    testWidgets('tapping the weight opens start and goal', (tester) async {
+      await _pump(tester, _host(_Data(), extra: editor));
+
+      await tester.tap(find.text('WEIGHT'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('plan-start')), findsOneWidget);
+      expect(find.byKey(const Key('plan-goal')), findsOneWidget);
+    });
+
+    testWidgets('an archived goal\'s weight is only shown', (tester) async {
+      final d = _Data(goal: _goal(status: 'archived'));
+      await _pump(tester, _host(d, goalId: _id, extra: editor));
+
+      await tester.tap(find.text('WEIGHT'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('plan-goal')), findsNothing);
+    });
+  });
+
+  testWidgets('the weight is the latest weigh-in, as on the profile', (
+    tester,
+  ) async {
+    final d = _Data(
+      weighIns: [
+        WeightLog(DateTime(2026, 9, 26), 91.3),
+        WeightLog(DateTime(2026, 9, 29), 91.7),
+        WeightLog(DateTime(2026, 10, 1), 92.1),
+      ],
+    );
+    await _pump(tester, _host(d));
+
+    // The week averages 91.7; the profile shows 92.1.
+    expect(find.textContaining('92.1', findRichText: true), findsWidgets);
+    expect(find.textContaining('91.7', findRichText: true), findsNothing);
   });
 
   group('archived goal (D-03)', () {
