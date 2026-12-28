@@ -94,10 +94,16 @@ struct FoodWeekScreen: View {
 
     var body: some View {
         let u = HxScale(size: WKInterfaceDevice.current().screenBounds.size)
+        let value = store.macroValue(nutrient.key)
+        let goal = WatchProtocol.number(store.macros[nutrient.goalKey])
+        let week = goal > 0 ? FoodLogic.week(WatchProtocol.array(store.macros["nutrient_trends_json"]), nutrient,
+                                             today: WatchProtocol.day(), todayValue: value, goal: goal) : nil
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: u(10)) {
-                    board(u).frame(width: u(368), height: u(448), alignment: .topLeading).id("top")
+                    board(u, week, value: value, goal: goal)
+                        .frame(width: u(368), height: u(448), alignment: .topLeading).id("top")
+                    if let week = week { days(u, week) }
                     ForEach(Nutrient.allCases.filter { $0 != nutrient }, id: \.self) { other in
                         Button {
                             nutrient = other
@@ -118,14 +124,27 @@ struct FoodWeekScreen: View {
         }
     }
 
-    private func board(_ u: HxScale) -> some View {
-        let value = store.macroValue(nutrient.key)
-        let goal = WatchProtocol.number(store.macros[nutrient.goalKey])
-        let week = FoodLogic.week(WatchProtocol.array(store.macros["nutrient_trends_json"]), nutrient,
-                                  today: WatchProtocol.day(), todayValue: value, goal: goal)
-        return ZStack(alignment: .topLeading) {
+    /// The bars' numbers, day by day.
+    private func days(_ u: HxScale, _ week: FoodWeek) -> some View {
+        VStack(spacing: u(6)) {
+            ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
+                HStack {
+                    Text(day.name).foregroundStyle(day.today ? Color.white : HxTheme.muted)
+                    Spacer()
+                    Text("\(day.amount) \(nutrient.unit)").monospacedDigit()
+                }
+                .font(u.text(24)).lineLimit(1)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, u(30))
+        .padding(.bottom, u(10))
+    }
+
+    private func board(_ u: HxScale, _ week: FoodWeek?, value: Double, goal: Double) -> some View {
+        ZStack(alignment: .topLeading) {
             HxTitle(u: u, text: nutrient.title, x: 90, width: 180)
-            if let week = week, goal > 0 {
+            if let week = week {
                 total(u, value: value, goal: goal).at(u, 24, 86 + u.clockShift, 320, 76, alignment: .leading)
                 chart(u, week, goal: goal)
             } else {

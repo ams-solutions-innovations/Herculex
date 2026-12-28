@@ -65,6 +65,13 @@ enum BodyLogic {
         return mix(grey, mix([0xFF, 0x9F, 0x0A], [0xFF, 0x45, 0x3A], t), 0.5 + 0.5 * t)
     }
 
+    /// With the next fast scheduled, the note under the ring names that one, so
+    /// the last one's length goes inside the ring.
+    static func lastInRing(last: Int?, next: Date?) -> String? {
+        guard next != nil, let last = last else { return nil }
+        return "Last \(last / 3600)h \(last / 60 % 60)m"
+    }
+
     static func fast(_ fasting: WatchJSON, stages: [WatchJSON], now: Date) -> FastState? {
         guard fasting["hasActiveFast"] != nil else { return nil }
         if fasting["hasActiveFast"] as? Bool == true {

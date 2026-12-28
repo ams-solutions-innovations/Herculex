@@ -20,6 +20,11 @@ func homeChecks() {
     expect(HomeLogic.card(active: nil, workouts: nil, isToday: isToday) == .noData, "nothing from the phone yet")
     expect(HomeLogic.card(active: [], workouts: nil, isToday: isToday) == .live(done: 0, total: 0), "a free workout with nothing in it")
 
+    // A workout with nothing in it has no set to open, only the overview where
+    // exercises are added. The set screen would call it finished.
+    expect(HomeLogic.startedPath(exercises: 0) == ["active"])
+    expect(HomeLogic.startedPath(exercises: 3) == ["active", "set"])
+
     // Three tiles under the card, in the member's order.
     expect(HomeTile.standard == [.workout, .food, .readiness, .water])
     expect(HomeLogic.shown(HomeTile.standard) == [.food, .readiness, .water])
@@ -120,4 +125,9 @@ func bodyChecks() {
     expect(BodyLogic.fast(["hasActiveFast": false, "nextFastEpochMs": 900_000_000], stages: stages, now: now)
            == .idle(last: nil, next: nil), "a start time already gone is not next")
     expect(BodyLogic.fast([:], stages: stages, now: now) == nil)
+
+    // With a fast scheduled the note says when; the last one moves into the ring.
+    expect(BodyLogic.lastInRing(last: 58_000, next: Date()) == "Last 16h 6m")
+    expect(BodyLogic.lastInRing(last: 58_000, next: nil) == nil, "the note already says it")
+    expect(BodyLogic.lastInRing(last: nil, next: Date()) == nil)
 }

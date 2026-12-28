@@ -900,18 +900,25 @@ final wearSyncControllerProvider = Provider<void>((ref) {
       }
       if (text.trim().isNotEmpty) {
         final analyzer = ref.read(geminiFoodAnalyzerServiceProvider);
-        final result = await analyzer.analyzeRamblerText(
+        // With the member's own meals, so one picked on the watch can be kept.
+        final slots = ref.read(mealSlotsProvider);
+        final result = await analyzer.analyzeRamblerMeal(
           text: text,
+          imageFiles: const [],
           preferredMealKey: mealKey,
+          mealSlots: [for (final s in slots) (key: s.key, label: s.label)],
         );
 
         await commandInbox.applyOnce('rambler', commandId, () async {
           final repo = ref.read(nutritionRepositoryProvider);
-          final selectedMeal =
-              (result.suggestedMealKey != null &&
-                  result.suggestedMealKey!.isNotEmpty)
-              ? result.suggestedMealKey!
-              : mealKey;
+          // As on the phone: the meal the food was said to be in, else the
+          // suggested one, if the member has it; else the watch's choice.
+          String mealFor(String? key) {
+            for (final candidate in [key, result.suggestedMealKey]) {
+              if (slots.any((s) => s.key == candidate)) return candidate!;
+            }
+            return mealKey;
+          }
 
           for (final item in result.items) {
             final food = await repo.createCustomFood(
@@ -930,7 +937,7 @@ final wearSyncControllerProvider = Provider<void>((ref) {
 
             await repo.logFood(
               date: watchCommandDate(decoded),
-              mealKey: selectedMeal,
+              mealKey: mealFor(item.mealKey),
               foodId: food.id,
               portionAmount: item.portionAmount,
               portionUnit: item.portionUnit,

@@ -33,8 +33,15 @@ enum Nutrient: String, CaseIterable {
     }
 }
 
+struct FoodRow: Identifiable {
+    let id: String
+    let food: WatchJSON
+}
+
 struct WeekDay: Equatable {
-    let label: String
+    let name: String
+    let amount: String
+    var label: String { String(name.prefix(1)) }
     /// Of the tallest bar or the goal, whichever is higher.
     let height: Double
     let today: Bool
@@ -98,6 +105,16 @@ enum FoodLogic {
         return values
     }
 
+    /// A list of foods, one row each, known by the food and not by its place.
+    static func rows(_ items: [WatchJSON]) -> [FoodRow] {
+        var seen = Set<String>()
+        return items.compactMap { food in
+            let id = food["recipeId"].map { "r\(WatchProtocol.int($0))" }
+                ?? food["foodId"].map { "f\(WatchProtocol.int($0))" } ?? "n\(food["name"] as? String ?? "")"
+            return seen.insert(id).inserted ? FoodRow(id: id, food: food) : nil
+        }
+    }
+
     static func line(_ food: WatchJSON) -> String {
         "\(food["portionLabel"] as? String ?? "portion") · \(Int(WatchProtocol.number(food["kcal"]).rounded())) kcal"
     }
@@ -112,7 +129,7 @@ enum FoodLogic {
         }
         let scale = max(goal, values.max() ?? 0)
         let days = zip(rows, values).map { row, value in
-            WeekDay(label: String((row["day"] as? String ?? "").prefix(1)), height: share(value, of: scale),
+            WeekDay(name: row["day"] as? String ?? "", amount: nutrient.amount(value), height: share(value, of: scale),
                     today: row["date"] as? String == today)
         }
         return FoodWeek(days: days, goalHeight: goal > 0 ? goal / scale : nil)

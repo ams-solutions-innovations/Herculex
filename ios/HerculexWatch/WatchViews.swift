@@ -28,7 +28,7 @@ struct WatchHomeView: View {
         Group {
             if store.finishing {
                 FinishFlow(keepTraining: {
-                    path = store.active == nil ? [] : ["active", "set"]
+                    path = store.active == nil ? [] : HomeLogic.startedPath(exercises: store.exercises.count)
                     store.finishing = false
                 }, done: {
                     path = []
@@ -63,7 +63,9 @@ struct WatchHomeView: View {
     /// Routes are also what the watch face pieces open (`herculex://<route>`).
     @ViewBuilder private func destination(_ route: String) -> some View {
         if route.hasPrefix("start:") {
-            StartScreen(id: String(route.dropFirst(6))) { path = ["active", "set"] }
+            StartScreen(id: String(route.dropFirst(6))) {
+                path = HomeLogic.startedPath(exercises: store.exercises.count)
+            }
         } else {
             switch route {
             case "workouts": WorkoutsScreen { path.append($0) }

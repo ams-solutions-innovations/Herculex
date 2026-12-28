@@ -163,8 +163,8 @@ private struct HomeFront: View {
             }
             .font(u.text(24)).monospacedDigit().lineLimit(1)
         }
-        .at(u, 86, 96, 90, 66, alignment: .bottomLeading)
-        columns(u).at(u, 170, 70, 150, 84, alignment: .bottomTrailing)
+        .at(u, 86, 96, 96, 66, alignment: .bottomLeading)
+        columns(u).at(u, 184, 70, 136, 84, alignment: .bottomTrailing)
         play(u)
     }
 
@@ -172,7 +172,7 @@ private struct HomeFront: View {
     private func columns(_ u: HxScale) -> some View {
         let rows = store.exercises.map { ($0["sets"] as? [WatchJSON] ?? []).map { $0["completed"] as? Bool == true } }
         let count = CGFloat(max(1, rows.count)), most = CGFloat(max(1, rows.map(\.count).max() ?? 1))
-        let width = min(17, (150 - 5 * (count - 1)) / count)
+        let width = min(17, (136 - 5 * (count - 1)) / count)
         let height = min(16, (84 - 4 * (most - 1)) / most)
         return HStack(alignment: .bottom, spacing: u(min(5, width / 3))) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, sets in

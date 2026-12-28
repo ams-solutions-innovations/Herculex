@@ -5,7 +5,7 @@ import WatchKit
 struct LogFoodScreen: View {
     @EnvironmentObject var store: WatchStore
     @State private var category: String?
-    @State private var added: (row: Int, meal: String)?
+    @State private var added: (row: String, meal: String)?
     let open: (String) -> Void
 
     private static let categories = [("recent", "Recent"), ("suggested", "Suggested"), ("recipes", "Recipes")]
@@ -22,7 +22,7 @@ struct LogFoodScreen: View {
             VStack(spacing: u(10)) {
                 rambler(u)
                 chips(u)
-                ForEach(Array(items.enumerated()), id: \.offset) { index, food in row(u, index, food) }
+                ForEach(FoodLogic.rows(items)) { row(u, $0.id, $0.food) }
                 if store.cache["quickadd"] == nil {
                     note(u, "Open Herculex on your iPhone")
                 } else if items.isEmpty {
@@ -91,11 +91,11 @@ struct LogFoodScreen: View {
     private func label(of meal: String) -> String { slots.first { $0.key == meal }?.label ?? meal.capitalized }
 
     /// Tap the name to choose the portion and meal; tap + to log one as it is.
-    private func row(_ u: HxScale, _ index: Int, _ food: WatchJSON) -> some View {
-        let done = added?.row == index
+    private func row(_ u: HxScale, _ id: String, _ food: WatchJSON) -> some View {
+        let done = added?.row == id
         return HStack(spacing: u(6)) {
             NavigationLink {
-                PortionScreen(food: food) { confirm(index, meal: $0) }
+                PortionScreen(food: food) { confirm(id, meal: $0) }
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(HxWatch.name(food)).font(u.title(27)).lineLimit(1).minimumScaleFactor(u.fit(27, 0.85))
@@ -109,7 +109,7 @@ struct LogFoodScreen: View {
             Button {
                 let meal = FoodLogic.meal(for: food, at: Date(), slots: slots.map(\.key))
                 if store.command("quickaddCommand", values: FoodLogic.quickAdd(food, portions: 1, meal: meal), quiet: true) {
-                    confirm(index, meal: meal)
+                    confirm(id, meal: meal)
                 }
             } label: {
                 Image(systemName: done ? "checkmark" : "plus").font(.system(size: u(24), weight: .bold))
@@ -124,11 +124,11 @@ struct LogFoodScreen: View {
         .background(HxTheme.tile, in: RoundedRectangle(cornerRadius: u(34), style: .continuous))
     }
 
-    private func confirm(_ index: Int, meal: String) {
-        added = (index, label(of: meal).lowercased())
+    private func confirm(_ id: String, meal: String) {
+        added = (id, label(of: meal).lowercased())
         Task {
             try? await Task.sleep(for: .seconds(3))
-            if added?.row == index { added = nil }
+            if added?.row == id { added = nil }
         }
     }
 }
@@ -140,8 +140,14 @@ struct PortionScreen: View {
     @State private var portions = 1.0
     @State private var meal = ""
     @State private var choosing = false
-    let food: WatchJSON
+    /// The food it was opened with: a sync that reorders the list cannot swap it.
+    @State private var food: WatchJSON
     let done: (String) -> Void
+
+    init(food: WatchJSON, done: @escaping (String) -> Void) {
+        _food = State(initialValue: food)
+        self.done = done
+    }
 
     private var slots: [MealChoice] { FoodLogic.slots(store.quickadd) }
 

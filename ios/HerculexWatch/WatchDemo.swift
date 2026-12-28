@@ -30,6 +30,11 @@ enum WatchDemo {
          exercise("Plank", "body", sets: 3, kg: 0, reps: 0, last: nil, best: 0, metric: "time")]
     }
 
+    private static var longExercises: [WatchJSON] {
+        (0..<6).map { exercise("Lift \($0 + 1)", "barbell", sets: 4, kg: 60, reps: 8, last: nil, best: 0,
+                               done: $0 < 5 ? 4 : 0) }
+    }
+
     /// Fills the store in memory with the sample workout.
     static func load(into store: WatchStore) {
         let started = WatchProtocol.now - 1_450_000
@@ -50,9 +55,28 @@ enum WatchDemo {
         loadPhoneData(into: store)
         // These screens are seen between workouts, or with nothing from the phone.
         let idle = ["home", "homeempty", "workouts", "start", "readiness", "muscles", "fasting",
-                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face"]
+                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler", "heard", "face", "free"]
         if let screen = screen, idle.contains(screen) { store.active = nil }
         if screen == "homeempty" || UserDefaults.standard.bool(forKey: "empty") { store.cache = [:] }
+        // A workout just started with nothing in it.
+        if screen == "free" {
+            let body: WatchJSON = ["template": ["name": "Free workout"], "startedAtEpochMs": WatchProtocol.now,
+                                   "exercises": [WatchJSON]()]
+            store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+        }
+        // `-long 1`: over an hour in, 20 of 24 sets done.
+        if UserDefaults.standard.bool(forKey: "long") {
+            let body: WatchJSON = ["template": template, "startedAtEpochMs": WatchProtocol.now - 3_723_000,
+                                   "exercises": longExercises]
+            if screen != "face" {
+                store.active = WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
+            }
+        }
+        if UserDefaults.standard.bool(forKey: "next") {
+            var fast = WatchProtocol.json(store.cache["fasting"])
+            fast["nextFastEpochMs"] = WatchProtocol.now + 26_000_000
+            store.cache["fasting"] = fast
+        }
     }
 
     private static func routine(_ name: String, _ id: String, today: Bool, _ sets: [(String, String, Int)]) -> WatchJSON {
@@ -160,6 +184,7 @@ enum WatchDemo {
         case "fasting", "fastingoff": WatchHomeView(path: ["fasting"])
         case "food": WatchHomeView(path: ["nutrition"])
         case "protein": WatchHomeView(path: ["nutrition", "week"])
+        case "free": WatchHomeView(path: HomeLogic.startedPath(exercises: 0))
         case "face": FaceDemo()
         case "water": WatchHomeView(path: ["water"])
         case "logfood": WatchHomeView(path: ["logfood"])
@@ -217,7 +242,9 @@ enum WatchDemo {
         }
 
         private var demoWorkout: WatchJSON {
-            let body: WatchJSON = ["startedAtEpochMs": WatchProtocol.now - 1_450_000, "exercises": WatchDemo.exercises]
+            let long = UserDefaults.standard.bool(forKey: "long")
+            let body: WatchJSON = ["startedAtEpochMs": WatchProtocol.now - (long ? 3_723_000 : 1_450_000),
+                                   "exercises": long ? WatchDemo.longExercises : WatchDemo.exercises]
             return WatchProtocol.envelope(entity: "active_workout", id: "demo", revision: 1, payload: body)
         }
     }

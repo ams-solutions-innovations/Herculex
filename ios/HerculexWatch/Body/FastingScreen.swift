@@ -69,7 +69,7 @@ struct FastingScreen: View {
             HxTitle(u: u, text: "Fasting", x: 100)
             if known {
                 HxRing(u: u, width: 18, fraction: 0, tint: HxTheme.cyan, track: HxTheme.hex(0x14313D)) {
-                    goal(u)
+                    goal(u, last: BodyLogic.lastInRing(last: last, next: next))
                 }
                 .at(u, 68, 76 + u.clockShift, 232, 232)
                 Text(note(last: last, next: next)).font(u.text(22, bold: false)).foregroundStyle(HxTheme.secondary)
@@ -91,10 +91,13 @@ struct FastingScreen: View {
                               isContinuous: false, isHapticFeedbackEnabled: true)
     }
 
-    private func goal(_ u: HxScale) -> some View {
+    private func goal(_ u: HxScale, last: String? = nil) -> some View {
         VStack(spacing: 0) {
-            Text("\(Int(hours))").font(u.title(92)).monospacedDigit().lineLimit(1)
+            Text("\(Int(hours))").font(u.title(last == nil ? 92 : 76)).monospacedDigit().lineLimit(1)
             Text("hour goal").font(u.text(24, bold: false)).foregroundStyle(HxTheme.secondary).lineLimit(1)
+            if let last = last {
+                Text(last).font(u.text(22, bold: false)).foregroundStyle(HxTheme.muted).lineLimit(1)
+            }
         }
         .accessibilityElement(children: .combine)
     }

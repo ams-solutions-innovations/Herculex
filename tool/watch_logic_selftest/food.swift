@@ -58,12 +58,19 @@ func foodChecks() {
     expect(FoodLogic.line(["portionLabel": "200 g", "kcal": 146]) == "200 g · 146 kcal")
     expect(FoodLogic.line(["kcal": 90]) == "portion · 90 kcal")
 
+    // A row is known by its food, so a list that reorders after a log keeps the
+    // tick and an open portion screen with the food they belong to.
+    let rows = FoodLogic.rows([["foodId": 7], ["recipeId": 7], ["foodId": 7, "name": "again"], ["foodId": 8]])
+    expect(rows.map(\.id) == ["f7", "r7", "f8"])
+
     // The week: seven bars against the goal line.
     let trends: [WatchJSON] = [["date": "2026-12-27", "day": "Sun", "protein": 195, "water": 500],
                                ["date": "2026-12-28", "day": "Mon", "protein": 10, "water": 0]]
     let week = FoodLogic.week(trends, .protein, today: "2026-12-28", todayValue: 74, goal: 200)
-    expect(week?.days == [WeekDay(label: "S", height: 0.975, today: false), WeekDay(label: "M", height: 0.37, today: true)],
+    expect(week?.days == [WeekDay(name: "Sun", amount: "195", height: 0.975, today: false),
+                          WeekDay(name: "Mon", amount: "74", height: 0.37, today: true)],
            "today's bar includes what is still waiting on the watch")
+    expect(week?.days.map(\.label) == ["S", "M"])
     expect(week?.goalHeight == 1)
     let over = FoodLogic.week(trends, .protein, today: "2026-12-29", todayValue: 0, goal: 100)
     expect(over?.days.first?.height == 1 && over?.goalHeight == 100.0 / 195, "a day over the goal sets the scale")

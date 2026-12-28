@@ -38,6 +38,10 @@ enum HomeLogic {
         return .browse(workouts.count)
     }
 
+    /// Where a workout that has just started opens: its first set, or the
+    /// overview when it has no exercise yet, which is where they are added.
+    static func startedPath(exercises: Int) -> [String] { exercises > 0 ? ["active", "set"] : ["active"] }
+
     static func shown(_ tiles: [HomeTile]) -> [HomeTile] { Array(tiles.filter { $0 != .workout }.prefix(3)) }
     static func workoutFirst(_ tiles: [HomeTile]) -> Bool { tiles.first == .workout }
 

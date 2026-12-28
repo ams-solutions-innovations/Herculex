@@ -117,7 +117,13 @@ struct FaceView: View {
         case "workout":
             if case .live(let done, let total, _, _) = data.workout {
                 ring(side, FoodLogic.share(Double(done), of: Double(total)), FaceColour.of("workout")) {
-                    Text("\(done)/\(total)").font(number(side * 0.27))
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(done)/\(total)").font(number(side * 0.27))
+                        VStack(spacing: 0) {
+                            Text("\(done)").font(number(side * 0.27))
+                            Text("of \(total)").font(word(side * 0.2))
+                        }
+                    }
                 }
             } else {
                 disc(side, FaceColour.deepBlue, data.icon, .white)

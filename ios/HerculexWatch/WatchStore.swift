@@ -101,6 +101,8 @@ final class WatchStore: ObservableObject {
             done(self.receive(packet))
         }
         transport.onStatus = { [weak self] in self?.refreshStatus() }
+        // The phone's totals may already hold it; the face must not count both.
+        transport.onTotalsChanged = { [weak self] in self?.projectWidgets() }
         transport.activate()
         retryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.transport.flush() }
         WorkoutHealth.shared.onMetrics = { [weak self] _, _ in self?.objectWillChange.send() }
