@@ -37,6 +37,8 @@ struct BodyMap {
 }
 
 struct BodyFigure: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let regions: [BodyMap.Region]
     let week: BodyWeek
 

@@ -131,8 +131,13 @@ struct StartScreen: View {
     /// Empty for a free workout.
     let id: String
     let begin: () -> Void
+    /// The routine as the screen was opened: a sync may take it off the watch
+    /// while it is on show, and Start must not turn into a free workout.
+    @State private var opened: WatchJSON?
+    @Environment(\.dismiss) private var dismiss
 
-    private var routine: WatchJSON? { store.workouts.first { $0["id"] as? String == id } }
+    private var synced: WatchJSON? { store.workouts.first { $0["id"] as? String == id } }
+    private var routine: WatchJSON? { synced ?? opened }
 
     var body: some View {
         let u = HxScale(size: WKInterfaceDevice.current().screenBounds.size)
@@ -151,6 +156,11 @@ struct StartScreen: View {
         }
         .ignoresSafeArea()
         .hxSharpTop()
+        .onAppear {
+            if let synced = synced { opened = synced }
+            // Opened for a routine that had already gone.
+            if !id.isEmpty && routine == nil { dismiss() }
+        }
     }
 
     private func board(_ u: HxScale, exercises: [WatchJSON], sets: Int) -> some View {

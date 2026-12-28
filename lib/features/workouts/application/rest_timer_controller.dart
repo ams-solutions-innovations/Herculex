@@ -68,26 +68,75 @@ class RestTimerController extends Notifier<RestTimerState> {
     return RestTimerState.idle;
   }
 
+  /// When this timer was last changed, on the phone or on the watch. Of two
+  /// changes the older one loses, so a late message cannot bring a rest back.
+  DateTime? _changedAt;
+  DateTime? get changedAt => _changedAt;
+
+  bool _isOld(DateTime change) => _changedAt?.isAfter(change) ?? false;
+
   /// Starts (or restarts) the rest countdown.
   ///
   /// [seconds] is what is left to rest. [totalSeconds] is the full period it
   /// belongs to, when the rest began earlier than now — a set completed on
   /// the watch reaches the phone a moment late, and the progress bar should
-  /// reflect the whole rest rather than restart from empty.
-  void start({required int seconds, String? exerciseName, int? totalSeconds}) {
+  /// reflect the whole rest rather than restart from empty. [startedAt] is
+  /// when such a set was completed: a rest already skipped or changed since
+  /// then is left as it is.
+  void start({
+    required int seconds,
+    String? exerciseName,
+    int? totalSeconds,
+    DateTime? startedAt,
+  }) {
     if (!ref.read(restTimerEnabledProvider)) return;
-    _ticker?.cancel();
-    final clock = ref.read(clockProvider);
-    state = RestTimerState(
-      endsAt: clock.now().add(Duration(seconds: seconds)),
-      targetSeconds: totalSeconds != null && totalSeconds > seconds
+    if (startedAt != null && _isOld(startedAt)) return;
+    final now = ref.read(clockProvider).now();
+    _changedAt = startedAt ?? now;
+    _run(
+      endsAt: now.add(Duration(seconds: seconds)),
+      totalSeconds: totalSeconds != null && totalSeconds > seconds
           ? totalSeconds
           : seconds,
       exerciseName: exerciseName,
     );
-
     if (seconds > 0) _scheduleAlert(seconds, exerciseName);
+  }
 
+  /// Takes over what the watch did to the rest: −15, +15 or, with no [endsAt],
+  /// a skip.
+  void adopt({
+    required DateTime? endsAt,
+    required int totalSeconds,
+    required DateTime changedAt,
+  }) {
+    if (_isOld(changedAt)) return;
+    _changedAt = changedAt;
+    final left = endsAt == null
+        ? 0
+        : endsAt.difference(ref.read(clockProvider).now()).inSeconds;
+    if (left <= 0 || !ref.read(restTimerEnabledProvider)) {
+      _stop();
+      return;
+    }
+    if (state.endsAt == endsAt) return; // the same change, delivered again
+    final name = state.exerciseName;
+    _run(endsAt: endsAt!, totalSeconds: totalSeconds, exerciseName: name);
+    _scheduleAlert(left, name);
+  }
+
+  void _run({
+    required DateTime endsAt,
+    required int totalSeconds,
+    String? exerciseName,
+  }) {
+    _ticker?.cancel();
+    state = RestTimerState(
+      endsAt: endsAt,
+      targetSeconds: totalSeconds,
+      exerciseName: exerciseName,
+    );
+    final clock = ref.read(clockProvider);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       final remaining = state.remainingSecondsFrom(clock.now());
       if (remaining <= 0) {
@@ -105,6 +154,7 @@ class RestTimerController extends Notifier<RestTimerState> {
 
   void addSeconds(int delta) {
     if (!state.isRunning) return;
+    _changedAt = ref.read(clockProvider).now();
     state = RestTimerState(
       endsAt: state.endsAt!.add(Duration(seconds: delta)),
       targetSeconds: state.targetSeconds + delta,
@@ -138,6 +188,11 @@ class RestTimerController extends Notifier<RestTimerState> {
   /// The user skipped the rest: stop counting and withdraw the scheduled
   /// "rest finished" alert, which would otherwise still fire.
   void cancel() {
+    _changedAt = ref.read(clockProvider).now();
+    _stop();
+  }
+
+  void _stop() {
     _ticker?.cancel();
     _ticker = null;
     state = RestTimerState.idle;

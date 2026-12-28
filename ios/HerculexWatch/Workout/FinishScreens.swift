@@ -107,7 +107,7 @@ struct AskKeepScreen: View {
         let rows = WorkoutLogic.changeRows(store.changes)
         HxCanvas { u in
             HxTitle(u: u, text: routine)
-            Text("Keep in \(routine)?").font(u.title(35)).lineLimit(1).minimumScaleFactor(0.6)
+            Text("Keep in \(routine)?").font(u.title(35)).lineLimit(1).minimumScaleFactor(u.fit(35, 0.6))
                 .at(u, 28, 84 + u.clockShift, 316, 40, alignment: .leading)
             VStack(spacing: u(8)) {
                 ForEach(Array(rows.prefix(rows.count > 2 ? 1 : 2).enumerated()), id: \.offset) { _, row in
@@ -128,7 +128,7 @@ struct AskKeepScreen: View {
             Text(badge).font(u.title(23)).foregroundStyle(HxTheme.green).lineLimit(1).fixedSize()
                 .padding(.horizontal, u(13)).frame(height: u(36))
                 .background(HxTheme.hex(0x173A28), in: Capsule())
-            Text(name).font(u.title(25)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(name).font(u.title(25)).lineLimit(1).minimumScaleFactor(u.fit(25, 0.8))
             Spacer(minLength: 0)
         }
         .padding(.leading, u(12)).padding(.trailing, u(20))

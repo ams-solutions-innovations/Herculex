@@ -20,7 +20,7 @@ struct RecordScreen: View {
             }
             .font(u.title(40)).lineLimit(1)
             .at(u, 24, 70 + u.clockShift, 170, 120, alignment: .topLeading)
-            Text(kilos(record.kg)).font(u.title(84)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(kilos(record.kg)).font(u.title(84)).monospacedDigit().lineLimit(1).minimumScaleFactor(u.fit(84, 0.6))
                 .at(u, 24, 178 + u.clockShift, 320, 108, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 Text("kg est. 1RM")

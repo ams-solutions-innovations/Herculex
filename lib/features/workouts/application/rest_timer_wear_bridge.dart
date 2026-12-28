@@ -49,6 +49,10 @@ final restTimerWearBridgeProvider = Provider<void>((ref) {
       'entityId': ref.read(activeSessionProvider).asData?.value?.sessionUuid,
       'endsAtEpochMs': endsAtMs ?? 0,
       'totalSeconds': next.targetSeconds,
+      'changedAtEpochMs': ref
+          .read(restTimerProvider.notifier)
+          .changedAt
+          ?.millisecondsSinceEpoch,
       'label': next.exerciseName ?? '',
       'showOnWatch': true,
       'alert': alert,

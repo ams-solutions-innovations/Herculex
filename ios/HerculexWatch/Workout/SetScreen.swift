@@ -126,7 +126,7 @@ struct SetScreen: View {
                 .buttonStyle(.plain).accessibilityLabel("Back to rest timer")
             } else {
                 Text(WorkoutLogic.shortName(template["name"] as? String ?? "Exercise"))
-                    .font(u.title(24)).lineLimit(1).minimumScaleFactor(0.92)
+                    .font(u.title(24)).lineLimit(1).minimumScaleFactor(u.fit(24, 0.92))
             }
         }
         .at(u, 92, 46 + u.clockShift, 184, 36)
@@ -192,11 +192,11 @@ struct SetScreen: View {
         .allowsHitTesting(false)
         Text(text)
             .font(u.title(long ? 44 : text.count == 5 ? 48 : 56)).monospacedDigit().lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(u.fit(long ? 44 : text.count == 5 ? 48 : 56, 0.8))
             .at(u, long ? 126 : 148, 156, long ? 158 : 136, 56, alignment: .trailing)
             .allowsHitTesting(false)
         VStack(alignment: .leading, spacing: 0) {
-            Text(delta(field)).font(u.text(22)).foregroundStyle(HxTheme.green).lineLimit(1).minimumScaleFactor(0.8)
+            Text(delta(field)).font(u.text(22)).foregroundStyle(HxTheme.green).lineLimit(1).minimumScaleFactor(u.fit(22, 0.8))
             Text(field == .duration ? "" : field.unit).font(u.text(23))
         }
         .at(u, 288, 158, 62, 52, alignment: .leading)
@@ -256,13 +256,13 @@ struct SetScreen: View {
                 Text(text).font(u.title(44)).monospacedDigit()
                 Text(field == .duration ? "" : field.unit).font(u.title(23))
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(u.fit(23, 0.7))
             .frame(width: u(136), height: u(52))
             .onTapGesture { ringed = field }
         } else {
             Button { pick(field, neighbour) } label: {
                 Text(text).font(u.title(30)).monospacedDigit().foregroundStyle(HxTheme.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(u.fit(30, 0.7))
                     .frame(width: u(46), height: u(52)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).disabled(!shown)
@@ -283,7 +283,7 @@ struct SetScreen: View {
             VStack(spacing: u(1)) {
                 Text(done ? "Save set" : "Log set").font(u.title(30))
                 if let last = WorkoutLogic.lastTime(template, fields: fields) {
-                    Text("Last time \(last)").font(u.text(22)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("Last time \(last)").font(u.text(22)).lineLimit(1).minimumScaleFactor(u.fit(22, 0.8))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -309,7 +309,7 @@ struct SetScreen: View {
         // The system clock stays in the middle, so the note sits under it.
         Text(note).font(u.text(24))
             .foregroundStyle(note.hasPrefix("+") ? HxTheme.green : HxTheme.secondary)
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(u.fit(24, 0.7))
             .at(u, 24, 46 + u.clockShift, 320, 30)
         HStack(alignment: .firstTextBaseline, spacing: u(8)) {
             Text(text).font(u.title(text.count >= 6 ? 72 : text.count == 5 ? 80 : 86)).monospacedDigit()
@@ -447,7 +447,7 @@ struct HeartTile: View {
             VStack(spacing: u(4)) {
                 Image(systemName: "heart.fill").font(.system(size: u(24))).foregroundStyle(HxTheme.red)
                 Text(health.isLive && health.heartRate > 0 ? "\(Int(health.heartRate))" : "—")
-                    .font(u.title(27)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                    .font(u.title(27)).monospacedDigit().lineLimit(1).minimumScaleFactor(u.fit(27, 0.8))
             }
             .frame(width: u(78), height: u(78))
             .background(HxTheme.heartTile, in: Circle())

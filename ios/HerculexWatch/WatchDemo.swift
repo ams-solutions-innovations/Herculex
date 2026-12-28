@@ -48,9 +48,10 @@ enum WatchDemo {
         let rows = shelf.enumerated().map { ["catalogExerciseId": $0.offset + 1, "name": $0.element.0,
                                             "slug": $0.element.1, "muscle": $0.element.2] as WatchJSON }
         store.cache["catalog"] = ["catalog_json": WatchProtocol.encode(rows)]
-        let edits = RoutineEdits.setAdded(RoutineEdits.added([:], ["name": "Overhead press"]),
-                                          ["name": "Incline dumbbell press"])
-        _ = store.transport.disk.update { $0["routine"] = ["sessionId": "demo", "routineId": 1, "edits": edits] }
+        // As if the last exercise and one set of the first were added today.
+        var baseline = Array(RoutineEdits.baseline(exercises).dropLast())
+        if let sets = baseline.first?["sets"] as? Int { baseline[0]["sets"] = sets - 1 }
+        _ = store.transport.disk.update { $0["routine"] = ["sessionId": "demo", "routineId": 1, "baseline": baseline] }
         WorkoutHealth.shared.showDemo(heartRate: 124)
         loadPhoneData(into: store)
         // These screens are seen between workouts, or with nothing from the phone.

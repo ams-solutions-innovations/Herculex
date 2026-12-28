@@ -138,9 +138,9 @@ enum WorkoutLogic {
     }
 }
 
-/// What the watch changed compared with the routine: exercises added, exercises
-/// swapped and sets added. Kept beside the workout rather than on its exercises,
-/// because a push from the phone replaces those with its own copies.
+/// How the workout differs from the routine it started from: exercises added,
+/// exercises swapped and sets added. Worked out from the workout as it is now,
+/// so it does not matter whether the watch or the phone made the change.
 ///
 /// `{added: [exercise], swapped: [{from, to}], extraSets: [{exercise, count}]}`.
 /// Removing something never removes it from the routine.
@@ -162,51 +162,70 @@ enum RoutineEdits {
     static func swaps(_ edits: WatchJSON) -> [WatchJSON] { edits["swapped"] as? [WatchJSON] ?? [] }
     static func extra(_ edits: WatchJSON) -> [WatchJSON] { edits["extraSets"] as? [WatchJSON] ?? [] }
 
-    static func added(_ edits: WatchJSON, _ exercise: WatchJSON) -> WatchJSON {
-        var out = edits
-        out["added"] = added(edits) + [identity(exercise)]
-        return out
+
+    static func swap(from: WatchJSON, to: WatchJSON) -> WatchJSON { ["from": identity(from), "to": identity(to)] }
+
+    /// The routine as the workout started: `[{exercise, sets}]`.
+    static func baseline(_ exercises: [WatchJSON]) -> [WatchJSON] {
+        exercises.map { ["exercise": identity(WatchProtocol.json($0["template"])), "sets": workingSets($0)] }
     }
 
-    static func swapped(_ edits: WatchJSON, from: WatchJSON, to: WatchJSON) -> WatchJSON {
-        var out = edits
-        var new = added(edits)
-        out["extraSets"] = extra(edits).filter { !same(WatchProtocol.json($0["exercise"]), from) }
-        if let index = new.firstIndex(where: { same($0, from) }) {
-            new[index] = identity(to)
-            out["added"] = new
-            return out
+    /// Warm-ups and the tails of drop and down sets are not sets of their own.
+    private static func workingSets(_ exercise: WatchJSON) -> Int {
+        (exercise["sets"] as? [WatchJSON] ?? []).filter {
+            $0["isWarmup"] as? Bool != true && !["drop", "down_sets"].contains($0["setType"] as? String ?? "")
+        }.count
+    }
+
+    /// One row per exercise, however many times it is in the list.
+    private static func tally(_ rows: [(WatchJSON, Int)]) -> [(exercise: WatchJSON, sets: Int)] {
+        var out: [(exercise: WatchJSON, sets: Int)] = []
+        for (exercise, sets) in rows {
+            if let at = out.firstIndex(where: { same($0.exercise, exercise) }) { out[at].sets += sets }
+            else { out.append((exercise, sets)) }
         }
-        var list = swaps(edits)
-        let index = list.firstIndex { same(WatchProtocol.json($0["to"]), from) }
-        let origin = index.map { WatchProtocol.json(list[$0]["from"]) } ?? identity(from)
-        if let index = index { list.remove(at: index) }
-        if !same(origin, to) { list.append(["from": origin, "to": identity(to)]) }
-        out["swapped"] = list
         return out
     }
 
-    static func removed(_ edits: WatchJSON, _ exercise: WatchJSON) -> WatchJSON {
-        var out = edits
-        out["added"] = added(edits).filter { !same($0, exercise) }
-        out["swapped"] = swaps(edits).filter { !same(WatchProtocol.json($0["to"]), exercise) }
-        out["extraSets"] = extra(edits).filter { !same(WatchProtocol.json($0["exercise"]), exercise) }
-        return out
-    }
-
-    static func setAdded(_ edits: WatchJSON, _ exercise: WatchJSON) -> WatchJSON { count(edits, exercise, 1) }
-    static func setRemoved(_ edits: WatchJSON, _ exercise: WatchJSON) -> WatchJSON { count(edits, exercise, -1) }
-
-    private static func count(_ edits: WatchJSON, _ exercise: WatchJSON, _ delta: Int) -> WatchJSON {
-        // A new exercise carries all of its sets with it.
-        if added(edits).contains(where: { same($0, exercise) }) { return edits }
-        var list = extra(edits)
-        let index = list.firstIndex { same(WatchProtocol.json($0["exercise"]), exercise) }
-        let next = max(0, (index.map { WatchProtocol.int(list[$0]["count"]) } ?? 0) + delta)
-        if let index = index { list.remove(at: index) }
-        if next > 0 { list.append(["exercise": identity(exercise), "count": next]) }
-        var out = edits
-        out["extraSets"] = list
-        return out
+    /// `swaps`: every swap either device made, in any order.
+    static func since(_ baseline: [WatchJSON], now exercises: [WatchJSON], swaps made: [WatchJSON]) -> WatchJSON {
+        guard !baseline.isEmpty else { return [:] }
+        let before = tally(baseline.map { (WatchProtocol.json($0["exercise"]), WatchProtocol.int($0["sets"])) })
+        let after = tally(exercises.map { (identity(WatchProtocol.json($0["template"])), workingSets($0)) })
+        var rows = after.map { row in
+            (exercise: row.exercise, sets: row.sets, planned: before.first { same($0.exercise, row.exercise) }?.sets)
+        }
+        /// The routine's exercise this one stands in for, through every swap between them.
+        func origin(of exercise: WatchJSON) -> Int? {
+            var seen = [exercise], open = [exercise]
+            while let here = open.popLast() {
+                for swap in made where same(WatchProtocol.json(swap["to"]), here) {
+                    let from = WatchProtocol.json(swap["from"])
+                    if seen.contains(where: { same($0, from) }) { continue }
+                    if let found = before.firstIndex(where: { same($0.exercise, from) }) { return found }
+                    seen.append(from); open.append(from)
+                }
+            }
+            return nil
+        }
+        var added: [WatchJSON] = [], swapped: [WatchJSON] = [], extra: [WatchJSON] = []
+        var replaced = Set<Int>(), folded = Set<Int>()
+        // Replacements first: each takes over the sets of what it replaced,
+        // including any already done under the old name.
+        for i in rows.indices where !folded.contains(i) {
+            guard let old = origin(of: rows[i].exercise), !replaced.contains(old) else { continue }
+            replaced.insert(old)
+            let left = after.firstIndex { same($0.exercise, before[old].exercise) }
+            if left == nil || rows[i].planned == nil {
+                swapped.append(["from": before[old].exercise, "to": rows[i].exercise])
+            }
+            rows[i].planned = (rows[i].planned ?? 0) + before[old].sets
+            if let left = left { rows[i].sets += after[left].sets; folded.insert(left) }
+        }
+        for i in rows.indices where !folded.contains(i) {
+            guard let planned = rows[i].planned else { added.append(rows[i].exercise); continue }
+            if rows[i].sets > planned { extra.append(["exercise": rows[i].exercise, "count": rows[i].sets - planned]) }
+        }
+        return ["added": added, "swapped": swapped, "extraSets": extra]
     }
 }

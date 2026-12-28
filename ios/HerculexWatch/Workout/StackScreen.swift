@@ -61,7 +61,7 @@ struct StackScreen: View {
                 Text("\(done)").font(u.title(58)).monospacedDigit()
                 Text(HomeLogic.setsCaption(total: all.count)).font(u.text(24)).foregroundStyle(HxTheme.secondary)
             }
-            .lineLimit(1).minimumScaleFactor(0.8)
+            .lineLimit(1).minimumScaleFactor(u.fit(24, 0.8))
             Spacer(minLength: u(6))
             VStack(alignment: .trailing, spacing: 0) {
                 Text(started, style: .timer).font(u.text(24)).monospacedDigit().multilineTextAlignment(.trailing)
@@ -146,7 +146,7 @@ struct StackScreen: View {
     private func selection(_ u: HxScale) -> some View {
         let list = sets(chosen)
         return HStack(alignment: .firstTextBaseline) {
-            Text(name(chosen)).font(u.title(27)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(name(chosen)).font(u.title(27)).lineLimit(1).minimumScaleFactor(u.fit(27, 0.8))
             Spacer(minLength: u(6))
             if !list.isEmpty {
                 Text("\(list.filter { $0["completed"] as? Bool == true }.count) of \(list.count)")
@@ -169,7 +169,7 @@ struct StackScreen: View {
 
     private func wide(_ u: HxScale, _ title: String, _ colour: Color, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(u.title(28)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(u.title(28)).lineLimit(1).minimumScaleFactor(u.fit(28, 0.8))
                 .frame(maxWidth: .infinity).frame(height: u(74))
                 .background(colour, in: Capsule())
         }

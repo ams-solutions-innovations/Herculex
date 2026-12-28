@@ -35,9 +35,13 @@ final class WatchStore: ObservableObject {
         return saved
     }
     var routineId: String? { (routine["routineId"] as? NSNumber)?.stringValue ?? routine["routineId"] as? String }
-    var changes: WorkoutLogic.Changes {
-        WorkoutLogic.changes(payload: payload, edits: WatchProtocol.json(routine["edits"]))
+    /// What differs from the routine by now, whichever device changed it.
+    private var routineEdits: WatchJSON {
+        let saved = routine
+        return RoutineEdits.since(saved["baseline"] as? [WatchJSON] ?? [], now: exercises,
+                                  swaps: (saved["swaps"] as? [WatchJSON] ?? []) + (saved["phoneSwaps"] as? [WatchJSON] ?? []))
     }
+    var changes: WorkoutLogic.Changes { WorkoutLogic.changes(payload: payload, edits: routineEdits) }
     var macros: WatchJSON { WatchProtocol.json(cache["macros"]) }
     func macroValue(_ key: String) -> Double {
         var total = macros["day"] as? String == WatchProtocol.day() ? WatchProtocol.number(macros[key]) : 0
@@ -119,7 +123,7 @@ final class WatchStore: ObservableObject {
             guard let self = self else { done(false); return }
             if packet["kind"] as? String == "rest" {
                 let args = WatchProtocol.json(packet["payload"])
-                _ = self.scheduleRest(WatchProtocol.decode(args["rest_json"]), completion: done)
+                _ = self.receiveRest(WatchProtocol.decode(args["rest_json"]), completion: done)
                 return
             }
             done(self.receive(packet))
@@ -170,7 +174,7 @@ final class WatchStore: ObservableObject {
             WorkoutHealth.shared.resolveOwnership(id: id, ownership: ownership)
             return true
         }
-        if kind == "rest" { return scheduleRest(WatchProtocol.decode(args["rest_json"])) }
+        if kind == "rest" { return receiveRest(WatchProtocol.decode(args["rest_json"])) }
         if kind == "achievement" {
             let item = WatchProtocol.decode(args["achievement_json"])
             notice = [item["label"] as? String, item["value"] as? String].compactMap { $0 }.joined(separator: " · ")
@@ -233,6 +237,7 @@ final class WatchStore: ObservableObject {
             state["active"] = merged
             state["revision"] = max(WatchProtocol.number(state["revision"]), WatchProtocol.number(incoming["revision"]))
         }) else { return false }
+        rememberPhoneSwaps(id: id, WatchProtocol.payload(incoming)["swaps"] as? [WatchJSON])
         let isNew = active == nil
         active = merged
         if isNew {
@@ -260,8 +265,9 @@ final class WatchStore: ObservableObject {
         guard send(envelope, action: "updated") else { return }
         active = envelope
         if let routineId = template["routineId"] {
+            let baseline = RoutineEdits.baseline(body["exercises"] as? [WatchJSON] ?? [])
             _ = transport.disk.update { $0["routine"] = ["sessionId": id, "routineId": routineId,
-                                                          "name": template["name"] ?? "", "edits": [:]] }
+                                                          "name": template["name"] ?? "", "baseline": baseline] }
         }
         WorkoutHealth.shared.start(id: id, start: Date())
         projectWidgets()
@@ -310,23 +316,28 @@ final class WatchStore: ObservableObject {
         var body = payload; var list = exercises
         change(&list); body["exercises"] = list; commit(body)
     }
-    private func editRoutine(_ change: (WatchJSON) -> WatchJSON) {
+    /// The phone lists all its swaps each time, so the newest list replaces the last.
+    private func rememberPhoneSwaps(id: String, _ swaps: [WatchJSON]?) {
+        var saved = WatchProtocol.json(transport.disk.read("routine"))
+        guard let swaps = swaps, saved["sessionId"] as? String == id else { return }
+        saved["phoneSwaps"] = swaps
+        _ = transport.disk.update { $0["routine"] = saved }
+    }
+    private func rememberSwap(from: WatchJSON, to: WatchJSON) {
         var saved = routine
         guard !saved.isEmpty else { return }
-        saved["edits"] = change(WatchProtocol.json(saved["edits"]))
+        saved["swaps"] = (saved["swaps"] as? [WatchJSON] ?? []) + [RoutineEdits.swap(from: from, to: to)]
         _ = transport.disk.update { $0["routine"] = saved }
-        objectWillChange.send()
     }
     private func template(of index: Int) -> WatchJSON { WatchProtocol.json(exercises[index]["template"]) }
     func addExercise(_ exercise: WatchJSON) {
         let template = WorkoutLogic.added(exercise)
-        editRoutine { RoutineEdits.added($0, template) }
         mutateExercises { $0.append(makeExercise(template)) }
     }
     func swapExercise(_ index: Int, with template: WatchJSON) {
         guard exercises.indices.contains(index) else { return }
         let old = self.template(of: index)
-        editRoutine { RoutineEdits.swapped($0, from: old, to: template) }
+        rememberSwap(from: old, to: template)
         let fresh = makeExercise(template)
         mutateExercises {
             $0 = WorkoutLogic.swapping($0, at: index, for: fresh) { "watch_set_" + UUID().uuidString }
@@ -381,14 +392,10 @@ final class WatchStore: ObservableObject {
     }
     func removeExercise(_ index: Int) {
         guard exercises.indices.contains(index) else { return }
-        let old = template(of: index)
-        editRoutine { RoutineEdits.removed($0, old) }
         mutateExercises { $0.remove(at: index) }
     }
     func removeSet(exercise: Int, index: Int) {
         guard exercises.indices.contains(exercise) else { return }
-        let old = template(of: exercise)
-        editRoutine { RoutineEdits.setRemoved($0, old) }
         mutateExercises { list in
             var sets = list[exercise]["sets"] as? [WatchJSON] ?? []
             guard sets.indices.contains(index) else { return }
@@ -397,8 +404,6 @@ final class WatchStore: ObservableObject {
     }
     func appendSet(_ index: Int) {
         guard exercises.indices.contains(index) else { return }
-        let added = template(of: index)
-        editRoutine { RoutineEdits.setAdded($0, added) }
         mutateExercises { list in
             guard list.indices.contains(index) else { return }
             var sets = list[index]["sets"] as? [WatchJSON] ?? []
@@ -416,7 +421,7 @@ final class WatchStore: ObservableObject {
         let body = WorkoutLogic.closing(
             payload, now: WatchProtocol.now, energy: WorkoutHealth.shared.energy,
             heart: discard ? nil : WorkoutHealth.shared.summary(id: id),
-            routine: discard ? [:] : routine, keepInRoutine: keepInRoutine, notes: discard ? [] : noteLines)
+            routine: discard ? [:] : routine.merging(["edits": routineEdits]) { _, new in new }, keepInRoutine: keepInRoutine, notes: discard ? [] : noteLines)
         let final = WatchProtocol.envelope(entity: "active_workout", id: id, revision: revision, payload: body)
         guard send(final, action: discard ? "discarded" : "finished", saveTemplate: saveTemplate, terminal: true) else { return }
         summary = discard ? nil : final
@@ -484,20 +489,46 @@ final class WatchStore: ObservableObject {
             notice = "Fast discarded"
         }
     }
-    func startRest(seconds: Int) {
+    /// `byHand`: asked for, not the rest that follows a logged set.
+    func startRest(seconds: Int, byHand: Bool = false) {
         guard seconds > 0 else { cancelRest(); return }
-        _ = scheduleRest(["endsAtEpochMs": WatchProtocol.now + Int64(seconds * 1000), "totalSeconds": seconds, "alert": true])
+        var rest: WatchJSON = ["endsAtEpochMs": WatchProtocol.now + Int64(seconds * 1000), "totalSeconds": seconds, "alert": true]
+        if byHand { rest["changedAtEpochMs"] = WatchProtocol.now }
+        if scheduleRest(rest) && byHand { tellPhoneRest(rest) }
+    }
+    /// The member is done resting. Remembered, so the phone cannot bring it back.
+    func skipRest() {
+        cancelRest()
+        let skipped: WatchJSON = ["endsAtEpochMs": 0, "totalSeconds": 0, "changedAtEpochMs": WatchProtocol.now]
+        _ = transport.disk.update { $0["rest"] = skipped }
+        tellPhoneRest(skipped)
+    }
+    private func tellPhoneRest(_ rest: WatchJSON) {
+        guard active != nil else { return }
+        var body = payload
+        body["rest"] = rest.filter { ["endsAtEpochMs", "totalSeconds", "changedAtEpochMs"].contains($0.key) }
+        commit(body)
+    }
+    /// A rest from the phone, unless the watch changed it since. Handled either
+    /// way, so the phone does not ring in the watch's place.
+    private func receiveRest(_ rest: WatchJSON, completion: ((Bool) -> Void)? = nil) -> Bool {
+        guard WorkoutLogic.restWins(rest, over: WatchProtocol.json(transport.disk.read("rest"))) else {
+            completion?(true)
+            return true
+        }
+        return scheduleRest(rest, completion: completion)
     }
     var restTotal: Double { WatchProtocol.number(WatchProtocol.json(transport.disk.read("rest"))["totalSeconds"]) }
     /// The rest screen's -15 and +15. Taking more than is left ends the rest.
     func adjustRest(_ seconds: Int) {
         guard let end = restEnd, end > Date() else { return }
         let rest = WatchProtocol.json(transport.disk.read("rest"))
-        if let moved = WorkoutLogic.adjustedRest(rest, by: seconds, now: WatchProtocol.now) {
-            _ = scheduleRest(moved)
-        } else {
-            cancelRest()
+        guard var moved = WorkoutLogic.adjustedRest(rest, by: seconds, now: WatchProtocol.now) else {
+            skipRest()
+            return
         }
+        moved["changedAtEpochMs"] = WatchProtocol.now
+        if scheduleRest(moved) { tellPhoneRest(moved) }
     }
     /// Taps on 3, 2, 1 and a stronger one at 0. The workout session keeps the
     /// app running, so these land with the wrist down too.

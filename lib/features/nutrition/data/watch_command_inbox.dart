@@ -51,6 +51,31 @@ CREATE TABLE IF NOT EXISTS watch_health_exports (
           .getSingleOrNull()) !=
       null;
 
+  /// The fast that began at [start] was deleted on the phone, so a late "End
+  /// fast" from the watch must not save it again.
+  Future<void> forgetFast(DateTime start) => db.customStatement(
+    'INSERT OR IGNORE INTO processed_watch_commands '
+    "(kind, command_id, applied_at) VALUES ('fasting_deleted', ?, ?)",
+    ['${_seconds(start)}', DateTime.now().millisecondsSinceEpoch],
+  );
+
+  /// With the same second of leeway as `FastingRepository.sessionStartedAt`.
+  Future<bool> wasFastDeleted(DateTime start) async =>
+      (await db
+              .customSelect(
+                'SELECT 1 FROM processed_watch_commands '
+                "WHERE kind = 'fasting_deleted' "
+                'AND CAST(command_id AS INTEGER) BETWEEN ? AND ?',
+                variables: [
+                  Variable(_seconds(start) - 1),
+                  Variable(_seconds(start) + 1),
+                ],
+              )
+              .get())
+          .isNotEmpty;
+
+  static int _seconds(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
+
   Future<bool> wasApplied(String kind, String id) async =>
       (await db
               .customSelect(

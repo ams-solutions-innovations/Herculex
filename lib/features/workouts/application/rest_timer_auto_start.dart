@@ -115,6 +115,7 @@ void _startRestFor(
       seconds: remaining,
       totalSeconds: plan.seconds,
       exerciseName: plan.label,
+      startedAt: completedAt,
     ),
   );
 }

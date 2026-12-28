@@ -48,6 +48,8 @@ struct ClosesWhenMoved: ViewModifier {
 
 /// One row of an options list.
 struct OptionRow: View {
+    /// Redraws on a colour change: with equal inputs it would keep the old one.
+    let palette = HxTheme.palette
     let u: HxScale
     var symbol: String?
     let title: String
@@ -60,7 +62,7 @@ struct OptionRow: View {
                 Image(systemName: symbol).font(.system(size: u(24))).foregroundStyle(HxTheme.secondary)
                     .frame(width: u(30))
             }
-            Text(title).font(u.title(26)).lineLimit(2).minimumScaleFactor(0.8)
+            Text(title).font(u.title(26)).lineLimit(2).minimumScaleFactor(u.fit(26, 0.8))
             Spacer(minLength: 0)
             if !value.isEmpty {
                 Text(value).font(u.text(23, bold: false)).foregroundStyle(HxTheme.secondary).lineLimit(1)
@@ -257,7 +259,7 @@ struct RPEScreen: View, SetOptions {
             Text(WorkoutLogic.number(rpe)).font(u.title(84)).monospacedDigit().at(u, 84, 140, 200, 90)
             step(u, "minus", "Easier") { pick(rpe - 0.5) }.at(u, 14, 246, 78, 78)
             Text(WorkoutLogic.repsLeft(rpe)).font(u.text(25)).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.7).at(u, 96, 254, 176, 62)
+                .lineLimit(2).minimumScaleFactor(u.fit(25, 0.7)).at(u, 96, 254, 176, 62)
             step(u, "plus", "Harder") { pick(rpe + 0.5) }.at(u, 276, 246, 78, 78)
             Button {
                 pick(rpe)

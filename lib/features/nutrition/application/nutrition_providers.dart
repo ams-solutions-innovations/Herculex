@@ -643,38 +643,38 @@ final wearSyncControllerProvider = Provider<void>((ref) {
             customStartTime: customStartTime,
           );
         } else if (action == 'stop') {
-          await ref
-              .read(fastingNotificationSchedulerProvider)
-              .cancelFastingGoal();
-          final active = await repo.activeSession();
-          if (active != null) {
-            await repo.endSession(
-              completed: decoded['completed'] as bool? ?? true,
-              // Preserve the watch's actual stop instant after an offline
-              // period instead of incorrectly ending the fast at reconnect.
-              endedAt: endedAtEpochMs != null
-                  ? DateTime.fromMillisecondsSinceEpoch(endedAtEpochMs)
-                  : null,
-            );
-          } else if (startedAtEpochMs != null &&
-              await repo.sessionStartedAt(
-                    DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs),
-                  ) ==
-                  null) {
-            // A fast the phone never heard of. One it already saved is not
-            // saved a second time.
-            final startedAt = DateTime.fromMillisecondsSinceEpoch(
-              startedAtEpochMs,
-            );
-            final endedAt = endedAtEpochMs != null
-                ? DateTime.fromMillisecondsSinceEpoch(endedAtEpochMs)
-                : DateTime.now();
-            await repo.insertCompletedSession(
-              startedAt: startedAt,
-              endedAt: endedAt,
-              targetSeconds: targetSeconds,
-              completed: decoded['completed'] as bool? ?? true,
-            );
+          // Only the fast the watch was showing. It can arrive late, after
+          // that fast was saved or deleted here and another one began.
+          final began = startedAtEpochMs == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs);
+          // The watch's actual stop instant, also after an offline period.
+          final ended = endedAtEpochMs == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(endedAtEpochMs);
+          final completed = decoded['completed'] as bool? ?? true;
+          final fast = began == null
+              ? await repo.activeSession()
+              : await repo.sessionStartedAt(began);
+          if (fast != null) {
+            if (fast.endedAt == null) {
+              await ref
+                  .read(fastingNotificationSchedulerProvider)
+                  .cancelFastingGoal();
+              await repo.endSession(completed: completed, endedAt: ended);
+            }
+          } else if (began != null &&
+              !await commandInbox.wasFastDeleted(began)) {
+            // A fast the phone never heard of.
+            final endedAt = ended ?? DateTime.now();
+            if (!await repo.overlaps(began, endedAt)) {
+              await repo.insertCompletedSession(
+                startedAt: began,
+                endedAt: endedAt,
+                targetSeconds: targetSeconds,
+                completed: completed,
+              );
+            }
           }
         } else if (action == 'discard' && startedAtEpochMs != null) {
           // Only the running fast the watch was showing: one saved or begun

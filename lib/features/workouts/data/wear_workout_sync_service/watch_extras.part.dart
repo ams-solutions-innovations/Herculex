@@ -22,6 +22,46 @@ extension _AppleWatchExtras on WearWorkoutSyncService {
     };
   }
 
+  /// Every swap made in the session, for the watch's "Keep in routine".
+  Future<List<Map<String, dynamic>>> _watchSwaps(
+    int sessionId,
+    List<ExerciseCatalogData> catalog,
+  ) async {
+    final events =
+        await (_db.select(_db.workoutReportEvents)..where(
+              (e) =>
+                  e.sessionId.equals(sessionId) & e.kind.equals('substitute'),
+            ))
+            .get();
+    if (events.isEmpty) return const [];
+    final byId = {for (final item in catalog) item.id: item};
+    return [
+      for (final event in events)
+        if (jsonDecode(event.detailJson) case {
+          'exerciseId': final int from,
+          'newExerciseId': final int to,
+        } when byId.containsKey(from) && byId.containsKey(to))
+          {'from': _templateJson(byId[from]), 'to': _templateJson(byId[to])},
+    ];
+  }
+
+  /// A rest changed or skipped on the watch moves the phone's timer too.
+  Future<void> _adoptWatchRest(WearSyncEnvelope envelope) async {
+    final rest = envelope.payload['rest'];
+    if (rest is! Map) return;
+    final changed = (rest['changedAtEpochMs'] as num?)?.toInt() ?? 0;
+    final ends = (rest['endsAtEpochMs'] as num?)?.toInt() ?? 0;
+    final active = await _workoutsRepository.watchActiveSession().first;
+    if (changed <= 0 || active?.sessionUuid != envelope.entityId) return;
+    _ref
+        .read(restTimerProvider.notifier)
+        .adopt(
+          endsAt: ends > 0 ? DateTime.fromMillisecondsSinceEpoch(ends) : null,
+          totalSeconds: (rest['totalSeconds'] as num?)?.toInt() ?? 0,
+          changedAt: DateTime.fromMillisecondsSinceEpoch(changed),
+        );
+  }
+
   Map<String, dynamic> _watchSettingsFields() => _sendsWatchFields
       ? {'rpeEnabled': _ref.read(rpeEnabledProvider)}
       : const {};
