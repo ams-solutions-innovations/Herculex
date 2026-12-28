@@ -30,6 +30,7 @@ import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/fullscreen_workout_kit.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_heart_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
@@ -349,6 +350,10 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
                                       weightFormatProvider,
                                     ),
                                   ),
+                                ),
+                                WorkoutHeartCard(
+                                  sessionId: widget.sessionId,
+                                  padding: const EdgeInsets.only(top: 16),
                                 ),
                                 if (s.achievements.isNotEmpty) ...[
                                   const SizedBox(height: 26),

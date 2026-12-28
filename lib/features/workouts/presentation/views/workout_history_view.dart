@@ -30,6 +30,7 @@ import 'package:herculex/features/workouts/presentation/sheets/workout_icon_pick
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/health_summary_card.dart';
+import 'package:herculex/features/workouts/presentation/widgets/workout_heart_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_summary_chips.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
@@ -278,6 +279,10 @@ class WorkoutHistoryView extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: WorkoutReportCard(sessionId: sessionId),
           ),
+        WorkoutHeartCard(
+          sessionId: sessionId,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        ),
         exercises.when(
           data: (rows) {
             if (rows.isEmpty) {
