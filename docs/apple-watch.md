@@ -29,9 +29,10 @@ need access to that container. Watch/widget build versions read Flutter's
 CocoaPods dependencies are linked into the watch targets.
 
 Run the **HerculexWatch** scheme using a paired iPhone/Watch destination. The
-**Runner** scheme builds and embeds the watch app too. The watch resource phase
-uses macOS `sips` to convert the existing exercise illustrations to small PNGs
-inside the built bundle; it never rewrites source illustrations.
+**Runner** scheme builds and embeds the watch app too. The exercise pictures
+are committed 96 px JPEG copies in `ios/HerculexWatch/ExerciseArtwork/`; run
+`sh tool/watch_artwork.sh` after adding or changing source illustrations (it
+never rewrites them).
 
 ```sh
 # Unsigned simulator build, then native protocol tests (choose an installed iPhone).
@@ -45,9 +46,9 @@ xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
 
 | Area | Watch implementation |
 | --- | --- |
-| Workouts | Today's schedule, folders, templates, free workouts, add/replace/remove exercises, equipment options, series, completion, routine saving, finish/discard and summary |
-| Set logging | Crown inputs for weight, reps, time, distance and calories; RPE, warmups, advanced types, mini-sets, extra reps, bodyweight, chains and accessories |
-| Training feedback | Persistent exercise/rest timers, heart rate, energy, weight/rep/estimated-1RM records, achievement messages |
+| Workouts | Today's schedule, folders, templates, free workouts, an overview with one column per exercise, add/swap/remove exercises, finish with questions, discard and result |
+| Set logging | Set screen drawn per equipment, crown and arrows; set styles, tools, rest time, notes and RPE under Options; time, distance, calories, mini-sets and extra reps under More details |
+| Training feedback | Rest screen from tired to ready with taps at 3, 2, 1, live heart rate, energy, estimated-1RM records against the phone's history, achievement messages |
 | Nutrition | Macro/water goals, trends, suggested/recent foods, recipes, portion multiplier, meal selection, manual macros/water and Rambler |
 | Fasting | Start/stop, local elapsed time, goal, next scheduled fast, last duration and bundled stage descriptions |
 | Readiness | Phone-computed CNS readiness and weekly muscle volume |
@@ -58,6 +59,33 @@ Rambler uses watchOS system text input/dictation. Dictation availability depends
 on the watch's language and system settings. The saved text is sent to the
 existing phone analyzer; AI processing waits for iPhone and internet access.
 The watch does not have its own login or direct cloud connection.
+
+## Workout screens
+
+`ios/WatchShared` holds the rules (weights, rest, styles, finish) without any
+SwiftUI, so `sh tool/watch_logic_selftest.sh` checks them on the Mac. The
+screens are in `ios/HerculexWatch/Workout/`, drawn on a 368 × 448 board and
+scaled to the watch. Debug builds open one screen with a sample workout:
+`xcrun simctl launch <udid> com.ams.herculex.watchkitapp -demo set` (also
+`rest`, `stack`, `options`, `asksets`, `askkeep`, `result`, `heart`, `record`,
+and `flow`, `flowresult`, `flowdiscard` for the real finish; see
+`WatchDemo.swift`).
+
+- **Finishing.** Sets left ask first (discard takes two taps). Added or swapped
+  exercises and extra sets ask "Keep in routine" or "Just today". Keeping only
+  ever adds sets and exercises and makes swaps; it never removes skipped sets or
+  changes planned weights. Logging the last open set starts the same questions.
+- **Records** need the best estimated 1RM sent by the phone. An exercise never
+  done before shows none.
+
+## Heart rate
+
+The watch keeps one reading every 5 seconds while the workout runs, and sends
+average, highest and at most 120 points with the final message. The phone keeps
+them in `apple_watch_sessions`, which is local only: heart rate is never written
+to a synced table and never logged. It is therefore in Apple Health and on this
+iPhone, not on a new phone. Finishing on the phone still brings it in when the
+watch's message arrives.
 
 ## Persistence and synchronization
 
@@ -116,6 +144,12 @@ flutter test test/migration_test.dart
 commands, rollback, crossed field versions, opaque metadata, offline calendar
 days, final-snapshot import, terminal replay, unrelated active workouts and
 Health export ownership.
+
+Owed on a real watch since the redesign of 28 December 2026 (simulators cannot
+show them): heart rate moving during sets, the rest taps with the wrist down,
+the result on watch and phone, one Apple Health workout with heart rate and
+calories counted by the Move ring, finishing from the phone, and "Keep in
+routine" changing the routine.
 
 Before release, run these checks on a physical paired iPhone/Apple Watch:
 
