@@ -48,9 +48,9 @@ xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
 | --- | --- |
 | Workouts | Today's schedule, folders, templates, free workouts, an overview with one column per exercise, add/swap/remove exercises, finish with questions, discard and result |
 | Set logging | Set screen drawn per equipment, crown and arrows; set styles, tools, rest time, notes and RPE under Options; time, distance, calories, mini-sets and extra reps under More details |
-| Training feedback | Rest screen from tired to ready with taps at 3, 2, 1, live heart rate, energy, estimated-1RM records against the phone's history, achievement messages |
+| Training feedback | Rest screen from tired to ready with taps at 3, 2, 1 and 15 s more or less, live heart rate, energy, estimated-1RM records against the phone's history, achievement messages |
 | Nutrition | Today's food as a ring and bars, the week against the goal, water, suggested/recent foods, recipes, portion and meal, manual macros/water, and Rambler with the meal picked by time of day |
-| Fasting | Start/stop, local elapsed time, goal, next scheduled fast, last duration and bundled stage descriptions |
+| Fasting | Start, end or discard, local elapsed time, goal, next scheduled fast, last duration and bundled stage descriptions |
 | Readiness | Phone-computed CNS readiness and weekly muscle volume |
 | Watch surfaces | Eleven WidgetKit complications/widgets (sets done during a workout), Smart Stack and deep links |
 | Music | Full-screen system `NowPlayingView` for the current iPhone/watch audio source |
@@ -85,10 +85,37 @@ everything else is on the page below, with Now Playing, settings, sync status an
 the last workout at the end. Before the phone has sent anything, screens say
 "Open Herculex on your iPhone" instead of showing zeros. Demo screens:
 `home`, `homelive`, `more`, `workouts`, `start`, `readiness`, `muscles`,
-`fasting`, `fastingoff`, `food`, `protein`, `water`, `logfood`, `portion`,
-`rambler`, `heard` and `face` (the watch face pieces; `-live 1` for a running
-workout, `-lower 1` for the rectangular ones). `-empty 1` shows any of them with
-no data from the phone.
+`fasting`, `fastingoff`, `endfast`, `food`, `protein`, `water`, `logfood`,
+`portion`, `rambler`, `heard`, `edit` (`-tile <id>`), `colours` and `face` (the
+watch face pieces; `-live 1` for a running workout, `-lower 1` for the
+rectangular ones). `-empty 1` shows any of them with no data from the phone,
+`-layoutFile <path>` loads a phone `layout` message, and `-many 10 -at 7` makes
+a long routine for the overview.
+
+## Arranging the watch
+
+The phone's **Settings → My watch** (iPhone only) and, on the watch, a hold on a
+Home tile (or **Edit** on the second page) change one `WatchLayout`: tile order
+and visibility, the colours, and switches for heart rate, weight colours,
+automatic rest, asking to keep changes and RPE. Workout cannot be hidden and
+three small tiles fit; a screen whose tile Home does not draw gets a tile on the
+second page.
+
+- Phone to watch: snapshot kind `layout` with `layout_json`, which also carries
+  the colour list (`choices`) and every palette, taken from the phone's tokens.
+  It travels beside `snapshots_json`, so an older watch app looks past it.
+- Watch to phone: command `layoutCommand`, acknowledged with
+  `markWatchLayoutCommandApplied`. Only the latest one stays queued. The watch
+  sends it only once the phone has sent a layout of its own, and again if the
+  phone's copy is older.
+- `autoRest` off stops the rest that follows a set ticked on the watch. Sets
+  ticked on the phone rest as the phone is set.
+- The newer `updatedAtEpochMs` wins and a tie goes to the phone. The layout is
+  kept on the device, not synced to the account.
+- Classic Blue keeps the watch's built-in colours. Watch face pieces do not
+  follow the theme.
+
+`ios/WatchShared/LayoutLogic.swift` holds the rules.
 
 ## Heart rate
 
@@ -108,6 +135,10 @@ watch's message arrives.
   background user-info/file transfers provide retries. Business acknowledgements
   are separate from transport receipts. Large snapshots use file transfers and
   carry timestamps so a late old file cannot overwrite a newer cache.
+- Snapshot kinds added after the first watch release are sent beside
+  `snapshots_json` (`WatchWire`): an unknown kind inside it would block the
+  watch's inbox. File copies made for a transfer are removed when it ends, and
+  leftovers at activation.
 - The iPhone retains received events while Flutter is unavailable. It applies
   them when the app/engine and repositories are ready. Until that happens, the
   watch continues to show pending changes rather than claiming synchronization.
@@ -161,7 +192,8 @@ Owed on a real watch since the redesign of 28 December 2026 (simulators cannot
 show them): heart rate moving during sets, the rest taps with the wrist down,
 the result on watch and phone, one Apple Health workout with heart rate and
 calories counted by the Move ring, finishing from the phone, and "Keep in
-routine" changing the routine.
+routine" changing the routine. Also: holding a Home tile, an edit on the watch
+reaching the phone, a phone colour reaching the watch, and discarding a fast.
 
 Before release, run these checks on a physical paired iPhone/Apple Watch:
 

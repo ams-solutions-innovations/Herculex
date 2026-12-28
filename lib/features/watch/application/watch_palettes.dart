@@ -43,6 +43,7 @@ Map<String, int> watchPaletteFor(String colours, String phoneColours) {
 
 int _rgb(Color colour) => colour.toARGB32() & 0xFFFFFF;
 
+// fixed-colour-start: shades toward black, for the watch's black screen
 /// Text on the accent: the theme's own, except white on an accent too light to
 /// carry it on a screen this small.
 Color _ink(HxColors c) =>
@@ -67,3 +68,4 @@ Map<String, int> _palette(HxColors c, {Color? water}) => {
   'fast': _rgb(c.domainFasting),
   'water': _rgb(water ?? c.macroProtein),
 };
+// fixed-colour-end
