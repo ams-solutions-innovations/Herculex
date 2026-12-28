@@ -59,9 +59,43 @@ struct HxTitle: View {
     let text: String
     /// Past the back button, where there is one.
     var x: CGFloat = 28
+    /// Up to the clock.
+    var width: CGFloat?
     var body: some View {
-        Text(text).font(u.title(30)).lineLimit(1)
-            .at(u, x, 18 + u.clockShift, 232 - x, 44, alignment: .leading)
+        Text(text).font(u.title(30)).lineLimit(1).allowsTightening(true)
+            .at(u, x, 18 + u.clockShift, width ?? 232 - x, 44, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A progress ring with something in the middle. `width` is in design units.
+struct HxRing<Content: View>: View {
+    let u: HxScale
+    let width: CGFloat
+    let fraction: Double
+    let tint: Color
+    let track: Color
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(track, lineWidth: u(width)).padding(u(width) / 2)
+            // Nothing done draws nothing: a round cap would show a dot at 0.
+            if fraction > 0 {
+                Circle().trim(from: 0, to: min(1, fraction))
+                    .stroke(tint, style: StrokeStyle(lineWidth: u(width), lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(u(width) / 2)
+            }
+            content()
+        }
+    }
+}
+
+extension View {
+    /// Newer watches blur what scrolls under the clock. On a screen drawn to the
+    /// very top that only smears the title.
+    @ViewBuilder func hxSharpTop() -> some View {
+        if #available(watchOS 26.0, *) { scrollEdgeEffectHidden(true, for: .top) } else { self }
     }
 }

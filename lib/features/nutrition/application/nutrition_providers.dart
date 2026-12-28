@@ -594,6 +594,19 @@ final wearSyncControllerProvider = Provider<void>((ref) {
           waterMl: waterMl,
           day: todayIso,
         );
+
+    // The watch's Home shows readiness, so it travels with every update.
+    try {
+      final cns = await ref.read(cnsTrendsProvider.future);
+      await ref
+          .read(wearSyncServiceProvider)
+          .syncCns(
+            readinessPct: (cns.readiness * 100).round(),
+            status: cns.status,
+          );
+    } catch (e) {
+      debugPrint('Readiness not synced to the watch: $e');
+    }
   }
 
   WearSyncService.onWatchFastingCommand = (commandJson) async {

@@ -47,6 +47,66 @@ enum WatchDemo {
                                           ["name": "Incline dumbbell press"])
         _ = store.transport.disk.update { $0["routine"] = ["sessionId": "demo", "routineId": 1, "edits": edits] }
         WorkoutHealth.shared.showDemo(heartRate: 124)
+        loadPhoneData(into: store)
+        // These screens are seen between workouts, or with nothing from the phone.
+        let idle = ["home", "homeempty", "workouts", "start", "readiness", "muscles", "fasting",
+                    "fastingoff", "more", "food", "protein", "water", "logfood", "portion", "rambler"]
+        if let screen = screen, idle.contains(screen) { store.active = nil }
+        if screen == "homeempty" || UserDefaults.standard.bool(forKey: "empty") { store.cache = [:] }
+    }
+
+    private static func routine(_ name: String, _ id: String, today: Bool, _ sets: [(String, String, Int)]) -> WatchJSON {
+        var row: WatchJSON = ["id": id, "name": name,
+                              "exercises": sets.map { ["name": $0.0, "slug": $0.1, "targetSets": $0.2] as WatchJSON }]
+        if today { row["scheduledToday"] = true; row["scheduledDate"] = WatchProtocol.day() }
+        return row
+    }
+
+    /// What the phone sends between workouts.
+    private static func loadPhoneData(into store: WatchStore) {
+        let muscles: [(String, Int)] = [("Chest", 14), ("Lats", 10), ("Front Delts", 9), ("Quads", 8), ("Triceps", 8),
+                                        ("Side Delts", 6), ("Back", 6), ("Biceps", 6), ("Hamstrings", 5),
+                                        ("Glutes", 5), ("Traps", 4), ("Rear Delts", 3)]
+        let week: [(String, Int, Int)] = [("Tue", 118, 1650), ("Wed", 85, 1500), ("Thu", 121, 1720), ("Fri", 154, 1900),
+                                          ("Sat", 195, 2300), ("Sun", 174, 2050), ("Mon", 74, 756)]
+        store.cache["macros"] = [
+            "day": WatchProtocol.day(), "calories": 756, "protein": 74, "carbs": 61, "fats": 24, "water_ml": 1250,
+            "calorie_goal": 1800, "protein_goal": 200, "carbs_goal": 138, "fat_goal": 50, "water_goal": 2500,
+            "weekly_sets": 52, "weekly_tonnage": 14200,
+            "weekly_volume_json": WatchProtocol.encode(muscles.map {
+                ["muscle": $0.0, "sets": $0.1, "tonnage": $0.1 * 270] as WatchJSON }),
+            "nutrient_trends_json": WatchProtocol.encode(week.map {
+                ["day": $0.0, "protein": $0.1, "calories": $0.2, "carbs": $0.1, "fats": $0.1 / 3, "water": 0] as WatchJSON }),
+        ]
+        store.cache["cns"] = ["readiness_pct": 49, "status": "MODERATE"]
+        store.cache["fasting"] = UserDefaults.standard.string(forKey: "demo") == "fastingoff"
+            ? ["hasActiveFast": false, "lastFastDurationSeconds": 58_000]
+            : ["hasActiveFast": true, "startedAtEpochMs": WatchProtocol.now - 48_240_000, "targetSeconds": 57_600]
+        store.cache["workouts"] = ["workouts_json": WatchProtocol.encode([
+            routine("Push A", "1", today: true, [("Incline dumbbell press", "incline-dumbbell-press", 4),
+                                                ("Barbell bench press", "barbell-bench-press", 4),
+                                                ("Cable fly", "cable-fly-high-to-low", 3),
+                                                ("Weighted dips", "chest-dips", 3),
+                                                ("Cable lateral raise", "cable-lateral-raise", 3),
+                                                ("Triceps pushdown", "tricep-pushdown-rope", 2)]),
+            routine("Pull A", "2", today: false, [("Pull-up", "pull-up", 5), ("Barbell row", "barbell-row", 4),
+                                                  ("Lat pulldown", "lat-pulldown", 4), ("Face pull", "face-pull", 3),
+                                                  ("Curl", "dumbbell-curl", 2), ("Hammer curl", "hammer-curl", 2)]),
+            routine("Legs", "3", today: false, [("Squat", "barbell-back-squat", 5), ("Romanian deadlift", "romanian-deadlift", 4),
+                                                ("Leg press", "leg-press", 3), ("Leg curl", "lying-leg-curl", 3),
+                                                ("Calf raise", "standing-calf-raise", 3)]),
+        ])]
+        func food(_ name: String, _ label: String, _ kcal: Int, _ id: Int) -> WatchJSON {
+            ["name": name, "portionLabel": label, "kcal": kcal, "protein": 20, "carbs": 8, "fat": 4, "foodId": id,
+             "portionAmount": 1, "portionUnit": "serving"]
+        }
+        let slots = [("breakfast", "Breakfast"), ("lunch", "Lunch"), ("dinner", "Dinner"), ("snack", "Snacks")]
+        store.cache["quickadd"] = ["quickadd_json": WatchProtocol.encode([
+            "mealSlots": slots.map { ["key": $0.0, "label": $0.1] },
+            "suggested": [food("Greek yoghurt", "200 g", 146, 1), food("Whey shake", "1 scoop", 120, 2),
+                          food("Chicken and rice", "1 plate", 520, 3), food("Banana", "1 medium", 105, 4)],
+            "recent": [food("Banana", "1 medium", 105, 4)], "recipes": [],
+        ] as WatchJSON)]
     }
 
     /// The sample workout as if it had just been finished.
@@ -90,6 +150,18 @@ enum WatchDemo {
             }
         // The real Home, driven into the finish: `flow` asks about the sets
         // left, `flowresult` has nothing to ask, `flowdiscard` throws it away.
+        // Home and what opens from it, through the real navigation.
+        case "home", "homelive", "homeempty": WatchHomeView()
+        case "more": WatchHomeView(page: 1)
+        case "workouts": WatchHomeView(path: ["workouts"])
+        case "start": WatchHomeView(path: ["start:1"])
+        case "readiness": WatchHomeView(path: ["cns"])
+        case "muscles": WatchHomeView(path: ["volume"])
+        case "fasting", "fastingoff": WatchHomeView(path: ["fasting"])
+        case "food": WatchHomeView(path: ["nutrition"])
+        case "water": WatchHomeView(path: ["water"])
+        case "logfood": WatchHomeView(path: ["logfood"])
+        case "rambler": WatchHomeView(path: ["rambler"])
         case "flow", "flowresult", "flowdiscard":
             WatchHomeView().task {
                 try? await Task.sleep(for: .seconds(1))

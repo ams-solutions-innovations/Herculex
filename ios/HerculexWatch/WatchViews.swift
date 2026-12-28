@@ -15,7 +15,15 @@ enum HxWatch {
 
 struct WatchHomeView: View {
     @EnvironmentObject var store: WatchStore
-    @State private var path: [String] = []
+    @State private var path: [String]
+    private let page: Int
+
+    /// `path` and `page` are where the demo pictures start.
+    init(path: [String] = [], page: Int = 0) {
+        _path = State(initialValue: path)
+        self.page = page
+    }
+
     var body: some View {
         Group {
             if store.finishing {
@@ -37,107 +45,45 @@ struct WatchHomeView: View {
             DispatchQueue.main.async { store.notice = "Workout discarded" }
         }
     }
+
     private var home: some View {
         NavigationStack(path: $path) {
-            List {
-                Button { store.requestSync() } label: {
-                    Label { Text(store.status).font(.caption2) } icon: { Image(systemName: "arrow.triangle.2.circlepath") }
+            HomeScreen(page: page) { path.append($0) }
+                .navigationDestination(for: String.self) { destination($0) }
+                .onOpenURL { url in
+                    guard url.scheme == "herculex" else { return }
+                    path = [url.host ?? "nutrition"]
                 }
-                if store.active != nil { tile("Active workout", icon: "figure.strengthtraining.traditional", route: "active", color: .green) }
-                tile("Workouts", icon: "dumbbell.fill", route: "workouts", color: HxWatch.blue)
-                tile("Nutrition", icon: "fork.knife", route: "nutrition", color: HxWatch.orange)
-                tile("Fasting", icon: "timer", route: "fasting", color: .purple)
-                tile("CNS readiness", icon: "heart.fill", route: "cns", color: .green)
-                tile("Weekly volume", icon: "chart.bar.fill", route: "volume", color: HxWatch.blue)
-                tile("Rambler", icon: "mic.fill", route: "rambler", color: HxWatch.orange)
-                tile("Now Playing", icon: "music.note", route: "music", color: .pink)
-                if store.summary != nil { tile("Last workout", icon: "checkmark.circle", route: "summary", color: .green) }
-                NavigationLink("Settings") { WatchSettingsView() }
-            }
-            .navigationTitle("Herculex")
-            .navigationDestination(for: String.self) { route in
-                switch route {
-                case "workouts": WatchWorkoutsView()
-                case "active": StackScreen()
-                case "set":
-                    let index = WorkoutLogic.currentExercise(store.exercises)
-                    SetScreen(exercise: index, set: WorkoutLogic.firstOpenSet(
-                        store.exercises.indices.contains(index) ? store.exercises[index]["sets"] as? [WatchJSON] ?? [] : []))
-                case "nutrition": WatchNutritionView()
-                case "fasting": WatchFastingView()
-                case "cns": WatchCnsView()
-                case "volume": WatchVolumeView()
-                case "rambler": WatchRamblerView()
-                case "music": NowPlayingView().ignoresSafeArea()
-                case "summary":
-                    if let summary = store.summary { ResultScreen(session: summary) { path = [] } }
-                default: WatchNutritionView()
-                }
-            }
-            .onOpenURL { url in
-                guard url.scheme == "herculex" else { return }
-                path = [url.host ?? "nutrition"]
-            }
-            .alert("Herculex", isPresented: Binding(get: { store.notice != nil }, set: { if !$0 { store.notice = nil } })) {
-                Button("OK") { store.notice = nil }
-            } message: { Text(store.notice ?? "") }
+                .alert("Herculex", isPresented: Binding(get: { store.notice != nil }, set: { if !$0 { store.notice = nil } })) {
+                    Button("OK") { store.notice = nil }
+                } message: { Text(store.notice ?? "") }
         }
     }
-    private func tile(_ title: String, icon: String, route: String, color: Color) -> some View {
-        NavigationLink(value: route) {
-            Label(title, systemImage: icon).font(.headline).padding(.vertical, 8)
-        }.listRowBackground(RoundedRectangle(cornerRadius: 22).fill(color.gradient))
-    }
-}
 
-struct WatchWorkoutsView: View {
-    @EnvironmentObject var store: WatchStore
-    @State private var folder = "All"
-    var body: some View {
-        List {
-            if store.active != nil { NavigationLink("Resume workout") { StackScreen() } }
-            NavigationLink { WatchStartWorkoutView(template: nil) } label: { Label("Free workout", systemImage: "plus") }
-            if store.workouts.isEmpty { Text("Open Herculex on iPhone and sync your routines.").font(.footnote) }
-            let folders = Array(Set(store.workouts.compactMap { $0["folderName"] as? String })).sorted()
-            if !folders.isEmpty {
-                Picker("Folder", selection: $folder) {
-                    Text("All").tag("All")
-                    ForEach(folders, id: \.self) { Text($0).tag($0) }
-                }
+    /// Routes are also what the watch face pieces open (`herculex://<route>`).
+    @ViewBuilder private func destination(_ route: String) -> some View {
+        if route.hasPrefix("start:") {
+            StartScreen(id: String(route.dropFirst(6))) { path = ["active", "set"] }
+        } else {
+            switch route {
+            case "workouts": WorkoutsScreen { path.append($0) }
+            case "active": StackScreen()
+            case "set":
+                let index = WorkoutLogic.currentExercise(store.exercises)
+                SetScreen(exercise: index, set: WorkoutLogic.firstOpenSet(
+                    store.exercises.indices.contains(index) ? store.exercises[index]["sets"] as? [WatchJSON] ?? [] : []))
+            case "water": WatchQuickMacrosView(water: true)
+            case "logfood": WatchQuickFoodView()
+            case "rambler": WatchRamblerView()
+            case "fasting": FastingScreen()
+            case "cns": ReadinessScreen { path.append($0) }
+            case "volume": MusclesScreen()
+            case "music": NowPlayingView().ignoresSafeArea()
+            case "summary":
+                if let summary = store.summary { ResultScreen(session: summary) { path = [] } }
+            case "settings": WatchSettingsView()
+            default: WatchNutritionView()
             }
-            ForEach(Array(store.workouts.filter { folder == "All" || $0["folderName"] as? String == folder }.enumerated()), id: \.offset) { _, template in
-                NavigationLink { WatchStartWorkoutView(template: template) } label: {
-                    VStack(alignment: .leading) {
-                        if store.isToday(template) { Text("TODAY").font(.caption2).foregroundStyle(HxWatch.cyan) }
-                        Text(HxWatch.name(template))
-                        if let folderName = template["folderName"] as? String { Text(folderName).font(.caption2).foregroundStyle(.secondary) }
-                        Text("\((template["exercises"] as? [WatchJSON] ?? []).count) exercises").font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }.navigationTitle("Workouts")
-    }
-}
-
-struct WatchStartWorkoutView: View {
-    @EnvironmentObject var store: WatchStore
-    let template: WatchJSON?
-    var body: some View {
-        List {
-            Text(template.map(HxWatch.name) ?? "Free workout").font(.headline)
-            ForEach(Array((template?["exercises"] as? [WatchJSON] ?? []).enumerated()), id: \.offset) { _, exercise in
-                VStack(alignment: .leading) {
-                    Text(HxWatch.name(exercise))
-                    Text("\(WatchProtocol.int(exercise["targetSets"])) sets").font(.caption2).foregroundStyle(.secondary)
-                }
-            }
-            if store.active == nil {
-                Button("Start workout") {
-                    store.start(template)
-                    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-                }.tint(.green)
-            }
-            if store.active != nil { NavigationLink("Open workout") { StackScreen() } }
         }
     }
 }
@@ -285,72 +231,6 @@ struct WatchRamblerView: View {
             }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Text("Saved requests wait for iPhone. AI analysis needs internet.").font(.caption2).foregroundStyle(.secondary)
         }.navigationTitle("Rambler")
-    }
-}
-
-struct WatchFastingView: View {
-    @EnvironmentObject var store: WatchStore
-    @State private var hours: Double = 16
-    @State private var stop = false
-    var body: some View {
-        List {
-            if store.fasting["hasActiveFast"] as? Bool == true {
-                let start = Date(timeIntervalSince1970: WatchProtocol.number(store.fasting["startedAtEpochMs"]) / 1000)
-                Text(start, style: .timer).font(.title2.monospacedDigit()).foregroundStyle(.purple)
-                Text("Goal · \(Int(WatchProtocol.number(store.fasting["targetSeconds"]) / 3600))h")
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    let elapsed = Int(context.date.timeIntervalSince(start) / 3600)
-                    let stages = WatchProtocol.array(loadStages())
-                    if let stage = stages.last(where: { WatchProtocol.int($0["hour"]) <= elapsed }) {
-                        Text(stage["stageName"] as? String ?? "Fasting").font(.headline)
-                        Text(stage["shortMessage"] as? String ?? "").font(.caption2)
-                    }
-                }
-                Button("End fast") { stop = true }.tint(.orange)
-            } else {
-                CrownNumber(title: "Goal · hours", value: $hours, maximum: 72, minimum: 1)
-                Button("Start fast") { store.toggleFast(hours: Int(hours)) }.tint(.purple)
-                if let next = store.fasting["nextFastEpochMs"] as? NSNumber {
-                    Text("Next: " + Date(timeIntervalSince1970: next.doubleValue / 1000).formatted()).font(.caption2)
-                }
-                let duration = WatchProtocol.int(store.fasting["lastFastDurationSeconds"])
-                if duration > 0 { Text("Last fast · \(duration / 3600)h \(duration / 60 % 60)m").font(.caption2) }
-            }
-        }.navigationTitle("Fasting")
-            .confirmationDialog("End this fast?", isPresented: $stop) { Button("End fast") { store.toggleFast(hours: Int(hours)) } }
-    }
-    private func loadStages() -> String {
-        guard let url = Bundle.main.url(forResource: "fasting_stages", withExtension: "json"), let data = try? Data(contentsOf: url) else { return "[]" }
-        return String(data: data, encoding: .utf8) ?? "[]"
-    }
-}
-
-struct WatchCnsView: View {
-    @EnvironmentObject var store: WatchStore
-    var body: some View {
-        let cns = WatchProtocol.json(store.cache["cns"])
-        VStack(spacing: 12) {
-            Image(systemName: "heart.fill").foregroundStyle(.green)
-            Text("\(HxWatch.value(cns, "readiness_pct"))%").font(.largeTitle)
-            Text(cns["status"] as? String ?? "Sync with iPhone").font(.headline)
-            Text("CNS readiness").font(.caption2).foregroundStyle(.secondary)
-        }.navigationTitle("CNS")
-    }
-}
-
-struct WatchVolumeView: View {
-    @EnvironmentObject var store: WatchStore
-    var body: some View {
-        List {
-            Text("\(HxWatch.value(store.macros, "weekly_tonnage")) kg").font(.title3)
-            Text("\(HxWatch.value(store.macros, "weekly_sets")) sets this week")
-            ForEach(Array(WatchProtocol.array(store.macros["weekly_volume_json"]).enumerated()), id: \.offset) { _, row in
-                VStack(alignment: .leading) {
-                    Text(row["label"] as? String ?? row["muscle"] as? String ?? row["name"] as? String ?? "Volume")
-                    Text("\(HxWatch.value(row, "sets")) sets · \(HxWatch.value(row, "tonnage")) kg").font(.caption2)
-                }
-            }
-        }.navigationTitle("Weekly volume")
     }
 }
 
