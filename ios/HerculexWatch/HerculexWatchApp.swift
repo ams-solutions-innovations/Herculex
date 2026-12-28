@@ -37,7 +37,8 @@ class HerculexWatchDelegate: NSObject, WKApplicationDelegate, UNUserNotification
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+        // With the app open the screen and its own taps say it already.
+        completionHandler(notification.request.identifier == "herculex-rest" ? [] : [.banner, .sound])
     }
 }
 

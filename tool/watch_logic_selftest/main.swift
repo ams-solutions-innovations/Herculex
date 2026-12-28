@@ -222,4 +222,30 @@ expect(L.shortName("Standing cable crunch") == "Standing crunch")
 expect(L.shortName("Triceps pushdown") == "Pushdown")
 expect(L.shortName("Bulgarian split squat") == "Split squat")
 
+// Rest length: what was picked on the watch, else the phone's, else 90.
+expect(L.restSeconds(["restSeconds": 120, "template": ["restSeconds": 60]]) == 120)
+expect(L.restSeconds(["template": ["restSeconds": 60]]) == 60)
+expect(L.restSeconds(["template": [:]]) == 90)
+expect(L.restSeconds(["template": ["restSeconds": 0]]) == 0, "rest switched off stays off")
+
+// Editing a logged set keeps its time; only a new one is stamped.
+var stamp = L.stamped(["weight": 30], wasCompleted: false, completed: true, now: 1000)
+expect(stamp["completed"] as? Bool == true && WatchProtocol.number(stamp["completedAtEpochMs"]) == 1000)
+stamp = L.stamped(["weight": 32, "completedAtEpochMs": 500], wasCompleted: true, completed: true, now: 1000)
+expect(WatchProtocol.number(stamp["completedAtEpochMs"]) == 500, "editing keeps the time it was done")
+stamp = L.stamped(["weight": 30], wasCompleted: false, completed: false, now: 1000)
+expect(stamp["completed"] as? Bool == false && stamp["completedAtEpochMs"] == nil)
+
+// The ring goes red, orange, yellow, green.
+expect(L.restColour(elapsed: 0) == [255, 69, 58])
+expect(L.restColour(elapsed: 0.3) == [255, 159, 10])
+expect(L.restColour(elapsed: 0.6) == [255, 214, 10])
+expect(L.restColour(elapsed: 1) == [48, 209, 88])
+
+expect(L.setLine(["weight": 30, "reps": 10], fields: [.weight, .reps]) == "30 kg × 10")
+expect(L.setLine(["weight": 0, "reps": 12], fields: [.weight, .reps]) == "12 reps")
+expect(L.setLine(["weight": 40, "durationSeconds": 60], fields: [.weight, .duration]) == "40 kg × 1:00")
+expect(L.setLine(["distanceM": 200], fields: [.distance]) == "200 m")
+expect(L.setLine([:], fields: [.weight, .reps]) == "")
+
 if failures == 0 { print("all passed") } else { print("\(failures) failed"); exit(1) }

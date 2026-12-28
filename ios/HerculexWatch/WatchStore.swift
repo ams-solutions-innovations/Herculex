@@ -295,10 +295,9 @@ final class WatchStore: ObservableObject {
         guard exercises.indices.contains(exercise) else { return }
         let before = exercises[exercise]["sets"] as? [WatchJSON] ?? []
         guard before.indices.contains(index) else { return }
-        var edited = set
+        let wasCompleted = before[index]["completed"] as? Bool == true
+        var edited = WorkoutLogic.stamped(set, wasCompleted: wasCompleted, completed: completed, now: WatchProtocol.now)
         let stamp: WatchJSON = ["revision": revision, "origin": "watch"]
-        edited["completed"] = completed
-        if completed { edited["completedAtEpochMs"] = WatchProtocol.now }
         var versions = WatchProtocol.json(edited["syncVersions"])
         for (field, key) in [("weight", "weight"), ("reps", "reps"), ("completion", "completed")] {
             if WatchProtocol.encode(["v": before[index][key] ?? NSNull()]) != WatchProtocol.encode(["v": edited[key] ?? NSNull()]) {
@@ -309,8 +308,9 @@ final class WatchStore: ObservableObject {
         mutateExercises { list in var sets = before; sets[index] = edited; list[exercise]["sets"] = sets }
         if completed {
             evaluatePR(exercise: exercise, set: edited, previous: before)
-            startRest(seconds: 90)
             WKInterfaceDevice.current().play(.success)
+            // Editing an old set is not a new effort, so it starts no rest.
+            if !wasCompleted { startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise])) }
         }
     }
     func removeExercise(_ index: Int) {
@@ -396,9 +396,33 @@ final class WatchStore: ObservableObject {
         projectWidgets()
     }
     func startRest(seconds: Int) {
+        guard seconds > 0 else { cancelRest(); return }
         _ = scheduleRest(["endsAtEpochMs": WatchProtocol.now + Int64(seconds * 1000), "totalSeconds": seconds, "alert": true])
     }
+    var restTotal: Double { WatchProtocol.number(WatchProtocol.json(transport.disk.read("rest"))["totalSeconds"]) }
+    func extendRest(_ seconds: Int) {
+        var rest = WatchProtocol.json(transport.disk.read("rest"))
+        guard let end = restEnd, end > Date() else { return }
+        rest["endsAtEpochMs"] = Int64(WatchProtocol.number(rest["endsAtEpochMs"])) + Int64(seconds * 1000)
+        rest["totalSeconds"] = WatchProtocol.int(rest["totalSeconds"]) + seconds
+        _ = scheduleRest(rest)
+    }
+    /// Taps on 3, 2, 1 and a stronger one at 0. The workout session keeps the
+    /// app running, so these land with the wrist down too.
+    private var restTaps: [DispatchWorkItem] = []
+    private func scheduleRestTaps(until end: TimeInterval, alert: Bool) {
+        restTaps.forEach { $0.cancel() }
+        restTaps = []
+        guard alert else { return }
+        let remaining = end - Date().timeIntervalSince1970
+        for before in [3.0, 2, 1, 0] where remaining > before {
+            let tap = DispatchWorkItem { WKInterfaceDevice.current().play(before == 0 ? .notification : .click) }
+            restTaps.append(tap)
+            DispatchQueue.main.asyncAfter(deadline: .now() + remaining - before, execute: tap)
+        }
+    }
     func cancelRest() {
+        scheduleRestTaps(until: 0, alert: false)
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["herculex-rest"])
         _ = transport.disk.update { $0.removeValue(forKey: "rest") }; objectWillChange.send()
     }
@@ -414,6 +438,7 @@ final class WatchStore: ObservableObject {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["herculex-rest"])
         let remaining = endsAt - Date().timeIntervalSince1970
+        scheduleRestTaps(until: endsAt, alert: rest["alert"] as? Bool == true)
         if rest["alert"] as? Bool == true && remaining > 0 {
             let content = UNMutableNotificationContent()
             content.title = "It's go time"

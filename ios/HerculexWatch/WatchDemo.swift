@@ -48,6 +48,9 @@ enum WatchDemo {
         NavigationStack {
             Color.black.navigationDestination(isPresented: .constant(true)) {
                 switch screen {
+                case "rest":
+                    RestScreen(next: SetPosition(exercise: 0, set: 2),
+                               frozen: (defaults.double(forKey: "left"), 90))
                 default:
                     SetScreen(exercise: defaults.integer(forKey: "exercise"), set: defaults.integer(forKey: "set"), holdBig: big)
                 }

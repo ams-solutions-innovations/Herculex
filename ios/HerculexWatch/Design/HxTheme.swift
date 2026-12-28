@@ -25,6 +25,12 @@ enum HxTheme {
         Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
     }
 
+    /// The rest ring's colour after `elapsed` (0 to 1) of the rest.
+    static func rest(elapsed: Double) -> Color {
+        let parts = WorkoutLogic.restColour(elapsed: elapsed)
+        return Color(red: Double(parts[0]) / 255, green: Double(parts[1]) / 255, blue: Double(parts[2]) / 255)
+    }
+
     static func load(_ colour: LoadColour) -> Color {
         switch colour {
         case .blue: return blue

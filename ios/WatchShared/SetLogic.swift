@@ -173,3 +173,49 @@ extension WorkoutLogic {
         return short.prefix(1).uppercased() + short.dropFirst()
     }
 }
+
+// Rest.
+extension WorkoutLogic {
+    /// Picked on the watch, else what the phone plans, else 90. 0 is "no rest".
+    static func restSeconds(_ exercise: WatchJSON) -> Int {
+        let template = WatchProtocol.json(exercise["template"])
+        for value in [exercise["restSeconds"], template["restSeconds"]] {
+            if let seconds = value as? NSNumber { return seconds.intValue }
+        }
+        return 90
+    }
+
+    /// Marks a set done or not; a set that was already done keeps its time.
+    static func stamped(_ set: WatchJSON, wasCompleted: Bool, completed: Bool, now: Int64) -> WatchJSON {
+        var out = set
+        out["completed"] = completed
+        if completed && !wasCompleted { out["completedAtEpochMs"] = now }
+        return out
+    }
+
+    /// The ring as red, green, blue parts: red, orange, yellow, then green
+    /// from nine tenths of the rest on.
+    static func restColour(elapsed: Double) -> [Int] {
+        let stops: [[Double]] = [[255, 69, 58], [255, 159, 10], [255, 214, 10], [48, 209, 88]]
+        let at = min(2.999, max(0, elapsed) / 0.9 * 3)
+        let index = Int(at), part = at - Double(index)
+        return (0..<3).map { Int((stops[index][$0] + (stops[index + 1][$0] - stops[index][$0]) * part).rounded()) }
+    }
+
+    /// "30 kg × 10" for the set that comes next.
+    static func setLine(_ values: WatchJSON, fields: [SetField]) -> String {
+        let parts = fields.compactMap { field -> String? in
+            let amount = WatchProtocol.number(values[field.key])
+            guard amount > 0 else { return nil }
+            switch field {
+            case .weight: return number(amount) + " kg"
+            case .reps: return fields.contains(.weight) && WatchProtocol.number(values["weight"]) > 0
+                ? number(amount) : number(amount) + " reps"
+            case .duration: return value(amount, of: .duration)
+            case .distance: return number(amount) + " m"
+            case .calories: return number(amount) + " kcal"
+            }
+        }
+        return parts.joined(separator: " × ")
+    }
+}

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6722DA03D49C28B8EAD3860C /* RestScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113B3D992DC714D5A88B3D56 /* RestScreen.swift */; };
 		5D6726B10B17F3811CA463F3 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */; };
 		498C0948743637453E312860 /* Manrope-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */; };
 		AF57D109F8FDCC99F25D7E28 /* WatchDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */; };
@@ -109,6 +110,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		113B3D992DC714D5A88B3D56 /* RestScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestScreen.swift; path = HerculexWatch/Workout/RestScreen.swift; sourceTree = SOURCE_ROOT; };
 		AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = SpaceGrotesk-Variable.ttf; path = HerculexWatch/Fonts/SpaceGrotesk-Variable.ttf; sourceTree = SOURCE_ROOT; };
 		8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Manrope-Variable.ttf; path = HerculexWatch/Fonts/Manrope-Variable.ttf; sourceTree = SOURCE_ROOT; };
 		B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchDemo.swift; path = HerculexWatch/WatchDemo.swift; sourceTree = SOURCE_ROOT; };
@@ -277,6 +279,7 @@
 				B2F1D27DFCCE98CD4476D730 /* WatchDemo.swift */,
 				8FCD9AC0DB71D6A667B48159 /* Manrope-Variable.ttf */,
 				AAE5304B6FEB964F930D5CB3 /* SpaceGrotesk-Variable.ttf */,
+				113B3D992DC714D5A88B3D56 /* RestScreen.swift */,
 			);
 			name = HerculexWatch;
 			sourceTree = "<group>";
@@ -657,6 +660,7 @@
 				C9ADBC7AD1143ACF3AAEBD41 /* SetScreen.swift in Sources */,
 				76A62CFA2DB44B7185227DA4 /* ValueStrip.swift in Sources */,
 				AF57D109F8FDCC99F25D7E28 /* WatchDemo.swift in Sources */,
+				6722DA03D49C28B8EAD3860C /* RestScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

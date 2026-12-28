@@ -14,6 +14,8 @@ struct SetScreen: View {
     @State private var bumps = 0
     @State private var crown = 0.0
     @State private var crownApplied = 0
+    /// The set the running rest leads to; set while the rest screen is open.
+    @State private var resting: SetPosition?
 
     init(exercise: Int, set: Int, holdBig: SetField? = nil) {
         _position = State(initialValue: SetPosition(exercise: exercise, set: set))
@@ -48,7 +50,7 @@ struct SetScreen: View {
             if exercise == nil {
                 Text("Workout finished").font(u.title(28)).at(u, 0, 190, 368, 60)
             } else {
-                name(u)
+                header(u)
                 blocks(u)
                 hero(u, fields[0])
                 if fields.count > 1 { second(u, fields[1]) }
@@ -71,6 +73,7 @@ struct SetScreen: View {
             if !Task.isCancelled { big = nil }
         }
         .onChange(of: WatchProtocol.encode(stored)) { _, _ in overrides = [:] }
+        .navigationDestination(item: $resting) { RestScreen(next: $0) }
         // The big value takes over the top, where the two buttons are.
         .toolbar(big == nil ? .visible : .hidden, for: .navigationBar)
         .toolbar {
@@ -86,10 +89,24 @@ struct SetScreen: View {
 
     // MARK: top
 
-    private func name(_ u: HxScale) -> some View {
-        Text(WorkoutLogic.shortName(template["name"] as? String ?? "Exercise"))
-            .font(u.title(24)).lineLimit(1).minimumScaleFactor(0.92)
-            .at(u, 92, 50 + u.clockShift, 184, 28)
+    /// The exercise, or the running rest as a way back to it.
+    private func header(_ u: HxScale) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            if let end = store.restEnd, end > context.date {
+                let left = end.timeIntervalSince(context.date)
+                Button { resting = position } label: {
+                    Text(WorkoutLogic.value(left.rounded(.up), of: .duration))
+                        .font(u.title(24)).monospacedDigit().foregroundStyle(.black)
+                        .frame(width: u(112), height: u(34))
+                        .background(HxTheme.rest(elapsed: 1 - left / max(store.restTotal, left)), in: Capsule())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Back to rest timer")
+            } else {
+                Text(WorkoutLogic.shortName(template["name"] as? String ?? "Exercise"))
+                    .font(u.title(24)).lineLimit(1).minimumScaleFactor(0.92)
+            }
+        }
+        .at(u, 92, 46 + u.clockShift, 184, 36)
     }
 
     @ViewBuilder private func blocks(_ u: HxScale) -> some View {
@@ -335,7 +352,9 @@ struct SetScreen: View {
         let wasDone = done
         store.saveSet(exercise: position.exercise, index: position.set, set: set, completed: true)
         overrides = [:]; big = nil
-        if !wasDone { move(by: 1) }
+        guard !wasDone else { return }
+        move(by: 1)
+        if let end = store.restEnd, end > Date() { resting = position }
     }
 }
 
