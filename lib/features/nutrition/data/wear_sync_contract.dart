@@ -55,16 +55,40 @@ class WearSetSyncVersions {
     required this.weight,
     required this.reps,
     required this.completion,
+    this.details,
   });
 
   final WearSyncStamp weight;
   final WearSyncStamp reps;
   final WearSyncStamp completion;
 
+  /// A set's details (mini sets, tools) edited without touching done or not
+  /// done. Only the Apple Watch sends it.
+  final WearSyncStamp? details;
+
+  /// When the set's details last changed: on their own, or with a done tick.
+  WearSyncStamp get detailsStamp {
+    final own = details;
+    return own != null && own.isNewerThan(completion) ? own : completion;
+  }
+
+  WearSetSyncVersions copyWith({
+    WearSyncStamp? weight,
+    WearSyncStamp? reps,
+    WearSyncStamp? completion,
+    WearSyncStamp? details,
+  }) => WearSetSyncVersions(
+    weight: weight ?? this.weight,
+    reps: reps ?? this.reps,
+    completion: completion ?? this.completion,
+    details: details ?? this.details,
+  );
+
   Map<String, Object> toJson() => {
     'weight': weight.toJson(),
     'reps': reps.toJson(),
     'completion': completion.toJson(),
+    if (details != null) 'details': details!.toJson(),
   };
 
   factory WearSetSyncVersions.fromJson(
@@ -82,6 +106,9 @@ class WearSetSyncVersions {
       weight: WearSyncStamp.fromJson(raw['weight'], fallback: fallback),
       reps: WearSyncStamp.fromJson(raw['reps'], fallback: fallback),
       completion: WearSyncStamp.fromJson(raw['completion'], fallback: fallback),
+      details: raw['details'] is Map
+          ? WearSyncStamp.fromJson(raw['details'], fallback: fallback)
+          : null,
     );
   }
 }

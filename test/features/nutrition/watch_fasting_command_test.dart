@@ -222,4 +222,28 @@ void main() {
     expect(fasts, hasLength(1));
     expect(fasts.single.endedAt, isNull);
   });
+
+  test('a late Start fast leaves a newer fast running', () async {
+    final newer = started.add(const Duration(hours: 20));
+    await container
+        .read(fastingRepositoryProvider)
+        .startSession(57600, customStartTime: newer);
+    await command('start', from: started);
+
+    final fasts = await allFasts();
+    expect(fasts, hasLength(1));
+    expect(fasts.single.startedAt, newer);
+    expect(fasts.single.endedAt, isNull);
+  });
+
+  test('Start fast ends an older running fast as before', () async {
+    await startFast();
+    await command('start', from: started.add(const Duration(hours: 20)));
+
+    final fasts = await allFasts()
+      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    expect(fasts, hasLength(2));
+    expect(fasts.first.endedAt, isNotNull);
+    expect(fasts.last.endedAt, isNull);
+  });
 }

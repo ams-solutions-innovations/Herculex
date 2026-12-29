@@ -127,12 +127,15 @@ enum WorkoutLogic {
             extraSets: extra)
     }
 
-    enum FinishStep { case askSets, askKeep, result }
+    enum FinishStep { case askSets, confirm, askKeep, result }
 
     /// `askKeep`: the member's switch. Off, the routine is left as it is.
+    /// `unasked`: the last set opened this, not a Finish button, so one more
+    /// tap has to say the workout is over.
     static func nextStep(_ changes: Changes, routineId: String?, setsConfirmed: Bool,
-                         askKeep: Bool = true) -> FinishStep {
+                         askKeep: Bool = true, unasked: Bool = false) -> FinishStep {
         if changes.setsLeft > 0 && !setsConfirmed { return .askSets }
+        if unasked && !setsConfirmed { return .confirm }
         if askKeep, let id = routineId, !id.isEmpty, changes.touchesRoutine { return .askKeep }
         return .result
     }

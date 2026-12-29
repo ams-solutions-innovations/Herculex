@@ -192,6 +192,11 @@ class WorkoutReportCard extends ConsumerWidget {
     final sets = report.plannedSets > 0
         ? '${report.completedSets}/${report.plannedSets} sets'
         : '${report.completedSets} sets';
+    // With no original plan there is nothing to have changed from: the log
+    // would count every set the lifter added.
+    if (report.findings.any((f) => f.ruleId == 'DATA-PLAN-UNKNOWN')) {
+      return sets;
+    }
     final changes = report.changes.length;
     if (changes == 0) {
       return report.completedSets >= report.plannedSets

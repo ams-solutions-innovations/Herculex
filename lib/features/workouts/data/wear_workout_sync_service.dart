@@ -12,6 +12,7 @@ import 'package:herculex/features/nutrition/data/wear_sync_contract.dart';
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
+import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/calendar_providers.dart';
@@ -70,6 +71,12 @@ class WearWorkoutSyncService {
 
   static const _setSyncStatesPreferenceKey = 'wear_workout_set_sync_states_v1';
 
+  /// Rows a watch made under its own ids, keyed by session, kind and that id.
+  /// Without it every message from the watch would add them all again.
+  final Map<String, int> _watchRowIds = {};
+
+  static const _watchRowIdsPreferenceKey = 'wear_workout_watch_row_ids_v1';
+
   WearWorkoutSyncService(
     this._workoutsRepository,
     this._wearSyncService,
@@ -79,6 +86,7 @@ class WearWorkoutSyncService {
     _prefs = _ref.read(sharedPreferencesProvider);
     _revisionAllocator = WearRevisionAllocator(_prefs, 'workout');
     _restoreSetSyncStates();
+    _restoreWatchRowIds();
     WearSyncService.onAppleWatchWorkoutEvent = _handleAppleWatchWorkoutEvent;
     WearSyncService.onWatchWorkoutStarted = _handleWatchWorkoutStarted;
     WearSyncService.onWatchWorkoutUpdated = _handleWatchWorkoutUpdated;
@@ -1037,6 +1045,62 @@ class WearWorkoutSyncService {
     );
   }
 
+  void _restoreWatchRowIds() {
+    final encoded = _prefs.getString(_watchRowIdsPreferenceKey);
+    if (encoded == null) return;
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map) return;
+      for (final MapEntry(:key, :value) in decoded.entries) {
+        if (key is String && value is int) _watchRowIds[key] = value;
+      }
+    } on FormatException {
+      // Only a shortcut: unknown ids are matched as new rows.
+    }
+  }
+
+  void _persistWatchRowIds() {
+    // Same cap as the set states: old sessions never come back.
+    final extra = _watchRowIds.length - 1024;
+    if (extra > 0) {
+      _watchRowIds.keys.take(extra).toList().forEach(_watchRowIds.remove);
+    }
+    unawaited(
+      _prefs.setString(_watchRowIdsPreferenceKey, jsonEncode(_watchRowIds)),
+    );
+  }
+
+  String _watchRowKey(String sessionEntityId, String prefix, Object? wireId) =>
+      '$sessionEntityId|$prefix|$wireId';
+
+  /// The row an incoming wire id stands for: the phone's own, or one it made
+  /// for the watch earlier.
+  int? _rowIdFor(String sessionEntityId, Object? wireId, String prefix) =>
+      _driftIdFromWireId(wireId, prefix) ??
+      _watchRowIds[_watchRowKey(sessionEntityId, prefix, wireId)];
+
+  void _rememberWatchRow(
+    String sessionEntityId,
+    Object? wireId,
+    String prefix,
+    int rowId,
+  ) {
+    if (wireId is! String || _driftIdFromWireId(wireId, prefix) != null) return;
+    _watchRowIds[_watchRowKey(sessionEntityId, prefix, wireId)] = rowId;
+  }
+
+  /// The ids the watch knows this session's rows by, where they differ from the
+  /// phone's: sending its own back keeps one identity on both sides.
+  Map<String, String> _wireIdsOf(String sessionEntityId) => {
+    for (final MapEntry(:key, value: rowId) in _watchRowIds.entries)
+      if (key.split('|') case [
+        final session,
+        final prefix,
+        final wireId,
+      ] when session == sessionEntityId)
+        '$prefix$rowId': wireId,
+  };
+
   String _setSyncStateKey(String sessionEntityId, int setId) =>
       '$sessionEntityId:set_$setId';
 
@@ -1079,18 +1143,14 @@ class WearWorkoutSyncService {
     // mistaken for a new local edit here.
     if (existing.weightKg != set.weightKg) {
       existing.weightKg = set.weightKg;
-      existing.versions = WearSetSyncVersions(
+      existing.versions = existing.versions.copyWith(
         weight: _nextLocalSetStamp(),
-        reps: existing.versions.reps,
-        completion: existing.versions.completion,
       );
     }
     if (existing.reps != set.reps) {
       existing.reps = set.reps;
-      existing.versions = WearSetSyncVersions(
-        weight: existing.versions.weight,
+      existing.versions = existing.versions.copyWith(
         reps: _nextLocalSetStamp(),
-        completion: existing.versions.completion,
       );
     }
     if (existing.isCompleted != set.isCompleted ||
@@ -1099,9 +1159,7 @@ class WearWorkoutSyncService {
       existing.isCompleted = set.isCompleted;
       existing.completedAt = set.completedAt;
       existing.setTypeMetaJson = set.setTypeMetaJson;
-      existing.versions = WearSetSyncVersions(
-        weight: existing.versions.weight,
-        reps: existing.versions.reps,
+      existing.versions = existing.versions.copyWith(
         completion: _nextLocalSetStamp(),
       );
     }
@@ -1155,28 +1213,20 @@ class WearWorkoutSyncService {
 
     if (incomingVersions.weight.isNewerThan(versions.weight)) {
       weight = incomingWeight;
-      versions = WearSetSyncVersions(
-        weight: incomingVersions.weight,
-        reps: versions.reps,
-        completion: versions.completion,
-      );
+      versions = versions.copyWith(weight: incomingVersions.weight);
     }
     if (incomingVersions.reps.isNewerThan(versions.reps)) {
       reps = incomingReps;
-      versions = WearSetSyncVersions(
-        weight: versions.weight,
-        reps: incomingVersions.reps,
-        completion: versions.completion,
-      );
+      versions = versions.copyWith(reps: incomingVersions.reps);
     }
     if (incomingVersions.completion.isNewerThan(versions.completion)) {
       completed = incomingCompleted;
       completedAt = incomingCompletedAt;
-      versions = WearSetSyncVersions(
-        weight: versions.weight,
-        reps: versions.reps,
-        completion: incomingVersions.completion,
-      );
+      versions = versions.copyWith(completion: incomingVersions.completion);
+    }
+    if (incomingVersions.details case final details?
+        when details.isNewerThan(versions.detailsStamp)) {
+      versions = versions.copyWith(details: details);
     }
 
     state
@@ -1201,6 +1251,7 @@ class WearWorkoutSyncService {
     Map<String, dynamic> data, {
     required String sessionEntityId,
     required WearSyncStamp fallbackStamp,
+    bool unstampedIsOld = false,
   }) async {
     // Wrapped in a single transaction so a crash/exception partway through
     // (a malformed watch payload, a Drift write failure, ...) rolls back
@@ -1212,6 +1263,7 @@ class WearWorkoutSyncService {
     final stateBeforeApply = {
       for (final entry in _setSyncStates.entries) entry.key: entry.value.copy(),
     };
+    final rowIdsBeforeApply = Map.of(_watchRowIds);
     try {
       await _db.transaction(() async {
         final sourceId = _watchScheduleId(data);
@@ -1314,7 +1366,8 @@ class WearWorkoutSyncService {
             }
           }
 
-          final existingExerciseId = _driftIdFromWireId(
+          final existingExerciseId = _rowIdFor(
+            sessionEntityId,
             exData['wireId'],
             'exercise_',
           );
@@ -1357,6 +1410,12 @@ class WearWorkoutSyncService {
               // "Squat (Barbell)", which no phone row could ever match; it now
               // travels as the same per-log variant the phone sheet writes.
               equipmentVariant: equipmentVariant,
+            );
+            _rememberWatchRow(
+              sessionEntityId,
+              exData['wireId'],
+              'exercise_',
+              workoutExerciseId,
             );
           }
 
@@ -1441,13 +1500,26 @@ class WearWorkoutSyncService {
                 ? null
                 : DateTime.fromMillisecondsSinceEpoch(completedAtEpochMs);
 
-            final existingSetId = _driftIdFromWireId(setData['wireId'], 'set_');
+            final existingSetId = _rowIdFor(
+              sessionEntityId,
+              setData['wireId'],
+              'set_',
+            );
             final existing = existingSetId == null
                 ? null
                 : existingSetById[existingSetId];
+            // The Apple Watch stamps every value it edits, so for a set the
+            // phone already knows, no stamp means untouched over there.
             final incomingVersions = WearSetSyncVersions.fromJson(
               setData['syncVersions'],
-              fallback: fallbackStamp,
+              fallback:
+                  unstampedIsOld &&
+                      existing != null &&
+                      _setSyncStates.containsKey(
+                        _setSyncStateKey(sessionEntityId, existing.id),
+                      )
+                  ? const WearSyncStamp(revision: 0, origin: 'watch')
+                  : fallbackStamp,
             );
             final tools = setData['tools'] as List<dynamic>?;
 
@@ -1461,8 +1533,8 @@ class WearWorkoutSyncService {
                   )];
               final acceptMeta =
                   priorState == null ||
-                  incomingVersions.completion.isNewerThan(
-                    priorState.versions.completion,
+                  incomingVersions.detailsStamp.isNewerThan(
+                    priorState.versions.detailsStamp,
                   );
               if (!acceptMeta) {
                 setTypeMetaJson = existing.setTypeMetaJson;
@@ -1537,6 +1609,12 @@ class WearWorkoutSyncService {
                 completedAt: completedAt,
               );
               if (isCompleted) _completedOnWatch.add(newSetId);
+              _rememberWatchRow(
+                sessionEntityId,
+                setData['wireId'],
+                'set_',
+                newSetId,
+              );
               if (tools != null) await _applyWatchTools(newSetId, tools);
               final rawPlans =
                   template['plannedSets'] as List<dynamic>? ?? const [];
@@ -1604,10 +1682,14 @@ class WearWorkoutSyncService {
         }
       });
       _persistSetSyncStates();
+      _persistWatchRowIds();
     } catch (_) {
       _setSyncStates
         ..clear()
         ..addAll(stateBeforeApply);
+      _watchRowIds
+        ..clear()
+        ..addAll(rowIdsBeforeApply);
       rethrow;
     }
   }
@@ -1747,6 +1829,9 @@ class WearWorkoutSyncService {
         return;
       }
       final weightFmt = _ref.read(weightFormatProvider);
+      final wireIds = _wireIdsOf(entityId);
+      String wireId(String prefix, int rowId) =>
+          wireIds['$prefix$rowId'] ?? '$prefix$rowId';
 
       for (var i = 0; i < exercises.length; i++) {
         final ex = exercises[i];
@@ -1795,7 +1880,7 @@ class WearWorkoutSyncService {
           final reps = setEntry.reps;
 
           final setJson = <String, dynamic>{
-            'wireId': 'set_${setEntry.id}',
+            'wireId': wireId('set_', setEntry.id),
             'setIndex': setEntry.setIndex,
             'weight': weight,
             'reps': reps,
@@ -1827,7 +1912,7 @@ class WearWorkoutSyncService {
           final tReps = target?.reps;
           final targetRpeVal = setEntry.plannedRpeX10 ?? target?.rpeX10;
           return {
-            'wireId': 'set_${setEntry.id}',
+            'wireId': wireId('set_', setEntry.id),
             'setIndex': setEntry.setIndex,
             'setType': normalizeWearSetType(setEntry.setType),
             'isWarmup': setEntry.isWarmup,
@@ -1848,7 +1933,7 @@ class WearWorkoutSyncService {
         }).toList();
 
         exJsonList.add({
-          'wireId': 'exercise_${ex.id}',
+          'wireId': wireId('exercise_', ex.id),
           'supersetGroup': ex.supersetGroup,
           'template': {
             ..._templateJson(

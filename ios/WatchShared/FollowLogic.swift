@@ -79,11 +79,12 @@ extension WorkoutLogic {
     }
 
     /// Stamps what this edit changed, so the phone takes it over its own copy.
-    /// A set's details travel with its completion stamp.
+    /// A set's details have their own stamp: editing them must not carry a
+    /// done or not done the phone has since changed.
     static func versions(before: WatchJSON, after: WatchJSON, newStamp: WatchJSON) -> WatchJSON {
         var out = WatchProtocol.json(after["syncVersions"])
         for (field, key) in [("weight", "weight"), ("reps", "reps"), ("completion", "completed"),
-                             ("completion", "setTypeMetaJson")] {
+                             ("details", "setTypeMetaJson")] {
             if WatchProtocol.encode(["v": before[key] ?? NSNull()]) != WatchProtocol.encode(["v": after[key] ?? NSNull()]) {
                 out[field] = newStamp
             }

@@ -13,6 +13,7 @@ class WorkoutReportJournal {
   Future<Map<String, Object?>> currentPlan(
     int sessionId, {
     bool prescribed = false,
+    int? templateId,
   }) async {
     final exercises =
         await (db.select(db.workoutExercises)
@@ -36,12 +37,20 @@ class WorkoutReportJournal {
     final byId = {for (final e in catalog) e.id: e};
     return {
       'prescribed': prescribed,
+      // The routine it was started from, for "Keep changes in routine".
+      'templateId': ?templateId,
       'exercises': [
         for (final e in exercises)
           {
             'rowId': e.id,
             'rowRef': e.syncUuid,
-            'slotRef': e.programExerciseSlotId == null ? null : (await (db.select(db.programExerciseSlots)..where((s) => s.id.equals(e.programExerciseSlotId!))).getSingleOrNull())?.syncUuid,
+            'slotRef': e.programExerciseSlotId == null
+                ? null
+                : (await (db.select(db.programExerciseSlots)..where(
+                            (s) => s.id.equals(e.programExerciseSlotId!),
+                          ))
+                          .getSingleOrNull())
+                      ?.syncUuid,
             'role': e.plannedSlotRole,
             'method': e.plannedTrainingMethod,
             'exerciseId': e.exerciseId,
@@ -69,24 +78,70 @@ class WorkoutReportJournal {
     };
   }
 
-  Future<void> capture(int sessionId, {bool prescribed = false}) async {
+  /// Takes the workout as it is now for its plan and forgets the edits so far.
+  Future<void> rebaseline(int sessionId, {int? templateId}) async {
+    await (db.delete(
+      db.workoutReportEvents,
+    )..where((e) => e.sessionId.equals(sessionId))).go();
+    await (db.delete(
+      db.workoutReportPlans,
+    )..where((p) => p.sessionId.equals(sessionId))).go();
+    await capture(
+      sessionId,
+      prescribed: templateId != null,
+      templateId: templateId,
+    );
+  }
+
+  /// The routine [sessionId] was started from, if it was.
+  Future<int?> templateIdOf(int sessionId) async {
+    final row = await (db.select(
+      db.workoutReportPlans,
+    )..where((p) => p.sessionId.equals(sessionId))).getSingleOrNull();
+    if (row == null) return null;
+    return (jsonDecode(row.planJson) as Map)['templateId'] as int?;
+  }
+
+  Future<void> capture(
+    int sessionId, {
+    bool prescribed = false,
+    int? templateId,
+  }) async {
     final existing = await (db.select(
       db.workoutReportPlans,
     )..where((p) => p.sessionId.equals(sessionId))).getSingleOrNull();
     if (existing != null) {
       final old = jsonDecode(existing.planJson) as Map;
       if (!prescribed || old['prescribed'] == true) return;
-      final completed = await db.customSelect(
-        'SELECT 1 FROM set_entries s JOIN workout_exercises e ON e.id=s.workout_exercise_id '
-        'WHERE e.session_id=? AND s.is_completed=1 LIMIT 1',
-        variables: [Variable.withInt(sessionId)],
-      ).getSingleOrNull();
+      final completed = await db
+          .customSelect(
+            'SELECT 1 FROM set_entries s JOIN workout_exercises e ON e.id=s.workout_exercise_id '
+            'WHERE e.session_id=? AND s.is_completed=1 LIMIT 1',
+            variables: [Variable.withInt(sessionId)],
+          )
+          .getSingleOrNull();
       if (completed != null) return;
       // An explicit known prescription may replace the initial empty/free
       // capture, but only before work starts. Initialization is not an edit.
-      await (db.update(db.workoutReportPlans)..where((p) => p.sessionId.equals(sessionId))).write(
-        WorkoutReportPlansCompanion(planJson: Value(jsonEncode(await currentPlan(sessionId, prescribed: true))), capturedAt: Value(clock.now())));
-      await (db.delete(db.workoutReportEvents)..where((e) => e.sessionId.equals(sessionId))).go();
+      await (db.update(
+        db.workoutReportPlans,
+      )..where((p) => p.sessionId.equals(sessionId))).write(
+        WorkoutReportPlansCompanion(
+          planJson: Value(
+            jsonEncode(
+              await currentPlan(
+                sessionId,
+                prescribed: true,
+                templateId: templateId,
+              ),
+            ),
+          ),
+          capturedAt: Value(clock.now()),
+        ),
+      );
+      await (db.delete(
+        db.workoutReportEvents,
+      )..where((e) => e.sessionId.equals(sessionId))).go();
       return;
     }
     await db
@@ -95,7 +150,11 @@ class WorkoutReportJournal {
           WorkoutReportPlansCompanion.insert(
             sessionId: Value(sessionId),
             planJson: jsonEncode(
-              await currentPlan(sessionId, prescribed: prescribed),
+              await currentPlan(
+                sessionId,
+                prescribed: prescribed,
+                templateId: templateId,
+              ),
             ),
             capturedAt: clock.now(),
           ),

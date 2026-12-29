@@ -30,6 +30,7 @@ import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/session_summary.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/fullscreen_workout_kit.dart';
+import 'package:herculex/features/workouts/presentation/widgets/routine_keep_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_heart_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
@@ -364,6 +365,10 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
                                     ),
                                   ),
                                 ],
+                                RoutineKeepCard(
+                                  sessionId: widget.sessionId,
+                                  padding: const EdgeInsets.only(top: 16),
+                                ),
                                 const SizedBox(height: 16),
                                 _staggered(
                                   3,
@@ -525,38 +530,10 @@ class _WorkoutFinishViewState extends ConsumerState<WorkoutFinishView>
           synced: _healthSyncSuccess == true,
           onSync: () => _syncToHealth(summary),
         ),
-        _circuitsSummarySection(widget.sessionId, theme),
+        _CircuitsSummarySection(sessionId: widget.sessionId),
       ],
     ),
   );
-
-  Widget _circuitsSummarySection(int sessionId, ThemeData theme) {
-    final exercisesAsync = ref.watch(sessionExercisesProvider(sessionId));
-    return exercisesAsync.when(
-      data: (exercises) {
-        final groups = <int, List<WorkoutExerciseData>>{};
-        for (final ex in exercises) {
-          if (ex.supersetGroup != null) {
-            groups.putIfAbsent(ex.supersetGroup!, () => []).add(ex);
-          }
-        }
-        final circuitGroups = groups.values
-            .where((g) => g.length >= 2)
-            .toList();
-        if (circuitGroups.isEmpty) return const SizedBox.shrink();
-
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: _CircuitsSummaryCard(
-            sessionId: sessionId,
-            circuitGroups: circuitGroups,
-          ),
-        );
-      },
-      loading: () => const SizedBox.shrink(),
-      error: (e, st) => const SizedBox.shrink(),
-    );
-  }
 
   /// Rasterises the card and hands it to the OS share sheet. Transparent
   /// backgrounds stay transparent because PNG carries the alpha channel.

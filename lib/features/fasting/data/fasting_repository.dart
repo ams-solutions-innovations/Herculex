@@ -92,6 +92,20 @@ class FastingRepository {
         .getSingleOrNull();
   }
 
+  /// Whether a fast, running or saved, began at [start] or later.
+  Future<bool> startedSince(DateTime start) async =>
+      (await (_db.select(_db.fastingSessions)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.startedAt.isBiggerThanValue(
+                    start.subtract(const Duration(seconds: 1)),
+                  ),
+            )
+            ..limit(1))
+          .getSingleOrNull()) !=
+      null;
+
   /// Whether any fast, running or saved, shares time with [start]..[end].
   Future<bool> overlaps(DateTime start, DateTime end) async =>
       (await (_db.select(_db.fastingSessions)
