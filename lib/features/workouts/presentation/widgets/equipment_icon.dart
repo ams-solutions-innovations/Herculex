@@ -291,17 +291,17 @@ class _EquipmentGlyphPainter extends CustomPainter {
         break;
 
       case EquipmentType.kettlebell:
-        // Handle
+        // Handle: wider at the top than where it meets the ball, so it does
+        // not read as a padlock.
         final handle = Path()
-          ..moveTo(w * 0.30, h * 0.44)
-          ..cubicTo(w * 0.25, h * 0.12, w * 0.75, h * 0.12, w * 0.70, h * 0.44);
+          ..moveTo(w * 0.36, h * 0.46)
+          ..cubicTo(w * 0.08, h * 0.04, w * 0.92, h * 0.04, w * 0.64, h * 0.46);
         canvas.drawPath(handle, stroke);
-        // Bell body
+        // A round ball on a flat base.
         final bell = Path()
-          ..moveTo(w * 0.24, h * 0.46)
-          ..cubicTo(w * 0.10, h * 0.60, w * 0.15, h * 0.88, w * 0.34, h * 0.88)
-          ..lineTo(w * 0.66, h * 0.88)
-          ..cubicTo(w * 0.85, h * 0.88, w * 0.90, h * 0.60, w * 0.76, h * 0.46)
+          ..moveTo(w * 0.34, h * 0.92)
+          ..cubicTo(w * 0.06, h * 0.74, w * 0.18, h * 0.36, w * 0.50, h * 0.36)
+          ..cubicTo(w * 0.82, h * 0.36, w * 0.94, h * 0.74, w * 0.66, h * 0.92)
           ..close();
         canvas.drawPath(bell, fill);
         break;

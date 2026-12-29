@@ -11,27 +11,26 @@ import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/core/utils/units.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/components.dart';
-import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/workout_import/domain/imported_workout.dart';
+import 'package:herculex/features/workout_report/application/workout_report_providers.dart';
 import 'package:herculex/features/workout_report/presentation/workout_report_card.dart';
 import 'package:herculex/features/workout_scan/domain/scan_window.dart';
 import 'package:herculex/features/workout_scan/presentation/workout_scan_view.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
-import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/save_as_template_dialog.dart';
 import 'package:herculex/features/workouts/presentation/past_workout_editor.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/active_workout_view.dart';
-import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/health_summary_card.dart';
+import 'package:herculex/features/workouts/presentation/widgets/history_exercise_card.dart';
+import 'package:herculex/features/workouts/presentation/widgets/history_summary.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_heart_card.dart';
-import 'package:herculex/features/workouts/presentation/widgets/workout_summary_chips.dart';
 import 'package:herculex/services/ai/pending_ai_scan_service.dart';
 import 'package:herculex/services/platform/image_pick_guard.dart';
 import 'package:image_picker/image_picker.dart';
@@ -180,7 +179,6 @@ class WorkoutHistoryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final exercises = ref.watch(sessionExercisesProvider(sessionId));
     final catalog = ref.watch(
       exerciseCatalogProvider(const ExerciseCatalogFilter()),
@@ -207,8 +205,14 @@ class WorkoutHistoryView extends ConsumerWidget {
             exercises: sessionCatalogs,
           );
 
+    final rows = exercises.valueOrNull ?? const <WorkoutExerciseData>[];
+    // With nothing logged the page keeps the name in its header.
+    final title = sessionIcon == null
+        ? sessionTitle
+        : '$sessionIcon $sessionTitle';
+
     return HxScreenShell(
-      title: sessionIcon == null ? sessionTitle : '$sessionIcon $sessionTitle',
+      title: rows.isEmpty ? title : 'Workout',
       actions: [
         if (!isHealthEntry)
           IconButton(
@@ -238,27 +242,29 @@ class WorkoutHistoryView extends ConsumerWidget {
               context: context,
               builder: (ctx) => AlertDialog(
                 title: const Text('Delete workout?'),
-                content: const Text(
-                  'This permanently deletes this workout and all logged sets.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Cancel'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(
-                      'Delete',
-                      style: TextStyle(
-                        color: context.hxSwap(
-                          Colors.redAccent,
-                          (hx) => hx.danger,
-                        ),
-                      ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'This permanently deletes this workout and all logged '
+                      'sets.',
                     ),
-                  ),
-                ],
+                    const SizedBox(height: HxSpace.x5),
+                    HxDialogButton(
+                      label: 'Delete',
+                      icon: Icons.delete_outline_rounded,
+                      tone: HxDialogTone.danger,
+                      onPressed: () => Navigator.pop(ctx, true),
+                    ),
+                    const SizedBox(height: HxSpace.x3),
+                    HxDialogButton(
+                      label: 'Cancel',
+                      tone: HxDialogTone.quiet,
+                      onPressed: () => Navigator.pop(ctx, false),
+                    ),
+                  ],
+                ),
               ),
             );
             if (confirmed == true && context.mounted) {
@@ -273,32 +279,46 @@ class WorkoutHistoryView extends ConsumerWidget {
         ),
       ],
       children: [
-        if (sessionAsync.valueOrNull?.endedAt != null &&
-            !(isHealthEntry && (exercises.valueOrNull?.isEmpty ?? true)))
+        if (session != null && rows.isNotEmpty) ...[
+          HistoryHero(
+            title: sessionTitle,
+            when:
+                '${DateFormat('EEEE, MMM d, yyyy').format(session.startedAt)} · '
+                '${formatClockTime(context, session.startedAt)}',
+            icon: sessionIcon,
+            onPickIcon: () => _pickIcon(context, ref, session, sessionIcon),
+          ),
+          const SizedBox(height: HxSpace.x4),
+          _stats(context, ref, session),
+          const SizedBox(height: HxSpace.x3),
+          _actions(context, ref, session),
+          if (_photoFile(session) case final photo?) ...[
+            const SizedBox(height: HxSpace.x3),
+            _photo(context, ref, session, photo),
+          ],
+          const SizedBox(height: HxSpace.x4),
+        ],
+        if (session?.endedAt != null && !(isHealthEntry && rows.isEmpty))
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: HxSpace.x4),
             child: WorkoutReportCard(sessionId: sessionId),
           ),
         WorkoutHeartCard(
           sessionId: sessionId,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.only(bottom: HxSpace.x4),
         ),
         exercises.when(
           data: (rows) {
             if (rows.isEmpty) {
-              final entry = sessionAsync.valueOrNull;
-              if (isHealthEntry && entry != null) {
+              if (isHealthEntry && session != null) {
                 return HealthSummaryCard(
-                  session: entry,
-                  onPickExercises: () => _edit(context, entry),
-                  onTemplate: () => _fromTemplate(context, ref, entry),
-                  onPasteText: switch (entry.endedAt) {
+                  session: session,
+                  onPickExercises: () => _edit(context, session),
+                  onTemplate: () => _fromTemplate(context, ref, session),
+                  onPasteText: switch (session.endedAt) {
                     // A summary with a photo is never replaced.
-                    final end? when entry.photoPath == null => () => _pasteText(
-                      context,
-                      entry,
-                      end,
-                    ),
+                    final end? when session.photoPath == null =>
+                      () => _pasteText(context, session, end),
                     _ => null,
                   },
                 );
@@ -310,289 +330,12 @@ class WorkoutHistoryView extends ConsumerWidget {
                 ),
               );
             }
-            final session = sessionAsync.asData?.value;
-            final duration = session?.endedAt != null
-                ? session!.endedAt!.difference(session.startedAt)
-                : null;
-            final durationStr = duration == null
-                ? ''
-                : duration.inHours > 0
-                ? '${duration.inHours}h ${duration.inMinutes.remainder(60)}m'
-                : '${duration.inMinutes}m';
-
-            final calories =
-                session?.caloriesBurned ??
-                ref
-                    .watch(sessionSummaryProvider(sessionId))
-                    .valueOrNull
-                    ?.caloriesBurned;
-
-            final photo = session?.photoPath;
-            final photoFile = photo == null
-                ? null
-                : LocalPhotoStore.resolveSync(photo);
-            final hasPhoto = photoFile != null && photoFile.existsSync();
-
+            // HxScreenShell already supplies the page's scroll view. A
+            // nested, expanded ListView receives unbounded height here and
+            // consequently fails to paint completed exercises.
             return Column(
-              children: [
-                if (session != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${DateFormat('EEEE, MMM d, yyyy').format(session.startedAt)} · '
-                          '${formatClockTime(context, session.startedAt)}',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: AppColors.secondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (sessionIcon != null)
-                              WorkoutIconChip(
-                                icon: sessionIcon,
-                                onTap: () async {
-                                  final picked =
-                                      await WorkoutIconPickerSheet.show(
-                                        context,
-                                        currentIcon: sessionIcon,
-                                        title: 'Workout Icon',
-                                        subtitle: sessionTitle,
-                                      );
-                                  if (picked != null) {
-                                    await ref
-                                        .read(workoutsRepositoryProvider)
-                                        .updateSessionIcon(session.id, picked);
-                                  }
-                                },
-                              ),
-                            HxPill(
-                              onTap: () => saveWorkoutAsTemplate(
-                                context,
-                                ref,
-                                sessionId: session.id,
-                                suggestedName: sessionTitle,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.bookmark_add_outlined,
-                                    size: 14,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Save as template',
-                                    style: theme.textTheme.labelSmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (caloriesChipLabel(calories) case final kcal?)
-                              WorkoutSummaryChip(
-                                tinted: true,
-                                leadingIcon:
-                                    Icons.local_fire_department_rounded,
-                                label: kcal,
-                              ),
-                            WorkoutSummaryChip(
-                              tinted: true,
-                              leadingIcon: Icons.timer_outlined,
-                              label: durationStr.isNotEmpty
-                                  ? durationStr
-                                  : 'Set duration',
-                              trailingIcon: Icons.edit_outlined,
-                              onTap: () async {
-                                final currentDur =
-                                    session.endedAt?.difference(
-                                      session.startedAt,
-                                    ) ??
-                                    const Duration(minutes: 45);
-                                final newMins = await DurationPickerDialog.show(
-                                  context,
-                                  initialMinutes: currentDur.inMinutes > 0
-                                      ? currentDur.inMinutes
-                                      : 45,
-                                );
-                                if (newMins != null && newMins > 0) {
-                                  final newEndedAt = session.startedAt.add(
-                                    Duration(minutes: newMins),
-                                  );
-                                  await ref
-                                      .read(workoutsRepositoryProvider)
-                                      .endSession(
-                                        session.id,
-                                        endedAt: newEndedAt,
-                                      );
-                                }
-                              },
-                            ),
-                            if (!hasPhoto)
-                              InkWell(
-                                onTap: () => _pickPhoto(
-                                  context,
-                                  ref,
-                                  session.id,
-                                  ImageSource.gallery,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceContainer,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: AppColors.outlineVariant
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.add_a_photo_outlined,
-                                        size: 13,
-                                        color: AppColors.secondary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Add photo',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: AppColors.secondary,
-                                              fontSize: 11,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (hasPhoto) ...[
-                          const SizedBox(height: 10),
-                          Stack(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.file(
-                                  photoFile,
-                                  height: 130,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              Positioned(
-                                top: 6,
-                                right: 6,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 14,
-                                      // fixed-colour: sits on the photo
-                                      backgroundColor: Colors.black54,
-                                      child: IconButton(
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.camera_alt_rounded,
-                                          size: 14,
-                                          // fixed-colour: sits on the photo
-                                          color: Colors.white,
-                                        ),
-                                        onPressed: () => _pickPhoto(
-                                          context,
-                                          ref,
-                                          session.id,
-                                          ImageSource.camera,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    CircleAvatar(
-                                      radius: 14,
-                                      // fixed-colour: sits on the photo
-                                      backgroundColor: Colors.black54,
-                                      child: IconButton(
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.delete_outline_rounded,
-                                          size: 14,
-                                          // fixed-colour: sits on the photo
-                                          color: Colors.redAccent,
-                                        ),
-                                        onPressed: () async {
-                                          await ref
-                                              .read(workoutsRepositoryProvider)
-                                              .updateSessionPhoto(
-                                                session.id,
-                                                null,
-                                              );
-                                          ref.invalidate(
-                                            workoutSessionProvider(session.id),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                // HxScreenShell already supplies the page's scroll view. A
-                // nested, expanded ListView receives unbounded height here
-                // and consequently fails to paint completed exercises.
-                for (final we in rows) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Builder(
-                      builder: (context) {
-                        final exercise = catalog.asData?.value.firstWhere(
-                          (e) => e.id == we.exerciseId,
-                          orElse: () => _placeholder(we.exerciseId),
-                        );
-                        final isWeightedBw =
-                            (we.equipmentVariant ?? exercise?.modality) ==
-                            'weighted';
-                        return _ExerciseBlock(
-                          workoutExercise: we,
-                          exercise: exercise,
-                          exerciseName: exercise?.name ?? '',
-                          metric: exercise != null
-                              ? effectiveLoggingMetric(
-                                  exercise: exercise,
-                                  equipmentVariant: we.equipmentVariant,
-                                )
-                              : LoggingMetric.weightReps,
-                          isWeightedBodyweight: isWeightedBw,
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 24),
-              ],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final we in rows) _exerciseCard(we, catalogById)],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -602,195 +345,210 @@ class WorkoutHistoryView extends ConsumerWidget {
     );
   }
 
+  Widget _exerciseCard(
+    WorkoutExerciseData row,
+    Map<int, ExerciseCatalogData> catalog,
+  ) {
+    final exercise = catalog[row.exerciseId];
+    return HistoryExerciseCard(
+      workoutExercise: row,
+      exercise: exercise,
+      metric: exercise == null
+          ? LoggingMetric.weightReps
+          : effectiveLoggingMetric(
+              exercise: exercise,
+              equipmentVariant: row.equipmentVariant,
+            ),
+      isWeightedBodyweight:
+          (row.equipmentVariant ?? exercise?.modality) == 'weighted',
+    );
+  }
+
+  Widget _stats(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData session,
+  ) {
+    final summary = ref.watch(sessionSummaryProvider(sessionId)).valueOrNull;
+    final report = session.endedAt == null
+        ? null
+        : ref.watch(workoutReportProvider(sessionId)).valueOrNull;
+    final duration = session.endedAt?.difference(session.startedAt);
+    final tonnage = summary?.tonnageKg ?? 0;
+    return HistoryStatGrid(
+      duration: duration == null
+          ? null
+          : duration.inHours > 0
+          ? '${duration.inHours}h ${duration.inMinutes.remainder(60)}m'
+          : '${duration.inMinutes}m',
+      setsDone: report?.completedSets ?? summary?.totalSets ?? 0,
+      setsPlanned: report?.plannedSets ?? 0,
+      volume: tonnage > 0
+          ? ref.watch(weightFormatProvider).format(tonnage)
+          : null,
+      calories: session.caloriesBurned ?? summary?.caloriesBurned,
+      onEditDuration: () => _editDuration(context, ref, session),
+    );
+  }
+
+  Future<void> _editDuration(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData session,
+  ) async {
+    final minutes =
+        session.endedAt?.difference(session.startedAt).inMinutes ?? 45;
+    final picked = await DurationPickerDialog.show(
+      context,
+      initialMinutes: minutes > 0 ? minutes : 45,
+    );
+    if (picked == null || picked <= 0) return;
+    await ref
+        .read(workoutsRepositoryProvider)
+        .endSession(
+          session.id,
+          endedAt: session.startedAt.add(Duration(minutes: picked)),
+        );
+  }
+
+  Future<void> _pickIcon(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData session,
+    String? current,
+  ) async {
+    if (current == null) return;
+    final picked = await WorkoutIconPickerSheet.show(
+      context,
+      currentIcon: current,
+      title: 'Workout Icon',
+      subtitle: _titleFor(session),
+    );
+    if (picked != null) {
+      await ref
+          .read(workoutsRepositoryProvider)
+          .updateSessionIcon(session.id, picked);
+    }
+  }
+
+  File? _photoFile(WorkoutSessionData session) {
+    final path = session.photoPath;
+    if (path == null) return null;
+    final file = LocalPhotoStore.resolveSync(path);
+    return file.existsSync() ? file : null;
+  }
+
+  Widget _photo(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData session,
+    File file,
+  ) {
+    Widget button(IconData icon, Color colour, VoidCallback onPressed) =>
+        CircleAvatar(
+          radius: 16,
+          // fixed-colour: sits on the photo
+          backgroundColor: Colors.black54,
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            icon: Icon(icon, size: 16, color: colour),
+            onPressed: onPressed,
+          ),
+        );
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: HxRadius.lgAll,
+          child: Image.file(
+            file,
+            height: 160,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button(
+                Icons.camera_alt_rounded,
+                // fixed-colour: sits on the photo
+                Colors.white,
+                () => _pickPhoto(context, ref, session.id, ImageSource.camera),
+              ),
+              const SizedBox(width: 6),
+              button(
+                Icons.delete_outline_rounded,
+                // fixed-colour: sits on the photo
+                Colors.redAccent,
+                () async {
+                  await ref
+                      .read(workoutsRepositoryProvider)
+                      .updateSessionPhoto(session.id, null);
+                  ref.invalidate(workoutSessionProvider(session.id));
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _actions(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutSessionData session,
+  ) {
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: context.hx.onSurface,
+      padding: const EdgeInsets.symmetric(horizontal: HxSpace.x2),
+      textStyle: TextStyle(
+        fontFamily: Theme.of(context).textTheme.titleMedium?.fontFamily,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: style,
+              onPressed: () => saveWorkoutAsTemplate(
+                context,
+                ref,
+                sessionId: session.id,
+                suggestedName: _titleFor(session),
+              ),
+              icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+              label: const Text('Save as template'),
+            ),
+          ),
+          if (_photoFile(session) == null) ...[
+            const SizedBox(width: HxSpace.x3),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: style,
+                onPressed: () =>
+                    _pickPhoto(context, ref, session.id, ImageSource.gallery),
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: const Text('Add photo'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   /// The session's own name, falling back to its date when unnamed.
   String _titleFor(WorkoutSessionData? session) {
     if (session == null) return 'Workout';
     final name = session.name?.trim() ?? '';
     if (name.isNotEmpty) return name;
     return DateFormat('EEE, MMM d').format(session.startedAt);
-  }
-
-  ExerciseCatalogData _placeholder(int id) => ExerciseCatalogData(
-    id: id,
-    name: 'Unknown',
-    primaryMuscle: '',
-    equipment: '',
-    mechanics: '',
-    force: '',
-    plane: '',
-    defaultRestSeconds: 120,
-    isCustom: false,
-    category: 'strength',
-    modality: 'barbell',
-    cnsScore: 3,
-    recoveryImpact: 3,
-    loggingMetric: 'weight_reps',
-    supportsWeightedBodyweight: false,
-    isReviewed: false,
-  );
-}
-
-class _ExerciseBlock extends ConsumerWidget {
-  final WorkoutExerciseData workoutExercise;
-  final ExerciseCatalogData? exercise;
-  final String exerciseName;
-
-  /// What this exercise is measured in — a logged plank reads as `2:00` here,
-  /// not as `0 kg × 0` (EXR-05).
-  final LoggingMetric metric;
-  final bool isWeightedBodyweight;
-
-  const _ExerciseBlock({
-    required this.workoutExercise,
-    this.exercise,
-    required this.exerciseName,
-    required this.metric,
-    this.isWeightedBodyweight = false,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final setsAsync = ref.watch(
-      setsForWorkoutExerciseProvider(workoutExercise.id),
-    );
-
-    return setsAsync.when(
-      data: (rows) {
-        final completedSets = rows.where((r) => r.isCompleted).toList();
-        if (completedSets.isEmpty) {
-          return const SizedBox.shrink();
-        }
-
-        return Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (exercise != null)
-                    ExerciseArtwork(
-                      exercise: exercise!,
-                      size: 42,
-                      radius: 10,
-                      equipmentVariant: workoutExercise.equipmentVariant,
-                    )
-                  else
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.fitness_center_rounded,
-                        size: 20,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exerciseName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (exercise != null &&
-                            exercise!.primaryMuscle.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            exercise!.primaryMuscle.toUpperCase(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.secondary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 10,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Column(
-                children: [
-                  for (var i = 0; i < completedSets.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 28,
-                            child: Text(
-                              completedSets[i].isWarmup ? 'W' : '${i + 1}',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: completedSets[i].isWarmup
-                                    ? AppColors.secondary
-                                    : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            SetMetricFormat.summariseSet(
-                              completedSets[i],
-                              metric: metric,
-                              weight: ref.watch(weightFormatProvider),
-                              distance: ref.watch(distanceFormatProvider),
-                              isWeightedBodyweight: isWeightedBodyweight,
-                            ),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          if (completedSets[i].rpeX10 != null) ...[
-                            const SizedBox(width: 12),
-                            Text(
-                              '@${(completedSets[i].rpeX10! / 10).toStringAsFixed(1)}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                          if (completedSets[i].completedAt != null) ...[
-                            const Spacer(),
-                            Text(
-                              formatClockTime(
-                                context,
-                                completedSets[i].completedAt!,
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.secondary,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
-    );
   }
 }
