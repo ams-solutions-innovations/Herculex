@@ -60,12 +60,19 @@ enum WatchProtocol {
                 versions[field] = localStamp
             } else { versions[field] = remoteStamp }
         }
-        // Details added here travel with the completion stamp; never remove theirs.
-        if newer(localVersions["completion"] as? WatchJSON ?? [:],
-                 than: remoteVersions["completion"] as? WatchJSON ?? fallback),
+        // Details added here carry their own stamp, or the completion one; never
+        // remove theirs.
+        func latest(_ completion: WatchJSON, _ details: WatchJSON) -> WatchJSON {
+            newer(details, than: completion) ? details : completion
+        }
+        let remoteDetails = json(remoteVersions["details"]), localDetails = json(localVersions["details"])
+        if newer(latest(json(localVersions["completion"]), localDetails),
+                 than: latest(remoteVersions["completion"] as? WatchJSON ?? fallback, remoteDetails)),
            let meta = local["setTypeMetaJson"] {
             result["setTypeMetaJson"] = meta
         }
+        let details = latest(remoteDetails, localDetails)
+        if !details.isEmpty { versions["details"] = details }
         result["syncVersions"] = versions
         return result
     }

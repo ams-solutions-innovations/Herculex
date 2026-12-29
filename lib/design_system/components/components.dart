@@ -6,6 +6,7 @@ export 'hx_back_button.dart';
 export 'hx_card.dart';
 export 'hx_connect_to_load.dart';
 export 'hx_content_width.dart';
+export 'hx_dialog_button.dart';
 export 'hx_doodle.dart';
 export 'hx_empty_figure.dart';
 export 'hx_frost.dart';

@@ -739,7 +739,7 @@ class PlannedSessionResolver {
       await WorkoutReportJournal(
         _db,
         const SystemClock(),
-      ).capture(sessionId, prescribed: true);
+      ).capture(sessionId, prescribed: true, templateId: plan.templateId);
       return sessionId;
     });
   }

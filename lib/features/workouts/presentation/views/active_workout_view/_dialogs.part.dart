@@ -59,7 +59,9 @@ extension on _ActiveWorkoutViewState {
             ).textTheme.bodyMedium?.copyWith(color: ctx.hx.onSurfaceVariant),
           ),
           const SizedBox(height: HxSpace.x5),
-          FilledButton(
+          HxDialogButton(
+            label: 'Keep Workout',
+            icon: Icons.check_rounded,
             onPressed: () async {
               Navigator.pop(ctx);
               // Honours a duration the user picked, as Finish does.
@@ -70,22 +72,24 @@ extension on _ActiveWorkoutViewState {
               edits.clear(sessionId);
               wearSync.notifySessionEnded(sessionUuid);
             },
-            child: const Text('Keep Workout'),
           ),
-          const SizedBox(height: HxSpace.x2),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: ctx.hx.danger),
+          const SizedBox(height: HxSpace.x3),
+          HxDialogButton(
+            label: 'Discard Workout',
+            icon: Icons.delete_outline_rounded,
+            tone: HxDialogTone.danger,
             onPressed: () async {
               Navigator.pop(ctx);
               await repo.deleteSession(sessionId);
               edits.clear(sessionId);
               wearSync.notifySessionEnded(sessionUuid);
             },
-            child: const Text('Discard Workout'),
           ),
-          TextButton(
+          const SizedBox(height: HxSpace.x3),
+          HxDialogButton(
+            label: 'Cancel',
+            tone: HxDialogTone.quiet,
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
           ),
         ],
       ),
@@ -321,7 +325,10 @@ extension on _ActiveWorkoutViewState {
                   ],
                 ),
                 const SizedBox(height: HxSpace.x4),
-                FilledButton(
+                HxDialogButton(
+                  label: 'Finish',
+                  icon: Icons.check_rounded,
+                  busy: isFinishing,
                   onPressed: isFinishing
                       ? null
                       : () => completeFinish(
@@ -329,15 +336,12 @@ extension on _ActiveWorkoutViewState {
                           setStateDialog,
                           saveTemplate: false,
                         ),
-                  child: isFinishing
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Finish'),
                 ),
-                const SizedBox(height: HxSpace.x2),
-                OutlinedButton(
+                const SizedBox(height: HxSpace.x3),
+                HxDialogButton(
+                  label: 'Save as template',
+                  icon: Icons.bookmark_add_outlined,
+                  tone: HxDialogTone.quiet,
                   onPressed: isFinishing
                       ? null
                       : () => completeFinish(
@@ -345,11 +349,12 @@ extension on _ActiveWorkoutViewState {
                           setStateDialog,
                           saveTemplate: true,
                         ),
-                  child: const Text('Save as template'),
                 ),
-                TextButton(
+                const SizedBox(height: HxSpace.x3),
+                HxDialogButton(
+                  label: 'Resume',
+                  tone: HxDialogTone.quiet,
                   onPressed: isFinishing ? null : () => Navigator.pop(ctx),
-                  child: const Text('Resume'),
                 ),
               ],
             );
@@ -445,8 +450,7 @@ class _WorkoutDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.all(HxSpace.x4),
       constraints: const BoxConstraints(maxWidth: 420),
       child: HxCard(
-        accent: hx.domainTraining,
-        useAccentGradient: false,
+        fill: hx.surfaceContainer,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

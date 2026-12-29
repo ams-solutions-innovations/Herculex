@@ -453,7 +453,7 @@ var changed = logged
 expect(WatchProtocol.int(WatchProtocol.json(L.versions(before: logged, after: changed, newStamp: newStamp)["completion"])["revision"]) == 1)
 changed["setTypeMetaJson"] = "{\"miniSets\":[3]}"
 var stamped = L.versions(before: logged, after: changed, newStamp: newStamp)
-expect(WatchProtocol.int(WatchProtocol.json(stamped["completion"])["revision"]) == 9 && stamped["weight"] == nil)
+expect(WatchProtocol.int(WatchProtocol.json(stamped["details"])["revision"]) == 9 && stamped["weight"] == nil)
 changed = logged; changed["weight"] = 52.5
 stamped = L.versions(before: logged, after: changed, newStamp: newStamp)
 expect(WatchProtocol.int(WatchProtocol.json(stamped["weight"])["revision"]) == 9)
@@ -463,6 +463,23 @@ var mine: WatchJSON = ["completed": true, "setTypeMetaJson": "{\"miniSets\":[3]}
 expect(WatchProtocol.mergeSet(older, local: mine, fallback: [:])["setTypeMetaJson"] as? String == mine["setTypeMetaJson"] as? String)
 mine.removeValue(forKey: "setTypeMetaJson")
 expect(WatchProtocol.mergeSet(older, local: mine, fallback: [:])["setTypeMetaJson"] as? String == "{}", "nothing of mine, theirs stays")
+
+// Editing details alone stamps them apart from done, so a tick made on the phone stays.
+var detailsOnly = logged; detailsOnly["setTypeMetaJson"] = "{\"miniSets\":[5]}"
+stamped = L.versions(before: logged, after: detailsOnly, newStamp: newStamp)
+expect(WatchProtocol.int(WatchProtocol.json(stamped["completion"])["revision"]) == 1, "done keeps its stamp")
+expect(WatchProtocol.int(WatchProtocol.json(stamped["details"])["revision"]) == 9)
+detailsOnly["syncVersions"] = stamped
+detailsOnly["completed"] = false
+let ticked: WatchJSON = ["completed": true, "setTypeMetaJson": "{}", "syncVersions": ["completion": ["revision": 5, "origin": "phone"]]]
+let merged = WatchProtocol.mergeSet(ticked, local: detailsOnly, fallback: [:])
+expect(merged["completed"] as? Bool == true, "the phone's tick wins")
+expect(merged["setTypeMetaJson"] as? String == detailsOnly["setTypeMetaJson"] as? String, "and my details stay")
+
+// The last set asks before it ends the workout; a Finish button does not.
+expect(L.nextStep(clean, routineId: "4", setsConfirmed: false, unasked: true) == .confirm)
+expect(L.nextStep(clean, routineId: "4", setsConfirmed: true, unasked: true) == .result)
+expect(L.nextStep(clean, routineId: "4", setsConfirmed: false) == .result)
 
 // The screen follows its exercise when the list changes under it.
 let before = L.marks([row("a", "Squat", [false, false], id: 1), row("b", "Press", [false, false], id: 2)])

@@ -49,3 +49,20 @@ class KeptSet {
   final String setType;
   final bool isWarmup;
 }
+
+/// What a finished workout could add to the routine it started from.
+class PendingRoutineKeep {
+  const PendingRoutineKeep({
+    required this.templateId,
+    required this.templateName,
+    required this.keep,
+    required this.names,
+  });
+
+  final int templateId;
+  final String templateName;
+  final RoutineKeep keep;
+
+  /// Catalogue exercise id to its name, for every exercise in [keep].
+  final Map<int, String> names;
+}

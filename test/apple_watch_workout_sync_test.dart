@@ -521,4 +521,69 @@ void main() {
     final row = (await db.select(db.workoutExercises).get()).single;
     expect(row.targetRestSeconds, 150);
   });
+
+  Map<String, dynamic> watchSet() =>
+      ((fixture['payload']['exercises'] as List).first['sets'] as List).first
+          as Map<String, dynamic>;
+
+  Future<List<String>> reportEvents() async => [
+    for (final e in await db.select(db.workoutReportEvents).get()) e.kind,
+  ];
+
+  test(
+    'repeated messages keep the watch rows and count no changes of their own',
+    () async {
+      expect(await deliver('start'), isTrue);
+      final first = (await db.select(db.setEntries).get()).single.id;
+      expect(await deliver('again', revision: 101), isTrue);
+      expect(await deliver('and-again', revision: 102), isTrue);
+
+      expect((await db.select(db.setEntries).get()).single.id, first);
+      expect(await db.select(db.workoutExercises).get(), hasLength(1));
+      expect(await reportEvents(), isEmpty);
+    },
+  );
+
+  test(
+    'editing details on the watch leaves a tick made on the phone',
+    () async {
+      watchSet()
+        ..['completed'] = false
+        ..remove('completedAtEpochMs');
+      expect(await deliver('start'), isTrue);
+      final id = (await db.select(db.setEntries).get()).single.id;
+      await repo.updateSet(setId: id, isCompleted: true);
+      final session = (await db.select(db.workoutSessions).get()).single;
+      await service.pushActiveSessionToWatch(session);
+
+      // The watch had not heard of the tick when its details were edited.
+      watchSet()['setTypeMetaJson'] = '{"miniSets":[4]}';
+      (watchSet()['syncVersions'] as Map)['details'] = {
+        'revision': 9000000000000000,
+        'origin': 'watch',
+      };
+      expect(await deliver('details', revision: 9000000000000000), isTrue);
+
+      final set = (await db.select(db.setEntries).get()).single;
+      expect(set.isCompleted, isTrue);
+      expect(set.setTypeMetaJson, '{"miniSets":[4]}');
+    },
+  );
+
+  test('a set the watch never touched keeps the phone tick', () async {
+    watchSet()
+      ..['completed'] = false
+      ..remove('completedAtEpochMs')
+      ..remove('syncVersions');
+    expect(await deliver('start'), isTrue);
+    final id = (await db.select(db.setEntries).get()).single.id;
+    await repo.updateSet(setId: id, isCompleted: true);
+    await service.pushActiveSessionToWatch(
+      (await db.select(db.workoutSessions).get()).single,
+    );
+
+    expect(await deliver('later', revision: 9000000000000000), isTrue);
+
+    expect((await db.select(db.setEntries).get()).single.isCompleted, isTrue);
+  });
 }

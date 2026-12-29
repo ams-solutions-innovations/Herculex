@@ -14,6 +14,8 @@ final class WatchStore: ObservableObject {
     /// The finish questions are on screen.
     @Published var finishing = false
     private(set) var finishSavesTemplate = false
+    /// The last set opened the questions, not a Finish button.
+    private(set) var finishUnasked = false
     /// Where the set screen goes next, after a swap.
     var focus: SetPosition?
     /// Goes up when a workout is discarded here, so Home can say so.
@@ -412,8 +414,9 @@ final class WatchStore: ObservableObject {
             list[index]["sets"] = sets
         }
     }
-    func askToFinish(saveTemplate: Bool = false) {
+    func askToFinish(saveTemplate: Bool = false, unasked: Bool = false) {
         finishSavesTemplate = saveTemplate
+        finishUnasked = unasked
         finishing = true
     }
     func finish(discard: Bool, keepInRoutine: Bool = false, saveTemplate: Bool = false) {

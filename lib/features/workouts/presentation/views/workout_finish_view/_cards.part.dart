@@ -162,6 +162,36 @@ class _Burst extends StatelessWidget {
 
 // ── Circuit Summary Section ────────────────────────────────────────────────
 
+/// The circuits of this workout, when it had any.
+class _CircuitsSummarySection extends ConsumerWidget {
+  const _CircuitsSummarySection({required this.sessionId});
+
+  final int sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final exercises =
+        ref.watch(sessionExercisesProvider(sessionId)).valueOrNull ??
+        const <WorkoutExerciseData>[];
+    final groups = <int, List<WorkoutExerciseData>>{};
+    for (final ex in exercises) {
+      if (ex.supersetGroup != null) {
+        groups.putIfAbsent(ex.supersetGroup!, () => []).add(ex);
+      }
+    }
+    final circuitGroups = groups.values.where((g) => g.length >= 2).toList();
+    if (circuitGroups.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _CircuitsSummaryCard(
+        sessionId: sessionId,
+        circuitGroups: circuitGroups,
+      ),
+    );
+  }
+}
+
 class _CircuitsSummaryCard extends StatelessWidget {
   final int sessionId;
   final List<List<WorkoutExerciseData>> circuitGroups;

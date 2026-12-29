@@ -638,10 +638,18 @@ final wearSyncControllerProvider = Provider<void>((ref) {
           final customStartTime = startedAtEpochMs != null
               ? DateTime.fromMillisecondsSinceEpoch(startedAtEpochMs)
               : null;
-          await repo.startSession(
-            targetSeconds,
-            customStartTime: customStartTime,
-          );
+          // It can arrive late: after a newer fast began here, or after this
+          // one was deleted. Starting it would end the newer one.
+          final stale =
+              customStartTime != null &&
+              (await commandInbox.wasFastDeleted(customStartTime) ||
+                  await repo.startedSince(customStartTime));
+          if (!stale) {
+            await repo.startSession(
+              targetSeconds,
+              customStartTime: customStartTime,
+            );
+          }
         } else if (action == 'stop') {
           // Only the fast the watch was showing. It can arrive late, after
           // that fast was saved or deleted here and another one began.

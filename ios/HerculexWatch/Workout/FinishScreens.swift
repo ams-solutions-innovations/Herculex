@@ -17,9 +17,12 @@ struct FinishFlow: View {
                 Color.black.onAppear(perform: done)
             } else {
                 switch WorkoutLogic.nextStep(store.changes, routineId: store.routineId, setsConfirmed: setsConfirmed,
-                                             askKeep: store.layout.switches.askKeep) {
+                                             askKeep: store.layout.switches.askKeep,
+                                             unasked: store.finishUnasked) {
                 case .askSets:
                     AskSetsScreen(keepTraining: keepTraining) { setsConfirmed = true }
+                case .confirm:
+                    ConfirmFinishScreen(keepTraining: keepTraining) { setsConfirmed = true }
                 case .askKeep:
                     AskKeepScreen { finish(keep: $0) }
                 case .result:
@@ -91,6 +94,26 @@ struct AskSetsScreen: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// After the last set: a slip on "Log set" must not end the workout.
+struct ConfirmFinishScreen: View {
+    let keepTraining: () -> Void
+    let finish: () -> Void
+
+    var body: some View {
+        HxCanvas { u in
+            VStack(alignment: .leading, spacing: u(6)) {
+                Text("All sets done").font(u.title(44)).lineLimit(1).minimumScaleFactor(u.fit(44, 0.7))
+                Text("End the workout?").font(u.text(26)).lineLimit(1)
+            }
+            .at(u, 24, 104 + u.clockShift, 320, 110, alignment: .leading)
+            HxWideButton(u: u, title: "Finish workout", fill: HxTheme.blue, ink: HxTheme.ink, action: finish)
+                .at(u, 14, 246, 340, 76)
+            HxWideButton(u: u, title: "Not yet", fill: HxTheme.button, action: keepTraining)
+                .at(u, 14, 331, 340, 76)
+        }
     }
 }
 

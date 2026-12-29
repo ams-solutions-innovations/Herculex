@@ -428,7 +428,7 @@ struct SetScreen: View {
         switch after {
         case .finish:
             store.cancelRest()
-            store.askToFinish()
+            store.askToFinish(unasked: true)
         case .overview:
             dismiss()
         case .go(let next):

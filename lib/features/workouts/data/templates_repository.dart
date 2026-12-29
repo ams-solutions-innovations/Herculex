@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workout_report/data/workout_report_journal.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/routine_keep.dart';
@@ -534,6 +538,11 @@ class TemplatesRepository {
     required int templateId,
     required RoutineKeep keep,
   }) => _keepSessionChanges(_db, this, templateId, keep);
+
+  /// What [sessionId] changed against the routine it started from, or null
+  /// when it came from none or changed nothing that can be kept.
+  Future<PendingRoutineKeep?> pendingRoutineKeep(int sessionId) =>
+      _pendingRoutineKeep(_db, this, sessionId);
 
   /// Saves a completed workout session as a template.
   Future<int> saveSessionAsTemplate(

@@ -20,6 +20,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
   /// an earlier start/update having reached the phone.
   Future<bool> _handleAppleWatchWorkoutEvent(Map<String, dynamic> event) async {
     Map<String, _PhoneSetSyncState>? stateBefore;
+    Map<String, int>? rowIdsBefore;
     var committed = false;
     try {
       await _enqueueRemoteApply(() async {
@@ -27,6 +28,7 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
           for (final entry in _setSyncStates.entries)
             entry.key: entry.value.copy(),
         };
+        rowIdsBefore = Map.of(_watchRowIds);
         final envelope = _decodeWorkoutEnvelope(
           event['session_json'] as String,
         );
@@ -121,7 +123,22 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
               data,
               sessionEntityId: envelope.entityId,
               fallbackStamp: _fallbackSetStamp(envelope),
+              unstampedIsOld: true,
             );
+            // Bringing the watch's workout over is not a change to it: what
+            // it holds now is what later edits are measured against.
+            if (existing == null) {
+              await WorkoutReportJournal(
+                _db,
+                _ref.read(clockProvider),
+              ).rebaseline(
+                sessionId,
+                templateId:
+                    (data['routineId'] ??
+                            (data['template'] as Map?)?['routineId'] as Object?)
+                        as int?,
+              );
+            }
             final started = (data['startedAtEpochMs'] as num?)?.toInt();
             final name = (data['template'] as Map?)?['name'] as String?;
             await (_db.update(
@@ -184,6 +201,10 @@ extension _AppleWatchWorkoutSync on WearWorkoutSyncService {
           ..clear()
           ..addAll(stateBefore!);
         _persistSetSyncStates();
+        _watchRowIds
+          ..clear()
+          ..addAll(rowIdsBefore!);
+        _persistWatchRowIds();
       }
       // Only the type: a database error quotes the message, heart rate included.
       debugPrint(

@@ -1,12 +1,16 @@
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/data/workouts_repository.dart';
 import 'package:herculex/features/workouts/domain/routine_keep.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/test_database.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late TemplatesRepository templates;
   late int templateId;
@@ -100,5 +104,94 @@ void main() {
       keep: RoutineKeep(extraSets: {ids['a']!: 1}),
     );
     expect(await db.select(db.templateExercises).get(), isEmpty);
+  });
+
+  group('what a phone workout offers to keep', () {
+    late WorkoutsRepository workouts;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      workouts = WorkoutsRepository(db, const SystemClock());
+    });
+
+    Future<int> started() => templates.startSessionFromTemplate(templateId);
+
+    Future<List<WorkoutExerciseData>> performed(int sessionId) =>
+        (db.select(db.workoutExercises)
+              ..where((e) => e.sessionId.equals(sessionId))
+              ..orderBy([(e) => OrderingTerm(expression: e.orderIndex)]))
+            .get();
+
+    Future<void> tickAll(int sessionId) async {
+      for (final row in await performed(sessionId)) {
+        for (final set in await (db.select(
+          db.setEntries,
+        )..where((s) => s.workoutExerciseId.equals(row.id))).get()) {
+          await workouts.updateSet(setId: set.id, isCompleted: true);
+        }
+      }
+    }
+
+    test('nothing for a workout done as planned', () async {
+      final sessionId = await started();
+      await tickAll(sessionId);
+      expect(await templates.pendingRoutineKeep(sessionId), isNull);
+    });
+
+    test('nothing for a workout without a routine', () async {
+      final sessionId = await workouts.startSession(sessionUuid: 'free');
+      await workouts.addExerciseToSession(
+        sessionId: sessionId,
+        exerciseId: ids['a']!,
+      );
+      expect(await templates.pendingRoutineKeep(sessionId), isNull);
+    });
+
+    test('an added set and a new exercise, then nothing once kept', () async {
+      final sessionId = await started();
+      await tickAll(sessionId);
+      await workouts.addSet(
+        workoutExerciseId: (await performed(sessionId)).first.id,
+        weightKg: 62.5,
+        reps: 8,
+        isCompleted: true,
+      );
+      final added = await workouts.addExerciseToSession(
+        sessionId: sessionId,
+        exerciseId: ids['c']!,
+      );
+      await workouts.addSet(
+        workoutExerciseId: added,
+        weightKg: 20,
+        reps: 12,
+        isCompleted: true,
+      );
+
+      final pending = (await templates.pendingRoutineKeep(sessionId))!;
+      expect(pending.templateName, 'Push A');
+      expect(pending.keep.extraSets, {ids['a']: 1});
+      expect(pending.keep.added.map((e) => e.exerciseId), [ids['c']]);
+      expect(pending.names[ids['c']], 'c');
+
+      await templates.keepSessionChanges(
+        templateId: pending.templateId,
+        keep: pending.keep,
+      );
+      expect(await templates.pendingRoutineKeep(sessionId), isNull);
+    });
+
+    test('a swapped exercise', () async {
+      final sessionId = await started();
+      await workouts.substituteExercise(
+        workoutExerciseId: (await performed(sessionId)).last.id,
+        newExerciseId: ids['d']!,
+      );
+      await tickAll(sessionId);
+
+      final pending = (await templates.pendingRoutineKeep(sessionId))!;
+      expect(pending.keep.swapped.single.from, ids['b']);
+      expect(pending.keep.swapped.single.to, ids['d']);
+      expect(pending.keep.added, isEmpty);
+    });
   });
 }

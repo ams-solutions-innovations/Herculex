@@ -111,3 +111,131 @@ Future<void> _keepSessionChanges(
     }
   }
 });
+
+/// The phone's side of "Keep in routine": compares what was done with what the
+/// routine plans. Like the watch's, it never removes anything.
+Future<PendingRoutineKeep?> _pendingRoutineKeep(
+  AppDatabase db,
+  TemplatesRepository templates,
+  int sessionId,
+) async {
+  final templateId = await WorkoutReportJournal(
+    db,
+    const SystemClock(),
+  ).templateIdOf(sessionId);
+  if (templateId == null) return null;
+  final template =
+      await (db.select(db.workoutTemplates)
+            ..where((t) => t.id.equals(templateId) & t.deletedAt.isNull()))
+          .getSingleOrNull();
+  if (template == null) return null;
+
+  final planned = <int, int>{};
+  for (final row
+      in await (db.select(db.templateExercises)..where(
+            (t) => t.templateId.equals(templateId) & t.deletedAt.isNull(),
+          ))
+          .get()) {
+    final sets = (await templates.getTemplateSets(row.id)).length;
+    planned.update(
+      row.exerciseId,
+      (n) => n + (sets > 0 ? sets : row.targetSets),
+      ifAbsent: () => sets > 0 ? sets : row.targetSets,
+    );
+  }
+
+  final done = <int, List<SetEntryData>>{};
+  final variants = <int, String?>{};
+  for (final row
+      in await (db.select(db.workoutExercises)
+            ..where((t) => t.sessionId.equals(sessionId) & t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]))
+          .get()) {
+    final sets =
+        await (db.select(db.setEntries)
+              ..where(
+                (s) =>
+                    s.workoutExerciseId.equals(row.id) &
+                    s.isCompleted.equals(true) &
+                    s.deletedAt.isNull(),
+              )
+              ..orderBy([(s) => OrderingTerm(expression: s.setIndex)]))
+            .get();
+    done.putIfAbsent(row.exerciseId, () => []).addAll(sets);
+    variants[row.exerciseId] = row.equipmentVariant;
+  }
+
+  // A swap swapped again ends where the last one went.
+  final swaps = <int, int>{};
+  for (final event
+      in await (db.select(db.workoutReportEvents)
+            ..where(
+              (e) =>
+                  e.sessionId.equals(sessionId) & e.kind.equals('substitute'),
+            )
+            ..orderBy([(e) => OrderingTerm(expression: e.id)]))
+          .get()) {
+    final detail = jsonDecode(event.detailJson) as Map;
+    final from = detail['exerciseId'] as int?;
+    final to = detail['newExerciseId'] as int?;
+    if (from == null || to == null) continue;
+    final first = swaps.entries.where((s) => s.value == from).firstOrNull?.key;
+    swaps[first ?? from] = to;
+  }
+
+  final swapped = <KeptSwap>[
+    for (final MapEntry(key: from, value: to) in swaps.entries)
+      if (planned.containsKey(from) &&
+          !planned.containsKey(to) &&
+          !done.containsKey(from) &&
+          (done[to]?.isNotEmpty ?? false))
+        KeptSwap(from: from, to: to, equipmentVariant: variants[to]),
+  ];
+  final target = {
+    ...planned,
+    for (final swap in swapped) swap.to: planned[swap.from]!,
+  };
+  final extraSets = <int, int>{
+    for (final MapEntry(key: id, value: sets) in done.entries)
+      if (target[id] case final count? when sets.length > count)
+        id: sets.length - count,
+  };
+  final added = <KeptExercise>[
+    for (final MapEntry(key: id, value: sets) in done.entries)
+      if (!target.containsKey(id) && sets.isNotEmpty)
+        KeptExercise(
+          exerciseId: id,
+          equipmentVariant: variants[id],
+          sets: [
+            for (final set in sets)
+              KeptSet(
+                weightKg: set.weightKg,
+                reps: set.reps,
+                setType: set.setType,
+                isWarmup: set.isWarmup,
+              ),
+          ],
+        ),
+  ];
+  final keep = RoutineKeep(
+    added: added,
+    swapped: swapped,
+    extraSets: extraSets,
+  );
+  if (keep.isEmpty) return null;
+
+  final ids = {
+    ...extraSets.keys,
+    ...added.map((e) => e.exerciseId),
+    ...swapped.map((s) => s.to),
+  };
+  final catalog = await (db.select(
+    db.exerciseCatalog,
+  )..where((e) => e.id.isIn(ids))).get();
+  return PendingRoutineKeep(
+    templateId: templateId,
+    templateName: template.name,
+    keep: keep,
+    names: {for (final e in catalog) e.id: e.name},
+  );
+}
