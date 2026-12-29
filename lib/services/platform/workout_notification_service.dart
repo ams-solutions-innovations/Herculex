@@ -375,6 +375,10 @@ class WorkoutNotificationService {
     await ensurePermission();
     // The workout may have ended while the system prompt was up.
     if (_activeSessionId != sessionId) return;
+    // An iPhone has no ongoing notification: each re-post arrives as a new
+    // banner, copied to the watch, on every weight change and every tick.
+    // The permission above is still wanted, for the rest alerts.
+    if (defaultTargetPlatform == TargetPlatform.iOS) return;
 
     await _post(
       startedAt: startedAt,
@@ -483,21 +487,12 @@ class WorkoutNotificationService {
       additionalFlags: Int32List.fromList(<int>[_flagOngoingEvent]),
       actions: androidActions,
     );
-    // iOS 14+ goes by presentBanner and presentList, both on unless said
-    // otherwise, and this alert is re-posted while the app is open.
-    const iOSDetails = DarwinNotificationDetails(
-      presentAlert: false,
-      presentBadge: false,
-      presentSound: false,
-      presentBanner: false,
-      presentList: false,
-    );
     await _guard(
       () => _plugin.show(
         _notifId,
         title,
         bodyBuf.toString(),
-        NotificationDetails(android: androidDetails, iOS: iOSDetails),
+        NotificationDetails(android: androidDetails),
         payload: workoutNotificationActionTargetPayload(
           sessionId: sessionId,
           setId: targetSetId,

@@ -180,6 +180,35 @@ void main() {
       expect(await templates.pendingRoutineKeep(sessionId), isNull);
     });
 
+    // The watch asks about anything added, logged or not; the phone does too.
+    test('an added set and exercise count before they are logged', () async {
+      final sessionId = await started();
+      await workouts.addSet(
+        workoutExerciseId: (await performed(sessionId)).first.id,
+        weightKg: 62.5,
+        reps: 8,
+      );
+      await workouts.addExerciseToSession(
+        sessionId: sessionId,
+        exerciseId: ids['c']!,
+      );
+
+      final pending = (await templates.pendingRoutineKeep(sessionId))!;
+      expect(pending.keep.extraSets, {ids['a']: 1});
+      expect(pending.keep.added.map((e) => e.exerciseId), [ids['c']]);
+    });
+
+    test('an added warm-up is not an extra set', () async {
+      final sessionId = await started();
+      await workouts.addSet(
+        workoutExerciseId: (await performed(sessionId)).first.id,
+        weightKg: 20,
+        reps: 10,
+        isWarmup: true,
+      );
+      expect(await templates.pendingRoutineKeep(sessionId), isNull);
+    });
+
     test('a swapped exercise', () async {
       final sessionId = await started();
       await workouts.substituteExercise(

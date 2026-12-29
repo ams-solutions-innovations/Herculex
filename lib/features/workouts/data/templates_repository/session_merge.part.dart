@@ -112,8 +112,14 @@ Future<void> _keepSessionChanges(
   }
 });
 
-/// The phone's side of "Keep in routine": compares what was done with what the
-/// routine plans. Like the watch's, it never removes anything.
+/// Warm-ups and the tails of drop and down sets are not sets of their own.
+bool _isWorkingSet(bool isWarmup, String setType) =>
+    !isWarmup && setType != 'drop' && setType != 'down_sets';
+
+/// The phone's side of "Keep in routine": compares the workout as it stands
+/// with what the routine plans. The watch's rule, so both ask about the same
+/// things: what was added counts whether or not it is logged yet, and nothing
+/// is ever removed.
 Future<PendingRoutineKeep?> _pendingRoutineKeep(
   AppDatabase db,
   TemplatesRepository templates,
@@ -136,15 +142,16 @@ Future<PendingRoutineKeep?> _pendingRoutineKeep(
             (t) => t.templateId.equals(templateId) & t.deletedAt.isNull(),
           ))
           .get()) {
-    final sets = (await templates.getTemplateSets(row.id)).length;
-    planned.update(
-      row.exerciseId,
-      (n) => n + (sets > 0 ? sets : row.targetSets),
-      ifAbsent: () => sets > 0 ? sets : row.targetSets,
-    );
+    final templateSets = await templates.getTemplateSets(row.id);
+    final count = templateSets.isEmpty
+        ? row.targetSets
+        : templateSets
+              .where((s) => _isWorkingSet(s.isWarmup, s.setType))
+              .length;
+    planned.update(row.exerciseId, (n) => n + count, ifAbsent: () => count);
   }
 
-  final done = <int, List<SetEntryData>>{};
+  final performed = <int, List<SetEntryData>>{};
   final variants = <int, String?>{};
   for (final row
       in await (db.select(db.workoutExercises)
@@ -155,13 +162,11 @@ Future<PendingRoutineKeep?> _pendingRoutineKeep(
         await (db.select(db.setEntries)
               ..where(
                 (s) =>
-                    s.workoutExerciseId.equals(row.id) &
-                    s.isCompleted.equals(true) &
-                    s.deletedAt.isNull(),
+                    s.workoutExerciseId.equals(row.id) & s.deletedAt.isNull(),
               )
               ..orderBy([(s) => OrderingTerm(expression: s.setIndex)]))
             .get();
-    done.putIfAbsent(row.exerciseId, () => []).addAll(sets);
+    performed.putIfAbsent(row.exerciseId, () => []).addAll(sets);
     variants[row.exerciseId] = row.equipmentVariant;
   }
 
@@ -187,22 +192,24 @@ Future<PendingRoutineKeep?> _pendingRoutineKeep(
     for (final MapEntry(key: from, value: to) in swaps.entries)
       if (planned.containsKey(from) &&
           !planned.containsKey(to) &&
-          !done.containsKey(from) &&
-          (done[to]?.isNotEmpty ?? false))
+          !performed.containsKey(from) &&
+          performed.containsKey(to))
         KeptSwap(from: from, to: to, equipmentVariant: variants[to]),
   ];
   final target = {
     ...planned,
     for (final swap in swapped) swap.to: planned[swap.from]!,
   };
+  int working(List<SetEntryData> sets) =>
+      sets.where((s) => _isWorkingSet(s.isWarmup, s.setType)).length;
   final extraSets = <int, int>{
-    for (final MapEntry(key: id, value: sets) in done.entries)
-      if (target[id] case final count? when sets.length > count)
-        id: sets.length - count,
+    for (final MapEntry(key: id, value: sets) in performed.entries)
+      if (target[id] case final count? when working(sets) > count)
+        id: working(sets) - count,
   };
   final added = <KeptExercise>[
-    for (final MapEntry(key: id, value: sets) in done.entries)
-      if (!target.containsKey(id) && sets.isNotEmpty)
+    for (final MapEntry(key: id, value: sets) in performed.entries)
+      if (!target.containsKey(id))
         KeptExercise(
           exerciseId: id,
           equipmentVariant: variants[id],

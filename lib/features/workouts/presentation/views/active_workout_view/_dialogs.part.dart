@@ -324,6 +324,12 @@ extension on _ActiveWorkoutViewState {
                     ),
                   ],
                 ),
+                // Asked here, before the workout is closed: what was added
+                // on either device may belong in the routine.
+                RoutineKeepCard(
+                  sessionId: session.id,
+                  padding: const EdgeInsets.only(top: HxSpace.x3),
+                ),
                 const SizedBox(height: HxSpace.x4),
                 HxDialogButton(
                   label: 'Finish',
