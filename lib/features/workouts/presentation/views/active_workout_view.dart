@@ -37,6 +37,7 @@ import 'package:herculex/features/workouts/presentation/views/dynamic_workout_vi
 import 'package:herculex/features/workouts/presentation/views/workout_finish_view.dart';
 import 'package:herculex/features/workouts/presentation/widgets/active_exercise_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/rest_timer_banner.dart';
+import 'package:herculex/features/workouts/presentation/widgets/routine_keep_card.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 

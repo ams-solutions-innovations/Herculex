@@ -27,7 +27,11 @@ class RoutineKeepCard extends ConsumerStatefulWidget {
 
 class _RoutineKeepCardState extends ConsumerState<RoutineKeepCard> {
   bool _saving = false;
-  bool _kept = false;
+
+  /// What was just kept. Once set, the provider is no longer watched, so it
+  /// is disposed and the next screen reads afresh instead of offering the
+  /// same sets a second time.
+  PendingRoutineKeep? _kept;
 
   Future<void> _keep(PendingRoutineKeep pending) async {
     setState(() => _saving = true);
@@ -39,7 +43,7 @@ class _RoutineKeepCardState extends ConsumerState<RoutineKeepCard> {
             templateId: pending.templateId,
             keep: pending.keep,
           );
-      if (mounted) setState(() => _kept = true);
+      if (mounted) setState(() => _kept = pending);
     } on Exception catch (e) {
       notices.show('Routine not changed. ($e)', kind: AppNoticeKind.error);
     } finally {
@@ -49,9 +53,9 @@ class _RoutineKeepCardState extends ConsumerState<RoutineKeepCard> {
 
   @override
   Widget build(BuildContext context) {
-    final pending = ref
-        .watch(pendingRoutineKeepProvider(widget.sessionId))
-        .valueOrNull;
+    final pending =
+        _kept ??
+        ref.watch(pendingRoutineKeepProvider(widget.sessionId)).valueOrNull;
     if (pending == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final keep = pending.keep;
@@ -70,7 +74,7 @@ class _RoutineKeepCardState extends ConsumerState<RoutineKeepCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _kept
+              _kept != null
                   ? '${pending.templateName} updated'
                   : 'Keep in ${pending.templateName}?',
               style: theme.textTheme.titleMedium?.copyWith(
@@ -95,9 +99,11 @@ class _RoutineKeepCardState extends ConsumerState<RoutineKeepCard> {
                   ],
                 ),
               ),
-            if (!_kept) ...[
+            if (_kept == null) ...[
               const SizedBox(height: HxSpace.x3),
               HxDialogButton(
+                // Quiet: Finish or Done below it stays the one green button.
+                tone: HxDialogTone.quiet,
                 label: 'Keep in routine',
                 icon: Icons.playlist_add_check_rounded,
                 busy: _saving,
