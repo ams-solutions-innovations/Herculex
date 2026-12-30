@@ -5,6 +5,11 @@ import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
 /// The face of a rating. Only the mouth curve differs, so one face can turn
 /// into another: when [mood] changes the mouth bends and the colour fades to
 /// the new face over 0.3 s, or at once with Reduce Motion on.
+///
+/// Standard draws a solid disc with the page colour for eyes and mouth. The
+/// Simplified designs draw a soft tint of the mood colour with eyes and mouth
+/// in that colour: their page colours made near-black eyes at night, and their
+/// text colours near-black discs by day.
 class SleepMoodFace extends StatelessWidget {
   const SleepMoodFace({super.key, required this.mood, this.size = 36});
 
@@ -28,24 +33,29 @@ class SleepMoodFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duration = HxMotion.scaled(context, HxMotion.slow);
-    final feature = context.hx.background;
-    final face = colorFor(context, mood);
+    final soft = context.hxLook.design.isSimplified;
+    final wash = context.hx.isDark ? 0.22 : 0.16;
+    final page = context.hx.background;
+    final tone = colorFor(context, mood);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: curveFor(mood)),
       duration: duration,
       curve: HxMotion.emphasized,
       builder: (context, curve, _) => TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: face),
+        tween: ColorTween(end: tone),
         duration: duration,
         curve: HxMotion.emphasized,
-        builder: (context, color, _) => CustomPaint(
-          size: Size.square(size),
-          painter: SleepMoodFacePainter(
-            curve: curve,
-            face: color ?? face,
-            feature: feature,
-          ),
-        ),
+        builder: (context, color, _) {
+          final now = color ?? tone;
+          return CustomPaint(
+            size: Size.square(size),
+            painter: SleepMoodFacePainter(
+              curve: curve,
+              face: soft ? now.withValues(alpha: now.a * wash) : now,
+              feature: soft ? now : page,
+            ),
+          );
+        },
       ),
     );
   }
