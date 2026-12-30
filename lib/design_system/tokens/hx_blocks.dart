@@ -18,6 +18,7 @@ class HxBlocks {
     required this.body,
     required this.sand,
     required this.plate,
+    this.heroText = heroInk,
   });
 
   final Color hero;
@@ -29,6 +30,9 @@ class HxBlocks {
 
   /// The inset a chart or ring sits on, inside a tile.
   final Color plate;
+
+  /// Words and the button on [hero].
+  final Color heroText;
 
   static const HxBlocks day = HxBlocks(
     hero: Color(0xFFFFD84D),
@@ -70,13 +74,38 @@ class HxBlocks {
     plate: Color(0xFF0B0B0C),
   );
 
+  // Frost's tiles are glass with a breath of the area's colour; the hero and
+  // the plate are solid, day and night.
+  static const HxBlocks frostDay = HxBlocks(
+    hero: Color(0xFFF4F7F6),
+    sleep: Color(0x99DCE2F8),
+    training: Color(0x99FCE2CF),
+    food: Color(0x99DCF3E4),
+    body: Color(0x99E7E2F8),
+    sand: Color(0x8CFFFFFF),
+    plate: Color(0xFFF4F7F6),
+    heroText: Color(0xFF0D3533),
+  );
+
+  static const HxBlocks frostNight = HxBlocks(
+    hero: Color(0xFFF4F7F6),
+    sleep: Color(0x40647CD0),
+    training: Color(0x33F07A2B),
+    food: Color(0x264BD88A),
+    body: Color(0x269A8CF0),
+    sand: Color(0x1AFFFFFF),
+    plate: Color(0xFF0D3533),
+    heroText: Color(0xFF0D3533),
+  );
+
   static HxBlocks of(HxDesign design, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     if (design == HxDesign.ink) return dark ? inkNight : inkDay;
+    if (design == HxDesign.frost) return dark ? frostNight : frostDay;
     return dark ? night : day;
   }
 
-  /// Text on [hero], which is bright at night too.
+  /// The usual [heroText]: [hero] is bright at night too.
   static const Color heroInk = Color(0xFF1C1600);
 
   Color fill(HxBlock block) => switch (block) {

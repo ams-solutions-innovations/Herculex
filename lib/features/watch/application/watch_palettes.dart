@@ -27,6 +27,15 @@ Map<String, Map<String, int>> watchPalettes() => {
       HxDesign.ink,
     ).outline,
   ),
+  HxDesign.frost.name: _palette(
+    HxColors.of(Brightness.dark, AppColorTheme.classicBlue, HxDesign.frost),
+    // The accent is pale mint: the ground's teal goes behind white text.
+    deep: HxColors.of(
+      Brightness.dark,
+      AppColorTheme.classicBlue,
+      HxDesign.frost,
+    ).primaryContainer,
+  ),
 };
 
 /// Which of [watchPalettes] the phone itself is wearing.
@@ -40,6 +49,7 @@ final List<({String id, String name})> watchColourChoices = [
   (id: AppColorTheme.classicBlue.name, name: AppColorTheme.classicBlue.label),
   (id: HxDesign.sage.name, name: 'Sage'),
   (id: HxDesign.ink.name, name: 'Ink'),
+  (id: HxDesign.frost.name, name: 'Frost'),
   for (final theme in AppColorTheme.values)
     if (theme != AppColorTheme.classicBlue) (id: theme.name, name: theme.label),
 ];

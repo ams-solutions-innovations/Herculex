@@ -41,21 +41,31 @@ extension HxSageSwap on BuildContext {
   Color get hxTrainingFill =>
       hxSwap(hx.domainTraining, (hx) => hx.macroFatText);
 
+  /// What a plain card is filled with: see-through in Frost, else the card
+  /// colour.
+  Color get hxCardFill =>
+      hxLook.frostedCards ? hx.glassFill : hx.surfaceContainerLowest;
+
   /// [sheen], a card's diagonal tint, as one solid colour with no tinted
   /// outline where surfaces are not frosted glass. Standard gets it back as
   /// it is. Pass [keepBorder] when the outline marks a selection.
   BoxDecoration hxFlat(BoxDecoration sheen, {bool keepBorder = false}) {
     final gradient = sheen.gradient;
-    // Outlined designs: a white box needs its line, or it is not there.
+    // A white box needs its line in an outlined design, and glass its rim.
     final line = hxLook.outlinedCards
         ? Border.all(color: hx.outlineVariant, width: 1.5)
+        : hxLook.frostedCards
+        ? Border.all(color: hx.glassBorder)
         : null;
     if (hxLook.useGlass) return sheen;
     if (gradient == null) {
       return line != null &&
               sheen.border == null &&
               sheen.color == hx.surfaceContainer
-          ? sheen.copyWith(border: line)
+          ? sheen.copyWith(
+              color: hxLook.frostedCards ? hx.glassFill : null,
+              border: line,
+            )
           : sheen;
     }
     var tint = gradient.colors.first;
@@ -65,11 +75,12 @@ extension HxSageSwap on BuildContext {
       tint = tint.withValues(alpha: _flatTintMax);
     }
     return BoxDecoration(
-      color: Color.alphaBlend(tint, hx.surfaceContainerLowest),
+      color: Color.alphaBlend(tint, hxCardFill),
       shape: sheen.shape,
       borderRadius: sheen.borderRadius,
       border: keepBorder ? sheen.border : line,
-      boxShadow: sheen.boxShadow,
+      // Under glass a shadow shows through as a smudge.
+      boxShadow: hxLook.frostedCards ? null : sheen.boxShadow,
     );
   }
 }
@@ -91,7 +102,10 @@ Color inkedOnPaper(Color data, HxColors hx, {double tint = 0, Color? on}) {
   // A chip washes the card with its own colour before the text lands on it.
   final paper = Color.alphaBlend(
     data.withValues(alpha: tint),
-    on ?? hx.surfaceContainer,
+    // A see-through tile is read against what it lets through.
+    on == null
+        ? hx.surfaceContainer
+        : Color.alphaBlend(on, hx.surfaceContainer),
   );
 
   for (var step = 0; step <= 10; step++) {

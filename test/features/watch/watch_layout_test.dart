@@ -165,6 +165,7 @@ void main() {
         for (final theme in AppColorTheme.values) theme.name,
         'sage',
         'ink',
+        'frost',
       ]);
     });
 

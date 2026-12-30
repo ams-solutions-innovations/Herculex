@@ -25,7 +25,14 @@ bool _fontsLoaded = false;
 Future<void> loadAppFonts() async {
   if (_fontsLoaded) return;
   _fontsLoaded = true;
-  for (final family in ['Manrope', 'SpaceGrotesk', 'Outfit', 'Inter']) {
+  for (final family in [
+    'Manrope',
+    'SpaceGrotesk',
+    'Outfit',
+    'Inter',
+    'PlusJakartaSans',
+    'Figtree',
+  ]) {
     final bytes = File('assets/fonts/$family-Variable.ttf').readAsBytesSync();
     await (FontLoader(
       family,

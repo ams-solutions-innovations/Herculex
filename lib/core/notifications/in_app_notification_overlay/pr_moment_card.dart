@@ -59,7 +59,10 @@ class _PrMomentCardState extends State<PrMomentCard>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const ink = HxBlocks.heroInk;
+    final ink = HxBlocks.of(
+      context.hxLook.design,
+      context.hx.brightness,
+    ).heroText;
     final item = widget.item;
     final scale = Tween<double>(begin: 0.4, end: 1).animate(
       CurvedAnimation(
@@ -113,7 +116,7 @@ class _PrMomentCardState extends State<PrMomentCard>
                                       size: 76,
                                       onBrightFill: true,
                                     )
-                                  : const Icon(
+                                  : Icon(
                                       Icons.emoji_events_rounded,
                                       size: 48,
                                       color: ink,

@@ -60,6 +60,8 @@ void main() {
       HxSleepStages.standard,
       HxSleepStages.sageDay,
       HxSleepStages.sageNight,
+      HxSleepStages.frostDay,
+      HxSleepStages.frostNight,
     ]) {
       expect(_colours(set).toSet(), hasLength(4));
     }

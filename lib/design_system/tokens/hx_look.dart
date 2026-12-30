@@ -22,6 +22,7 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.opensDetails,
     this.outlinedCards = false,
     this.darkNav = false,
+    this.frostedCards = false,
   });
 
   final HxDesign design;
@@ -58,8 +59,13 @@ class HxLook extends ThemeExtension<HxLook> {
   /// Whether cards are drawn with a line round them instead of a shadow.
   final bool outlinedCards;
 
-  /// Whether the nav bar and "+" are solid ink by day.
+  /// Whether the nav bar is solid ink by day.
   final bool darkNav;
+
+  /// Whether cards are see-through glass with a light rim, lying on the
+  /// gradient ground. No live blur: [useGlass] stays false, so everything
+  /// else lays out as in the other Simplified designs.
+  final bool frostedCards;
 
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
@@ -123,11 +129,29 @@ class HxLook extends ThemeExtension<HxLook> {
     darkNav: true,
   );
 
+  static const HxLook frost = HxLook(
+    design: HxDesign.frost,
+    fontDisplay: 'Figtree',
+    fontBody: 'Figtree',
+    cardRadius: 28,
+    useGlass: false,
+    showsDoodles: false,
+    calmHome: true,
+    tintedCards: true,
+    insightNotes: true,
+    livingMotion: true,
+    foldsProfile: true,
+    opensDetails: true,
+    darkNav: true,
+    frostedCards: true,
+  );
+
   /// [drawings] is the Drawings switch. It can only take figures away.
   static HxLook of(HxDesign design, {bool drawings = true}) => switch (design) {
     HxDesign.standard => standard,
     HxDesign.sage => drawings ? sage : _sagePlain,
     HxDesign.ink => ink,
+    HxDesign.frost => frost,
   };
 
   /// A look is a fixed set per design, so there is nothing to override.

@@ -40,6 +40,8 @@ void main() {
       'OFL-Inter.txt',
       'PlusJakartaSans-Variable.ttf',
       'OFL-PlusJakartaSans.txt',
+      'Figtree-Variable.ttf',
+      'OFL-Figtree.txt',
     ]) {
       expect(File('assets/fonts/$f').existsSync(), isTrue, reason: f);
     }
@@ -47,6 +49,7 @@ void main() {
     expect(pubspec, contains('family: Outfit'));
     expect(pubspec, contains('family: Inter'));
     expect(pubspec, contains('family: PlusJakartaSans'));
+    expect(pubspec, contains('family: Figtree'));
   });
 
   testWidgets('context.hxLook falls back to standard without the extension', (

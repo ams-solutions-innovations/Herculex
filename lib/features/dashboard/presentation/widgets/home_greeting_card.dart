@@ -23,7 +23,10 @@ class HomeGreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const ink = HxBlocks.heroInk;
+    final ink = HxBlocks.of(
+      context.hxLook.design,
+      context.hx.brightness,
+    ).heroText;
     final big = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
     final chip = greeting.chip;
 

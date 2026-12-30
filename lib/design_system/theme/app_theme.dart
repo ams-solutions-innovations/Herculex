@@ -47,9 +47,11 @@ class AppTheme {
     final p = HxColors.of(brightness, colorTheme, design);
     final look = HxLook.of(design, drawings: drawings);
     final isDark = p.isDark;
-    // A button's text style replaces the themed one, family and all. Only Ink
-    // names it: the other designs keep the buttons they have today.
-    final buttonFamily = design == HxDesign.ink ? look.fontBody : null;
+    // A button's text style replaces the themed one, family and all. Ink and
+    // Frost name it: Standard and Sage keep the buttons they have today.
+    final buttonFamily = design == HxDesign.ink || design == HxDesign.frost
+        ? look.fontBody
+        : null;
 
     final scheme = isDark
         ? ColorScheme.dark(
@@ -98,7 +100,8 @@ class AppTheme {
       textTheme: textTheme,
 
       appBarTheme: AppBarTheme(
-        backgroundColor: p.background,
+        // A solid bar would be a band across Frost's gradient.
+        backgroundColor: look.frostedCards ? Colors.transparent : p.background,
         foregroundColor: p.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -218,12 +221,14 @@ class AppTheme {
 
       // ── Cards ──
       cardTheme: CardThemeData(
-        color: p.surfaceContainer,
+        color: look.frostedCards ? p.glassFill : p.surfaceContainer,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: HxRadius.lgAll,
           side: look.outlinedCards
               ? BorderSide(color: p.outlineVariant, width: 1.5)
+              : look.frostedCards
+              ? BorderSide(color: p.glassBorder)
               : BorderSide.none,
         ),
         margin: EdgeInsets.zero,

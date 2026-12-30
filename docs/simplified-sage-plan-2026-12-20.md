@@ -19,7 +19,7 @@ Settings → Appearance gets a **Design** choice:
 | --- | --- |
 | D1 | Simplified is a **reskin**. Sleep & Recovery, Log weight (the dial) and the rambler quick add keep their layout and flow; only colours, type, cards and nav change. |
 | D2 | **Home gets a real makeover**: greeting card, "Today" tiles with drawings, a calmer stack. Other screens are decided one at a time; ask when unsure. |
-| D3 | Sage ships alone. Frost may come later as a second style. Lab and Ink are shelved. **Changed 2026-12-30:** the founder asked for the other styles; Ink is built (see "Ink as built"), Frost and Lab are not. |
+| D3 | Sage ships alone. Frost may come later as a second style. Lab and Ink are shelved. **Changed 2026-12-30:** the founder asked for the other styles; Ink and Frost are built (see "Ink as built" and "Frost as built"), Lab is not. |
 | D4 | Sage has a night palette (deep forest, light ink). Light / Dark / System work as today; an "Auto at sunset or wind-down" mode comes in S6. |
 | D5 | Drawings: one kit (2.2 px ink line, paper fill, one colour blob behind). At most 20 drawings, 3 poses per figure. Ink follows the palette. |
 | D6 | Greeting copy rule: one sentence, one number, one action. It never scolds. |
@@ -312,3 +312,21 @@ A reskin from canvas boards `Ink` and `InkMore`, on Sage's screens. `HxDesign.in
 sleep stages in `HxSleepStages`. Plus Jakarta Sans is bundled (SIL OFL). The
 night side is not on the canvas and was designed during the build.
 
+## Frost as built (2026-12-30)
+
+A reskin from canvas boards `Frost` and `FrostMore`, on Sage's screens.
+`HxDesign.frost`, `HxLook.frost` (`frostedCards`, `darkNav`, no drawings),
+palettes in `hx_colors/_frost_palettes.part.dart`, tiles in
+`HxBlocks.frostDay` / `frostNight`, sleep stages in `HxSleepStages`. Figtree is
+bundled (SIL OFL). The watch offers Frost as a colour choice.
+
+- Glass is a see-through fill with a light rim over the teal gradient. There is
+  no live blur and `useGlass` stays false: blur over a smooth gradient looks
+  the same and costs frames, and `useGlass` also means "Standard" in places.
+- `surfaceContainer` and `surfaceContainerLowest` stay solid, so sheets,
+  dialogs and boxes that hide what is behind them are never see-through.
+- The day ground is paler at the top than on the canvas, and day words are
+  dark. A card can scroll to any height, so text has to reach 4.5:1 on every
+  part of the ground (`test/design_system/frost_palette_test.dart`).
+- Night follows the `FrostMore` boards: light words on a deep teal ground.
+- The soft glows and contour lines inside the canvas cards are not built.
