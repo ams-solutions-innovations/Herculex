@@ -21,7 +21,8 @@ Outside the GSD phases; "Frost as built" in `docs/simplified-sage-plan-2026-12-2
 - **Merged to master and pushed** (`ba04fd57` Frost, `8e0a8e50` faces, merge `43544463`; branch `feature/frost` is local to the Mac copy): a third Simplified style, Frost. See-through cards with a light rim on a teal ground, pale by day and deep by night, Figtree, one orange, no live blur and no drawings; the watch offers it as a colour. The sleep rating faces in Sage, Ink and Frost are now a soft tint with eyes and mouth in the mood colour; Standard is unchanged.
 - **Verified:** whole suite on the Frost code (`ba04fd57`) 7,345 passed, 9 skipped, 0 failed. After the face fix only the sleep, dashboard and design tests ran (1,486 passed); the whole suite was not rerun on `43544463`. On `43544463`: `dart analyze lib test tool scripts docs` 0 errors, 0 warnings; `check_structure` 66, unchanged. No build of any platform was made.
 - **Founder decisions:** build Frost, no build yet (this gives the approval its prompt asked for); near-black eyes and discs on the sleep faces are unwanted; push to GitHub.
-- **OWED:** nothing of Ink, Frost or the new faces has been on a phone or a watch. For Frost only Home, Sleep and Appearance were looked at, in rendered images with test data.
+- **Installed after the close (founder asked, 2026-12-30):** release build of `62908f79` (code as `43544463`) on the iPhone 15 and the Apple Watch SE with `devicectl`; Supabase string check 0.
+- **OWED:** nothing of Ink, Frost or the new faces has been checked on the phone or the watch. For Frost only Home, Sleep and Appearance were looked at, in rendered images with test data.
 - **Server:** nothing changed.
 - **Next:** `.planning/sessions/2026-12-30-NEXT-PROMPTS.md`.
 

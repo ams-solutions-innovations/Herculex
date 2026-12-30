@@ -16,11 +16,12 @@ Branch: new (fix/styles-phone), from master (43544463 or newer)
 Phase/plan: none ("Ink as built", "Frost as built" in docs/simplified-sage-plan-2026-12-20.md)
 
 GOAL
-Ink and Frost are on my iPhone, and every main screen and the sleep faces read
-cleanly in them, day and night.
+Every main screen and the sleep faces read cleanly in Ink and Frost on my
+iPhone, day and night.
 
 EVIDENCE — how this was found
-Both merged 2026-12-30 with no build. Ink was looked at only on Home, Frost on
+Both merged 2026-12-30 and installed that day on the iPhone 15 and the watch
+(release of 62908f79), not yet checked there. Ink was looked at only on Home, Frost on
 Home, Sleep and Appearance, in rendered images with test data. I called the old
 sleep faces ugly (near-black eyes in Sage night, near-black discs in Frost day);
 the new ones were seen only in a render.
@@ -35,12 +36,12 @@ LOC — where to fix
 - lib/design_system/tokens/hx_blocks.dart:79 — Frost tiles; :57 — Ink tiles
 
 WHY
-I have not seen either style on a device.
+I have not judged either style on a device.
 
 HOW
-Build and install only when I say so, with the three --dart-defines from
-.vscode/launch.json (CLAUDE.md Gotchas). Full rebuild, not hot reload: a font
-was added. Then take my screenshots one by one. In Frost, look for boxes filled
+The build is already on my devices: take my screenshots one by one. Build and
+install again only when I say so, with the three --dart-defines from
+.vscode/launch.json (CLAUDE.md Gotchas). In Frost, look for boxes filled
 with surfaceContainerLowest that look solid beside glass cards (DEBT "Frost
 leftovers"); in Ink, hand-built BoxDecorations with no outline. Do not add live
 blur and do not set useGlass true: it also means "Standard" in places. Do not
@@ -52,7 +53,7 @@ rendered image of each fixed screen; my OK on the phone.
 
 RULES
 - Do ONLY this task. Stop after it is merged to master.
-- Risk: MEDIUM. Founder approval: REQUIRED before a build is installed.
+- Risk: MEDIUM. Founder approval: REQUIRED before another build is installed.
 - On failure use superpowers:systematic-debugging; don't guess-and-patch.
 
 Report at the end: files changed, verification output, commit SHA, deviations.

@@ -12,8 +12,8 @@ items live in `BLOCKERS.md`, not here.
 
 The day-to-day list is in Todoist ("Herculex"); this is the short version.
 
-- [ ] **Phone check: Simplified · Ink, Frost and the sleep faces** (needs a
-      new build).
+- [ ] **Phone check: Simplified · Ink, Frost and the sleep faces** (on the
+      iPhone and watch since 2026-12-30).
 - [x] **Simplified · Frost** (`43544463`, 2026-12-30).
 - [ ] **Lab**, the last canvas style (founder asked 2026-12-30).
 - [ ] **Martin: pull master and reinstall** (his build predates 25 Dec).
