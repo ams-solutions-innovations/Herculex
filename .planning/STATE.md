@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-25T06:00:00.000Z"
+last_updated: "2026-12-30T12:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,18 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-30 (Simplified · Ink)
+
+Outside the GSD phases; "Ink as built" in `docs/simplified-sage-plan-2026-12-20.md`. No phase changed status. The sessions between 25 and 29 Dec (Apple Watch redesign, Gemini 4, finish-dialog fixes) are not recorded here; `git log fb547d2c..fae0508c` and `CONTEXT.md` have them.
+
+- **Merged to master and pushed** (`300462df`, merge `0aa602aa`; branch `feature/ink` is local to the Mac copy): a second Simplified style, Ink. White paper, black ink, outlined cards, Plus Jakarta Sans, solid ink nav bar; night is the reverse. Same layouts as Sage, no drawings, the colour theme is ignored. Auto night now covers every Simplified design; the watch offers Ink as a colour; the sleep-against-RPE chart titles wrap.
+- **Verified:** on merged master `0aa602aa` with Flutter 3.44.9, whole suite 7,326 passed, 9 skipped, 0 failed; `flutter analyze` 0 errors; `check_structure` 66, the same as `fae0508c` before Ink (it was 63 on 25 Dec). No build of any platform was made.
+- **Founder decisions:** build the other canvas styles, Ink first (this lifts D3's shelving of Ink); merge without a build; push to GitHub.
+- **OWED:** nothing of Ink has been on a phone or a watch. Only Home was looked at, in rendered images with test data. The night palette is Claude's design (the canvas has no dark Ink) and is not judged yet.
+- **Reported, no code change:** the title under the profile name overflowed on Martin's Galaxy S25 Ultra. Fixed since `fb547d2c` (25 Dec); his phone runs an older debug build.
+- **Server:** nothing changed.
+- **Next:** `.planning/sessions/2026-12-30-NEXT-PROMPTS.md`.
 
 ## Session update — 2026-12-25 (Simplified S7: phone check and fixes)
 

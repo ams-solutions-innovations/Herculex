@@ -1,5 +1,28 @@
 # Herculex Lessons
 
+## Adding a second Simplified design — 2026-12-30
+
+- **Run the whole suite, not the design tests.** Several tests loop over
+  `HxDesign.values`, so a new value is checked in files that never mention it.
+  `test/design_system/` passed while the dashboard, sleep and watch tests had
+  nine failures.
+- **`design == HxDesign.sage` usually means `design.isSimplified`.** Auto night,
+  widget theme sync and the day/night setting all did. Grep for it.
+- **A design without drawings lays out shorter pages**, so widgets far down get
+  built in tests for the first time. That is how the sleep-against-RPE header
+  overflow showed up.
+- **A card that only its tint or shadow separated vanishes** when a design has
+  white tiles and no shadows.
+- **Look at a rendered image before calling a design done.** Grey cards and a
+  button in the wrong font passed every test. A throwaway widget test with
+  `FontLoader` and `RenderRepaintBoundary.toImage` is enough.
+
+## A bug photo from someone else's phone — 2026-12-30
+
+- **Check the current code before fixing.** The striped "overflowed" warning
+  only shows in debug builds; here the bug had been fixed five days earlier and
+  the phone ran an older build.
+
 ## A test that cannot fail for the reason it was written — 2026-12-24
 
 - **A button fix that did nothing passed its test.** `FilledButton.tonal` and

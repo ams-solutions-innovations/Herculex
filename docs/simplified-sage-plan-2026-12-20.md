@@ -19,7 +19,7 @@ Settings → Appearance gets a **Design** choice:
 | --- | --- |
 | D1 | Simplified is a **reskin**. Sleep & Recovery, Log weight (the dial) and the rambler quick add keep their layout and flow; only colours, type, cards and nav change. |
 | D2 | **Home gets a real makeover**: greeting card, "Today" tiles with drawings, a calmer stack. Other screens are decided one at a time; ask when unsure. |
-| D3 | Sage ships alone. Frost may come later as a second style. Lab and Ink are shelved. |
+| D3 | Sage ships alone. Frost may come later as a second style. Lab and Ink are shelved. **Changed 2026-12-30:** the founder asked for the other styles; Ink is built (see "Ink as built"), Frost and Lab are not. |
 | D4 | Sage has a night palette (deep forest, light ink). Light / Dark / System work as today; an "Auto at sunset or wind-down" mode comes in S6. |
 | D5 | Drawings: one kit (2.2 px ink line, paper fill, one colour blob behind). At most 20 drawings, 3 poses per figure. Ink follows the palette. |
 | D6 | Greeting copy rule: one sentence, one number, one action. It never scolds. |
@@ -303,3 +303,12 @@ Found on the founder's iPhone; fixed the same day.
 
 Frost, Lab and Ink; an onboarding question for the design; Wear OS (keeps its own look); changing any
 data, sync table or flow.
+
+## Ink as built (2026-12-30)
+
+A reskin from canvas boards `Ink` and `InkMore`, on Sage's screens. `HxDesign.ink`,
+`HxLook.ink` (`outlinedCards`, `darkNav`, no drawings), palettes in
+`hx_colors/_ink_palettes.part.dart`, tiles in `HxBlocks.inkDay` / `inkNight`,
+sleep stages in `HxSleepStages`. Plus Jakarta Sans is bundled (SIL OFL). The
+night side is not on the canvas and was designed during the build.
+

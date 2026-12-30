@@ -109,8 +109,8 @@ check `supabase migration list` before assuming anything else is outstanding.
 
 ## Gotchas
 
-- **Mac: two Flutter SDKs.** `flutter` on PATH (`~/flutter`) is 3.41.4 for
-  Tremble, whose CI pins it, so don't upgrade it. Herculex uses
+- **Mac: two Flutter SDKs.** `flutter` on PATH (`~/flutter`) is Tremble's
+  (3.47.9 on 2026-12-30), so don't use or upgrade it here. Herculex uses
   `~/flutter-3.44/bin/flutter`. On 3.41 the code fails to compile; never
   "fix" that by downgrading 3.44 APIs. VS Code's Dart extension also uses
   3.41.4 here and re-runs `pub get` after a checkout, which downgrades
@@ -169,6 +169,9 @@ check `supabase migration list` before assuming anything else is outstanding.
   resets the `AppColors` shim to Standard.
 - `git mv` in a tight loop occasionally loses a race on `.git/index.lock`.
   Check that every move landed.
+- **Three designs.** `HxDesign` is Standard, Sage or Ink. Code that means "not
+  Standard" asks `design.isSimplified`; components read `context.hxLook`. A
+  design change needs the whole suite, since tests loop over every design.
 - **Sage cards are flat.** A card that paints its own gradient or tinted
   outline goes through `context.hxFlat(...)`, or it looks like glass in Sage.
   Warning-coloured text and numbers use `context.hxWarningText`.

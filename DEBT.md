@@ -1,6 +1,6 @@
 # Technical Debt
 
-Last updated: 2026-12-24
+Last updated: 2026-12-30
 
 Known shortcuts, deliberate non-fixes, and cleanup owed. Not blockers — the
 app works with these in place — but worth knowing before building on top of
@@ -122,3 +122,18 @@ given.
 - **The clock-driven switch rebuilds and repaints the whole tree**
   (`night_fade.dart`), because widgets that read only the static `AppColors`
   shim do not rebuild on a theme change. It can go when the shim is gone.
+
+## Ink leftovers (2026-12-30)
+
+- **Only Home has been looked at.** Screens that draw their own boxes may show
+  white on white or a grey wash in Ink. `HxGlass`, `HxCard` and `hxFlat` add
+  the outline; a hand-built `BoxDecoration` does not.
+- **The night palette was never on the canvas.** Founder has not judged it.
+- **Button labels ignore the design's font in Sage and Standard.** The button
+  themes in `app_theme.dart` set a `TextStyle` with no family, so labels fall
+  back to the system font. Only Ink names the family (`buttonFamily`).
+- **Names still say Sage** where both Simplified designs share the code:
+  `_SageNavPill`, `hxSwap`'s `sage` argument, `sage_literal_colours_test.dart`.
+- **Older builds read `app_design: ink` as Standard.** The setting follows the
+  account, so picking Ink on a new build shows Standard on an old one.
+
