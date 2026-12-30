@@ -1402,8 +1402,8 @@ class _HerculexAppState extends ConsumerState<HerculexApp> {
     final calmMotion =
         ref.watch(calmMotionProvider) && HxLook.of(design).livingMotion;
 
-    // Auto night is Sage's: Standard keeps the saved light/dark choice.
-    final autoNight = ref.watch(autoNightProvider) && design == HxDesign.sage;
+    // Auto night is the Simplified designs': Standard keeps the saved light/dark choice.
+    final autoNight = ref.watch(autoNightProvider) && design.isSimplified;
     final isNight = autoNight && ref.watch(appliedNightProvider);
     final mode = !autoNight
         ? themeMode

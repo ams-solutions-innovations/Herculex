@@ -82,7 +82,8 @@ Color _outline(WidgetTester t) {
 void main() {
   for (final b in Brightness.values) {
     for (final design in HxDesign.values) {
-      final sage = design == HxDesign.sage;
+      // Every Simplified design tints its tiles.
+      final sage = design.isSimplified;
       final hx = paletteOf(design, b);
       final track = hx.onSurface.withValues(alpha: 0.12);
 

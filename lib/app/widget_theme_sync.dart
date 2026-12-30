@@ -16,7 +16,7 @@ final widgetThemeSyncControllerProvider = Provider<void>((ref) {
   final appearance = ref.watch(widgetAppearanceProvider);
   final appDesign = ref.watch(appDesignProvider);
   var appMode = ref.watch(themeModeProvider);
-  if (ref.watch(autoNightProvider) && appDesign == HxDesign.sage) {
+  if (ref.watch(autoNightProvider) && appDesign.isSimplified) {
     appMode = ref.watch(appliedNightProvider)
         ? ThemeMode.dark
         : ThemeMode.light;

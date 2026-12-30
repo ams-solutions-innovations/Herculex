@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
 import 'package:herculex/design_system/tokens/hx_look.dart';
 
 /// What a tinted tile is about. Colour means area, never state.
 enum HxBlock { hero, sleep, training, food, body, sand }
 
-/// The Sage tile tints. Ink and captions reach 4.5:1 on all of them
+/// The tile tints of the Simplified designs. Ink and captions reach 4.5:1 on all of them
 /// (test/design_system/hx_blocks_test.dart).
 @immutable
 class HxBlocks {
@@ -49,7 +50,33 @@ class HxBlocks {
     plate: Color(0xFF140F2E),
   );
 
-  /// Text on [hero], which is bright yellow at night too.
+  static const HxBlocks inkDay = HxBlocks(
+    hero: Color(0xFFFFF1D6),
+    sleep: Color(0xFFDCE5FA),
+    training: Color(0xFFFBE7CF),
+    food: Color(0xFFDCF1E4),
+    body: Color(0xFFE9E5F8),
+    sand: Color(0xFFFFFFFF),
+    plate: Color(0xFFFFFFFF),
+  );
+
+  static const HxBlocks inkNight = HxBlocks(
+    hero: Color(0xFFF2E3BD),
+    sleep: Color(0xFF1C2848),
+    training: Color(0xFF3D2A10),
+    food: Color(0xFF123222),
+    body: Color(0xFF282244),
+    sand: Color(0xFF151517),
+    plate: Color(0xFF0B0B0C),
+  );
+
+  static HxBlocks of(HxDesign design, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    if (design == HxDesign.ink) return dark ? inkNight : inkDay;
+    return dark ? night : day;
+  }
+
+  /// Text on [hero], which is bright at night too.
   static const Color heroInk = Color(0xFF1C1600);
 
   Color fill(HxBlock block) => switch (block) {
@@ -66,7 +93,7 @@ extension HxBlockContext on BuildContext {
   /// The tile tint for [block], or null when the design has no tinted cards.
   Color? hxBlock(HxBlock block) {
     if (!hxLook.tintedCards) return null;
-    return (hx.isDark ? HxBlocks.night : HxBlocks.day).fill(block);
+    return HxBlocks.of(hxLook.design, hx.brightness).fill(block);
   }
 
   /// Bar tracks and outline borders on a tinted tile, null when the design
@@ -76,6 +103,6 @@ extension HxBlockContext on BuildContext {
 
   /// [HxBlocks.plate] for this brightness, or null without tinted cards.
   Color? get hxPlate => hxLook.tintedCards
-      ? (hx.isDark ? HxBlocks.night : HxBlocks.day).plate
+      ? HxBlocks.of(hxLook.design, hx.brightness).plate
       : null;
 }

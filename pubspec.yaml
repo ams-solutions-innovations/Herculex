@@ -137,6 +137,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
+    # Simplified · Ink: one family, light against extra bold.
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true

@@ -3,6 +3,7 @@ import 'package:herculex/design_system/tokens/hx_design.dart';
 
 part 'hx_colors/_context.part.dart';
 part 'hx_colors/_extra_palettes.part.dart';
+part 'hx_colors/_ink_palettes.part.dart';
 part 'hx_colors/_sage_palettes.part.dart';
 
 /// The colour themes a user can pick. Each has a dark and a light palette;
@@ -530,6 +531,7 @@ class HxColors extends ThemeExtension<HxColors> {
   ]) {
     final isDark = brightness == Brightness.dark;
     if (design == HxDesign.sage) return isDark ? _sageNight : _sageDay;
+    if (design == HxDesign.ink) return isDark ? _inkNight : _inkDay;
     return switch (theme) {
       AppColorTheme.classicBlue => isDark ? classicBlueDark : classicBlueLight,
       AppColorTheme.siriousBlack =>

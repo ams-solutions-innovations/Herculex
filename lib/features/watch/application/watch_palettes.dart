@@ -18,6 +18,15 @@ Map<String, Map<String, int>> watchPalettes() => {
       HxDesign.sage,
     ).domainFasting,
   ),
+  HxDesign.ink.name: _palette(
+    HxColors.of(Brightness.dark, AppColorTheme.classicBlue, HxDesign.ink),
+    // The accent is white: darkened, it is still too pale behind white text.
+    deep: HxColors.of(
+      Brightness.dark,
+      AppColorTheme.classicBlue,
+      HxDesign.ink,
+    ).outline,
+  ),
 };
 
 /// Which of [watchPalettes] the phone itself is wearing.
@@ -30,6 +39,7 @@ final List<({String id, String name})> watchColourChoices = [
   (id: WatchLayout.phoneColours, name: 'Same as phone'),
   (id: AppColorTheme.classicBlue.name, name: AppColorTheme.classicBlue.label),
   (id: HxDesign.sage.name, name: 'Sage'),
+  (id: HxDesign.ink.name, name: 'Ink'),
   for (final theme in AppColorTheme.values)
     if (theme != AppColorTheme.classicBlue) (id: theme.name, name: theme.label),
 ];
@@ -51,11 +61,11 @@ Color _ink(HxColors c) =>
     ? Color.lerp(c.primary, Colors.black, 0.9)!
     : c.onPrimary;
 
-Map<String, int> _palette(HxColors c, {Color? water}) => {
+Map<String, int> _palette(HxColors c, {Color? water, Color? deep}) => {
   'hero': _rgb(c.primary),
   'ink': _rgb(_ink(c)),
   // Behind white text: selected rows and buttons.
-  'deep': _rgb(Color.lerp(c.primary, Colors.black, 0.4)!),
+  'deep': _rgb(deep ?? Color.lerp(c.primary, Colors.black, 0.4)!),
   'card': _rgb(c.surfaceContainer),
   'button': _rgb(c.surfaceVariant),
   'line': _rgb(c.outline),
