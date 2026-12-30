@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/tokens/hx_colors.dart';
+import 'package:herculex/design_system/tokens/hx_design.dart';
 import 'package:herculex/design_system/tokens/hx_look.dart';
 
 /// The four sleep stage colours, from the Sleep canvas. They are data colours,
@@ -40,8 +41,24 @@ class HxSleepStages {
     awake: Color(0xFFFF8A3D),
   );
 
+  static const HxSleepStages inkDay = HxSleepStages(
+    deep: Color(0xFF2556B8),
+    light: Color(0xFFC9D6F6),
+    rem: Color(0xFF7AA0EA),
+    awake: Color(0xFFE3A21F),
+  );
+
+  static const HxSleepStages inkNight = HxSleepStages(
+    deep: Color(0xFF93B4F5),
+    light: Color(0xFF2F4374),
+    rem: Color(0xFF5B7FCC),
+    awake: Color(0xFFF2BD55),
+  );
+
   static HxSleepStages of(BuildContext context) {
     if (!context.hxLook.design.isSimplified) return standard;
-    return context.hx.isDark ? sageNight : sageDay;
+    final dark = context.hx.isDark;
+    if (context.hxLook.design == HxDesign.ink) return dark ? inkNight : inkDay;
+    return dark ? sageNight : sageDay;
   }
 }

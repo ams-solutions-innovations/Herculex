@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/night_switch.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 
-/// Light or dark for the whole app. Auto is Sage's: there the clock decides,
-/// otherwise the saved [mode] does, with the phone's own for System.
+/// Light or dark for the whole app. Auto is the Simplified designs': there the
+/// clock decides, otherwise the saved [mode] does, with the phone's own for
+/// System.
 Brightness resolveBrightness({
   required ThemeMode mode,
   required Brightness platform,
@@ -15,7 +16,7 @@ Brightness resolveBrightness({
   required bool isNight,
   required HxDesign design,
 }) {
-  if (auto && design == HxDesign.sage) {
+  if (auto && design.isSimplified) {
     return isNight ? Brightness.dark : Brightness.light;
   }
   return switch (mode) {

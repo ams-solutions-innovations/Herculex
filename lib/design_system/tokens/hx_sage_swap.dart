@@ -46,7 +46,18 @@ extension HxSageSwap on BuildContext {
   /// it is. Pass [keepBorder] when the outline marks a selection.
   BoxDecoration hxFlat(BoxDecoration sheen, {bool keepBorder = false}) {
     final gradient = sheen.gradient;
-    if (hxLook.useGlass || gradient == null) return sheen;
+    // Outlined designs: a white box needs its line, or it is not there.
+    final line = hxLook.outlinedCards
+        ? Border.all(color: hx.outlineVariant, width: 1.5)
+        : null;
+    if (hxLook.useGlass) return sheen;
+    if (gradient == null) {
+      return line != null &&
+              sheen.border == null &&
+              sheen.color == hx.surfaceContainer
+          ? sheen.copyWith(border: line)
+          : sheen;
+    }
     var tint = gradient.colors.first;
     // A wash that fades out can start strong; spread solid it would swamp
     // the text.
@@ -57,7 +68,7 @@ extension HxSageSwap on BuildContext {
       color: Color.alphaBlend(tint, hx.surfaceContainerLowest),
       shape: sheen.shape,
       borderRadius: sheen.borderRadius,
-      border: keepBorder ? sheen.border : null,
+      border: keepBorder ? sheen.border : line,
       boxShadow: sheen.boxShadow,
     );
   }

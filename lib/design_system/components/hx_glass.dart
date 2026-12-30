@@ -60,7 +60,11 @@ class HxGlass extends StatelessWidget {
     final look = context.hxLook;
     final isCircle = shape == BoxShape.circle;
     if (!look.useGlass) {
-      return _paper(hx, borderRadius ?? BorderRadius.circular(look.cardRadius));
+      return _paper(
+        hx,
+        borderRadius ?? BorderRadius.circular(look.cardRadius),
+        outlined: look.outlinedCards,
+      );
     }
     final radius = borderRadius ?? HxRadius.xlAll;
 
@@ -94,7 +98,7 @@ class HxGlass extends StatelessWidget {
   }
 
   /// Simplified designs: an opaque paper card, no blur and no clip.
-  Widget _paper(HxColors hx, BorderRadius radius) {
+  Widget _paper(HxColors hx, BorderRadius radius, {required bool outlined}) {
     final isCircle = shape == BoxShape.circle;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -107,10 +111,13 @@ class HxGlass extends StatelessWidget {
         },
         shape: shape,
         borderRadius: isCircle ? null : radius,
-        border: borderColor == null
-            ? null
-            : Border.all(color: borderColor!, width: 1),
-        boxShadow: flat ? null : const [paperShadow],
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 1)
+            // A tile keeps its tint; a plain card gets the line.
+            : outlined && (fill == null || fill == hx.surfaceContainer)
+            ? Border.all(color: hx.outlineVariant, width: 1.5)
+            : null,
+        boxShadow: flat || outlined ? null : const [paperShadow],
       ),
       child: Padding(padding: padding, child: child),
     );

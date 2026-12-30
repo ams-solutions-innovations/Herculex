@@ -160,10 +160,11 @@ void main() {
   });
 
   group('watch colours', () {
-    test('every theme and the Sage design has a palette', () {
+    test('every theme and Simplified design has a palette', () {
       expect(watchPalettes().keys, [
         for (final theme in AppColorTheme.values) theme.name,
         'sage',
+        'ink',
       ]);
     });
 

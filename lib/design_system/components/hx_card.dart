@@ -63,7 +63,9 @@ class HxCard extends StatelessWidget {
         gradient: cardGradient,
         color: cardGradient == null
             ? (fill ??
-                  (accent == null
+                  // Ink's accent is black: a wash of it is just grey.
+                  (accent == null ||
+                          (context.hxLook.outlinedCards && accent == hx.primary)
                       ? hx.surfaceContainerLowest
                       : Color.alphaBlend(
                           accent.withValues(
@@ -76,11 +78,13 @@ class HxCard extends StatelessWidget {
                         )))
             : null,
         borderRadius: borderRadius,
-        border: Border.all(
-          color: accent != null && glass
-              ? accent.withValues(alpha: 0.3)
-              : hx.outlineVariant.withValues(alpha: 0.3),
-        ),
+        border: context.hxLook.outlinedCards
+            ? Border.all(color: hx.outlineVariant, width: 1.5)
+            : Border.all(
+                color: accent != null && glass
+                    ? accent.withValues(alpha: 0.3)
+                    : hx.outlineVariant.withValues(alpha: 0.3),
+              ),
       ),
       child: child,
     );

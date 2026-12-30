@@ -100,12 +100,7 @@ void main() {
             design,
           ).onSurface;
           expect(track, ink.withValues(alpha: 0.12), reason: '$b');
-          expect(
-            plate,
-            b == Brightness.dark
-                ? const Color(0xFF140F2E)
-                : const Color(0xFFFFFFFF),
-          );
+          expect(plate, HxBlocks.of(design, b).plate);
         }
       }
     }

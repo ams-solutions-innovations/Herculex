@@ -299,10 +299,10 @@ void main() {
       );
       final side = ((box.decoration! as BoxDecoration).border! as Border).top;
       final context = t.element(chip);
-      // The hairline is lost on a tile, so Sage uses the track there.
+      // The hairline is lost on a tile, so a tinted design uses the track.
       expect(
         side.color,
-        design == HxDesign.sage
+        design.isSimplified
             ? context.hxTrack
             : context.hx.outlineVariant.withValues(alpha: 0.6),
       );

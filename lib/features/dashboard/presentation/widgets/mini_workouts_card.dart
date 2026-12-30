@@ -202,12 +202,12 @@ class MiniWorkoutsCard extends ConsumerWidget {
   }
 
   /// A row on the tile: the card colour by day. At night that is darker than
-  /// the Sage tile, so the row lifts off the tile's own colour instead.
+  /// the tile, so the row lifts off the tile's own colour instead.
   Color _rowFill(BuildContext context, HxColors hx) =>
       context.hxLook.tintedCards && hx.isDark
       ? Color.alphaBlend(
           hx.onSurface.withValues(alpha: 0.10),
-          HxBlocks.night.training,
+          HxBlocks.of(context.hxLook.design, hx.brightness).training,
         )
       : hx.surfaceContainerLowest;
 

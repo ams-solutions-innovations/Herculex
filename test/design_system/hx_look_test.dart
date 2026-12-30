@@ -38,12 +38,15 @@ void main() {
       'Inter-Variable.ttf',
       'OFL-Outfit.txt',
       'OFL-Inter.txt',
+      'PlusJakartaSans-Variable.ttf',
+      'OFL-PlusJakartaSans.txt',
     ]) {
       expect(File('assets/fonts/$f').existsSync(), isTrue, reason: f);
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('family: Outfit'));
     expect(pubspec, contains('family: Inter'));
+    expect(pubspec, contains('family: PlusJakartaSans'));
   });
 
   testWidgets('context.hxLook falls back to standard without the extension', (

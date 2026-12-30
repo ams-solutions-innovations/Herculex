@@ -4,7 +4,6 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/clock_format.dart';
 import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/theme_provider.dart';
-import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/application/night_mode_providers.dart';
 import 'package:herculex/features/settings/domain/night_window.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
@@ -20,7 +19,7 @@ class ThemeTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(appDesignProvider) != HxDesign.sage) {
+    if (!ref.watch(appDesignProvider).isSimplified) {
       return const HxSettingsTile(
         icon: Icons.dark_mode_rounded,
         label: 'Theme',

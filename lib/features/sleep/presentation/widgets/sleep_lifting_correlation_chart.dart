@@ -30,31 +30,35 @@ class SleepLiftingCorrelationChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SLEEP VS. WORKOUT RPE',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.secondary,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Sleep hours (X) vs. Session RPE (Y)',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: context.hxSwap(
-                        AppColors.tertiary,
-                        (hx) => hx.onSurfaceVariant,
+              // The titles wrap before they push the badge off the card.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SLEEP VS. WORKOUT RPE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.secondary,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
                       ),
-                      fontSize: 11,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Sleep hours (X) vs. Session RPE (Y)',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: context.hxSwap(
+                          AppColors.tertiary,
+                          (hx) => hx.onSurfaceVariant,
+                        ),
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               if (level != Confidence.hidden)
                 Container(
                   padding: const EdgeInsets.symmetric(

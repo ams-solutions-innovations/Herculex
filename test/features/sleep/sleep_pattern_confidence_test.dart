@@ -199,7 +199,7 @@ void main() {
       );
       await t.pumpAndSettle();
 
-      final sage = design == HxDesign.sage;
+      final sage = design.isSimplified;
       expect(find.text(sage ? 'Solid' : 'Clear pattern'), findsWidgets);
       expect(
         find.text(sage ? 'Early pattern' : 'Early sign'),

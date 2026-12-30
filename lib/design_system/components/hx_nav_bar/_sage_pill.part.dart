@@ -23,11 +23,16 @@ class _SageNavPill extends StatelessWidget {
     final duration = HxMotion.isReduced(context)
         ? Duration.zero
         : HxMotion.base;
+    final look = context.hxLook;
+    final solidInk = look.darkNav && !hx.isDark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: hx.surfaceContainer,
+        color: solidInk ? hx.onSurface : hx.surfaceContainer,
         borderRadius: BorderRadius.circular(height / 2),
-        boxShadow: const [HxGlass.paperShadow],
+        border: look.outlinedCards && !solidInk
+            ? Border.all(color: hx.outlineVariant, width: 1.5)
+            : null,
+        boxShadow: look.outlinedCards ? null : const [HxGlass.paperShadow],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -50,10 +55,17 @@ class _SageNavPill extends StatelessWidget {
   Widget _item(BuildContext context, int i, bool selected, Duration duration) {
     final hx = context.hx;
     final label = labelFor(i);
+    // On the solid ink bar everything turns over: paper bubble, ink on it.
+    final solidInk = context.hxLook.darkNav && !hx.isDark;
+    final bubble = solidInk ? hx.background : hx.onSurface;
+    final onBubble = solidInk ? hx.onSurface : hx.background;
+    final resting = solidInk
+        ? hx.background.withValues(alpha: 0.65)
+        : hx.secondary;
     final icon = Icon(
       HxNavBar.destinations[i].icon,
       size: 22,
-      color: selected ? hx.background : hx.secondary,
+      color: selected ? onBubble : resting,
     );
     return Semantics(
       selected: selected,
@@ -75,9 +87,7 @@ class _SageNavPill extends StatelessWidget {
               height: _itemHeight,
               padding: EdgeInsets.symmetric(horizontal: selected ? 12 : 0),
               decoration: BoxDecoration(
-                color: selected
-                    ? hx.onSurface
-                    : hx.onSurface.withValues(alpha: 0),
+                color: selected ? bubble : bubble.withValues(alpha: 0),
                 borderRadius: BorderRadius.circular(_itemHeight / 2),
               ),
               child: selected
@@ -96,7 +106,7 @@ class _SageNavPill extends StatelessWidget {
                                 fontFamily: context.hxLook.fontBody,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: hx.background,
+                                color: onBubble,
                               ),
                             ),
                           ),

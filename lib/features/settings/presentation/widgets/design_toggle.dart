@@ -5,13 +5,14 @@ import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 
-/// Standard (glass, nine colour themes) or Simplified · Sage.
+/// Standard (glass, nine colour themes) or a Simplified style.
 class AppDesignToggle extends ConsumerWidget {
   const AppDesignToggle({super.key});
 
   static String noteFor(HxDesign design) => switch (design) {
     HxDesign.standard => 'Glass, nine colour themes',
     HxDesign.sage => 'Calm paper cards, drawings, day and night',
+    HxDesign.ink => 'White paper, black ink, outlined cards',
   };
 
   @override
@@ -71,6 +72,7 @@ class AppColorsOrStyleTile extends ConsumerWidget {
         child: Text(
           switch (design) {
             HxDesign.sage => 'Sage',
+            HxDesign.ink => 'Ink',
             HxDesign.standard => '',
           },
           style: Theme.of(

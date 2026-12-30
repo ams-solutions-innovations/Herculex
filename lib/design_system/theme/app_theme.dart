@@ -47,6 +47,9 @@ class AppTheme {
     final p = HxColors.of(brightness, colorTheme, design);
     final look = HxLook.of(design, drawings: drawings);
     final isDark = p.isDark;
+    // A button's text style replaces the themed one, family and all. Only Ink
+    // names it: the other designs keep the buttons they have today.
+    final buttonFamily = design == HxDesign.ink ? look.fontBody : null;
 
     final scheme = isDark
         ? ColorScheme.dark(
@@ -120,7 +123,8 @@ class AppTheme {
           shape: _pill,
           minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
+            fontFamily: buttonFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
@@ -135,7 +139,8 @@ class AppTheme {
           shape: _pill,
           minimumSize: const Size(0, 50),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
+            fontFamily: buttonFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
@@ -149,7 +154,8 @@ class AppTheme {
           minimumSize: const Size(0, 50),
           side: BorderSide(color: p.outlineVariant),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
+            fontFamily: buttonFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
@@ -160,7 +166,8 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: p.primaryText,
           shape: _pill,
-          textStyle: const TextStyle(
+          textStyle: TextStyle(
+            fontFamily: buttonFamily,
             fontSize: 16,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.2,
@@ -213,7 +220,12 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: p.surfaceContainer,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: HxRadius.lgAll),
+        shape: RoundedRectangleBorder(
+          borderRadius: HxRadius.lgAll,
+          side: look.outlinedCards
+              ? BorderSide(color: p.outlineVariant, width: 1.5)
+              : BorderSide.none,
+        ),
         margin: EdgeInsets.zero,
       ),
 

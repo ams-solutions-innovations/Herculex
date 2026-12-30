@@ -20,6 +20,8 @@ class HxLook extends ThemeExtension<HxLook> {
     required this.livingMotion,
     required this.foldsProfile,
     required this.opensDetails,
+    this.outlinedCards = false,
+    this.darkNav = false,
   });
 
   final HxDesign design;
@@ -52,6 +54,12 @@ class HxLook extends ThemeExtension<HxLook> {
   /// Whether Insights and Labs show what they know without a tap: details
   /// open, sentences whole, results of every category up front.
   final bool opensDetails;
+
+  /// Whether cards are drawn with a line round them instead of a shadow.
+  final bool outlinedCards;
+
+  /// Whether the nav bar and "+" are solid ink by day.
+  final bool darkNav;
 
   static const HxLook standard = HxLook(
     design: HxDesign.standard,
@@ -98,10 +106,28 @@ class HxLook extends ThemeExtension<HxLook> {
     opensDetails: true,
   );
 
+  static const HxLook ink = HxLook(
+    design: HxDesign.ink,
+    fontDisplay: 'PlusJakartaSans',
+    fontBody: 'PlusJakartaSans',
+    cardRadius: 24,
+    useGlass: false,
+    showsDoodles: false,
+    calmHome: true,
+    tintedCards: true,
+    insightNotes: true,
+    livingMotion: true,
+    foldsProfile: true,
+    opensDetails: true,
+    outlinedCards: true,
+    darkNav: true,
+  );
+
   /// [drawings] is the Drawings switch. It can only take figures away.
   static HxLook of(HxDesign design, {bool drawings = true}) => switch (design) {
     HxDesign.standard => standard,
     HxDesign.sage => drawings ? sage : _sagePlain,
+    HxDesign.ink => ink,
   };
 
   /// A look is a fixed set per design, so there is nothing to override.

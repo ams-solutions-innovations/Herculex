@@ -4,7 +4,8 @@
 /// value. An unknown or missing name means [standard].
 enum HxDesign {
   standard('Standard'),
-  sage('Simplified · Sage');
+  sage('Simplified · Sage'),
+  ink('Simplified · Ink');
 
   const HxDesign(this.label);
   final String label;
