@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Training Programs Revamp, Dream Physique & Gamification
 status: ready_to_plan
-last_updated: "2026-12-30T12:00:00.000Z"
+last_updated: "2026-12-30T18:00:00.000Z"
 progress:
   total_phases: 15
   completed_phases: 13
@@ -13,6 +13,17 @@ progress:
 ---
 
 # Project State: Milestone v2.0
+
+## Session update — 2026-12-30 (Simplified · Frost and sleep faces)
+
+Outside the GSD phases; "Frost as built" in `docs/simplified-sage-plan-2026-12-20.md`. No phase changed status.
+
+- **Merged to master and pushed** (`ba04fd57` Frost, `8e0a8e50` faces, merge `43544463`; branch `feature/frost` is local to the Mac copy): a third Simplified style, Frost. See-through cards with a light rim on a teal ground, pale by day and deep by night, Figtree, one orange, no live blur and no drawings; the watch offers it as a colour. The sleep rating faces in Sage, Ink and Frost are now a soft tint with eyes and mouth in the mood colour; Standard is unchanged.
+- **Verified:** whole suite on the Frost code (`ba04fd57`) 7,345 passed, 9 skipped, 0 failed. After the face fix only the sleep, dashboard and design tests ran (1,486 passed); the whole suite was not rerun on `43544463`. On `43544463`: `dart analyze lib test tool scripts docs` 0 errors, 0 warnings; `check_structure` 66, unchanged. No build of any platform was made.
+- **Founder decisions:** build Frost, no build yet (this gives the approval its prompt asked for); near-black eyes and discs on the sleep faces are unwanted; push to GitHub.
+- **OWED:** nothing of Ink, Frost or the new faces has been on a phone or a watch. For Frost only Home, Sleep and Appearance were looked at, in rendered images with test data.
+- **Server:** nothing changed.
+- **Next:** `.planning/sessions/2026-12-30-NEXT-PROMPTS.md`.
 
 ## Session update — 2026-12-30 (Simplified · Ink)
 

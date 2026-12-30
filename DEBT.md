@@ -137,3 +137,13 @@ given.
 - **Older builds read `app_design: ink` as Standard.** The setting follows the
   account, so picking Ink on a new build shows Standard on an old one.
 
+## Frost leftovers (2026-12-30)
+
+- **Only Home, Sleep and Appearance have been looked at.** Boxes that fill
+  themselves with `surfaceContainerLowest` are solid, so they can look opaque
+  or rimless beside glass cards (`context.hxCardFill` and a `glassBorder` rim
+  is the fix).
+- **The soft glows and contour lines** inside the canvas cards are not built.
+- **The app bar is transparent in Frost.** A screen that extends its body
+  behind the bar would show content under the title; not checked.
+- **Older builds read `app_design: frost` as Standard**, as with Ink.

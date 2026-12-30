@@ -2,12 +2,19 @@
 
 Last updated: 2026-12-30
 
+## Simplified · Frost — 2026-12-30
+
+A third Simplified style is on `master` and GitHub (`43544463`): glass cards on
+a teal ground, with Sage's layouts and no drawings. The sleep rating faces in
+Sage, Ink and Frost are now soft tints. **No build of it has been on a phone.**
+Only the Lab style is left. Pulling needs a full rebuild (new bundled font).
+
 ## Simplified · Ink — 2026-12-30
 
 A second Simplified style is on `master` and GitHub (`0aa602aa`): white paper,
 black ink, outlined cards, with Sage's layouts and no drawings. **No build of
 it has been on a phone**, and only Home has been looked at, in rendered images.
-The founder wants the other canvas styles too: Frost and Lab are not built.
+The founder wants the other canvas styles too (see above).
 Martin's phone runs a build from before 25 Dec; he needs to pull and reinstall.
 
 ## Simplified S7 phone check — 2026-12-25

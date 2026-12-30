@@ -1,5 +1,15 @@
 # Herculex Lessons
 
+## A third design, and shapes filled with text colours — 2026-12-30
+
+- **Status tokens are tuned as text colours.** Filling a shape with one and
+  drawing its details in the page colour gave near-black eyes on bright discs
+  at night, and near-black discs by day. Fill shapes with a wash of the colour.
+- **Open a drift database in `setUp`, not inside `testWidgets`.** A throwaway
+  render test hung for ten minutes on it, and `--timeout` did not stop it.
+- **Check a see-through surface as it composites.** Contrast against the token
+  alone passes for a fill the gradient shows through.
+
 ## Adding a second Simplified design — 2026-12-30
 
 - **Run the whole suite, not the design tests.** Several tests loop over
