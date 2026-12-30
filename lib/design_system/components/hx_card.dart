@@ -43,6 +43,7 @@ class HxCard extends StatelessWidget {
 
     // Only a frosted design has sheens and tinted outlines.
     final glass = context.hxLook.useGlass;
+    final look = context.hxLook;
     final cardGradient =
         gradient ??
         (accent != null && useAccentGradient && glass
@@ -63,10 +64,12 @@ class HxCard extends StatelessWidget {
         gradient: cardGradient,
         color: cardGradient == null
             ? (fill ??
-                  // Ink's accent is black: a wash of it is just grey.
+                  // Ink's accent is black and Frost's is near it: a wash of
+                  // either is just grey.
                   (accent == null ||
-                          (context.hxLook.outlinedCards && accent == hx.primary)
-                      ? hx.surfaceContainerLowest
+                          ((look.outlinedCards || look.frostedCards) &&
+                              accent == hx.primary)
+                      ? context.hxCardFill
                       : Color.alphaBlend(
                           accent.withValues(
                             alpha: _washAlpha(
@@ -74,12 +77,14 @@ class HxCard extends StatelessWidget {
                               sheen: useAccentGradient && !glass,
                             ),
                           ),
-                          hx.surfaceContainerLowest,
+                          context.hxCardFill,
                         )))
             : null,
         borderRadius: borderRadius,
-        border: context.hxLook.outlinedCards
+        border: look.outlinedCards
             ? Border.all(color: hx.outlineVariant, width: 1.5)
+            : look.frostedCards
+            ? Border.all(color: hx.glassBorder)
             : Border.all(
                 color: accent != null && glass
                     ? accent.withValues(alpha: 0.3)

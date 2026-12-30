@@ -5,7 +5,8 @@
 enum HxDesign {
   standard('Standard'),
   sage('Simplified · Sage'),
-  ink('Simplified · Ink');
+  ink('Simplified · Ink'),
+  frost('Simplified · Frost');
 
   const HxDesign(this.label);
   final String label;

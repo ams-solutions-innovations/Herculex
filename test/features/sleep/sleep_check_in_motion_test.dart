@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/design_system/components/hx_reveal.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_intelligence_providers.dart';
 import 'package:herculex/features/sleep/application/sleep_providers.dart';
 import 'package:herculex/features/sleep/domain/sleep_check_in.dart';
@@ -58,6 +59,42 @@ Widget _face(SleepMood mood, {bool reduceMotion = false}) => MediaQuery(
 
 void main() {
   group('the face', () {
+    testWidgets('is a soft tint with eyes in its own colour in every '
+        'Simplified design, and solid in Standard', (tester) async {
+      for (final design in HxDesign.values) {
+        for (final brightness in Brightness.values) {
+          final hx = HxColors.of(brightness, AppColorTheme.classicBlue, design);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.buildTheme(
+                brightness,
+                AppColorTheme.classicBlue,
+                design,
+              ),
+              themeAnimationDuration: Duration.zero,
+              home: const Scaffold(
+                body: Center(child: SleepMoodFace(mood: SleepMood.poor)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final face = tester
+              .widgetList<CustomPaint>(find.byType(CustomPaint))
+              .map((c) => c.painter)
+              .whereType<SleepMoodFacePainter>()
+              .single;
+          final reason = '${design.name} ${brightness.name}';
+          if (design.isSimplified) {
+            expect(face.feature, hx.warning, reason: reason);
+            expect(face.face.a, lessThan(0.3), reason: reason);
+          } else {
+            expect(face.feature, hx.background, reason: reason);
+            expect(face.face, hx.warning, reason: reason);
+          }
+        }
+      }
+    });
+
     testWidgets('bends from one rating to the next', (tester) async {
       await tester.pumpWidget(_face(SleepMood.awful));
       expect(_curve(tester), SleepMoodFace.curveFor(SleepMood.awful));

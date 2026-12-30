@@ -64,6 +64,7 @@ class HxGlass extends StatelessWidget {
         hx,
         borderRadius ?? BorderRadius.circular(look.cardRadius),
         outlined: look.outlinedCards,
+        frosted: look.frostedCards,
       );
     }
     final radius = borderRadius ?? HxRadius.xlAll;
@@ -98,14 +99,21 @@ class HxGlass extends StatelessWidget {
   }
 
   /// Simplified designs: an opaque paper card, no blur and no clip.
-  Widget _paper(HxColors hx, BorderRadius radius, {required bool outlined}) {
+  Widget _paper(
+    HxColors hx,
+    BorderRadius radius, {
+    required bool outlined,
+    required bool frosted,
+  }) {
     final isCircle = shape == BoxShape.circle;
     return DecoratedBox(
       decoration: BoxDecoration(
         // A see-through fill meant for glass is laid onto the card colour,
         // so the paper stays opaque and the tint survives.
         color: switch (fill) {
-          null => hx.surfaceContainer,
+          // Frost's glass stays see-through: that is the look.
+          null => frosted ? hx.glassFill : hx.surfaceContainer,
+          final f when frosted => f,
           final f when f.a < 1 => Color.alphaBlend(f, hx.surfaceContainer),
           final f => f,
         },
@@ -113,11 +121,14 @@ class HxGlass extends StatelessWidget {
         borderRadius: isCircle ? null : radius,
         border: borderColor != null
             ? Border.all(color: borderColor!, width: 1)
+            // Glass, tinted or not, keeps a light rim.
+            : frosted
+            ? Border.all(color: hx.glassBorder)
             // A tile keeps its tint; a plain card gets the line.
             : outlined && (fill == null || fill == hx.surfaceContainer)
             ? Border.all(color: hx.outlineVariant, width: 1.5)
             : null,
-        boxShadow: flat || outlined ? null : const [paperShadow],
+        boxShadow: flat || outlined || frosted ? null : const [paperShadow],
       ),
       child: Padding(padding: padding, child: child),
     );

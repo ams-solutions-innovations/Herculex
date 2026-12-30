@@ -13,6 +13,7 @@ class AppDesignToggle extends ConsumerWidget {
     HxDesign.standard => 'Glass, nine colour themes',
     HxDesign.sage => 'Calm paper cards, drawings, day and night',
     HxDesign.ink => 'White paper, black ink, outlined cards',
+    HxDesign.frost => 'Glass cards on a teal ground',
   };
 
   @override
@@ -73,6 +74,7 @@ class AppColorsOrStyleTile extends ConsumerWidget {
           switch (design) {
             HxDesign.sage => 'Sage',
             HxDesign.ink => 'Ink',
+            HxDesign.frost => 'Frost',
             HxDesign.standard => '',
           },
           style: Theme.of(

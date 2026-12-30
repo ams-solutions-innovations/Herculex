@@ -103,15 +103,17 @@ class DashboardPill extends ConsumerWidget {
         color: pillGradient == null
             ? (tint ??
                   (color == null
-                      ? hx.surfaceContainerLowest
+                      ? context.hxCardFill
                       : Color.alphaBlend(
                           color.withValues(alpha: hx.isDark ? 0.16 : 0.12),
-                          hx.surfaceContainerLowest,
+                          context.hxCardFill,
                         )))
             : null,
         borderRadius: BorderRadius.circular(effectiveRadius),
         border: Border.all(
-          color: color != null && glass
+          color: context.hxLook.frostedCards
+              ? hx.glassBorder
+              : color != null && glass
               ? color.withValues(alpha: 0.3)
               : hx.outlineVariant.withValues(alpha: 0.3),
         ),

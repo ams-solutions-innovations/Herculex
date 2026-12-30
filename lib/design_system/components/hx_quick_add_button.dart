@@ -59,9 +59,9 @@ class HxQuickAddButton extends StatelessWidget {
                   Icons.add_rounded,
                   color: glass
                       ? hx.quickAdd
-                      // Paper on the ink circle; otherwise dark ink on the
-                      // orange, day and night.
-                      : (context.hxLook.darkNav || hx.isDark
+                      // Paper on an ink circle; dark ink on an orange one,
+                      // day and night.
+                      : (hx.isDark || hx.quickAdd.computeLuminance() < 0.1
                             ? hx.background
                             : hx.onSurface),
                   size: size * 28 / 60,

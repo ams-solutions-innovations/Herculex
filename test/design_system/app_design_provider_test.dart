@@ -34,7 +34,7 @@ void main() {
   });
 
   test('unknown value falls back to standard', () async {
-    final (c, _) = await _container({'app_design': 'frost'});
+    final (c, _) = await _container({'app_design': 'lab'});
     expect(c.read(appDesignProvider), HxDesign.standard);
   });
 

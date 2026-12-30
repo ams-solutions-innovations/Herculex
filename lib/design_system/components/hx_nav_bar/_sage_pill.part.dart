@@ -31,6 +31,9 @@ class _SageNavPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(height / 2),
         border: look.outlinedCards && !solidInk
             ? Border.all(color: hx.outlineVariant, width: 1.5)
+            // At night the bar is close to the ground: the rim finds it.
+            : look.frostedCards && !solidInk
+            ? Border.all(color: hx.glassBorder)
             : null,
         boxShadow: look.outlinedCards ? null : const [HxGlass.paperShadow],
       ),

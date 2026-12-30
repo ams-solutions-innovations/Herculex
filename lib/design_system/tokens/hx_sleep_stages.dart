@@ -55,10 +55,27 @@ class HxSleepStages {
     awake: Color(0xFFF2BD55),
   );
 
+  static const HxSleepStages frostDay = HxSleepStages(
+    deep: Color(0xFF0D3533),
+    light: Color(0xFF7FA6B5),
+    rem: Color(0xFF2F6F80),
+    awake: Color(0xFFF07A2B),
+  );
+
+  static const HxSleepStages frostNight = HxSleepStages(
+    deep: Color(0xFFFFFFFF),
+    light: Color(0xFF7FA6B5),
+    rem: Color(0xFFB9D3DC),
+    awake: Color(0xFFF07A2B),
+  );
+
   static HxSleepStages of(BuildContext context) {
     if (!context.hxLook.design.isSimplified) return standard;
     final dark = context.hx.isDark;
     if (context.hxLook.design == HxDesign.ink) return dark ? inkNight : inkDay;
+    if (context.hxLook.design == HxDesign.frost) {
+      return dark ? frostNight : frostDay;
+    }
     return dark ? sageNight : sageDay;
   }
 }

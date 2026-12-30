@@ -6,7 +6,7 @@ void main() {
     expect(HxDesign.fromStored('sage'), HxDesign.sage);
     expect(HxDesign.fromStored('standard'), HxDesign.standard);
     expect(HxDesign.fromStored(null), HxDesign.standard);
-    expect(HxDesign.fromStored('frost'), HxDesign.standard);
+    expect(HxDesign.fromStored('lab'), HxDesign.standard);
   });
 
   test('isSimplified is true only for non-standard designs', () {

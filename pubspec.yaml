@@ -141,6 +141,10 @@ flutter:
     - family: PlusJakartaSans
       fonts:
         - asset: assets/fonts/PlusJakartaSans-Variable.ttf
+    # Simplified · Frost: one family.
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
