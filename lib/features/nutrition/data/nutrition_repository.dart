@@ -7,9 +7,10 @@ import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/nutrition/data/food_catalogue_source.dart';
 import 'package:herculex/features/nutrition/data/online_barcode_lookup.dart';
 import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
-import 'package:herculex/features/nutrition/domain/food_match.dart';
 import 'package:herculex/features/nutrition/domain/barcode_utils.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
+import 'package:herculex/features/nutrition/domain/food_match.dart';
+import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/domain/same_food.dart';
 
@@ -1216,7 +1217,22 @@ class NutritionRepository {
     String unit,
   ) {
     final b = basis.toLowerCase();
-    final normalizedUnit = unit.trim().toLowerCase();
+    final isLegacy = b.contains('legacy serving');
+    var normalizedUnit = unit.trim().toLowerCase();
+    final servingVolume =
+        normalizedUnit == FoodPortion.quantityUnit ||
+            (isLegacy && normalizedUnit == 'ml')
+        ? FoodPortion.beverageServingVolume(
+            basis: basis,
+            servingUnit: servingUnit,
+            servingAmount: servingAmount,
+            servingGrams: servingGrams,
+          )
+        : null;
+    if (normalizedUnit == FoodPortion.quantityUnit && servingVolume != null) {
+      normalizedUnit = 'ml';
+      amount *= servingVolume;
+    }
     final normalizedServingUnit = servingUnit?.trim().toLowerCase();
     final defaultAmount = servingAmount != null && servingAmount > 0
         ? servingAmount
@@ -1226,13 +1242,16 @@ class NutritionRepository {
         normalizedServingUnit.isNotEmpty &&
         normalizedUnit == normalizedServingUnit;
 
-    if (b.contains('legacy serving')) {
+    if (isLegacy) {
       // Legacy rows hold nutrition per labelled serving, not per 100 g. A
       // named quantity ("1 scoop", "4 nuggets") must therefore scale by its
       // own default amount; if it is weighed instead, scale by the verified
       // mass when there is one.
       if (isNativeServing) {
         return amount / defaultAmount;
+      }
+      if (normalizedUnit == 'ml' && servingVolume != null) {
+        return amount / servingVolume;
       }
       if ((normalizedUnit == 'g' || normalizedUnit == 'ml') &&
           servingGrams != null &&

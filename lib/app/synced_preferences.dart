@@ -124,6 +124,9 @@ final syncedPreferencesBridgeProvider = Provider<SyncedPreferencesBridge?>((
       if (keys.contains(LocalProfileRepository.prefsKey)) {
         ref.read(localProfileRepositoryProvider).reloadFromStorage();
       }
+      if (keys.contains(AppDesignNotifier.prefsKey)) {
+        ref.invalidate(appDesignProvider);
+      }
       for (final reader in _preferenceReaders) {
         ref.invalidate(reader);
       }

@@ -165,7 +165,7 @@ void main() {
   });
 
   group('screen', () {
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(WidgetTester tester, {DateTime? now}) async {
       tester.view.physicalSize = const Size(420, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -174,7 +174,9 @@ void main() {
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
             appDatabaseProvider.overrideWithValue(db),
-            clockProvider.overrideWithValue(clock),
+            clockProvider.overrideWithValue(
+              now == null ? clock : FakeClock(now),
+            ),
           ],
           child: const MaterialApp(home: TrainingBlocksView()),
         ),
@@ -186,6 +188,26 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));
     }
+
+    testWidgets('can plan the whole week even when opened on Friday', (
+      tester,
+    ) async {
+      await template('Bells');
+      await pump(tester, now: _today.add(const Duration(days: 4)));
+
+      await tester.tap(find.byTooltip('Add a workout').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a workout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bells'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Only this Monday'));
+      await tester.pumpAndSettle();
+
+      expect((await own()).single.dateIso, '2026-06-01');
+      expect(find.text('You put this here'), findsOneWidget);
+      await unmount(tester);
+    });
 
     for (final withBlock in [false, true]) {
       testWidgets(

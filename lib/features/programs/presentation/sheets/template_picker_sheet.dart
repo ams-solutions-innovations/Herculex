@@ -77,10 +77,13 @@ class _TemplatePickerSheetState extends ConsumerState<TemplatePickerSheet> {
 
           final groups = <({String label, List<WorkoutTemplateData> items})>[
             for (final f in folders)
-              if (byFolder[f.id]?.isNotEmpty ?? false)
-                (label: '${f.emoji}  ${f.name}', items: byFolder[f.id]!),
-            if (byFolder[null]?.isNotEmpty ?? false)
-              (label: 'No folder', items: byFolder[null]!),
+              if (byFolder.remove(f.id) case final items?)
+                (label: '${f.emoji}  ${f.name}', items: items),
+            if (byFolder.isNotEmpty)
+              (
+                label: 'Other templates',
+                items: byFolder.values.expand((items) => items).toList(),
+              ),
           ];
 
           return Column(

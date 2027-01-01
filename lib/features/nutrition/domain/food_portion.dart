@@ -5,14 +5,53 @@ import 'package:herculex/data/local/database.dart';
 /// the human-friendly measure a person actually uses: scoop, nugget, slice,
 /// bottle … This helper keeps the display and the nutrition maths in sync.
 class FoodPortion {
+  static const quantityUnit = 'qty';
   static const _massUnits = {'g', 'gram', 'grams'};
-  static const _volumeUnits = {'ml', 'millilitre', 'millilitres'};
+  static const _volumeUnits = {
+    'ml',
+    'millilitre',
+    'millilitres',
+    'milliliter',
+    'milliliters',
+  };
 
   static bool isLegacy(FoodData food) =>
       food.referenceBasis.toLowerCase().contains('legacy serving');
 
   static bool isVolumeBased(FoodData food) =>
       food.referenceBasis.toLowerCase().contains('100 ml');
+
+  static bool isBeverage(FoodData food) =>
+      isVolumeBased(food) || _isVolumeUnit(food.servingUnit);
+
+  static bool _isVolumeUnit(String? unit) =>
+      _volumeUnits.contains(unit?.trim().toLowerCase());
+
+  /// Volume of one labelled serving, such as a can or bottle.
+  static double? beverageServingVolume({
+    required String basis,
+    required String? servingUnit,
+    required double? servingAmount,
+    required double? servingGrams,
+  }) {
+    final unitIsVolume = _isVolumeUnit(servingUnit);
+    if (unitIsVolume && servingAmount != null && servingAmount > 0) {
+      return servingAmount;
+    }
+    if ((unitIsVolume || basis.toLowerCase().contains('100 ml')) &&
+        servingGrams != null &&
+        servingGrams > 0) {
+      return servingGrams;
+    }
+    return null;
+  }
+
+  static double? servingVolume(FoodData food) => beverageServingVolume(
+    basis: food.referenceBasis,
+    servingUnit: food.servingUnit,
+    servingAmount: food.servingAmount,
+    servingGrams: food.servingGrams,
+  );
 
   static String defaultUnit(FoodData food) {
     final unit = food.servingUnit?.trim();
@@ -34,6 +73,9 @@ class FoodPortion {
   /// grams, while a product that defines a scoop/piece can be logged as that
   /// measure or weighed in grams. We never offer millilitres for solids.
   static List<String> availableUnits(FoodData food) {
+    if (isBeverage(food)) {
+      return ['ml', if (servingVolume(food) != null) quantityUnit];
+    }
     final native = defaultUnit(food);
     final units = <String>[native];
     if (isLegacy(food)) {
@@ -41,16 +83,13 @@ class FoodPortion {
       // serving but still have a verified serving weight parsed from the
       // product name. Let those users weigh the same serving in grams.
       if (!_massUnits.contains(native.toLowerCase()) &&
-          !_volumeUnits.contains(native.toLowerCase()) &&
           (food.servingGrams ?? 0) > 0) {
         units.add('g');
       }
       return units;
     }
 
-    if (isVolumeBased(food)) {
-      if (!_volumeUnits.contains(native.toLowerCase())) units.add('ml');
-    } else if (!_massUnits.contains(native.toLowerCase())) {
+    if (!_massUnits.contains(native.toLowerCase())) {
       units.add('g');
     }
     return units;
@@ -63,6 +102,10 @@ class FoodPortion {
   /// entry is a named serving whose underlying mass was not verified.
   static double? massForAmount(FoodData food, double amount, String unit) {
     final normalized = unit.trim().toLowerCase();
+    if (normalized == quantityUnit) {
+      final volume = servingVolume(food);
+      return volume == null ? null : amount * volume;
+    }
     if (_massUnits.contains(normalized) || _volumeUnits.contains(normalized)) {
       return amount;
     }
@@ -83,9 +126,10 @@ class FoodPortion {
   /// deliberately scale by portions because their nutrients are per serving.
   static double nutritionFactor(FoodData food, double amount, String unit) {
     if (isLegacy(food)) {
+      if (unit == quantityUnit && servingVolume(food) != null) return amount;
       if (isNativeUnit(food, unit)) return amount / defaultAmount(food);
       final mass = massForAmount(food, amount, unit);
-      final servingMass = food.servingGrams;
+      final servingMass = servingVolume(food) ?? food.servingGrams;
       if (mass != null && servingMass != null && servingMass > 0) {
         return mass / servingMass;
       }
@@ -121,4 +165,7 @@ class FoodPortion {
   static String formatAmount(double amount) => amount == amount.roundToDouble()
       ? amount.toStringAsFixed(0)
       : amount.toStringAsFixed(1);
+
+  static String formatQuantity(double amount) =>
+      amount.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
 }

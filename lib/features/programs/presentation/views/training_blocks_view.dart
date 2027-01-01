@@ -186,6 +186,7 @@ class TrainingBlocksView extends ConsumerWidget {
       date: date,
       programId: program?.id,
       initialScheduleId: initialScheduleId,
+      isPlanning: true,
     );
   }
 }

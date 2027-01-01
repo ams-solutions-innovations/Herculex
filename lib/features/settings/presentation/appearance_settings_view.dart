@@ -27,6 +27,8 @@ class AppearanceSettingsView extends ConsumerWidget {
           children: [
             const AppDesignTile(),
             const HxSettingsDivider(),
+            const AppThemeTile(),
+            const HxSettingsDivider(),
             if (HxLook.of(ref.watch(appDesignProvider)).livingMotion) ...[
               const CalmMotionTile(),
               const HxSettingsDivider(),
@@ -36,8 +38,6 @@ class AppearanceSettingsView extends ConsumerWidget {
               const HxSettingsDivider(),
             ],
             const ThemeTile(),
-            const HxSettingsDivider(),
-            const AppColorsOrStyleTile(),
             const HxSettingsDivider(),
             const HxSettingsTile(
               icon: Icons.notifications_active_outlined,

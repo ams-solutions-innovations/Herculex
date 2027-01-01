@@ -449,13 +449,15 @@ class AppAppearanceCard extends ConsumerWidget {
       children: [
         const AppDesignTile(),
         const HxSettingsDivider(),
-        const HxSettingsTile(
+        HxSettingsTile(
           icon: Icons.dark_mode_rounded,
-          label: 'Theme',
-          trailing: ThemeModeToggle(),
+          label: ref.watch(appDesignProvider).isSimplified
+              ? 'Day & night'
+              : 'Theme',
+          trailing: const ThemeModeToggle(),
         ),
         const HxSettingsDivider(),
-        const AppColorsOrStyleTile(),
+        const AppThemeTile(),
         const HxSettingsDivider(),
         const HxSettingsTile(
           icon: Icons.notifications_active_outlined,

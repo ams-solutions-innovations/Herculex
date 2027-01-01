@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
-import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/components/premium_button.dart';
 import 'package:herculex/features/nutrition/data/nutrition_repository.dart';
 import 'package:herculex/features/nutrition/data/openfoodfacts_client.dart';
+import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/food_picker_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/log_entry_sheet.dart';
 import 'package:herculex/features/nutrition/presentation/sheets/quick_add_sheet.dart';
@@ -149,6 +149,63 @@ void main() {
       tester.getRect(find.byType(ListView)).bottom,
       lessThanOrEqualTo(tester.getRect(bar).top),
     );
+    await flushTimers(tester);
+  });
+
+  testWidgets('beverages can be logged by quantity or millilitres', (
+    tester,
+  ) async {
+    final drink = await repo.createCustomFood(
+      name: 'White energy drink',
+      kcalPer100g: 3,
+      proteinPer100g: 0,
+      carbsPer100g: 0.6,
+      fatPer100g: 0,
+      servingAmount: 500,
+      servingUnit: 'ml',
+    );
+    await pumpAndOpen(
+      tester,
+      (context) => LogEntrySheet.forFood(
+        context,
+        food: drink,
+        date: day,
+        initialMealKey: 'snack',
+        askAmount: true,
+      ),
+    );
+
+    final picker = find.byType(ServingSizePickerSheet);
+    final field = find.descendant(of: picker, matching: find.byType(TextField));
+    final controller = tester.widget<TextField>(field).controller!;
+    expect(tester.widget<ServingSizePickerSheet>(picker).availableUnits, [
+      'ml',
+      'qty',
+    ]);
+    expect(controller.text, '500');
+
+    await tester.enterText(field, '330');
+    await tester.tap(find.text('qty'));
+    await tester.pumpAndSettle();
+    expect(controller.text, '0.66');
+    await tester.tap(find.text('ml'));
+    await tester.pumpAndSettle();
+    expect(controller.text, '330');
+    await tester.enterText(field, '500');
+    await tester.tap(find.text('qty'));
+    await tester.pumpAndSettle();
+    expect(controller.text, '1');
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PremiumButton));
+    await tester.pumpAndSettle();
+
+    final entry = (await entriesOn(day)).single;
+    expect(entry.portionUnit, 'qty');
+    expect(entry.portionAmount, 1);
+    expect((await repo.macrosForEntry(entry)).kcal, 15);
+    expect((await repo.macrosForEntry(entry)).carbsG, 3);
     await flushTimers(tester);
   });
 

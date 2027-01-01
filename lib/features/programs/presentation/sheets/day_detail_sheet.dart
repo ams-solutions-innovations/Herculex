@@ -40,10 +40,12 @@ class DayDetailSheet extends ConsumerStatefulWidget {
     required this.date,
     required this.programId,
     this.initialScheduleId,
+    this.isPlanning = false,
   });
 
   final DateTime date;
   final int? programId;
+  final bool isPlanning;
 
   /// When set, the matching session's card scrolls into view and renders
   /// with a highlighted border on open — the sheet still lists every
@@ -55,6 +57,7 @@ class DayDetailSheet extends ConsumerStatefulWidget {
     required DateTime date,
     required int? programId,
     int? initialScheduleId,
+    bool isPlanning = false,
   }) {
     return HxSheet.show(
       context,
@@ -62,6 +65,7 @@ class DayDetailSheet extends ConsumerStatefulWidget {
         date: date,
         programId: programId,
         initialScheduleId: initialScheduleId,
+        isPlanning: isPlanning,
       ),
     );
   }
@@ -80,7 +84,9 @@ class _DayDetailSheetState extends ConsumerState<DayDetailSheet> {
     final range = ScheduleRange.week(widget.date, programId: widget.programId);
     final byDate = ref.watch(scheduleByDateProvider(range));
     final iso = _iso(widget.date);
-    final canAdd = iso.compareTo(_iso(ref.watch(clockProvider).now())) >= 0;
+    final canAdd =
+        widget.isPlanning ||
+        iso.compareTo(_iso(ref.watch(clockProvider).now())) >= 0;
     final rows = sortedByStartTime(
       byDate.value?[iso] ?? const <ScheduledWorkoutRow>[],
     );

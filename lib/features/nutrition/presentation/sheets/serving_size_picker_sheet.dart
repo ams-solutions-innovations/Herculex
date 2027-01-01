@@ -7,6 +7,7 @@ import 'package:herculex/design_system/components/hx_frost.dart';
 import 'package:herculex/design_system/components/hx_glass.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/nutrition/domain/food_portion.dart';
 
 /// Modal bottom sheet allowing food serving size selection via either our
 /// signature semicircular scale dial ("pol krog tehtnice") or direct numeric keypad.
@@ -17,6 +18,7 @@ class ServingSizePickerSheet extends StatefulWidget {
   final List<String> availableUnits;
   final ValueChanged<String> onUnitSelected;
   final String? foodTitle;
+  final double? quantityVolumeMl;
   final ValueChanged<double>? onChanged;
   final bool initialKeypadMode;
 
@@ -28,6 +30,7 @@ class ServingSizePickerSheet extends StatefulWidget {
     required this.availableUnits,
     required this.onUnitSelected,
     this.foodTitle,
+    this.quantityVolumeMl,
     this.onChanged,
     this.initialKeypadMode = false,
   });
@@ -41,6 +44,7 @@ class ServingSizePickerSheet extends StatefulWidget {
     required List<String> availableUnits,
     required ValueChanged<String> onUnitSelected,
     String? foodTitle,
+    double? quantityVolumeMl,
     ValueChanged<double>? onChanged,
     bool initialKeypadMode = false,
   }) {
@@ -55,6 +59,7 @@ class ServingSizePickerSheet extends StatefulWidget {
         availableUnits: availableUnits,
         onUnitSelected: onUnitSelected,
         foodTitle: foodTitle,
+        quantityVolumeMl: quantityVolumeMl,
         onChanged: onChanged,
         initialKeypadMode: initialKeypadMode,
       ),
@@ -83,7 +88,9 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
   bool _isDragging = false;
 
   bool get _isIntegerUnit => _currentUnit == 'g' || _currentUnit == 'ml';
-  double get _minAmount => _isIntegerUnit ? 1.0 : 0.1;
+  bool get _isQuantityUnit => _currentUnit == FoodPortion.quantityUnit;
+  double get _minAmount =>
+      _isIntegerUnit ? 1.0 : (_isQuantityUnit ? 0.0001 : 0.1);
   double get _maxAmount => _isIntegerUnit ? 5000.0 : 200.0;
   String get _unitSuffix => widget.isFood ? _currentUnit : 'servings';
 
@@ -158,26 +165,25 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
   }
 
   void _syncQuantityToController(double value) {
-    final String text;
-    if (_isIntegerUnit) {
-      text = value.round().toString();
-    } else {
-      final roundedTenth = ((value * 10).round()) / 10.0;
-      text = roundedTenth % 1 == 0
-          ? roundedTenth.toStringAsFixed(0)
-          : roundedTenth.toStringAsFixed(1);
-    }
+    final text = _formatAmount(_roundAmount(value));
     if (widget.quantityController.text != text) {
       widget.quantityController.text = text;
       widget.onChanged?.call(value);
     }
   }
 
+  double _roundAmount(double value) {
+    if (_isIntegerUnit) return value.roundToDouble();
+    final scale = _isQuantityUnit ? 10000 : 10;
+    return (value * scale).round() / scale;
+  }
+
+  String _formatAmount(double value) => _isQuantityUnit
+      ? FoodPortion.formatQuantity(value)
+      : FoodPortion.formatAmount(value);
+
   void _updateAmountFromAnimation(double value) {
-    final clamped = value.clamp(_minAmount, _maxAmount);
-    final effectiveValue = _isIntegerUnit
-        ? clamped.roundToDouble()
-        : (((clamped * 10).round()) / 10.0);
+    final effectiveValue = _roundAmount(value.clamp(_minAmount, _maxAmount));
     final hapticUnit = _isIntegerUnit
         ? effectiveValue.round()
         : (effectiveValue * 10).round();
@@ -228,7 +234,7 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
     } else {
       final snapped = _isIntegerUnit
           ? _currentAmount.roundToDouble()
-          : ((_currentAmount * 10).round()) / 10.0;
+          : (_currentAmount * 10).round() / 10.0;
       _animateToAmount(snapped, durationMs: 150);
     }
   }
@@ -237,10 +243,7 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
     _entranceController.stop();
     _stepController.stop();
 
-    final clamped = target.clamp(_minAmount, _maxAmount);
-    final rounded = _isIntegerUnit
-        ? clamped.roundToDouble()
-        : ((clamped * 10).round()) / 10.0;
+    final rounded = _roundAmount(target.clamp(_minAmount, _maxAmount));
 
     _stepController.duration = Duration(milliseconds: durationMs);
     _stepAnimation =
@@ -311,15 +314,7 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
     setState(() {});
   }
 
-  String get _formattedAmount {
-    if (_isIntegerUnit) {
-      return _currentAmount.round().toString();
-    }
-    final roundedTenth = ((_currentAmount * 10).round()) / 10.0;
-    return roundedTenth % 1 == 0
-        ? roundedTenth.toStringAsFixed(0)
-        : roundedTenth.toStringAsFixed(1);
-  }
+  String get _formattedAmount => _formatAmount(_roundAmount(_currentAmount));
 
   @override
   Widget build(BuildContext context) {
@@ -680,6 +675,16 @@ class _ServingSizePickerSheetState extends State<ServingSizePickerSheet>
                         ],
                       ),
                     ),
+                    if (widget.quantityVolumeMl case final volume?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                        child: Text(
+                          '1 qty = ${FoodPortion.formatAmount(volume)} ml',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: hx.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                   ],
 
                   const SizedBox(height: 24),

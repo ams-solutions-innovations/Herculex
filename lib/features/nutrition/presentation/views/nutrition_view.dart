@@ -21,6 +21,7 @@ import 'package:herculex/features/nutrition/data/nutrition_repository.dart';
 import 'package:herculex/features/nutrition/domain/carb_cycling.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
 import 'package:herculex/features/nutrition/domain/food_insights.dart';
+import 'package:herculex/features/nutrition/domain/food_portion.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/nutrition/domain/meal.dart';
 import 'package:herculex/features/nutrition/domain/meal_slots.dart';
@@ -380,67 +381,11 @@ class _DayPage extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        final defaultMealKey = configuredSlots.isNotEmpty
-                            ? configuredSlots.first.key
-                            : 'snack';
-                        QuickAddSheet.show(
-                          context,
-                          date: date,
-                          mealKey: defaultMealKey,
-                        );
-                      },
-                      icon: const Icon(Icons.bolt_rounded, size: 16),
-                      label: const Text('Quick Add'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        final defaultMealKey = configuredSlots.isNotEmpty
-                            ? configuredSlots.last.key
-                            : 'snack';
-                        QuickAddSheet.show(
-                          context,
-                          date: date,
-                          mealKey: defaultMealKey,
-                          isFullDay: true,
-                        );
-                      },
-                      icon: const Icon(Icons.today_rounded, size: 16),
-                      label: const Text('Quick Full Day'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => RamblerFoodDialog.show(
-                    context,
-                    date: date,
-                    initialMealKey: Meal.forTimeOfDay(
-                      ref.read(clockProvider).now(),
-                    ).name,
-                  ),
-                  icon: const Icon(Icons.mic_rounded, size: 16),
-                  label: const Text('Rambler'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
+              _QuickFoodActions(
+                date: date,
+                defaultMealKey: configuredSlots.isNotEmpty
+                    ? configuredSlots.first.key
+                    : 'snack',
               ),
               const SizedBox(height: 16),
               entriesByMealAsync.when(
@@ -907,42 +852,64 @@ class _DesktopQuickLogCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => QuickAddSheet.show(
-                    context,
-                    date: date,
-                    mealKey: defaultMealKey,
-                  ),
-                  icon: const Icon(Icons.bolt_rounded, size: 16),
-                  label: const Text('Quick Add'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => QuickAddSheet.show(
-                    context,
-                    date: date,
-                    mealKey: slots.isNotEmpty ? slots.last.key : 'snack',
-                    isFullDay: true,
-                  ),
-                  icon: const Icon(Icons.today_rounded, size: 16),
-                  label: const Text('Full Day'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _QuickFoodActions(date: date, defaultMealKey: defaultMealKey),
         ],
       ),
+    );
+  }
+}
+
+class _QuickFoodActions extends ConsumerWidget {
+  const _QuickFoodActions({required this.date, required this.defaultMealKey});
+
+  final DateTime date;
+  final String defaultMealKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filled = context.hxLook.design.isSimplified;
+
+    Widget action(String label, IconData icon, VoidCallback onPressed) {
+      final child = Text(label);
+      final leading = Icon(icon, size: 16);
+      const style = ButtonStyle(
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 10)),
+      );
+      return filled
+          ? FilledButton.icon(
+              onPressed: onPressed,
+              icon: leading,
+              label: child,
+              style: style,
+            )
+          : OutlinedButton.icon(
+              onPressed: onPressed,
+              icon: leading,
+              label: child,
+              style: style,
+            );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: action('Quick Add', Icons.bolt_rounded, () {
+            QuickAddSheet.show(context, date: date, mealKey: defaultMealKey);
+          }),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: action('Rambler', Icons.mic_rounded, () {
+            RamblerFoodDialog.show(
+              context,
+              date: date,
+              initialMealKey: Meal.forTimeOfDay(
+                ref.read(clockProvider).now(),
+              ).name,
+            );
+          }),
+        ),
+      ],
     );
   }
 }
@@ -2197,9 +2164,9 @@ String _foodEntryPortionText(FoodEntryData entry) {
   final unit =
       entry.portionUnit ??
       (entry.gramsOverride != null ? 'g' : entry.snapshotServingUnit ?? 'g');
-  final formatted = amount == amount.roundToDouble()
-      ? amount.toStringAsFixed(0)
-      : amount.toStringAsFixed(1);
+  final formatted = unit == FoodPortion.quantityUnit
+      ? FoodPortion.formatQuantity(amount)
+      : FoodPortion.formatAmount(amount);
   return '$formatted $unit';
 }
 

@@ -5,34 +5,29 @@ import 'package:herculex/design_system/theme/theme_provider.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/settings/presentation/widgets/appearance_toggles.dart';
 
-/// Standard (glass, nine colour themes) or a Simplified style.
+/// Selects the app layout independently of its theme.
 class AppDesignToggle extends ConsumerWidget {
   const AppDesignToggle({super.key});
 
-  static String noteFor(HxDesign design) => switch (design) {
-    HxDesign.standard => 'Glass, nine colour themes',
-    HxDesign.sage => 'Calm paper cards, drawings, day and night',
-    HxDesign.ink => 'White paper, black ink, outlined cards',
-    HxDesign.frost => 'Glass cards on a teal ground',
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(appDesignProvider);
+    final simplified = ref.watch(appDesignProvider).isSimplified;
     return TextButton(
       onPressed: () async {
-        final picked = await showHxPicker<HxDesign>(
+        final picked = await showHxPicker<bool>(
           context,
           title: 'Design',
-          selected: current,
-          options: [
-            for (final d in HxDesign.values)
-              HxPickerOption(value: d, label: d.label, description: noteFor(d)),
+          selected: simplified,
+          options: const [
+            HxPickerOption(value: false, label: 'Standard'),
+            HxPickerOption(value: true, label: 'Simplified'),
           ],
         );
-        if (picked != null) ref.read(appDesignProvider.notifier).set(picked);
+        if (picked != null && context.mounted) {
+          ref.read(appDesignProvider.notifier).setSimplified(picked);
+        }
       },
-      child: Text(current.label),
+      child: Text(simplified ? 'Simplified' : 'Standard'),
     );
   }
 }
@@ -49,11 +44,9 @@ class AppDesignTile extends StatelessWidget {
   );
 }
 
-/// "App Colors" in Standard. A Simplified design has one style, so the row
-/// becomes a read-only "Style"; the stored colour theme is left untouched and
-/// comes back with Standard.
-class AppColorsOrStyleTile extends ConsumerWidget {
-  const AppColorsOrStyleTile({super.key});
+/// Selects a theme for the current design.
+class AppThemeTile extends ConsumerWidget {
+  const AppThemeTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,20 +60,23 @@ class AppColorsOrStyleTile extends ConsumerWidget {
     }
     return HxSettingsTile(
       icon: Icons.palette_outlined,
-      label: 'Style',
-      trailing: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text(
-          switch (design) {
-            HxDesign.sage => 'Sage',
-            HxDesign.ink => 'Ink',
-            HxDesign.frost => 'Frost',
-            HxDesign.standard => '',
-          },
-          style: Theme.of(
+      label: 'Theme',
+      trailing: TextButton(
+        onPressed: () async {
+          final picked = await showHxPicker<HxDesign>(
             context,
-          ).textTheme.bodyMedium?.copyWith(color: context.hx.onSurfaceVariant),
-        ),
+            title: 'Theme',
+            selected: design,
+            options: [
+              for (final theme in HxDesign.values.where((d) => d.isSimplified))
+                HxPickerOption(value: theme, label: theme.label),
+            ],
+          );
+          if (picked != null && context.mounted) {
+            ref.read(appDesignProvider.notifier).set(picked);
+          }
+        },
+        child: Text(design.label),
       ),
     );
   }

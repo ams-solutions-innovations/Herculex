@@ -197,14 +197,16 @@ class _ActivityRow extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                level.label,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: hx.primary,
+              if (level != ActivityLevel.autocalibrator) ...[
+                Text(
+                  level.label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: hx.primary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
+                const SizedBox(width: 4),
+              ],
               Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 20,

@@ -97,8 +97,20 @@ class AppDesignNotifier extends StateNotifier<HxDesign> {
   AppDesignNotifier(super.initial, this._prefs);
 
   static const prefsKey = 'app_design';
+  static const _lastThemeKey = 'last_simplified_theme';
 
   final SharedPreferences _prefs;
+
+  void setSimplified(bool simplified) {
+    if (simplified == state.isSimplified) return;
+    if (simplified) {
+      final saved = HxDesign.fromStored(_prefs.getString(_lastThemeKey));
+      set(saved.isSimplified ? saved : HxDesign.sage);
+    } else {
+      _prefs.setString(_lastThemeKey, state.name);
+      set(HxDesign.standard);
+    }
+  }
 
   void set(HxDesign design) {
     state = design;

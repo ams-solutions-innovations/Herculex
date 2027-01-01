@@ -142,14 +142,16 @@ class _AvatarHeader extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 6),
-        Text(
-          profile != null ? profile!.activityLevel.label : 'Set your stats',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.hx.onSurfaceVariant,
+        if (profile?.activityLevel != ActivityLevel.autocalibrator) ...[
+          const SizedBox(height: 6),
+          Text(
+            profile?.activityLevel.label ?? 'Set your stats',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.hx.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -906,14 +908,16 @@ class _DesktopIdentityCard extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 8),
-        Text(
-          profile != null ? profile!.activityLevel.label : 'Set your stats',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: hx.onSurfaceVariant,
+        if (profile?.activityLevel != ActivityLevel.autocalibrator) ...[
+          const SizedBox(height: 8),
+          Text(
+            profile?.activityLevel.label ?? 'Set your stats',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: hx.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: onEdit,

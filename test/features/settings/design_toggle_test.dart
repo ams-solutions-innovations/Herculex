@@ -25,11 +25,7 @@ Future<ProviderContainer> _pump(
       child: const MaterialApp(
         home: Scaffold(
           body: HxSettingsCard(
-            children: [
-              AppDesignTile(),
-              HxSettingsDivider(),
-              AppColorsOrStyleTile(),
-            ],
+            children: [AppDesignTile(), HxSettingsDivider(), AppThemeTile()],
           ),
         ),
       ),
@@ -45,35 +41,46 @@ void main() {
     AppColors.colorTheme = AppColorTheme.classicBlue;
   });
 
-  testWidgets('picking Sage sets the design and hides App Colors', (t) async {
+  testWidgets('selects Simplified and changes its theme separately', (t) async {
     final c = await _pump(t, {});
     expect(find.text('Design'), findsOneWidget);
     await t.tap(find.text('Standard'));
     await t.pumpAndSettle();
-    expect(
-      find.text('Calm paper cards, drawings, day and night'),
-      findsOneWidget,
-    );
-    await t.tap(find.text('Simplified · Sage'));
+    expect(find.text('Sage'), findsNothing);
+    expect(find.text('Ink'), findsNothing);
+    expect(find.text('Frost'), findsNothing);
+    await t.tap(find.text('Simplified'));
     await t.pumpAndSettle();
     expect(c.read(appDesignProvider), HxDesign.sage);
     expect(find.text('App Colors'), findsNothing);
-    expect(find.text('Style'), findsOneWidget);
-    expect(find.text('Sage'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
+    await t.tap(find.text('Sage'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ink'));
+    await t.pumpAndSettle();
+    expect(c.read(appDesignProvider), HxDesign.ink);
+    expect(find.text('Simplified'), findsOneWidget);
+    expect(find.text('Ink'), findsOneWidget);
   });
 
-  testWidgets('Standard shows App Colors again with the old theme', (t) async {
+  testWidgets('switching designs restores their saved themes', (t) async {
     final c = await _pump(t, {
       'app_color_theme': 'pinky',
-      'app_design': 'sage',
+      'app_design': 'frost',
     });
-    expect(find.text('App Colors'), findsNothing);
-    await t.tap(find.text('Simplified · Sage'));
+    expect(find.text('Frost'), findsOneWidget);
+    await t.tap(find.text('Simplified'));
     await t.pumpAndSettle();
     await t.tap(find.text('Standard').last);
     await t.pumpAndSettle();
     expect(c.read(appDesignProvider), HxDesign.standard);
     expect(find.text('App Colors'), findsOneWidget);
     expect(find.text('Pinky'), findsOneWidget);
+    await t.tap(find.text('Standard'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Simplified'));
+    await t.pumpAndSettle();
+    expect(c.read(appDesignProvider), HxDesign.frost);
+    expect(find.text('Frost'), findsOneWidget);
   });
 }

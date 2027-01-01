@@ -217,22 +217,25 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     } else if (entry != null) {
       final amount =
           entry.portionAmount ?? entry.gramsOverride ?? entry.servings;
-      _quantity = TextEditingController(
-        text: amount % 1 == 0
-            ? amount.toStringAsFixed(0)
-            : amount.toStringAsFixed(1),
-      );
-      final savedUnit = entry.portionUnit ?? _defaultUnit;
       // Keep historical entries editable as they were logged. Old data may
       // use a unit that newer serving rules no longer offer by default.
-      _selectedUnit = savedUnit;
+      _selectedUnit =
+          entry.portionUnit ??
+          (entry.gramsOverride != null ? 'g' : _defaultUnit);
+      _quantity = TextEditingController(
+        text: _selectedUnit == FoodPortion.quantityUnit
+            ? FoodPortion.formatQuantity(amount)
+            : _fmtAmount(amount),
+      );
       _eatenAt = entry.eatenAt;
     } else {
-      _quantity = TextEditingController(
-        text: _food != null
-            ? FoodPortion.defaultAmount(_food!).toStringAsFixed(0)
-            : '1',
-      );
+      final food = _food;
+      final amount = food == null
+          ? 1.0
+          : FoodPortion.isBeverage(food)
+          ? FoodPortion.servingVolume(food) ?? 100.0
+          : FoodPortion.defaultAmount(food);
+      _quantity = TextEditingController(text: amount.toStringAsFixed(0));
       _selectedUnit = _defaultUnit;
     }
     if (widget.askAmount) {
@@ -264,6 +267,7 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     }
     final food = _food;
     if (food == null) return 'g';
+    if (FoodPortion.isBeverage(food)) return 'ml';
     return FoodPortion.defaultUnit(food);
   }
 
@@ -786,6 +790,9 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
       selectedUnit: _selectedUnit,
       availableUnits: availableUnits,
       foodTitle: foodTitle,
+      quantityVolumeMl: _food == null
+          ? null
+          : FoodPortion.servingVolume(_food!),
       initialKeypadMode: keypad,
       onUnitSelected: (u) {
         _switchFoodUnit(u);
@@ -811,22 +818,14 @@ class _LogEntrySheetState extends ConsumerState<LogEntrySheet> {
     final mass = currentAmount == null
         ? null
         : FoodPortion.massForAmount(food, currentAmount, _selectedUnit);
+    final massPerUnit = FoodPortion.massForAmount(food, 1, nextUnit);
     setState(() {
       _selectedUnit = nextUnit;
-      if (mass == null) return;
-      if (nextUnit == 'g' || nextUnit == 'ml') {
-        _quantity.text = _fmtAmount(mass);
-        return;
-      }
-      final nativeMass = food.servingGrams;
-      final nativeAmount = food.servingAmount;
-      if (FoodPortion.isNativeUnit(food, nextUnit) &&
-          nativeMass != null &&
-          nativeMass > 0 &&
-          nativeAmount != null &&
-          nativeAmount > 0) {
-        _quantity.text = _fmtAmount(mass * nativeAmount / nativeMass);
-      }
+      if (mass == null || massPerUnit == null) return;
+      final amount = mass / massPerUnit;
+      _quantity.text = nextUnit == FoodPortion.quantityUnit
+          ? FoodPortion.formatQuantity(amount)
+          : _fmtAmount(amount);
     });
   }
 

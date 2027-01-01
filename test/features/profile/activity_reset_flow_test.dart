@@ -178,6 +178,7 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(calls, [ActivityLevel.autocalibrator]);
       expect(selected, ActivityLevel.autocalibrator);
+      expect(find.text(ActivityLevel.autocalibrator.label), findsNothing);
       expect(
         find.text(
           'Saved. Herculex will calculate your TDEE automatically from your logs.',

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/application/tdee_providers.dart';
 import 'package:herculex/features/nutrition/domain/daily_totals.dart';
@@ -25,7 +27,10 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  Widget buildTestWidget({required Size size}) {
+  Widget buildTestWidget({
+    required Size size,
+    HxDesign design = HxDesign.standard,
+  }) {
     return ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
@@ -52,6 +57,11 @@ void main() {
         averageWeeklyCaloriesProvider.overrideWithValue(2200),
       ],
       child: MaterialApp(
+        theme: AppTheme.buildTheme(
+          Brightness.light,
+          AppColorTheme.classicBlue,
+          design,
+        ),
         home: SizedBox(
           width: size.width,
           height: size.height,
@@ -78,7 +88,32 @@ void main() {
     expect(find.text('WEEKLY OVERVIEW'), findsOneWidget);
     expect(find.text('ENERGY & METABOLISM'), findsOneWidget);
     expect(find.text('CARB CYCLING'), findsOneWidget);
+    expect(find.text('Quick Add'), findsOneWidget);
+    expect(find.text('Rambler'), findsOneWidget);
+    expect(find.text('Full Day'), findsNothing);
   });
+
+  for (final design in HxDesign.values.where((d) => d.isSimplified)) {
+    testWidgets('${design.label} shows filled quick actions side by side', (
+      tester,
+    ) async {
+      const size = Size(400, 800);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildTestWidget(size: size, design: design));
+      await tester.pumpAndSettle();
+
+      final quickAdd = find.widgetWithText(FilledButton, 'Quick Add');
+      final rambler = find.widgetWithText(FilledButton, 'Rambler');
+      expect(tester.getTopLeft(rambler).dy, tester.getTopLeft(quickAdd).dy);
+      expect(
+        tester.getTopLeft(rambler).dx,
+        greaterThan(tester.getTopLeft(quickAdd).dx),
+      );
+      expect(find.text('Quick Full Day'), findsNothing);
+    });
+  }
 
   testWidgets('NutritionView renders single column vertical flow on mobile', (
     tester,
