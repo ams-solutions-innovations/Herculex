@@ -19,16 +19,19 @@ import 'package:herculex/features/programs/domain/slot_prescription_codec.dart';
 import 'package:herculex/features/programs/domain/slot_role.dart';
 import 'package:herculex/features/programs/domain/split_template.dart';
 import 'package:herculex/features/programs/domain/wave_label.dart';
+import 'package:herculex/features/programs/domain/workout_recurrence.dart';
 import 'package:herculex/features/workouts/data/planned_session_resolver.dart';
 import 'package:herculex/features/workouts/data/portable_workout_plan.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
+import 'package:uuid/uuid.dart';
 
 part 'programs_repository/_day_swap.part.dart';
 part 'programs_repository/_slot_replacement.part.dart';
 part 'programs_repository/_block_update.part.dart';
 part 'programs_repository/_scoped_swap.part.dart';
 part 'programs_repository/_own_workouts.part.dart';
+part 'programs_repository/_own_workout_series.part.dart';
 
 /// One exercise a program day will produce, from whichever source the day uses
 /// (a linked template, or its own inline [ProgramDayExercises]).
@@ -1136,7 +1139,7 @@ class ProgramsRepository {
         templateIdOverride: Value(templateId),
         // An own workout is named after its template.
         oneOffPlanJson: templateId != null && (row?.isOwnWorkout ?? false)
-            ? Value(await _templateCopy(templateId))
+            ? Value(_keepWorkoutSeries(row!, await _templateCopy(templateId)))
             : const Value.absent(),
       ),
     );
@@ -1800,7 +1803,7 @@ class ProgramsRepository {
   Future<void> _reindexDate(String dateIso) async {
     final rows =
         await (_db.select(_db.scheduledWorkouts)
-              ..where((t) => t.dateIso.equals(dateIso))
+              ..where((t) => t.dateIso.equals(dateIso) & t.deletedAt.isNull())
               ..orderBy([
                 (t) => OrderingTerm(expression: t.orderIndex),
                 (t) => OrderingTerm(expression: t.id),
@@ -1951,9 +1954,13 @@ class ProgramsRepository {
       _db.scheduledWorkouts,
     )..where((t) => t.id.equals(scheduleId))).getSingleOrNull();
     if (row == null) return;
-    await (_db.delete(
-      _db.scheduledWorkouts,
-    )..where((t) => t.id.equals(scheduleId))).go();
+    if (_workoutSeriesId(row) == null) {
+      await (_db.delete(
+        _db.scheduledWorkouts,
+      )..where((t) => t.id.equals(scheduleId))).go();
+    } else {
+      await _removeSeriesRows([row]);
+    }
     await _reindexDate(row.dateIso);
   }
 
@@ -2016,6 +2023,9 @@ class ProgramsRepository {
         )
         .watch()
         .asyncMap((_) async {
+          final from = DateTime.tryParse(fromIso);
+          final to = DateTime.tryParse(toIso);
+          if (from != null && to != null) await ensureOwnWorkouts(from, to);
           final rows = await query.get();
           final result = <ScheduledWorkoutRow>[];
           for (final row in rows) {

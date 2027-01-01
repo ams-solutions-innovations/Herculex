@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_why_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_insight.dart';
 import 'package:herculex/features/sleep/presentation/sheets/sleep_why_sheet.dart';
@@ -106,14 +107,9 @@ class _InsightTile extends StatelessWidget {
           ),
         ],
         if (hasMore)
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-            ),
+          HxWhyButton(
             onPressed: () =>
                 SleepWhySheet.show(context, SleepWhySheet.insight(insight)),
-            child: const Text('Why?'),
           ),
       ],
     );

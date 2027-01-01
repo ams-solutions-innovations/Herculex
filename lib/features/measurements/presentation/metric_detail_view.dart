@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/app/providers.dart';
@@ -12,6 +11,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
+import 'package:herculex/features/measurements/presentation/measurement_trend_chart.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_context_label.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';
@@ -76,7 +76,7 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
             },
           ),
       ],
-      pinnedBottom: _bottomLogButton(context),
+      dockedBottom: _bottomLogButton(context),
       children: [
         historyAsync.when(
           data: (rows) {
@@ -232,16 +232,12 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
                       color: AppColors.outlineVariant.withValues(alpha: 0.3),
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildChart(
-                        rows,
-                        widget.metric == 'bodyweight'
-                            ? ref.watch(goalTargetProvider).targetKg
-                            : null,
-                      ),
-                    ],
+                  child: MeasurementTrendChart(
+                    rows: rows,
+                    unit: _unit,
+                    targetValue: widget.metric == 'bodyweight'
+                        ? ref.watch(goalTargetProvider).targetKg
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -277,260 +273,65 @@ class _MetricDetailViewState extends ConsumerState<MetricDetailView> {
     );
   }
 
-  Widget _buildChart(List<BodyMeasurementData> rows, [double? targetValue]) {
-    if (rows.isEmpty) return const SizedBox.shrink();
-
-    final spots = <FlSpot>[];
-    for (var i = 0; i < rows.length; i++) {
-      spots.add(FlSpot(i.toDouble(), rows[i].value));
-    }
-
-    var minY = rows.map((e) => e.value).reduce((a, b) => a < b ? a : b);
-    var maxY = rows.map((e) => e.value).reduce((a, b) => a > b ? a : b);
-
-    final hasTarget =
-        targetValue != null &&
-        targetValue > 0 &&
-        !targetValue.isNaN &&
-        !targetValue.isInfinite;
-
-    if (hasTarget) {
-      if (targetValue < minY) minY = targetValue;
-      if (targetValue > maxY) maxY = targetValue;
-    }
-
-    final padding = (maxY - minY) * 0.15;
-    final effectivePadding = padding == 0 ? 1.0 : padding;
-    final chartMinY = (minY - effectivePadding).floorToDouble();
-    final chartMaxY = (maxY + effectivePadding).ceilToDouble();
-
-    return SizedBox(
-      height: 200,
-      child: LineChart(
-        LineChartData(
-          minX: 0,
-          // With one measurement the inferred x-range collapses to a point and
-          // fl_chart's `(x - minX) / (maxX - minX)` goes NaN — a RenderBox
-          // assertion on the user's very first body measurement.
-          maxX: spots.length > 1 ? (spots.length - 1).toDouble() : 1.0,
-          minY: chartMinY,
-          maxY: chartMaxY,
-          extraLinesData: !hasTarget
-              ? null
-              : ExtraLinesData(
-                  horizontalLines: [
-                    HorizontalLine(
-                      y: targetValue,
-                      color: AppColors.primary.withValues(alpha: 0.6),
-                      strokeWidth: 1.5,
-                      dashArray: [6, 4],
-                      label: HorizontalLineLabel(
-                        show: true,
-                        alignment: Alignment.topRight,
-                        padding: const EdgeInsets.only(right: 8, bottom: 2),
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        labelResolver: (_) =>
-                            'Target: ${targetValue.toStringAsFixed(1)} $_unit',
-                      ),
-                    ),
-                  ],
-                ),
-          gridData: FlGridData(
-            show: true,
-            drawVerticalLine: false,
-            horizontalInterval: (chartMaxY - chartMinY) / 4 > 0
-                ? (chartMaxY - chartMinY) / 4
-                : 1,
-            getDrawingHorizontalLine: (value) => FlLine(
-              color: AppColors.outlineVariant.withValues(alpha: 0.2),
-              strokeWidth: 1,
-            ),
-          ),
-          titlesData: FlTitlesData(
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 38,
-                getTitlesWidget: (val, meta) {
-                  return Text(
-                    val.toStringAsFixed(0),
-                    style: TextStyle(color: AppColors.secondary, fontSize: 10),
-                  );
-                },
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 24,
-                interval: (rows.length / 4).ceilToDouble().clamp(1.0, 10.0),
-                getTitlesWidget: (val, meta) {
-                  final idx = val.toInt();
-                  if (idx >= 0 && idx < rows.length) {
-                    final date = DateTime.tryParse(rows[idx].dateIso);
-                    if (date != null) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6.0),
-                        child: Text(
-                          DateFormat('d MMM').format(date),
-                          style: TextStyle(
-                            color: AppColors.secondary,
-                            fontSize: 10,
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-            rightTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            topTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-          ),
-          borderData: FlBorderData(show: false),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              getTooltipItems: (touchedSpots) {
-                return touchedSpots.map((spot) {
-                  final idx = spot.spotIndex;
-                  final dateStr = idx < rows.length ? rows[idx].dateIso : '';
-                  final date = DateTime.tryParse(dateStr);
-                  final formattedDate = date != null
-                      ? DateFormat('d MMM yyyy').format(date)
-                      : dateStr;
-                  return LineTooltipItem(
-                    '${spot.y.toStringAsFixed(1)} $_unit\n',
-                    const TextStyle(
-                      // fixed-colour: chart tooltip on its own dark bubble
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: formattedDate,
-                        style: const TextStyle(
-                          // fixed-colour: chart tooltip on its own dark bubble
-                          color: Colors.white70,
-                          fontWeight: FontWeight.normal,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList();
-              },
-            ),
-          ),
-          lineBarsData: [
-            LineChartBarData(
-              spots: spots,
-              isCurved: rows.length > 1,
-              color: AppColors.primary,
-              barWidth: 3.5,
-              isStrokeCapRound: true,
-              dotData: FlDotData(
-                show: rows.length < 15,
-                getDotPainter: (spot, percent, barData, index) =>
-                    FlDotCirclePainter(
-                      radius: 4,
-                      color: AppColors.primary,
-                      strokeWidth: 2,
-                      strokeColor: Theme.of(context).scaffoldBackgroundColor,
-                    ),
-              ),
-              belowBarData: BarAreaData(
-                show: true,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.primary.withValues(alpha: 0.3),
-                    AppColors.primary.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _bottomLogButton(BuildContext context) {
     final isBodyFat = widget.metric == 'body_fat';
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: isBodyFat
-            ? Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 50,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Haptics.selection();
-                          BodyFatAiDialog.show(context);
-                        },
-                        icon: const Icon(Icons.auto_awesome, size: 18),
-                        label: const Text('AI Estimate'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: BorderSide(
-                            color: AppColors.primary.withValues(alpha: 0.5),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
+    return isBodyFat
+        ? Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Haptics.selection();
+                      BodyFatAiDialog.show(context);
+                    },
+                    icon: const Icon(Icons.auto_awesome, size: 18),
+                    label: const Text('AI Estimate'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: BorderSide(
+                        color: AppColors.primary.withValues(alpha: 0.5),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 50,
-                      child: FilledButton.icon(
-                        onPressed: () => _logEntry(context),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Manual Entry'),
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ),
-                  ),
-                ],
-              )
-            : SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton.icon(
-                  onPressed: () => _logEntry(context),
-                  icon: const Icon(Icons.add),
-                  label: Text('Log $_label'),
-                  style: FilledButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
               ),
-      ),
-    );
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: () => _logEntry(context),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Manual Entry'),
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: FilledButton.icon(
+              onPressed: () => _logEntry(context),
+              icon: const Icon(Icons.add),
+              label: Text('Log $_label'),
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          );
   }
 
   Future<void> _logEntry(BuildContext context) async {

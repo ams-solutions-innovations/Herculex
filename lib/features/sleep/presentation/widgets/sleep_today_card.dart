@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
+import 'package:herculex/design_system/components/hx_why_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/sleep_verdict.dart';
 import 'package:herculex/features/sleep/presentation/widgets/sleep_section_title.dart';
@@ -58,10 +59,7 @@ class SleepTodayCard extends StatelessWidget {
           Wrap(
             spacing: 4,
             children: [
-              TextButton(
-                onPressed: onWhy,
-                child: const Text('Why? See what we saw'),
-              ),
+              HxWhyButton(onPressed: onWhy, label: 'Why? See what we saw'),
               if (onTraining != null)
                 TextButton(
                   onPressed: onTraining,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_reveal.dart';
+import 'package:herculex/design_system/components/hx_why_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/domain/intelligence/sleep_debt.dart';
 import 'package:herculex/features/sleep/domain/sleep_duration_format.dart';
@@ -150,12 +151,7 @@ class SleepDebtCard extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
             ),
           ],
-          if (onWhy != null)
-            TextButton(
-              style: _compact,
-              onPressed: onWhy,
-              child: const Text('Why?'),
-            ),
+          if (onWhy != null) HxWhyButton(onPressed: onWhy),
         ],
       ),
     );

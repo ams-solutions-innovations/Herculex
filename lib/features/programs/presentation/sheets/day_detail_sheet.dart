@@ -396,16 +396,23 @@ class _SessionCard extends ConsumerWidget {
         ? ref.read(calendarServiceProvider)
         : null;
     final calendarId = ref.read(selectedCalendarIdProvider);
-    final ids = [row.id];
-    final later = await repo.laterOwnWorkouts(row.id);
-    if (later.isNotEmpty) {
+    final follows = await repo.hasFollowingOwnOccurrence(row.schedule);
+    final later = follows ? const [] : await repo.laterOwnWorkouts(row.id);
+    var ids = [row.id];
+    var endSeries = false;
+    if (follows || later.isNotEmpty) {
       if (!context.mounted) return;
-      final all = await askDeleteLaterToo(context, later.length);
+      final all = await askDeleteLaterToo(
+        context,
+        follows ? null : later.length,
+      );
       if (all == null) return;
-      if (all) ids.addAll(later.map((other) => other.id));
+      endSeries = all && follows;
+      if (all && !follows) ids.addAll(later.map((other) => other.id));
     }
+    if (endSeries) ids = await repo.endOwnWorkoutSeries(row.schedule);
     for (final id in ids) {
-      await repo.deleteScheduledWorkout(id);
+      if (!endSeries) await repo.deleteScheduledWorkout(id);
       unawaited(
         calendar?.deleteWorkoutFromCalendar(id, targetCalendarId: calendarId),
       );

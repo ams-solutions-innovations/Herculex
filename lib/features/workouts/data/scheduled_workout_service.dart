@@ -175,6 +175,7 @@ class ScheduledWorkoutService {
   Future<TodaysScheduledWorkout?> _nextWorkoutWithoutRepair(
     DateTime day,
   ) async {
+    await _programs.ensureOwnWorkouts(day, day, includeNext: true);
     final dayIso = _dateIso(day);
 
     // 1. Check workouts for today.
@@ -286,6 +287,7 @@ class ScheduledWorkoutService {
   );
 
   Future<List<TodaysScheduledWorkout>> _workoutsForDay(DateTime day) async {
+    await _programs.ensureOwnWorkouts(day, day);
     final schedules =
         await (_db.select(_db.scheduledWorkouts)
               ..where(

@@ -10,6 +10,18 @@ class CoachDay {
   final CoachItem? subject;
   final List<CoachItem> calls;
 
+  /// Home can act on its subject when a call for the same domain is open.
+  CoachItem? get homeFocus {
+    final lead = subject;
+    if (lead != null && lead.action != null && !lead.done) return lead;
+    return calls.where((item) {
+          return item.action != null &&
+              !item.done &&
+              (lead == null || item.domain == lead.domain);
+        }).firstOrNull ??
+        lead;
+  }
+
   /// Every item the user is shown, for the cooldown log.
   List<CoachItem> get shown => [?subject, ...calls];
 

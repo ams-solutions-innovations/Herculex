@@ -24,10 +24,10 @@ import 'package:herculex/features/programs/presentation/views/program_marketplac
 import 'package:herculex/features/programs/presentation/widgets/month_calendar.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
 import 'package:herculex/features/programs/presentation/widgets/week_board.dart';
+import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/workout_icon_picker_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/workout_icon_badge.dart';
-import 'package:herculex/features/workouts/application/calendar_providers.dart';
 import 'package:intl/intl.dart';
 
 class TrainingBlocksView extends ConsumerWidget {
@@ -52,24 +52,40 @@ class TrainingBlocksView extends ConsumerWidget {
             if (program == null) {
               return _NoBlockState(
                 week: [
-                  _PeriodNavigator(
-                    program: null,
-                    mode: BlocksViewMode.week,
-                    date: selected,
-                  ),
+                  _ViewModeBar(mode: mode),
                   const SizedBox(height: 14),
-                  WeekBoard(
-                    anchor: selected,
-                    programId: null,
-                    onOpenDay: (date) => _openDay(context, ref, date, null),
-                    onOpenSession: (row) => _openDay(
-                      context,
-                      ref,
-                      row.date,
-                      null,
-                      initialScheduleId: row.id,
+                  _PeriodNavigator(program: null, mode: mode, date: selected),
+                  const SizedBox(height: 14),
+                  if (mode == BlocksViewMode.month)
+                    MonthCalendar(
+                      anchor: selected,
+                      programId: null,
+                      selected: selected,
+                      onSelect: (date, {scheduleId}) {
+                        ref.read(selectedBlockDateProvider.notifier).state =
+                            date;
+                        _openDay(
+                          context,
+                          ref,
+                          date,
+                          null,
+                          initialScheduleId: scheduleId,
+                        );
+                      },
+                    )
+                  else
+                    WeekBoard(
+                      anchor: selected,
+                      programId: null,
+                      onOpenDay: (date) => _openDay(context, ref, date, null),
+                      onOpenSession: (row) => _openDay(
+                        context,
+                        ref,
+                        row.date,
+                        null,
+                        initialScheduleId: row.id,
+                      ),
                     ),
-                  ),
                 ],
               );
             }
@@ -847,7 +863,7 @@ class _NoBlockState extends ConsumerWidget {
         Text('Or plan your own week', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(
-          'Tap + on a day and pick one of your templates, once or every week.',
+          'Tap a date to schedule a template and choose when it repeats.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: AppColors.secondary,
           ),

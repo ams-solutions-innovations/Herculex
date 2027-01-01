@@ -25,12 +25,17 @@ class HxScreenShell extends StatefulWidget {
     this.slivers,
     this.actions = const [],
     this.pinnedBottom,
+    this.dockedBottom,
     this.showBack = true,
     this.padding = const EdgeInsets.symmetric(horizontal: HxSpace.x5),
     this.maxContentWidth = HxBreakpoints.readingMax,
   }) : assert(
          children != null || slivers != null,
          'Provide either children or slivers',
+       ),
+       assert(
+         pinnedBottom == null || dockedBottom == null,
+         'Provide one bottom action',
        );
 
   final String title;
@@ -50,6 +55,9 @@ class HxScreenShell extends StatefulWidget {
   /// Always-visible call to action anchored above the bottom inset — used by
   /// screens whose primary action must never require scrolling.
   final Widget? pinnedBottom;
+
+  /// Always visible, with its own space below the scrollable content.
+  final Widget? dockedBottom;
 
   final bool showBack;
   final EdgeInsets padding;
@@ -183,6 +191,22 @@ class _HxScreenShellState extends State<HxScreenShell>
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      bottomNavigationBar: widget.dockedBottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              left: false,
+              right: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  widget.padding.left + leftInset,
+                  HxSpace.x2,
+                  widget.padding.right + rightInset,
+                  HxSpace.x4,
+                ),
+                child: widget.dockedBottom,
+              ),
+            ),
       body: Stack(
         children: [
           NotificationListener<ScrollNotification>(
@@ -195,7 +219,7 @@ class _HxScreenShellState extends State<HxScreenShell>
                     left: widget.padding.left + leftInset,
                     right: widget.padding.right + rightInset,
                     bottom:
-                        bottomInset +
+                        (widget.dockedBottom == null ? bottomInset : 0) +
                         HxSpace.x8 +
                         // A pinned action sits on top of the scroll view.
                         // Reserve its full touch area plus breathing room so

@@ -15,23 +15,27 @@ class HomeGreetingCard extends StatelessWidget {
     super.key,
     required this.greeting,
     required this.onAction,
+    this.showGreeting = true,
   });
 
   final HomeGreeting greeting;
   final ValueChanged<HomeGreetingTarget> onAction;
+  final bool showGreeting;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = HxBlocks.of(
+    final blockInk = HxBlocks.of(
       context.hxLook.design,
       context.hx.brightness,
     ).heroText;
+    final hx = context.hx;
+    final ink = showGreeting ? blockInk : hx.onSurface;
     final big = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
     final chip = greeting.chip;
 
     return HxCard(
-      fill: context.hxBlock(HxBlock.hero),
+      fill: showGreeting ? context.hxBlock(HxBlock.hero) : context.hxCardFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -53,8 +57,8 @@ class HomeGreetingCard extends StatelessWidget {
                   child: HxLivingDoodle(
                     greeting.doodle,
                     key: const ValueKey('home-greeting-drawing'),
-                    size: big ? 72 : 96,
-                    onBrightFill: true,
+                    size: !showGreeting || big ? 72 : 96,
+                    onBrightFill: showGreeting,
                   ),
                 ),
                 const SizedBox(width: HxSpace.x4),
@@ -68,31 +72,37 @@ class HomeGreetingCard extends StatelessWidget {
                   ),
                   child: Semantics(
                     container: true,
-                    label: '${greeting.headline} ${greeting.sentence}',
+                    label: showGreeting
+                        ? '${greeting.headline} ${greeting.sentence}'
+                        : greeting.sentence,
                     child: ExcludeSemantics(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            greeting.kicker,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: ink,
-                              letterSpacing: 0.8,
+                          if (showGreeting) ...[
+                            Text(
+                              greeting.kicker,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: ink,
+                                letterSpacing: 0.8,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: HxSpace.x1),
-                          Text(
-                            greeting.headline,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: ink,
+                            const SizedBox(height: HxSpace.x1),
+                            Text(
+                              greeting.headline,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: ink,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: HxSpace.x1),
+                            const SizedBox(height: HxSpace.x1),
+                          ],
                           Text(
                             greeting.sentence,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: ink,
-                            ),
+                            style:
+                                (showGreeting
+                                        ? theme.textTheme.bodyMedium
+                                        : theme.textTheme.titleMedium)
+                                    ?.copyWith(color: ink),
                           ),
                         ],
                       ),
@@ -126,9 +136,9 @@ class HomeGreetingCard extends StatelessWidget {
                 ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: ink,
+                  backgroundColor: showGreeting ? ink : hx.primary,
                   // fixed-colour: white on the dark hero button
-                  foregroundColor: Colors.white,
+                  foregroundColor: showGreeting ? Colors.white : hx.onPrimary,
                   minimumSize: const Size(0, 44),
                 ),
                 onPressed: () => onAction(greeting.target),

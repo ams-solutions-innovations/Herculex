@@ -391,6 +391,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
               pagePosition: _pagePosition,
               onTap: _onNavTap,
               quickAddOpen: _quickAddOpen,
+              quietQuickAdd:
+                  index == MainTab.home.index && context.hxLook.frostedCards,
               onQuickAddTap: _toggleQuickAdd,
             ),
           ),

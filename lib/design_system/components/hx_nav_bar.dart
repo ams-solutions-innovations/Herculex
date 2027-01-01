@@ -28,6 +28,7 @@ class HxNavBar extends StatefulWidget {
     required this.currentIndex,
     required this.onTap,
     required this.quickAddOpen,
+    this.quietQuickAdd = false,
     required this.onQuickAddTap,
     this.pagePosition,
   });
@@ -67,6 +68,7 @@ class HxNavBar extends StatefulWidget {
   /// its tab to the top on a second tap.
   final ValueChanged<int> onTap;
   final bool quickAddOpen;
+  final bool quietQuickAdd;
   final VoidCallback onQuickAddTap;
 
   /// The page view's fractional position, in destinations. When given, the
@@ -280,6 +282,7 @@ class _HxNavBarState extends State<HxNavBar> with TickerProviderStateMixin {
               open: widget.quickAddOpen,
               onTap: widget.onQuickAddTap,
               size: height,
+              quiet: widget.quietQuickAdd,
             ),
           ],
         ),

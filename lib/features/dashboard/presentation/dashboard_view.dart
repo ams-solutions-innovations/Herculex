@@ -12,6 +12,7 @@ import 'package:herculex/design_system/components/components.dart';
 import 'package:herculex/design_system/theme/colors.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
+import 'package:herculex/features/analytics/presentation/widgets/insights_entry_card.dart';
 import 'package:herculex/features/auth/presentation/widgets/ghost_mode_guard.dart';
 import 'package:herculex/features/coach/presentation/widgets/coach_line_card.dart';
 import 'package:herculex/features/dashboard/application/dashboard_drag_session.dart';
@@ -240,7 +241,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       children: [
                         Expanded(
                           child: calmHome
-                              ? const SizedBox.shrink()
+                              ? Text(
+                                  ref.watch(homeGreetingProvider).headline,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: context.hx.onSurface,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                )
                               : Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -296,7 +305,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       ),
                     const WeeklyReportReadyCard(),
                     if (!editMode) const TrainingCoachingPanel(),
-                    if (!editMode) const CoachLineCard(),
+                    if (!editMode)
+                      if (calmHome)
+                        const InsightsEntryCard()
+                      else
+                        const CoachLineCard(),
                     // Config-driven widget grid (§18): each slot is a renderer or a
                     // stack, two columns, resizable between half and full width.
                     StaggeredGrid.count(

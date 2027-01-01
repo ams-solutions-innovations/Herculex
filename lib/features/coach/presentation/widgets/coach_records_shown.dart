@@ -13,10 +13,12 @@ class CoachRecordsShown extends ConsumerStatefulWidget {
     super.key,
     required this.child,
     this.includeCalls = false,
+    this.homeFocus = false,
   });
 
   final Widget child;
   final bool includeCalls;
+  final bool homeFocus;
 
   @override
   ConsumerState<CoachRecordsShown> createState() => _CoachRecordsShownState();
@@ -33,7 +35,9 @@ class _CoachRecordsShownState extends ConsumerState<CoachRecordsShown> {
   }
 
   Future<void> _record(CoachDay day) async {
-    final items = widget.includeCalls ? day.shown : [?day.subject];
+    final items = widget.includeCalls
+        ? day.shown
+        : [?(widget.homeFocus ? day.homeFocus : day.subject)];
     try {
       await ref.read(coachShownRecorderProvider)(items);
     } on Exception catch (e) {

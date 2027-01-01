@@ -5,14 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/core/utils/clock.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/design_system/theme/app_theme.dart';
+import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/domain/schedule_status.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/programs/domain/split_template.dart';
+import 'package:herculex/features/programs/domain/workout_recurrence.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/workouts/data/scheduled_workout_service.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/data/workouts_repository.dart';
+import 'package:herculex/features/workouts/presentation/views/workouts_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_clock.dart';
@@ -164,8 +168,82 @@ void main() {
     ]);
   });
 
+  test(
+    'weekly intervals apply to all selected days with a shared time',
+    () async {
+      await repo.scheduleOwnWorkout(
+        templateId: await template('Bells'),
+        date: _today,
+        startTimeMinutes: 1080,
+        repeat: const WorkoutRecurrence(
+          unit: WorkoutRepeatUnit.week,
+          interval: 2,
+          weekdays: {DateTime.monday, DateTime.friday},
+          count: 4,
+        ),
+      );
+      final rows = await own();
+      expect(rows.map((row) => row.dateIso), [
+        '2026-06-01',
+        '2026-06-05',
+        '2026-06-15',
+        '2026-06-19',
+      ]);
+      expect(rows.map((row) => row.startTimeMinutes), everyElement(1080));
+    },
+  );
+
+  test('an open series fills later calendars once and can be ended', () async {
+    await repo.scheduleOwnWorkout(
+      templateId: await template('Bells'),
+      date: _today,
+      repeat: const WorkoutRecurrence(unit: WorkoutRepeatUnit.week),
+    );
+    final first = (await own()).first;
+    await repo.deleteScheduledWorkout(first.id);
+    const farDate = '2027-01-04';
+    Future<List<ScheduledWorkoutRow>> load([String date = farDate]) =>
+        repo.watchScheduleRange(fromIso: date, toIso: date).first;
+    final future = (await load()).single;
+    expect((await load()).single.id, future.id);
+    final pending = db.select(db.pendingSyncOps)
+      ..where((t) => t.entityId.equals(future.schedule.syncUuid!));
+    expect(await pending.get(), isEmpty);
+    await repo.setScheduleStartTime(future.id, 600);
+    expect(await pending.get(), hasLength(1));
+    expect(await load(first.dateIso), isEmpty);
+    expect(await repo.hasFollowingOwnOccurrence(future.schedule), isTrue);
+    expect(
+      await repo.endOwnWorkoutSeries(future.schedule),
+      contains(future.id),
+    );
+    expect(await load(), isEmpty);
+    expect(await load('2027-06-07'), isEmpty);
+  });
+
+  test('monthly dates skip shorter months and include the end date', () {
+    final rule = WorkoutRecurrence(
+      unit: WorkoutRepeatUnit.month,
+      until: DateTime(2027, 5, 31),
+    );
+    expect(rule.dates(DateTime(2027, 1, 31)).map((date) => date.month), [
+      1,
+      3,
+      5,
+    ]);
+    const yearly = WorkoutRecurrence(unit: WorkoutRepeatUnit.year, count: 2);
+    expect(yearly.dates(DateTime(2028, 2, 29)).map((date) => date.year), [
+      2028,
+      2032,
+    ]);
+  });
+
   group('screen', () {
-    Future<void> pump(WidgetTester tester, {DateTime? now}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      DateTime? now,
+      bool fromWorkouts = false,
+    }) async {
       tester.view.physicalSize = const Size(420, 2600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -178,7 +256,16 @@ void main() {
               now == null ? clock : FakeClock(now),
             ),
           ],
-          child: const MaterialApp(home: TrainingBlocksView()),
+          child: MaterialApp(
+            theme: AppTheme.buildTheme(
+              Brightness.light,
+              AppColorTheme.classicBlue,
+              HxDesign.ink,
+            ),
+            home: fromWorkouts
+                ? const Scaffold(body: WorkoutsView())
+                : const TrainingBlocksView(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -201,13 +288,56 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bells'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Only this Monday'));
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect((await own()).single.dateIso, '2026-06-01');
       expect(find.text('You put this here'), findsOneWidget);
       await unmount(tester);
     });
+
+    testWidgets(
+      'Ink Workouts opens a custom schedule and shows it in the calendar',
+      (tester) async {
+        await template('Bells');
+        await pump(tester, fromWorkouts: true);
+        await tester.tap(find.text('Schedule workout'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Bells'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Start time'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Repeat'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Custom…'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Wed'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ends'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('After a number of workouts'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+
+        final rows = await own();
+        expect(rows.map((row) => row.dateIso), [
+          '2026-06-01',
+          '2026-06-03',
+          '2026-06-08',
+          '2026-06-10',
+        ]);
+        expect(rows.map((row) => row.startTimeMinutes), everyElement(18 * 60));
+        await tester.tap(find.text('Month'));
+        await tester.pumpAndSettle();
+        expect(find.text('June 2026'), findsOneWidget);
+        await unmount(tester);
+      },
+    );
 
     for (final withBlock in [false, true]) {
       testWidgets(
@@ -225,7 +355,17 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Bells'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Every Monday for 4 weeks'));
+          await tester.tap(find.text('Repeat'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Every week'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Ends'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('After a number of workouts'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Done'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Save'));
           await tester.pumpAndSettle();
 
           expect(find.text('You put this here'), findsOneWidget);

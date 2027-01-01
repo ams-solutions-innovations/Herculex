@@ -15,11 +15,13 @@ class HxQuickAddButton extends StatelessWidget {
     required this.open,
     required this.onTap,
     this.size = 60,
+    this.quiet = false,
   });
 
   final bool open;
   final VoidCallback onTap;
   final double size;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +47,16 @@ class HxQuickAddButton extends StatelessWidget {
             shape: BoxShape.circle,
             padding: EdgeInsets.zero,
             // Simplified designs fill the circle; glass tints it.
-            fill: glass
+            fill: quiet
+                ? hx.surfaceContainer
+                : glass
                 ? hx.quickAdd.withValues(alpha: open ? 0.32 : 0.22)
                 : hx.quickAdd,
-            borderColor: glass ? hx.quickAdd.withValues(alpha: 0.55) : null,
+            borderColor: quiet
+                ? hx.outline
+                : glass
+                ? hx.quickAdd.withValues(alpha: 0.55)
+                : null,
             child: Center(
               child: AnimatedRotation(
                 duration: HxMotion.base,
@@ -57,7 +65,9 @@ class HxQuickAddButton extends StatelessWidget {
                 // 28 at the bottom bar's 60 px, scaled for the rail's.
                 child: Icon(
                   Icons.add_rounded,
-                  color: glass
+                  color: quiet
+                      ? hx.onSurface
+                      : glass
                       ? hx.quickAdd
                       // Paper on an ink circle; dark ink on an orange one,
                       // day and night.

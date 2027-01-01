@@ -4,6 +4,7 @@ import 'package:herculex/core/utils/clock_text.dart';
 import 'package:herculex/design_system/components/glass_container.dart';
 import 'package:herculex/design_system/components/hx_doodle.dart';
 import 'package:herculex/design_system/components/hx_tint.dart';
+import 'package:herculex/design_system/components/hx_why_button.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/sleep/application/sleep_page_providers.dart';
 import 'package:herculex/features/sleep/domain/night_picture.dart';
@@ -286,8 +287,7 @@ class _SleepSummaryCardState extends ConsumerState<SleepSummaryCard>
             ),
           ),
         ),
-        if (widget.onWhy != null)
-          TextButton(onPressed: widget.onWhy, child: const Text('Why?')),
+        if (widget.onWhy != null) HxWhyButton(onPressed: widget.onWhy),
       ],
     );
     // Glass pages leave the ring on the background; a tile holds it.

@@ -47,8 +47,9 @@ class InsightsView extends ConsumerWidget {
         children: [
           Text(
             DateFormat('EEEE d MMMM').format(today),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: context.hx.secondary,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: context.hx.onSurface,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: HxSpace.x3),

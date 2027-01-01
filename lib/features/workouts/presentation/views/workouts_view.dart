@@ -17,6 +17,7 @@ import 'package:herculex/features/analytics/application/analytics_providers.dart
 import 'package:herculex/features/gyms/presentation/gym_picker_sheet.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/day_detail_sheet.dart';
+import 'package:herculex/features/programs/presentation/sheets/own_workout_sheets.dart';
 import 'package:herculex/features/programs/presentation/views/training_blocks_view.dart';
 import 'package:herculex/features/programs/presentation/widgets/upcoming_workouts_panel.dart';
 import 'package:herculex/features/shell/main_scaffold.dart';
@@ -122,8 +123,24 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
                             onTap: () => _startEmptyWorkout(context, ref),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 8),
                       ],
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final date = await addOwnWorkoutTo(
+                            context,
+                            ref,
+                            ref.read(clockProvider).now(),
+                          );
+                          if (date == null || !mounted) return;
+                          ref.read(selectedBlockDateProvider.notifier).state =
+                              date;
+                          setState(() => _segment = _segments.length - 1);
+                        },
+                        icon: const Icon(Icons.event_available_outlined),
+                        label: const Text('Schedule workout'),
+                      ),
+                      const SizedBox(height: 18),
                     ],
                   ),
                 ),
@@ -136,7 +153,7 @@ class _WorkoutsLandingState extends ConsumerState<_WorkoutsLanding> {
               labels: _segments,
               index: _segment,
               onChanged: (i) => setState(() => _segment = i),
-              backgroundColor: theme.scaffoldBackgroundColor,
+              backgroundColor: context.hx.gradientTop,
               height: _pinnedTabsHeight(context, theme),
             ),
           ),

@@ -6,10 +6,11 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/presentation/sheets/template_picker_sheet.dart';
+import 'package:herculex/features/programs/presentation/sheets/workout_schedule_sheet.dart';
 import 'package:intl/intl.dart';
 
 /// Asks which template goes on [date] and how often, then puts it there.
-Future<void> addOwnWorkoutTo(
+Future<DateTime?> addOwnWorkoutTo(
   BuildContext context,
   WidgetRef ref,
   DateTime date,
@@ -19,48 +20,56 @@ Future<void> addOwnWorkoutTo(
     context,
     subtitle: 'For ${DateFormat('EEEE, MMMM d').format(date)}',
   );
-  if (template == null || !context.mounted) return;
-  final weekday = DateFormat('EEEE').format(date);
-  final weeks = await _choose<int>(
+  if (template == null || !context.mounted) return null;
+  final selection = await WorkoutScheduleSheet.show(
     context,
-    title: template.name,
-    subtitle: 'How often?',
-    options: [
-      (1, Icons.looks_one_outlined, 'Only this $weekday'),
-      for (final n in const [4, 8, 12])
-        (n, Icons.event_repeat_rounded, 'Every $weekday for $n weeks'),
-    ],
+    templateName: template.name,
+    date: date,
   );
-  if (weeks == null) return;
+  if (selection == null) return null;
   try {
-    await repository.addOwnWorkout(
+    final first = await repository.scheduleOwnWorkout(
       templateId: template.id,
-      date: date,
-      weeks: weeks,
+      date: selection.date,
+      startTimeMinutes: selection.minutes,
+      repeat: selection.repeat,
     );
+    if (context.mounted) {
+      AppNotice.show(
+        context,
+        'Workout scheduled for ${DateFormat.yMMMEd().format(first)}.',
+      );
+    }
+    return first;
   } on Exception {
-    if (!context.mounted) return;
-    AppNotice.show(
-      context,
-      'That workout could not be added. Try again.',
-      kind: AppNoticeKind.error,
-    );
+    if (context.mounted) {
+      AppNotice.show(
+        context,
+        'That workout could not be added. Try again.',
+        kind: AppNoticeKind.error,
+      );
+    }
+    return null;
   }
 }
 
 /// Whether deleting a workout that repeats takes the later ones with it. Null
 /// when the member backs out.
-Future<bool?> askDeleteLaterToo(BuildContext context, int later) =>
+Future<bool?> askDeleteLaterToo(BuildContext context, int? later) =>
     _choose<bool>(
       context,
       title: 'Delete workout',
-      subtitle: 'It also repeats on later weeks',
+      subtitle: 'This workout repeats',
       options: [
         (false, Icons.looks_one_outlined, 'Only this day'),
         (
           true,
           Icons.delete_sweep_outlined,
-          later == 1 ? 'This and the next one' : 'This and the next $later',
+          later == null
+              ? 'This and future workouts'
+              : later == 1
+              ? 'This and the next one'
+              : 'This and the next $later',
         ),
       ],
     );

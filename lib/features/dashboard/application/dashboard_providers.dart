@@ -291,6 +291,7 @@ final _weekScheduledWorkoutsProvider =
       anchorDate,
     ) {
       final db = ref.watch(appDatabaseProvider);
+      final programs = ref.watch(programsRepositoryProvider);
       final monday = anchorDate.weekStart(
         firstWeekday: ref.watch(firstWeekdayProvider),
       );
@@ -318,25 +319,30 @@ final _weekScheduledWorkoutsProvider =
               OrderingTerm.asc(sw.id),
             ]);
 
-      return query.watch().map(
-        (rows) => [
-          for (final row in rows)
-            if (_isLiveSchedule(row.readTable(sw), row.readTableOrNull(pd)))
-              () {
-                final scheduledRow = ScheduledWorkoutRow(
-                  schedule: row.readTable(sw),
-                  day: row.readTableOrNull(pd),
-                  week: null,
-                  program: null,
-                );
-                return CalendarScheduleEntry(
-                  schedule: row.readTable(sw),
-                  title: scheduledRow.title,
-                  icon: scheduledRow.icon,
-                );
-              }(),
-        ],
-      );
+      return db
+          .customSelect('SELECT 1', readsFrom: {sw, pd, pr})
+          .watch()
+          .asyncMap((_) async {
+            await programs.ensureOwnWorkouts(monday, monday.addDays(6));
+            final rows = await query.get();
+            return [
+              for (final row in rows)
+                if (_isLiveSchedule(row.readTable(sw), row.readTableOrNull(pd)))
+                  () {
+                    final scheduledRow = ScheduledWorkoutRow(
+                      schedule: row.readTable(sw),
+                      day: row.readTableOrNull(pd),
+                      week: null,
+                      program: null,
+                    );
+                    return CalendarScheduleEntry(
+                      schedule: row.readTable(sw),
+                      title: scheduledRow.title,
+                      icon: scheduledRow.icon,
+                    );
+                  }(),
+            ];
+          });
     });
 
 /// A schedule still points at something to train: a one-off plan, or a

@@ -8,6 +8,7 @@ import 'package:herculex/design_system/theme/app_theme.dart';
 void main() {
   Widget harness({
     Widget? pinnedBottom,
+    Widget? dockedBottom,
     List<Widget> actions = const [],
     int itemCount = 30,
   }) => MaterialApp(
@@ -15,6 +16,7 @@ void main() {
     home: HxScreenShell(
       title: 'Calorie Trends',
       pinnedBottom: pinnedBottom,
+      dockedBottom: dockedBottom,
       actions: actions,
       children: [
         for (var i = 0; i < itemCount; i++)
@@ -65,6 +67,27 @@ void main() {
     expect(find.byType(HxBackButton), findsOneWidget);
     expect(headerOpacity(tester), 1.0);
     expect(titleOpacity(tester), 1.0);
+  });
+
+  testWidgets('a docked action stays below the scroll viewport', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(
+        dockedBottom: FilledButton(
+          onPressed: () {},
+          child: const Text('Log Bodyweight'),
+        ),
+      ),
+    );
+    final bar = find.widgetWithText(FilledButton, 'Log Bodyweight');
+    final bottom = tester.getTopLeft(bar).dy;
+    expect(
+      tester.getRect(find.byType(CustomScrollView)).bottom,
+      lessThan(bottom),
+    );
+    await scroll(tester, -500);
+    expect(tester.getTopLeft(bar).dy, bottom);
   });
 
   testWidgets('reserves title space for every header action', (tester) async {

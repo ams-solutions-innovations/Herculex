@@ -22,7 +22,7 @@ class HomeTodayTiles extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var j = i; j < i + 2 && j < tiles.length; j++) ...[
-            if (j > i) const SizedBox(width: HxSpace.x4),
+            if (j > i) const SizedBox(width: HxSpace.x3),
             Expanded(
               child: _Tile(tile: tiles[j], onTap: onTap),
             ),
@@ -34,7 +34,7 @@ class HomeTodayTiles extends StatelessWidget {
     return Column(
       children: [
         row(0),
-        if (tiles.length > 2) ...[const SizedBox(height: HxSpace.x4), row(2)],
+        if (tiles.length > 2) ...[const SizedBox(height: HxSpace.x3), row(2)],
       ],
     );
   }
@@ -64,7 +64,7 @@ class _Tile extends StatelessWidget {
           key: origin,
           child: HxCard(
             fill: context.hxBlock(_block),
-            padding: const EdgeInsets.all(HxSpace.x4),
+            padding: const EdgeInsets.all(HxSpace.x3),
             onTap: () {
               // Only a tile that opens a page grows into it; the others
               // switch tabs.
@@ -86,10 +86,10 @@ class _Tile extends StatelessWidget {
                     child: HxDoodle(
                       tile.doodle,
                       key: const ValueKey('home-tile-drawing'),
-                      size: 56,
+                      size: 33,
                     ),
                   ),
-                  const SizedBox(height: HxSpace.x2),
+                  const SizedBox(height: HxSpace.x1),
                 ],
                 Text(
                   tile.label,
@@ -99,7 +99,12 @@ class _Tile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: HxSpace.x1),
-                Text(tile.value, style: theme.textTheme.titleLarge),
+                Text(
+                  tile.value,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 Text(
                   tile.hint,
                   style: theme.textTheme.bodySmall?.copyWith(
