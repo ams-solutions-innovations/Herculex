@@ -23,9 +23,12 @@ import 'package:herculex/features/workout_import/domain/imported_workout.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/circuits_providers.dart';
 import 'package:herculex/features/workouts/application/finish_workout_action.dart';
+import 'package:herculex/features/workouts/application/rest_timer_auto_start.dart';
 import 'package:herculex/features/workouts/application/workout_edit_controller.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/circuit_stats.dart';
+import 'package:herculex/features/workouts/domain/next_exercise.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
@@ -62,6 +65,9 @@ class ActiveWorkoutView extends ConsumerStatefulWidget {
 class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
     with WidgetsBindingObserver {
   final Map<int, FocusNode> _firstSetFocusNodes = {};
+
+  /// Where each exercise card is, so a superset can scroll to its partner.
+  final Map<int, GlobalKey> _cardKeys = {};
 
   /// Keyboard inset seen by the previous [didChangeMetrics] call.
   double _lastBottomInset = 0;
@@ -167,6 +173,13 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
         : widget.session;
     final theme = Theme.of(context);
     final sessionExercises = ref.watch(sessionExercisesProvider(session.id));
+    if (!widget.isEditMode) {
+      ref.listen(justCompletedSetProvider, (_, set) {
+        final rows = sessionExercises.valueOrNull;
+        if (set == null || rows == null) return;
+        _advanceWithinLinkedGroup(rows, set.workoutExerciseId);
+      });
+    }
     final catalog = ref.watch(
       exerciseCatalogProvider(const ExerciseCatalogFilter()),
     );
@@ -279,19 +292,20 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                           placeholderExercise: _placeholderExercise,
                           cardBuilder: (we, exercise, dragHandle) =>
                               ActiveExerciseCard(
+                                key: _cardKeys.putIfAbsent(
+                                  we.id,
+                                  GlobalKey.new,
+                                ),
                                 workoutExercise: we,
                                 exercise: exercise,
                                 sessionExercises: rows,
                                 catalogExercises:
                                     catalog.asData?.value ?? const [],
                                 firstSetFocusNode: _focusNodeFor(we.id),
-                                onCompletedSet:
-                                    (completedWorkoutExerciseId, setIndex) =>
-                                        _advanceWithinLinkedGroup(
-                                          rows,
-                                          completedWorkoutExerciseId,
-                                          setIndex,
-                                        ),
+                                onCompletedSet: (_) => FocusManager
+                                    .instance
+                                    .primaryFocus
+                                    ?.unfocus(),
                                 onRemove: () {
                                   if (buddySender != null) {
                                     buddySender.removeExercise(
@@ -456,28 +470,42 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
     return _firstSetFocusNodes.putIfAbsent(workoutExerciseId, FocusNode.new);
   }
 
-  bool _advanceWithinLinkedGroup(
+  /// After a set of a superset, logged here or on the watch: brings the
+  /// partner that is up next into view.
+  void _advanceWithinLinkedGroup(
     List<WorkoutExerciseData> rows,
     int workoutExerciseId,
-    int setIndex,
   ) {
-    final currentIndex = rows.indexWhere((r) => r.id == workoutExerciseId);
-    if (currentIndex < 0) return false;
-    final currentEx = rows[currentIndex];
-    final group = currentEx.supersetGroup;
-    if (group == null) return false;
+    if (!ref.read(supersetAutoScrollProvider)) return;
+    // Not away from a number being typed.
+    if (ref.read(workoutInputFocusedProvider)) return;
 
-    final groupRows = rows.where((r) => r.supersetGroup == group).toList()
-      ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    if (groupRows.length <= 1) return false;
-    final groupIndex = groupRows.indexWhere((r) => r.id == workoutExerciseId);
-    if (groupIndex < 0) return false;
-
-    // Either the round ended (the group rests — restTimerAutoStartProvider
-    // starts that from the database change) or the user moves straight on to
-    // the next linked exercise. Both want the keyboard out of the way.
-    FocusManager.instance.primaryFocus?.unfocus();
-    return true;
+    final slots = [
+      for (final r in rows)
+        ExerciseSlot(id: r.id, supersetGroup: r.supersetGroup),
+    ];
+    final current = slots.where((s) => s.id == workoutExerciseId).firstOrNull;
+    if (current == null) return;
+    final next = nextInSuperset(slots, current, {
+      for (final r in rows)
+        r.id:
+            ref
+                .read(setsForWorkoutExerciseProvider(r.id))
+                .valueOrNull
+                ?.any((s) => !s.isCompleted) ??
+            false,
+    });
+    if (next == null || slots[next].id == workoutExerciseId) return;
+    final card = _cardKeys[slots[next].id]?.currentContext;
+    if (card == null) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        card,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOutCubic,
+      ),
+    );
   }
 
   ExerciseCatalogData _placeholderExercise(int id) => ExerciseCatalogData(

@@ -78,7 +78,7 @@ struct AskSetsScreen: View {
     private func columns(_ u: HxScale) -> some View {
         let exercises = store.exercises
         let window = WorkoutLogic.blockWindow(count: exercises.count,
-                                              current: WorkoutLogic.currentExercise(exercises), max: 6)
+                                              current: WorkoutLogic.currentExercise(exercises, rotating: store.training.supersetScroll), max: 6)
         return HStack(alignment: .bottom, spacing: u(5)) {
             ForEach(Array(window), id: \.self) { index in
                 let sets = exercises[index]["sets"] as? [WatchJSON] ?? []

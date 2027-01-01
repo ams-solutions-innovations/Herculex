@@ -14,6 +14,7 @@ import 'package:herculex/features/health/application/health_providers.dart';
 import 'package:herculex/features/nutrition/application/nutrition_providers.dart';
 import 'package:herculex/features/nutrition/domain/macro_targets.dart';
 import 'package:herculex/features/programs/application/programs_providers.dart';
+import 'package:herculex/features/programs/data/programs_repository.dart';
 import 'package:herculex/features/programs/domain/scheduled_workout_row.dart';
 import 'package:herculex/features/settings/application/first_weekday_provider.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';

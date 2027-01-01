@@ -362,3 +362,22 @@ class _ExerciseStepper extends StatelessWidget {
     );
   }
 }
+
+/// The soft light behind the set.
+class _Glow extends StatelessWidget {
+  const _Glow();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.hx.primary;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            colors: [color.withValues(alpha: 0.20), color.withValues(alpha: 0)],
+          ),
+        ),
+      ),
+    );
+  }
+}

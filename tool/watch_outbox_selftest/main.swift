@@ -100,4 +100,29 @@ check(WatchWire.snapshots(["ack": "x"]) == nil, "an acknowledgement carries no s
 let tmp = ["hx-a.json", "hx-b.json", "other.json", "hx-c.txt"]
 check(WatchWire.strays(tmp, sending: ["hx-b.json"]) == ["hx-a.json"], "only our own unsent copies: \(WatchWire.strays(tmp, sending: ["hx-b.json"]))")
 
+// 12. Without the phone, only the newest state of a workout waits; its other
+// events and other workouts stay.
+func state(_ id: String, of workout: String) -> WatchJSON {
+    var p = packet("workout", id); p["series"] = workout; return p
+}
+var queue: [WatchJSON] = []
+for (n, p) in [state("a1", of: "a"), packet("workout", "claim"), state("b1", of: "b"), state("a2", of: "a")].enumerated() {
+    let series = p["series"] as? String
+    let step = WatchOutbox.appending(p, to: queue, superseding: series)
+    queue = step.outbox
+    check(step.dropped == (n == 3 ? ["a1"] : []), "dropped at step \(n): \(step.dropped)")
+}
+check(ids(queue) == ["claim", "b1", "a2"], "one state per workout: \(ids(queue))")
+queue = WatchOutbox.appending(packet("workout", "end"), to: queue, superseding: "a").outbox
+check(ids(queue) == ["claim", "b1", "end"], "the end replaces the last state: \(ids(queue))")
+
+// 13. The size check counts what escaping adds, without encoding twice.
+let sample = WatchProtocol.encode(["name": "Curl \"heavy\" \\ ž"])
+let whole = WatchProtocol.encode(["p": sample]).utf8.count - WatchProtocol.encode(["p": ""]).utf8.count
+check(WatchWire.escapedSize(sample) == whole, "escaped size \(WatchWire.escapedSize(sample)) is \(whole)")
+
+// 14. The day is the local calendar day.
+let noon = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 12))!
+check(WatchProtocol.day(noon) == "2027-01-03", "day: \(WatchProtocol.day(noon))")
+
 if failures == 0 { print("watch outbox self-test: all passed") } else { print("\(failures) failure(s)"); exit(1) }

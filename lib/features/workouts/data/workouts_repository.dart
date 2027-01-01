@@ -1565,30 +1565,75 @@ class WorkoutsRepository {
         .firstOrNull;
     if (source == null || target == null || source.id == target.id) return;
 
+    // Linking two supersets makes one of them: every partner comes along.
+    final joined = {?source.supersetGroup, ?target.supersetGroup};
+    final members = rows
+        .where(
+          (r) =>
+              r.id == source.id ||
+              r.id == target.id ||
+              joined.contains(r.supersetGroup),
+        )
+        .toList();
+    if (members.length > maxSupersetMembers) return;
     final maxGroup = rows
         .map((r) => r.supersetGroup ?? 0)
         .fold<int>(0, (a, b) => a > b ? a : b);
     final group = source.supersetGroup ?? target.supersetGroup ?? maxGroup + 1;
 
-    final existingGroupMembers = rows
-        .where((r) => r.supersetGroup == group)
-        .map((r) => r.id)
-        .toSet();
-    final resultingMembers = {...existingGroupMembers, source.id, target.id};
-    if (resultingMembers.length > maxSupersetMembers) return;
+    // Partners stand together, so every screen and the watch list them alike.
+    final memberIds = {for (final m in members) m.id};
+    final first = rows.indexWhere((r) => memberIds.contains(r.id));
+    final order = [
+      ...rows.take(first),
+      ...members,
+      ...rows.skip(first).where((r) => !memberIds.contains(r.id)),
+    ];
 
     await _db.transaction(() async {
       await (_db.update(_db.workoutExercises)
-            ..where((t) => t.id.equals(source.id) | t.id.equals(target.id)))
+            ..where((t) => t.id.isIn(memberIds)))
           .write(WorkoutExercisesCompanion(supersetGroup: Value(group)));
+      for (final (i, row) in order.indexed) {
+        if (row.orderIndex == i) continue;
+        await (_db.update(_db.workoutExercises)
+              ..where((t) => t.id.equals(row.id)))
+            .write(WorkoutExercisesCompanion(orderIndex: Value(i)));
+      }
     });
   }
 
-  Future<void> unlinkWorkoutExercise(int workoutExerciseId) async {
-    await (_db.update(_db.workoutExercises)
-          ..where((t) => t.id.equals(workoutExerciseId)))
-        .write(const WorkoutExercisesCompanion(supersetGroup: Value(null)));
-  }
+  /// Takes an exercise out of its superset. A partner left alone is no
+  /// superset either.
+  Future<void> unlinkWorkoutExercise(int workoutExerciseId) =>
+      _db.transaction(() async {
+        final row = await (_db.select(
+          _db.workoutExercises,
+        )..where((t) => t.id.equals(workoutExerciseId))).getSingleOrNull();
+        final group = row?.supersetGroup;
+        if (row == null || group == null) return;
+        final partners =
+            await (_db.select(_db.workoutExercises)..where(
+                  (t) =>
+                      t.sessionId.equals(row.sessionId) &
+                      t.supersetGroup.equals(group) &
+                      t.id.equals(row.id).not(),
+                ))
+                .get();
+        await (_db.update(_db.workoutExercises)..where(
+              (t) => t.id.isIn([
+                row.id,
+                if (partners.length == 1) partners.single.id,
+              ]),
+            ))
+            .write(const WorkoutExercisesCompanion(supersetGroup: Value(null)));
+      });
+
+  /// The rest after each set of this exercise; 0 is no rest.
+  Future<void> setRestSeconds(int workoutExerciseId, int seconds) =>
+      (_db.update(_db.workoutExercises)
+            ..where((t) => t.id.equals(workoutExerciseId)))
+          .write(WorkoutExercisesCompanion(targetRestSeconds: Value(seconds)));
 
   Future<void> substituteExercise({
     required int workoutExerciseId,

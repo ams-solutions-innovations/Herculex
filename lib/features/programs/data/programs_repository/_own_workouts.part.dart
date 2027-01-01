@@ -45,8 +45,9 @@ extension OwnScheduledWorkouts on ProgramsRepository {
     final row = await (_db.select(
       _db.scheduledWorkouts,
     )..where((t) => t.id.equals(scheduleId))).getSingleOrNull();
-    if (row == null || !row.isOwnWorkout || _workoutSeriesId(row) != null)
+    if (row == null || !row.isOwnWorkout || _workoutSeriesId(row) != null) {
       return const [];
+    }
     final later =
         await (_db.select(_db.scheduledWorkouts)..where(
               (t) =>

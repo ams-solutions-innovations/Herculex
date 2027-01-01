@@ -2,6 +2,24 @@
 // is right again the moment the wrist comes up.
 import SwiftUI
 
+/// Four times a second, and ten in the last seconds, where a circle closes each
+/// second. Once a second with the wrist down. Ticks land on whole seconds.
+private struct RestTicks: TimelineSchedule {
+    let end: Date?
+    func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        let end = end ?? start
+        var last: Date?
+        return AnyIterator {
+            guard let previous = last else { last = start; return start }
+            let left = end.timeIntervalSince(previous)
+            let step = mode == .lowFrequency ? 1 : left > 6 ? 0.25 : 0.1
+            let steps = (left / step - 0.001).rounded(.up) - 1
+            last = max(end.addingTimeInterval(-steps * step), previous.addingTimeInterval(0.01))
+            return last
+        }
+    }
+}
+
 struct RestScreen: View {
     @EnvironmentObject var store: WatchStore
     @Environment(\.dismiss) private var dismiss
@@ -11,10 +29,11 @@ struct RestScreen: View {
     var frozen: (left: Double, total: Double)?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+        let line = line
+        TimelineView(RestTicks(end: store.restEnd)) { context in
             let left = frozen?.left ?? max(0, store.restEnd?.timeIntervalSince(context.date) ?? 0)
             let total = frozen?.total ?? max(store.restTotal, left, 1)
-            face(left: left, total: total)
+            face(left: left, total: total, line: line)
         }
         .task(id: store.restEnd) {
             guard frozen == nil else { return }
@@ -24,16 +43,16 @@ struct RestScreen: View {
         }
     }
 
-    @ViewBuilder private func face(left: Double, total: Double) -> some View {
+    @ViewBuilder private func face(left: Double, total: Double, line: String) -> some View {
         let phase = WorkoutLogic.rest(remaining: left, total: total)
         switch phase {
-        case .ready: counting("Ready?", left: left)
-        case .count(let number): counting("\(number)", left: left)
-        case .tired, .recovering, .almostReady, .done: ring(phase, left: left, total: total)
+        case .ready: counting("Ready?", left: left, line: line)
+        case .count(let number): counting("\(number)", left: left, line: line)
+        case .tired, .recovering, .almostReady, .done: ring(phase, left: left, total: total, line: line)
         }
     }
 
-    private func ring(_ phase: WorkoutLogic.RestPhase, left: Double, total: Double) -> some View {
+    private func ring(_ phase: WorkoutLogic.RestPhase, left: Double, total: Double, line: String) -> some View {
         let elapsed = min(1, max(0, 1 - left / total))
         let colour = HxTheme.rest(elapsed: elapsed)
         let word = phase == .tired ? "Tired" : phase == .recovering ? "Recovering" : "Almost ready"
@@ -76,7 +95,7 @@ struct RestScreen: View {
     }
 
     /// The last five seconds: a full circle each second. Tap to start now.
-    private func counting(_ text: String, left: Double) -> some View {
+    private func counting(_ text: String, left: Double, line: String) -> some View {
         let sweep = 1 - (left - (left.rounded(.up) - 1))
         let number = text.count == 1
         return HxCanvas { u in
@@ -96,16 +115,17 @@ struct RestScreen: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    /// "Set 3: 30 kg × 10", or the name when the next exercise begins.
+    /// "Set 3: 30 kg × 10", or the name when another exercise is next.
     private var line: String {
         guard store.exercises.indices.contains(next.exercise) else { return "" }
         let exercise = store.exercises[next.exercise]
         let sets = exercise["sets"] as? [WatchJSON] ?? []
         guard sets.indices.contains(next.set), sets[next.set]["completed"] as? Bool != true else { return "" }
         let template = WatchProtocol.json(exercise["template"])
-        let values = WorkoutLogic.startingValues(set: sets[next.set], previous: Array(sets.prefix(next.set)), template: template)
+        let values = store.startingValues(at: next)
         let amounts = WorkoutLogic.setLine(values, fields: WorkoutLogic.fields(metric: template["loggingMetric"] as? String))
-        let title = next.set == 0 ? WorkoutLogic.shortName(template["name"] as? String ?? "Exercise") : "Set \(next.set + 1)"
+        let isOther = next.set == 0 || WorkoutLogic.partners(store.exercises, of: next.exercise).count > 1
+        let title = isOther ? WorkoutLogic.shortName(template["name"] as? String ?? "Exercise") : "Set \(next.set + 1)"
         return amounts.isEmpty ? title : "\(title): \(amounts)"
     }
 

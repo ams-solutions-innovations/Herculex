@@ -11,6 +11,8 @@ import 'package:herculex/features/nutrition/application/nutrition_providers.dart
 import 'package:herculex/features/nutrition/data/wear_sync_service.dart';
 import 'package:herculex/features/watch/application/watch_palettes.dart';
 import 'package:herculex/features/watch/domain/watch_layout.dart';
+import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The watch arrangement, kept on this phone like the dashboard's.
@@ -66,18 +68,38 @@ final watchLayoutProvider =
       ),
     );
 
-/// The `layout` message: the arrangement, what the phone wears and every set
-/// of colours to choose from.
-String encodeWatchLayout(WatchLayout layout, {required String phoneColours}) =>
-    jsonEncode({
-      ...layout.toJson(),
-      'phoneColours': phoneColours,
-      'palettes': watchPalettes(),
-      'choices': [
-        for (final choice in watchColourChoices)
-          {'id': choice.id, 'name': choice.name},
-      ],
-    });
+/// The phone's own workout options the watch follows. Only the phone changes
+/// them.
+typedef WatchTraining = ({
+  bool restBetweenSets,
+  bool restBetweenExercises,
+  bool supersetScroll,
+});
+
+/// The `layout` message: the arrangement, the workout options, what the phone
+/// wears and every set of colours to choose from.
+String encodeWatchLayout(
+  WatchLayout layout, {
+  required String phoneColours,
+  WatchTraining training = (
+    restBetweenSets: true,
+    restBetweenExercises: true,
+    supersetScroll: true,
+  ),
+}) => jsonEncode({
+  ...layout.toJson(),
+  'training': {
+    'restBetweenSets': training.restBetweenSets,
+    'restBetweenExercises': training.restBetweenExercises,
+    'supersetScroll': training.supersetScroll,
+  },
+  'phoneColours': phoneColours,
+  'palettes': watchPalettes(),
+  'choices': [
+    for (final choice in watchColourChoices)
+      {'id': choice.id, 'name': choice.name},
+  ],
+});
 
 /// Takes what the member arranged on the watch, then tells the watch it landed.
 final watchLayoutInboxProvider = Provider<void>((ref) {
@@ -109,12 +131,19 @@ Map<String, dynamic>? _decode(Object? text) {
 }
 
 /// Keeps the Apple Watch's copy current: at start, and whenever the
-/// arrangement, the colour theme or the design changes.
+/// arrangement, a workout option, the colour theme or the design changes.
 final watchLayoutSyncProvider = Provider<void>((ref) {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
   ref.watch(watchLayoutInboxProvider);
+  final hasRestTimer = ref.watch(restTimerEnabledProvider);
   final message = encodeWatchLayout(
     ref.watch(watchLayoutProvider),
+    training: (
+      restBetweenSets: hasRestTimer && ref.watch(restBetweenSetsProvider),
+      restBetweenExercises:
+          hasRestTimer && ref.watch(restBetweenExercisesProvider),
+      supersetScroll: ref.watch(supersetAutoScrollProvider),
+    ),
     phoneColours: watchPhoneColours(
       ref.watch(appColorThemeProvider),
       ref.watch(appDesignProvider),

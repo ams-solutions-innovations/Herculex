@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/app_theme.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/measurements/presentation/measurement_trend_chart.dart';
+import 'package:herculex/features/measurements/presentation/widgets/measurement_trend_chart.dart';
 import 'package:intl/intl.dart';
 
 void main() {

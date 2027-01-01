@@ -40,9 +40,22 @@ struct HomeTileStyle {
     }
 }
 
+/// On its own, so a new reading redraws this line and not all of Home.
+private struct HomeHeart: View {
+    let u: HxScale
+    @ObservedObject private var health = WorkoutHealth.shared
+    var body: some View {
+        if health.isLive && health.heartRate > 0 {
+            HStack(spacing: u(5)) {
+                Image(systemName: "heart.fill").font(.system(size: u(19)))
+                Text("\(Int(health.heartRate))")
+            }
+        }
+    }
+}
+
 private struct HomeFront: View {
     @EnvironmentObject var store: WatchStore
-    @ObservedObject private var health = WorkoutHealth.shared
     let tiles: [HomeTile]
     let open: (String) -> Void
 
@@ -155,12 +168,7 @@ private struct HomeFront: View {
             let started = WatchProtocol.number(store.payload["startedAtEpochMs"]) / 1000
             VStack(alignment: .leading, spacing: 0) {
                 Text(HomeLogic.clock(Int(context.date.timeIntervalSince1970 - started)))
-                if store.layout.switches.heart && health.isLive && health.heartRate > 0 {
-                    HStack(spacing: u(5)) {
-                        Image(systemName: "heart.fill").font(.system(size: u(19)))
-                        Text("\(Int(health.heartRate))")
-                    }
-                }
+                if store.layout.switches.heart { HomeHeart(u: u) }
             }
             .font(u.text(24)).monospacedDigit().lineLimit(1)
         }

@@ -1434,6 +1434,19 @@ class WearWorkoutSyncService {
             );
           }
 
+          // A workout started on the watch brings its routine's supersets.
+          final supersetGroup =
+              (exData['supersetGroup'] ?? template['supersetGroup']) as num?;
+          if (existingExercise == null && supersetGroup != null) {
+            await (_db.update(
+              _db.workoutExercises,
+            )..where((t) => t.id.equals(workoutExerciseId))).write(
+              WorkoutExercisesCompanion(
+                supersetGroup: Value(supersetGroup.toInt()),
+              ),
+            );
+          }
+
           final restSeconds = (exData['restSeconds'] as num?)?.toInt();
           if (restSeconds != null) {
             await (_db.update(
@@ -1976,7 +1989,10 @@ class WearWorkoutSyncService {
           : 'Active Workout';
 
       if (exercises.isNotEmpty) {
-        final idx = currentExerciseIndexFor(setsPerExercise);
+        final idx = currentExerciseIndexFor(
+          setsPerExercise,
+          supersetGroups: [for (final e in exercises) e.supersetGroup],
+        );
         final openSet = setsPerExercise[idx].indexWhere((s) => !s.isCompleted);
         _lastCurrentExerciseIndex = idx;
         _lastCurrentSetIndex = openSet >= 0 ? openSet : 0;

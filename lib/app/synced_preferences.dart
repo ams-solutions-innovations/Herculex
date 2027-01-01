@@ -51,6 +51,8 @@ abstract final class SyncedPreferenceKeys {
     ClockFormatNotifier.prefsKey,
     rpeEnabledPrefsKey,
     supersetAutoScrollPrefsKey,
+    restBetweenSetsPrefsKey,
+    restBetweenExercisesPrefsKey,
     livePrAlertPrefsKey,
     FirstWeekdayNotifier.prefsKey,
   };
@@ -98,6 +100,8 @@ final List<ProviderOrFamily> _preferenceReaders = [
   clockFormatProvider,
   rpeEnabledProvider,
   supersetAutoScrollProvider,
+  restBetweenSetsProvider,
+  restBetweenExercisesProvider,
   livePrAlertProvider,
   firstWeekdayProvider,
 ];

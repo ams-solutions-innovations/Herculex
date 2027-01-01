@@ -9,6 +9,12 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     #else
     let disk = WatchDiskStore(name: "watch-transport")
     #endif
+    #if os(iOS)
+    private static let seenLimit = 2048
+    #else
+    // The watch writes this list with every change, so it stays short.
+    private static let seenLimit = 400
+    #endif
     // Snapshot kinds: only the newest one is worth sending.
     static let snapshotKinds: Set<String> = ["catalog", "workouts", "macros", "cns", "fasting", "quickadd", "session", "layout"]
     var onPacket: ((WatchJSON, @escaping (Bool) -> Void) -> Void)?
@@ -51,14 +57,18 @@ final class WatchTransport: NSObject, WCSessionDelegate {
     }
     // Enqueue on disk before attempting delivery. The receiver acknowledges
     // only after its business transaction (not WC delivery) has committed.
+    /// `series`: a later packet may take this one's place by `superseding` it.
     @discardableResult func enqueue(kind: String, payload: WatchJSON, id: String = UUID().uuidString,
                                    asFile: Bool = false, replacing: Bool = false,
+                                   series: String? = nil, superseding: String? = nil,
                                    persist: ((inout WatchJSON) -> Void)? = nil) -> Bool {
-        let packet: WatchJSON = ["id": id, "kind": kind, "payload": payload, "file": asFile]
+        var packet: WatchJSON = ["id": id, "kind": kind, "payload": payload, "file": asFile]
+        if let series = series { packet["series"] = series }
         var dropped: [String] = []
         let saved = disk.update { state in
             persist?(&state)
-            let result = WatchOutbox.appending(packet, to: state["outbox"] as? [WatchJSON] ?? [], replacing: replacing)
+            let result = WatchOutbox.appending(packet, to: state["outbox"] as? [WatchJSON] ?? [], replacing: replacing,
+                                               superseding: superseding)
             dropped = result.dropped
             state["outbox"] = result.outbox
         }
@@ -105,10 +115,11 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         let id = packet["id"] as? String
         // WC dictionaries accept property-list values, which exclude JSON null.
         // Keep opaque business payloads in JSON across every transport path.
-        let wire: WatchJSON = ["id": id ?? "", "kind": packet["kind"] as? String ?? "",
-                               "payload_json": WatchProtocol.encode(WatchProtocol.json(packet["payload"]))]
+        let payload = WatchProtocol.encode(WatchProtocol.json(packet["payload"]))
+        let wire: WatchJSON = ["id": id ?? "", "kind": packet["kind"] as? String ?? "", "payload_json": payload]
+        let fits = WatchWire.escapedSize(payload) <= 47_800
         if !session.outstandingUserInfoTransfers.contains(where: { $0.userInfo["id"] as? String == id }) {
-            if packet["file"] as? Bool == true || WatchProtocol.encode(wire).utf8.count > 48_000 {
+            if packet["file"] as? Bool == true || !fits {
                 if session.outstandingFileTransfers.contains(where: { $0.file.metadata?["packetId"] as? String == id }) { return }
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("hx-" + (id ?? UUID().uuidString) + ".json")
                 if (try? Data(WatchProtocol.encode(packet).utf8).write(to: url, options: .atomic)) != nil {
@@ -121,7 +132,7 @@ final class WatchTransport: NSObject, WCSessionDelegate {
         // messages have a parallel fast path.
         let kind = packet["kind"] as? String ?? ""
         if ["workout", "end", "achievement", "requestSync"].contains(kind),
-           session.isReachable && WatchProtocol.encode(wire).utf8.count <= 48_000 {
+           session.isReachable && fits {
             session.sendMessage(wire, replyHandler: nil, errorHandler: { _ in })
         }
     }
@@ -205,7 +216,7 @@ final class WatchTransport: NSObject, WCSessionDelegate {
                         state["inbox"] = (state["inbox"] as? [WatchJSON] ?? []).filter { $0["id"] as? String != id }
                         var seen = state["seen"] as? [String] ?? []
                         seen.append(id)
-                        state["seen"] = Array(seen.suffix(2048))
+                        state["seen"] = Array(seen.suffix(Self.seenLimit))
                     }
                     if saved { self.acknowledge(id); self.drain() }
                 }

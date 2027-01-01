@@ -32,6 +32,7 @@ import 'package:herculex/features/workouts/domain/calisthenics_progression.dart'
 import 'package:herculex/features/workouts/domain/drop_set_rounding.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
+import 'package:herculex/features/workouts/domain/rest_rule.dart';
 import 'package:herculex/features/workouts/domain/set_metric_format.dart';
 import 'package:herculex/features/workouts/domain/set_numbering.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
@@ -55,7 +56,9 @@ class ActiveExerciseCard extends ConsumerStatefulWidget {
   final List<WorkoutExerciseData> sessionExercises;
   final List<ExerciseCatalogData> catalogExercises;
   final FocusNode? firstSetFocusNode;
-  final bool Function(int workoutExerciseId, int setIndex)? onCompletedSet;
+
+  /// A set of a linked exercise was just ticked off.
+  final void Function(int workoutExerciseId)? onCompletedSet;
   final VoidCallback onRemove;
   final Widget? dragHandle;
 
@@ -382,10 +385,7 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                                 .onSetCompletedById(rows[i].id);
                           }
                           if (workoutExercise.supersetGroup != null) {
-                            widget.onCompletedSet?.call(
-                              workoutExercise.id,
-                              rows[i].setIndex,
-                            );
+                            widget.onCompletedSet?.call(workoutExercise.id);
                           }
                         }
                       },
@@ -1105,6 +1105,15 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
                   },
                 ),
               ListTile(
+                leading: const Icon(Icons.timer_outlined),
+                title: const Text('Rest after each set'),
+                subtitle: Text(restLengthLabel(_restSeconds)),
+                onTap: () {
+                  Navigator.pop(context);
+                  unawaited(_pickRest());
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.insights),
                 title: const Text('Exercise info'),
                 subtitle: const Text('View full exercise details & analytics'),
@@ -1265,6 +1274,25 @@ class _ActiveExerciseCardState extends ConsumerState<ActiveExerciseCard> {
         ),
       ),
     );
+  }
+
+  int get _restSeconds =>
+      widget.workoutExercise.targetRestSeconds ??
+      widget.exercise.defaultRestSeconds;
+
+  Future<void> _pickRest() async {
+    final repo = ref.read(workoutsRepositoryProvider);
+    final chosen = await showHxPicker<int>(
+      context,
+      title: 'Rest after each set',
+      selected: _restSeconds,
+      options: [
+        for (final s in const [0, 30, 45, 60, 90, 120, 150, 180, 240, 300])
+          HxPickerOption(value: s, label: restLengthLabel(s)),
+      ],
+    );
+    if (chosen == null) return;
+    await repo.setRestSeconds(widget.workoutExercise.id, chosen);
   }
 
   String _linkTitle() {

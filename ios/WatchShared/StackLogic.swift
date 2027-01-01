@@ -61,10 +61,19 @@ extension WorkoutLogic {
         sets.firstIndex { $0["completed"] as? Bool != true } ?? max(0, sets.count - 1)
     }
 
-    static func currentExercise(_ exercises: [WatchJSON]) -> Int {
-        exercises.firstIndex { exercise in
-            (exercise["sets"] as? [WatchJSON] ?? []).contains { $0["completed"] as? Bool != true }
-        } ?? max(0, exercises.count - 1)
+    /// The first exercise with a set to do; in a superset the partner that is
+    /// furthest behind, unless the lifter does them one by one.
+    static func currentExercise(_ exercises: [WatchJSON], rotating: Bool = true) -> Int {
+        func done(_ index: Int) -> [Bool] {
+            (exercises[index]["sets"] as? [WatchJSON] ?? []).map { $0["completed"] as? Bool == true }
+        }
+        guard let first = exercises.indices.first(where: { done($0).contains(false) }) else {
+            return max(0, exercises.count - 1)
+        }
+        guard rotating else { return first }
+        // `min` keeps the first of equals, so a round starts at its first exercise.
+        return partners(exercises, of: first).filter { done($0).contains(false) }
+            .min { done($0).filter { $0 }.count < done($1).filter { $0 }.count } ?? first
     }
 
     /// One tap on "Rest time" moves to the next length; 0 is no rest.

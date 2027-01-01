@@ -5,15 +5,17 @@ import WatchKit
 struct StackScreen: View {
     @EnvironmentObject var store: WatchStore
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var health = WorkoutHealth.shared
     @State private var selected: Int?
     @State private var opened: SetPosition?
     @State private var adding = false
     @State private var discarding = false
 
     private var exercises: [WatchJSON] { store.exercises }
+    private var current: Int {
+        WorkoutLogic.currentExercise(exercises, rotating: store.training.supersetScroll)
+    }
     private var chosen: Int {
-        min(selected ?? WorkoutLogic.currentExercise(exercises), max(0, exercises.count - 1))
+        min(selected ?? current, max(0, exercises.count - 1))
     }
     private func sets(_ index: Int) -> [WatchJSON] {
         exercises.indices.contains(index) ? exercises[index]["sets"] as? [WatchJSON] ?? [] : []
@@ -113,7 +115,7 @@ struct StackScreen: View {
 
     private func column(_ u: HxScale, _ index: Int) -> some View {
         let list = sets(index)
-        let next = index == WorkoutLogic.currentExercise(exercises) ? WorkoutLogic.firstOpenSet(list) : -1
+        let next = index == current ? WorkoutLogic.firstOpenSet(list) : -1
         let gap: CGFloat = list.count > 8 ? 2 : 5
         let block = min(26, (114 - gap * CGFloat(max(0, list.count - 1))) / CGFloat(max(1, list.count)))
         let done = list.filter { $0["completed"] as? Bool == true }.count
@@ -160,7 +162,7 @@ struct StackScreen: View {
         HStack(spacing: u(10)) {
             wide(u, "Finish", HxTheme.button) { store.askToFinish() }
             if !exercises.isEmpty {
-                wide(u, chosen == WorkoutLogic.currentExercise(exercises) ? "Continue" : "Go to it", HxTheme.deepBlue) {
+                wide(u, chosen == current ? "Continue" : "Go to it", HxTheme.deepBlue) {
                     opened = SetPosition(exercise: chosen, set: WorkoutLogic.firstOpenSet(sets(chosen)))
                 }
             }

@@ -24,9 +24,14 @@ extension WorkoutLogic {
         return out
     }
 
-    /// The next open set, else one skipped earlier. With none left the workout
-    /// ends by itself only if it went to plan; otherwise more may still come.
-    static func afterLogging(_ exercises: [WatchJSON], at here: SetPosition, toPlan: Bool) -> AfterSet {
+    /// The next open set, else one skipped earlier. `rotating`: inside a
+    /// superset that is the partner's. With none left the workout ends by
+    /// itself only if it went to plan; otherwise more may still come.
+    static func afterLogging(_ exercises: [WatchJSON], at here: SetPosition, toPlan: Bool,
+                             rotating: Bool = true) -> AfterSet {
+        if rotating, let mate = nextInSuperset(exercises, after: here.exercise), mate != here.exercise {
+            return .go(SetPosition(exercise: mate, set: firstOpenSet(exercises[mate]["sets"] as? [WatchJSON] ?? [])))
+        }
         let open = exercises.enumerated().flatMap { index, exercise in
             (exercise["sets"] as? [WatchJSON] ?? []).enumerated()
                 .filter { $0.element["completed"] as? Bool != true }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -1201,6 +1202,18 @@ class _TemplateMenuSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _SheetAction(
+            icon: Icons.copy_rounded,
+            label: 'Duplicate and edit',
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop();
+              unawaited(
+                TemplateBuilderView.duplicate(nav.context, ref, template),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          _SheetAction(
             icon: Icons.drive_file_move_outline,
             label: 'Move',
             onTap: () {
@@ -2002,6 +2015,11 @@ class _TemplateDetailView extends ConsumerWidget {
           appBar: AppBar(
             title: Text('$icon  ${t.name}'),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.copy_rounded),
+                tooltip: 'Duplicate and edit',
+                onPressed: () => TemplateBuilderView.duplicate(context, ref, t),
+              ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
                 tooltip: 'Edit template',

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/core/notifications/app_notice.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
+import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 
 /// Asks for a name (prefilled with the workout's own) and saves the logged
-/// workout as a template. Works for any session that has exercises, imported
+/// workout as a template, opening the editor when asked to. Works for any session that has exercises, imported
 /// Hevy workouts included.
 Future<void> saveWorkoutAsTemplate(
   BuildContext context,
@@ -12,18 +13,22 @@ Future<void> saveWorkoutAsTemplate(
   required int sessionId,
   required String suggestedName,
 }) async {
-  final name = await showDialog<String>(
+  final answer = await showDialog<_Answer>(
     context: context,
     builder: (_) => _SaveAsTemplateDialog(suggestedName: suggestedName),
   );
-  if (name == null || !context.mounted) return;
+  if (answer == null || !context.mounted) return;
+  final name = answer.name;
   try {
-    await ref
+    final id = await ref
         .read(templatesRepositoryProvider)
         .saveSessionAsTemplate(sessionId, name);
-    if (context.mounted) {
-      AppNotice.show(context, 'Saved “$name” to your templates.');
-    }
+    if (!context.mounted) return;
+    AppNotice.show(context, 'Saved “$name” to your templates.');
+    if (!answer.edit) return;
+    final saved = await ref.read(templatesRepositoryProvider).template(id);
+    if (!context.mounted) return;
+    await TemplateBuilderView.show(context, existing: saved);
   } catch (error, stack) {
     debugPrint('Could not save workout as template: $error\n$stack');
     if (context.mounted) {
@@ -35,6 +40,8 @@ Future<void> saveWorkoutAsTemplate(
     }
   }
 }
+
+typedef _Answer = ({String name, bool edit});
 
 class _SaveAsTemplateDialog extends StatefulWidget {
   const _SaveAsTemplateDialog({required this.suggestedName});
@@ -54,9 +61,9 @@ class _SaveAsTemplateDialogState extends State<_SaveAsTemplateDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  void _submit({bool edit = false}) {
     final name = _controller.text.trim();
-    if (name.isNotEmpty) Navigator.pop(context, name);
+    if (name.isNotEmpty) Navigator.pop(context, (name: name, edit: edit));
   }
 
   @override
@@ -76,6 +83,12 @@ class _SaveAsTemplateDialogState extends State<_SaveAsTemplateDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _controller.text.trim().isEmpty
+              ? null
+              : () => _submit(edit: true),
+          child: const Text('Save and edit'),
         ),
         TextButton(
           onPressed: _controller.text.trim().isEmpty ? null : _submit,

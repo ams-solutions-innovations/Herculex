@@ -8,6 +8,25 @@ class ExerciseSlot {
   final int? supersetGroup;
 }
 
+/// Index in [exercises] of the superset partner that is up after a set of
+/// [current]: the next one in the round with open sets, [current] itself when
+/// only it has some left. Null outside a superset, or when the superset is done.
+int? nextInSuperset(
+  List<ExerciseSlot> exercises,
+  ExerciseSlot current,
+  Map<int, bool> open,
+) {
+  final group = current.supersetGroup;
+  if (group == null) return null;
+  final mates = exercises.where((e) => e.supersetGroup == group).toList();
+  final pos = mates.indexWhere((e) => e.id == current.id);
+  for (var step = 1; step <= mates.length; step++) {
+    final candidate = mates[(pos + step) % mates.length];
+    if (open[candidate.id] == true) return exercises.indexOf(candidate);
+  }
+  return null;
+}
+
 /// Index in [exercises] of where the full-screen workout goes after a set of
 /// [current] is completed, or null when nothing is left to do.
 ///
@@ -23,14 +42,9 @@ int? nextExerciseIndex(
   required bool supersetAutoScroll,
 }) {
   final currentIdx = exercises.indexWhere((e) => e.id == current.id);
-  final group = current.supersetGroup;
-  if (group != null && supersetAutoScroll) {
-    final mates = exercises.where((e) => e.supersetGroup == group).toList();
-    final pos = mates.indexWhere((e) => e.id == current.id);
-    for (var step = 1; step <= mates.length; step++) {
-      final candidate = mates[(pos + step) % mates.length];
-      if (open[candidate.id] == true) return exercises.indexOf(candidate);
-    }
+  if (current.supersetGroup != null && supersetAutoScroll) {
+    final mate = nextInSuperset(exercises, current, open);
+    if (mate != null) return mate;
   } else if (open[current.id] == true) {
     return currentIdx;
   }

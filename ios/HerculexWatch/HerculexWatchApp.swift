@@ -60,7 +60,7 @@ struct HerculexWatchApp: App {
         WindowGroup {
             root.environmentObject(store).tint(HxWatch.cyan)
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { store.transport.flush() }
+                    if phase == .active { store.transport.flush() } else { store.flushWidgets() }
                 }
         }
     }

@@ -11,7 +11,7 @@ import 'package:herculex/design_system/tokens/tokens.dart';
 import 'package:herculex/features/measurements/application/log_bodyweight.dart';
 import 'package:herculex/features/measurements/domain/weigh_in.dart';
 import 'package:herculex/features/measurements/presentation/body_fat_ai_dialog.dart';
-import 'package:herculex/features/measurements/presentation/measurement_trend_chart.dart';
+import 'package:herculex/features/measurements/presentation/widgets/measurement_trend_chart.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_context_label.dart';
 import 'package:herculex/features/measurements/presentation/weigh_in_extras.dart';
 import 'package:herculex/features/measurements/presentation/weight_picker_sheet.dart';

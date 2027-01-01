@@ -38,7 +38,13 @@ extension OwnWorkoutSeries on ProgramsRepository {
       ...rule.metadata(first),
       _ruleKey: rule.toJson(),
     }, uuid: rule.occurrenceId(first));
-    await _fillSeries(rule, first, first.addDays(42), templateId: templateId, enqueue: true);
+    await _fillSeries(
+      rule,
+      first,
+      first.addDays(42),
+      templateId: templateId,
+      enqueue: true,
+    );
     return first;
   });
 
@@ -144,7 +150,8 @@ extension OwnWorkoutSeries on ProgramsRepository {
         .where(
           (row) =>
               row.id == selected?.id ||
-              ((row.status == ScheduleStatus.planned || row.status == ScheduleStatus.moved) &&
+              ((row.status == ScheduleStatus.planned ||
+                      row.status == ScheduleStatus.moved) &&
                   _originalOccurrenceDate(row).compareTo(from) >= 0),
         )
         .toList();
@@ -205,6 +212,16 @@ extension OwnWorkoutSeries on ProgramsRepository {
         ...rule.metadata(entry.value),
       }, uuid: entry.key);
     }
+    if (!enqueue) {
+      // These inserts are projections of the synced anchor. Only explicit
+      // edits should compete with another device's changes to an occurrence.
+      await (_db.delete(_db.pendingSyncOps)..where(
+            (t) =>
+                t.entityType.equals('scheduled_workouts') &
+                t.entityId.isIn(ids.keys),
+          ))
+          .go();
+    }
   }
 
   Future<void> _insertOccurrence(
@@ -235,12 +252,6 @@ extension OwnWorkoutSeries on ProgramsRepository {
           ),
         );
   }
-    if (!enqueue) {
-      // These inserts are projections of the synced anchor. Only explicit
-      // edits should compete with another device's changes to an occurrence.
-      await (_db.delete(_db.pendingSyncOps)..where((t) =>
-        t.entityType.equals('scheduled_workouts') & t.entityId.isIn(ids.keys))).go();
-    }
 }
 
 class _WorkoutSeries {
@@ -296,8 +307,9 @@ class _WorkoutSeries {
     final date = start is String ? DateTime.tryParse(start) : null;
     final repeat = WorkoutRecurrence.fromJson(rule['repeat']);
     final plan = rule['plan'];
-    if (date == null || repeat == null || plan is! Map<String, dynamic>)
+    if (date == null || repeat == null || plan is! Map<String, dynamic>) {
       return null;
+    }
     return _WorkoutSeries(
       id: id,
       start: date,

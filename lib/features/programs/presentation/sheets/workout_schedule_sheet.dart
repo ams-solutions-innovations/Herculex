@@ -168,11 +168,11 @@ class _WorkoutScheduleSheetState extends State<WorkoutScheduleSheet> {
         await _pickDate(ending: true);
       case _End.count:
         final count = await _number('Number of workouts', _count);
-        if (count != null && mounted)
-          setState(() {
-            _count = count;
-            _end = _End.count;
-          });
+        if (count == null || !mounted) return;
+        setState(() {
+          _count = count;
+          _end = _End.count;
+        });
       case _End.never:
         setState(() => _end = _End.never);
     }
@@ -285,8 +285,8 @@ class _WorkoutScheduleSheetState extends State<WorkoutScheduleSheet> {
                   'Every $_interval ${_unit.name}${_interval == 1 ? '' : 's'}',
                   () async {
                     final number = await _number('Repeat every', _interval);
-                    if (number != null && mounted)
-                      setState(() => _interval = number);
+                    if (number == null || !mounted) return;
+                    setState(() => _interval = number);
                   },
                 ),
                 const HxSettingsDivider(),

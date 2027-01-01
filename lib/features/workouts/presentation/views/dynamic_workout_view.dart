@@ -20,12 +20,14 @@ import 'package:herculex/features/programs/application/programs_providers.dart';
 import 'package:herculex/features/programs/presentation/sheets/weekly_adaptation_sheet.dart';
 import 'package:herculex/features/workout_report/presentation/report_context_sheet.dart';
 import 'package:herculex/features/workouts/application/finish_workout_action.dart';
+import 'package:herculex/features/workouts/application/rest_timer_auto_start.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workout_feedback.dart';
 import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workout_target_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/data/workout_targets_repository.dart';
+import 'package:herculex/features/workouts/domain/active_workout_notification_target.dart';
 import 'package:herculex/features/workouts/domain/equipment_variants.dart';
 import 'package:herculex/features/workouts/domain/logging_metric.dart';
 import 'package:herculex/features/workouts/domain/next_exercise.dart';
@@ -158,9 +160,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
   }
 
   void _selectSetForExercise(int exerciseId, int setIndex) {
-    setState(() {
-      _selectedSetIndexByExercise[exerciseId] = setIndex;
-    });
+    setState(() => _selectedSetIndexByExercise[exerciseId] = setIndex);
   }
 
   void _exitToClassic() {
@@ -182,10 +182,9 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     if (ref.read(dynamicRestTimerMinimizedProvider)) return;
     final expired =
         prev.remainingSecondsFrom(ref.read(clockProvider).now()) <= 0;
-    if (expired && mounted) {
-      setState(() => _restDone = true);
-      _syncInterstitial();
-    }
+    if (!expired || !mounted) return;
+    setState(() => _restDone = true);
+    _syncInterstitial();
   }
 
   int _activeIndexFor(int workoutExerciseId, List<SetEntryData> sets) {
@@ -198,7 +197,6 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
 
   @override
   Widget build(BuildContext context) {
-    final hx = context.hx;
     final exercises =
         ref.watch(sessionExercisesProvider(widget.session.id)).asData?.value ??
         const <WorkoutExerciseData>[];
@@ -211,28 +209,15 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     final restTimer = ref.watch(restTimerProvider);
     ref.listen<RestTimerState>(restTimerProvider, _onRestTimerChanged);
 
-    // Auto-focus the first exercise with incomplete sets on initial load
+    ref.listen<SetEntryData?>(justCompletedSetProvider, (_, set) {
+      if (set != null) unawaited(_followSetLoggedElsewhere(set, exercises));
+    });
+
+    // Open where the workout is: in a superset that is the partner up next.
     if (!_hasAutoSelectedInitialExercise && exercises.isNotEmpty) {
       _hasAutoSelectedInitialExercise = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        int targetIdx = -1;
-        for (int i = 0; i < exercises.length; i++) {
-          final sets =
-              ref
-                  .read(setsForWorkoutExerciseProvider(exercises[i].id))
-                  .asData
-                  ?.value ??
-              [];
-          final hasIncomplete = sets.any((s) => !s.isCompleted);
-          if (hasIncomplete) {
-            targetIdx = i;
-            break;
-          }
-        }
-        if (targetIdx >= 0 && targetIdx != _exerciseIndex) {
-          _goToExercise(targetIdx, exercises);
-        }
+        if (mounted) unawaited(_openAtCurrentExercise(exercises));
       });
     }
 
@@ -284,23 +269,12 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
 
     return Stack(
       children: [
-        Positioned(
+        const Positioned(
           left: -40,
           right: -40,
           top: 300,
           height: 380,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    hx.primary.withValues(alpha: 0.20),
-                    hx.primary.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          child: _Glow(),
         ),
         SafeArea(
           child: Column(
@@ -475,8 +449,7 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     );
   }
 
-  /// "Complete set", or — once every set of this exercise is done —
-  /// "Continue" to the next exercise / "Finish workout".
+  /// "Complete set", then "Continue" / "Finish workout" once all are done.
   Widget _buildPrimaryAction({
     required List<WorkoutExerciseData> exercises,
     required WorkoutExerciseData currentWe,
@@ -521,6 +494,54 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     );
   }
 
+  Future<void> _openAtCurrentExercise(
+    List<WorkoutExerciseData> exercises,
+  ) async {
+    final sets = await _readSets(ref, exercises);
+    if (!mounted || _lastCompletedSetId != null) return;
+    final auto = ref.read(supersetAutoScrollProvider);
+    final i = _currentIndex(exercises, sets, supersetAutoScroll: auto);
+    if (i != null && i != _exerciseIndex) _goToExercise(i, exercises);
+  }
+
+  /// A set of the exercise on screen was logged on the watch or from the
+  /// notification: goes on as if it was logged here.
+  Future<void> _followSetLoggedElsewhere(
+    SetEntryData set,
+    List<WorkoutExerciseData> exercises,
+  ) async {
+    if (set.id == _lastCompletedSetId) return;
+    final current = exercises.elementAtOrNull(_exerciseIndex);
+    if (current == null || current.id != set.workoutExerciseId) return;
+    setState(() {
+      _lastCompletedSet = set;
+      _lastCompletedSetId = set.id;
+      _lastCompletedExerciseCatalog = ref
+          .read(exerciseCatalogSnapshotProvider)
+          .valueOrNull
+          ?.find(current.exerciseId);
+      _selectedSetIndexByExercise.remove(current.id);
+    });
+    await _goToNextSet(exercises, current);
+  }
+
+  /// Turns to the exercise of the next set; returns the done step, if any.
+  Future<_Done?> _goToNextSet(
+    List<WorkoutExerciseData> exercises,
+    WorkoutExerciseData current,
+  ) async {
+    final open = _openSets(await _readSets(ref, exercises));
+    if (!mounted) return null;
+    final (next, done) = _nextStep(
+      exercises,
+      current,
+      open,
+      supersetAutoScroll: ref.read(supersetAutoScrollProvider),
+    );
+    if (next != null && next != _exerciseIndex) _goToExercise(next, exercises);
+    return done;
+  }
+
   Future<void> _completeSet({
     required List<WorkoutExerciseData> exercises,
     required WorkoutExerciseData currentWe,
@@ -559,24 +580,9 @@ class _DynamicWorkoutViewState extends ConsumerState<DynamicWorkoutView> {
     // Clear any manual set override for this exercise so it moves forward
     _selectedSetIndexByExercise.remove(currentWe.id);
 
-    // Where the next set is. The rest timer starts itself from the database
-    // change (restTimerAutoStartProvider).
-    final open = <int, bool>{};
-    for (final we in exercises) {
-      final sets = await repo.watchSetsForWorkoutExercise(we.id).first;
-      open[we.id] = sets.any((s) => !s.isCompleted);
-    }
+    // The rest timer starts itself (restTimerAutoStartProvider).
+    final done = await _goToNextSet(exercises, currentWe);
     if (!mounted) return;
-    final (nextIdx, done) = _nextStep(
-      exercises,
-      currentWe,
-      open,
-      supersetAutoScroll: ref.read(supersetAutoScrollProvider),
-    );
-
-    if (nextIdx != null && nextIdx != _exerciseIndex) {
-      _goToExercise(nextIdx, exercises);
-    }
 
     await _promptFullScreenRpe(
       targetSet: targetSet,

@@ -36,9 +36,24 @@ BoolPreferenceProvider _boolPreference(String key, {required bool fallback}) =>
 const rpeEnabledPrefsKey = 'workout_rpe_enabled_v1';
 final rpeEnabledProvider = _boolPreference(rpeEnabledPrefsKey, fallback: true);
 
-/// Whether finishing a set of a superset takes the full-screen workout to the
-/// next exercise of the superset. Off: it stays on the exercise until the
-/// lifter swipes. Read by `DynamicWorkoutView`.
+/// Whether the rest timer starts between the sets of an exercise, and between
+/// one exercise and the next. Both only count while the rest timer is on. Read
+/// by `restTimerAutoStartProvider` and sent to the Apple Watch.
+const restBetweenSetsPrefsKey = 'workout_rest_between_sets_v1';
+final restBetweenSetsProvider = _boolPreference(
+  restBetweenSetsPrefsKey,
+  fallback: true,
+);
+const restBetweenExercisesPrefsKey = 'workout_rest_between_exercises_v1';
+final restBetweenExercisesProvider = _boolPreference(
+  restBetweenExercisesPrefsKey,
+  fallback: true,
+);
+
+/// Whether finishing a set of a superset takes the workout to the next
+/// exercise of the superset. Off: it stays on the exercise until the lifter
+/// moves. Read by `DynamicWorkoutView` and `ActiveWorkoutView`, and sent to the
+/// Apple Watch.
 const supersetAutoScrollPrefsKey = 'workout_superset_auto_scroll_v1';
 final supersetAutoScrollProvider = _boolPreference(
   supersetAutoScrollPrefsKey,

@@ -4,6 +4,7 @@ import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/features/watch/application/watch_layout_provider.dart';
 import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
+import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/rest_rule.dart';
 
@@ -16,7 +17,8 @@ import 'package:herculex/features/workouts/domain/rest_rule.dart';
 /// a set ticked off anywhere but the exercise card never rested. Watching the
 /// database instead makes the rest a consequence of the set being done.
 ///
-/// Watched once from the app root, next to the wear-sync controllers.
+/// Watched once from the app root, next to the wear-sync controllers. It also
+/// tells [justCompletedSetProvider], so the workout screens can move on.
 final restTimerAutoStartProvider = Provider<void>((ref) {
   final session = ref.watch(activeSessionProvider).valueOrNull;
   if (session == null) return;
@@ -32,12 +34,20 @@ final restTimerAutoStartProvider = Provider<void>((ref) {
         if (sets == null) return;
         final newlyCompleted = seen.record(workoutExercise.id, sets);
         if (newlyCompleted == null) return;
+        // Deferred like the timer below: this can run inside a build.
+        final justCompleted = ref.read(justCompletedSetProvider.notifier);
+        Future.microtask(() => justCompleted.state = newlyCompleted);
         _startRestFor(ref, workoutExercise, newlyCompleted, sets, exercises);
       },
       fireImmediately: true,
     );
   }
 });
+
+/// The set that was completed last, wherever that happened. A workout screen
+/// listens to it to go to the next exercise of a superset, also when the set
+/// was logged on the watch or from the notification.
+final justCompletedSetProvider = StateProvider<SetEntryData?>((ref) => null);
 
 /// What [restTimerAutoStartProvider] already knows about each set, so a
 /// rebuild (exercise added, list reordered) never mistakes old completions
@@ -87,9 +97,25 @@ void _startRestFor(
       .read(exerciseCatalogSnapshotProvider)
       .valueOrNull
       ?.find(workoutExercise.exerciseId);
+  SetProgress progressOf(List<SetEntryData> rows) {
+    final done = rows.where((s) => s.isCompleted).length;
+    return (done: done, open: rows.length - done);
+  }
+
   final plan = restAfterCompletedSet(
     completed: workoutExercise,
     sessionExercises: sessionExercises,
+    progress: {
+      for (final e in sessionExercises)
+        e.id: progressOf(
+          e.id == workoutExercise.id
+              ? sets
+              : ref.read(setsForWorkoutExerciseProvider(e.id)).valueOrNull ??
+                    const [],
+        ),
+    },
+    betweenSets: ref.read(restBetweenSetsProvider),
+    betweenExercises: ref.read(restBetweenExercisesProvider),
     exerciseName: catalogEntry?.name ?? 'Rest',
     catalogDefaultRestSeconds: catalogEntry?.defaultRestSeconds,
     round: sets.where((s) => !s.isWarmup && s.isCompleted).length,

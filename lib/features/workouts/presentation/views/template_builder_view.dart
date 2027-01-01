@@ -29,7 +29,7 @@ class TemplateBuilderView extends ConsumerStatefulWidget {
   final WorkoutTemplateData? existing;
   final int? initialFolderId;
 
-  /// When true the editor offers a "Use template" action that pops with the
+  /// When true the save button reads "Done" and the editor pops with the
   /// template, so a caller that opened the builder to fill a slot (a program
   /// day, say) gets the result back. Off by default: opened from the Templates
   /// tab there is nothing to hand the template to.
@@ -52,6 +52,7 @@ class TemplateBuilderView extends ConsumerStatefulWidget {
     WorkoutTemplateData? existing,
     int? initialFolderId,
     bool returnsSelection = false,
+    bool isNew = false,
   }) {
     return Navigator.push<WorkoutTemplateData>(
       context,
@@ -60,9 +61,33 @@ class TemplateBuilderView extends ConsumerStatefulWidget {
           existing: existing,
           initialFolderId: initialFolderId,
           returnsSelection: returnsSelection,
+          isNew: isNew,
         ),
       ),
     );
+  }
+
+  /// Copies [template] and opens the copy to change it. Leaving without
+  /// saving throws the copy away.
+  static Future<void> duplicate(
+    BuildContext context,
+    WidgetRef ref,
+    WorkoutTemplateData template,
+  ) async {
+    final navigator = Navigator.of(context);
+    final notices = AppNotice.of(context);
+    try {
+      final copy = await ref
+          .read(templatesRepositoryProvider)
+          .duplicateTemplate(template.id);
+      if (!navigator.mounted) return;
+      await show(navigator.context, existing: copy, isNew: true);
+    } on Exception catch (e) {
+      notices.show(
+        'Could not copy the workout. ($e)',
+        kind: AppNoticeKind.error,
+      );
+    }
   }
 
   @override
@@ -198,17 +223,14 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
 
     final screen = HxScreenShell(
       title: templateId == null ? 'New Template' : 'Edit Template',
-      actions: [
-        // A frosted circle like the back button: the shell reserves exactly one
-        // circle per action, so a text button here ran underneath the title.
-        if (templateId != null && !_closing)
-          HxCircleButton(
-            icon: Icons.check_rounded,
-            iconColor: AppColors.primary,
-            tooltip: widget.returnsSelection ? 'Use template' : 'Save',
-            onTap: _saveAndClose,
-          ),
-      ],
+      // Always in reach: the header's own actions leave as soon as the page
+      // scrolls, and a workout with a few exercises is always scrolled.
+      dockedBottom: templateId == null
+          ? null
+          : _SaveBar(
+              label: widget.returnsSelection ? 'Done' : 'Save template',
+              onSave: _saveAndClose,
+            ),
       children: [
         templateId == null
             ? _CreateForm(
@@ -223,7 +245,6 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
                 notesCtrl: _notes,
                 selectedIcon: _icon,
                 onIconChanged: (icon) => setState(() => _icon = icon),
-                onDone: _saveAndClose,
               ),
       ],
     );
@@ -237,6 +258,24 @@ class _TemplateBuilderViewState extends ConsumerState<TemplateBuilderView> {
       child: screen,
     );
   }
+}
+
+/// The save button, kept above the keyboard while a number is being typed.
+class _SaveBar extends StatelessWidget {
+  final String label;
+  final VoidCallback onSave;
+  const _SaveBar({required this.label, required this.onSave});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: PremiumButton(
+      expand: true,
+      text: label,
+      icon: Icons.check,
+      onTap: onSave,
+    ),
+  );
 }
 
 // ── Create form (no templateId yet — create then navigate to edit) ──────────
@@ -379,7 +418,6 @@ class _EditBody extends ConsumerStatefulWidget {
   final TextEditingController notesCtrl;
   final String selectedIcon;
   final ValueChanged<String> onIconChanged;
-  final VoidCallback onDone;
 
   const _EditBody({
     required this.template,
@@ -387,7 +425,6 @@ class _EditBody extends ConsumerStatefulWidget {
     required this.notesCtrl,
     required this.selectedIcon,
     required this.onIconChanged,
-    required this.onDone,
   });
 
   @override
@@ -567,19 +604,6 @@ class _EditBodyState extends ConsumerState<_EditBody> {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => HxLoadError(e),
-        ),
-        const SizedBox(height: 24),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: PremiumButton(
-              expand: true,
-              text: 'Done',
-              icon: Icons.check,
-              onTap: widget.onDone,
-            ),
-          ),
         ),
       ],
     );
@@ -1065,9 +1089,13 @@ class _TemplateExerciseCard extends ConsumerWidget {
                       onUpdateWeight: (kg) => repo.updateTemplateSet(
                         sets[i].id,
                         targetWeightKg: kg,
+                        clearWeight: kg == null,
                       ),
-                      onUpdateReps: (reps) =>
-                          repo.updateTemplateSet(sets[i].id, targetReps: reps),
+                      onUpdateReps: (reps) => repo.updateTemplateSet(
+                        sets[i].id,
+                        targetReps: reps,
+                        clearReps: reps == null,
+                      ),
                       onDelete: () => repo.deleteTemplateSet(sets[i].id),
                     ),
                 ],
@@ -1134,42 +1162,43 @@ String _typeLabel(SetType type, bool isWarmup) {
 class _TemplateSetRowState extends State<_TemplateSetRow> {
   late final TextEditingController _weightCtrl;
   late final TextEditingController _repsCtrl;
+  final _weightFocus = FocusNode();
+  final _repsFocus = FocusNode();
+
+  static String _weightText(double? kg) => kg == null || kg <= 0
+      ? ''
+      : kg.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+  static double? _parseWeight(String text) =>
+      double.tryParse(text.trim().replaceAll(',', '.'));
 
   @override
   void initState() {
     super.initState();
     _weightCtrl = TextEditingController(
-      text:
-          (widget.set.targetWeightKg != null && widget.set.targetWeightKg! > 0)
-          ? widget.set.targetWeightKg!.toStringAsFixed(
-              widget.set.targetWeightKg! % 1 == 0 ? 0 : 1,
-            )
-          : '',
+      text: _weightText(widget.set.targetWeightKg),
     );
     _repsCtrl = TextEditingController(
-      text: widget.set.targetReps != null
-          ? widget.set.targetReps!.toString()
-          : '',
+      text: widget.set.targetReps?.toString() ?? '',
     );
   }
 
+  /// A change made elsewhere shows up; one typed here is already on screen.
+  /// Writing it back would drop digits typed since, or turn "12,5" around.
   @override
   void didUpdateWidget(covariant _TemplateSetRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.set.targetWeightKg != widget.set.targetWeightKg) {
-      final text =
-          (widget.set.targetWeightKg != null && widget.set.targetWeightKg! > 0)
-          ? widget.set.targetWeightKg!.toStringAsFixed(
-              widget.set.targetWeightKg! % 1 == 0 ? 0 : 1,
-            )
-          : '';
-      if (_weightCtrl.text != text) _weightCtrl.text = text;
+    final kg = widget.set.targetWeightKg;
+    if (oldWidget.set.targetWeightKg != kg &&
+        !_weightFocus.hasFocus &&
+        _parseWeight(_weightCtrl.text) != kg) {
+      _weightCtrl.text = _weightText(kg);
     }
-    if (oldWidget.set.targetReps != widget.set.targetReps) {
-      final text = widget.set.targetReps != null
-          ? widget.set.targetReps!.toString()
-          : '';
-      if (_repsCtrl.text != text) _repsCtrl.text = text;
+    final reps = widget.set.targetReps;
+    if (oldWidget.set.targetReps != reps &&
+        !_repsFocus.hasFocus &&
+        int.tryParse(_repsCtrl.text.trim()) != reps) {
+      _repsCtrl.text = reps?.toString() ?? '';
     }
   }
 
@@ -1177,6 +1206,8 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
   void dispose() {
     _weightCtrl.dispose();
     _repsCtrl.dispose();
+    _weightFocus.dispose();
+    _repsFocus.dispose();
     super.dispose();
   }
 
@@ -1305,6 +1336,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
           Expanded(
             child: TextField(
               controller: _weightCtrl,
+              focusNode: _weightFocus,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -1327,10 +1359,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
                   borderSide: BorderSide.none,
                 ),
               ),
-              onChanged: (val) {
-                final parsed = double.tryParse(val.trim().replaceAll(',', '.'));
-                widget.onUpdateWeight(parsed);
-              },
+              onChanged: (val) => widget.onUpdateWeight(_parseWeight(val)),
             ),
           ),
           const SizedBox(width: 8),
@@ -1338,6 +1367,7 @@ class _TemplateSetRowState extends State<_TemplateSetRow> {
           Expanded(
             child: TextField(
               controller: _repsCtrl,
+              focusNode: _repsFocus,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(

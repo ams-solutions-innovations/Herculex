@@ -34,6 +34,7 @@
 		4AF2EB4A3B083796A79F10E9 /* BodyLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29461B70A08B9E77699E6C4A /* BodyLogic.swift */; };
 		2806039ED875708FD7B27FE9 /* HomeLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */; };
 		68811276410E4722016F2A59 /* FollowLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */; };
+		68811276410E4722016F2A5A /* SupersetLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91FEAFBEF788B3DAD195AF4D /* SupersetLogic.swift */; };
 		03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */; };
 		CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */; };
 		2FBF09001B01347B6A2F3743 /* ResultScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */; };
@@ -169,6 +170,7 @@
 		29461B70A08B9E77699E6C4A /* BodyLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BodyLogic.swift; path = WatchShared/BodyLogic.swift; sourceTree = SOURCE_ROOT; };
 		3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeLogic.swift; path = WatchShared/HomeLogic.swift; sourceTree = SOURCE_ROOT; };
 		91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FollowLogic.swift; path = WatchShared/FollowLogic.swift; sourceTree = SOURCE_ROOT; };
+		91FEAFBEF788B3DAD195AF4D /* SupersetLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SupersetLogic.swift; path = WatchShared/SupersetLogic.swift; sourceTree = SOURCE_ROOT; };
 		26322B86FDDAFDC1352DBCAA /* RecordScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordScreen.swift; path = HerculexWatch/Workout/RecordScreen.swift; sourceTree = SOURCE_ROOT; };
 		C8DEFC52BA7A9EE258526092 /* HeartScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeartScreen.swift; path = HerculexWatch/Workout/HeartScreen.swift; sourceTree = SOURCE_ROOT; };
 		1960793D76D0E1CD56C72AE0 /* ResultScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ResultScreen.swift; path = HerculexWatch/Workout/ResultScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -434,6 +436,7 @@
 				7D92E2A7F4D92F21537674F5 /* StackLogic.swift */,
 				C5B3C0140E2B7AC4BAB9CB6F /* FinishLogic.swift */,
 				91FEAFBEF788B3DAD195AF4C /* FollowLogic.swift */,
+				91FEAFBEF788B3DAD195AF4D /* SupersetLogic.swift */,
 				3EE1DBD6CB872DEFD86F0478 /* HomeLogic.swift */,
 				29461B70A08B9E77699E6C4A /* BodyLogic.swift */,
 				4342342C6DBB3C4228E4F2AB /* ArtLogic.swift */,
@@ -778,6 +781,7 @@
 				CEAC3B23E04F39A5445EA510 /* HeartScreen.swift in Sources */,
 				03BC7CB9ADF3E145781D1CE0 /* RecordScreen.swift in Sources */,
 				68811276410E4722016F2A59 /* FollowLogic.swift in Sources */,
+				68811276410E4722016F2A5A /* SupersetLogic.swift in Sources */,
 				2806039ED875708FD7B27FE9 /* HomeLogic.swift in Sources */,
 				4AF2EB4A3B083796A79F10E9 /* BodyLogic.swift in Sources */,
 				0AC52DC0E81E3B101EB232FA /* ArtLogic.swift in Sources */,

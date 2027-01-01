@@ -11,6 +11,7 @@ import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:uuid/uuid.dart';
 
+part 'templates_repository/duplicate.part.dart';
 part 'templates_repository/session_export.part.dart';
 part 'templates_repository/session_merge.part.dart';
 
@@ -114,6 +115,10 @@ class TemplatesRepository {
       _db.workoutTemplates,
     )..where((t) => t.id.equals(id))).getSingle();
   }
+
+  Future<WorkoutTemplateData> template(int id) => (_db.select(
+    _db.workoutTemplates,
+  )..where((t) => t.id.equals(id))).getSingle();
 
   /// Copies a resolved plan (a program day's inline prescription) into a new
   /// editable template, set by set — warmups, set types, rep ranges and
@@ -400,6 +405,8 @@ class TemplatesRepository {
     double? targetWeightKg,
     bool? isWarmup,
     bool clearMetaJson = false,
+    bool clearWeight = false,
+    bool clearReps = false,
   }) => (_db.update(_db.templateSets)..where((t) => t.id.equals(setId))).write(
     TemplateSetsCompanion(
       setType: setType != null ? Value(setType) : const Value.absent(),
@@ -408,8 +415,10 @@ class TemplatesRepository {
           : (setTypeMetaJson != null
                 ? Value(setTypeMetaJson)
                 : const Value.absent()),
-      targetReps: targetReps != null ? Value(targetReps) : const Value.absent(),
-      targetWeightKg: targetWeightKg != null
+      targetReps: targetReps != null || clearReps
+          ? Value(targetReps)
+          : const Value.absent(),
+      targetWeightKg: targetWeightKg != null || clearWeight
           ? Value(targetWeightKg)
           : const Value.absent(),
       isWarmup: isWarmup != null ? Value(isWarmup) : const Value.absent(),

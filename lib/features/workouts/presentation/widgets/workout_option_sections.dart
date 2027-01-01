@@ -58,6 +58,31 @@ class WorkoutOptionSections extends ConsumerWidget {
             ),
             const HxSettingsDivider(),
             HxSettingsTile(
+              icon: Icons.format_list_numbered_rounded,
+              label: 'Rest between sets',
+              subtitle: 'Before the next set or superset round',
+              trailing: Switch(
+                value: restTimerOn && ref.watch(restBetweenSetsProvider),
+                onChanged: restTimerOn
+                    ? (v) => ref.read(restBetweenSetsProvider.notifier).set(v)
+                    : null,
+              ),
+            ),
+            const HxSettingsDivider(),
+            HxSettingsTile(
+              icon: Icons.low_priority_rounded,
+              label: 'Rest between exercises',
+              subtitle: 'After the last set, before the next exercise',
+              trailing: Switch(
+                value: restTimerOn && ref.watch(restBetweenExercisesProvider),
+                onChanged: restTimerOn
+                    ? (v) =>
+                          ref.read(restBetweenExercisesProvider.notifier).set(v)
+                    : null,
+              ),
+            ),
+            const HxSettingsDivider(),
+            HxSettingsTile(
               icon: Icons.notifications_active_outlined,
               label: 'Rest finished alert',
               subtitle:
@@ -127,8 +152,7 @@ class WorkoutOptionSections extends ConsumerWidget {
               icon: Icons.swap_vert_rounded,
               label: 'Superset auto-scroll',
               subtitle:
-                  'The full-screen workout jumps to the next exercise of '
-                  'a superset after each set',
+                  'Jumps to the next exercise of a superset after each set',
               trailing: Switch(
                 value: ref.watch(supersetAutoScrollProvider),
                 onChanged: (v) =>

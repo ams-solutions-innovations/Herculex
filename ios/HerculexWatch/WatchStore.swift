@@ -6,10 +6,10 @@ import UserNotifications
 
 final class WatchStore: ObservableObject {
     static let shared = WatchStore()
-    @Published var active: WatchJSON?
+    @Published var active: WatchJSON? { didSet { unpackActive() } }
     @Published var notice: String?
     @Published var status = "Waiting for iPhone"
-    @Published var cache: WatchJSON = [:]
+    @Published var cache: WatchJSON = [:] { didSet { forgetDecoded(since: oldValue) } }
     @Published var summary: WatchJSON?
     /// The finish questions are on screen.
     @Published var finishing = false
@@ -22,13 +22,51 @@ final class WatchStore: ObservableObject {
     @Published private(set) var discards = 0
     let transport = WatchTransport.shared
     private let widgets = WatchDiskStore(name: "watch-widgets", shared: true)
+    private static let cacheKinds = ["macros", "cns", "fasting", "quickadd", "catalog", "workouts", "layout"]
+    /// What the phone sent, one file per kind. The transport's file is written
+    /// with every logged set, so the big lists must not be in it.
+    private let cacheDisks = Dictionary(uniqueKeysWithValues: WatchStore.cacheKinds.map {
+        ($0, WatchDiskStore(name: "watch-cache-" + $0))
+    })
     private var retryTimer: Timer?
     var revision: Int64 {
         let previous = Int64(WatchProtocol.number(transport.disk.read("revision")))
         return max(previous + 1, WatchProtocol.now)
     }
-    var payload: WatchJSON { active.map(WatchProtocol.payload) ?? [:] }
-    var exercises: [WatchJSON] { payload["exercises"] as? [WatchJSON] ?? [] }
+    // The screens read these many times per redraw, so they are unpacked once
+    // per change.
+    private(set) var payload: WatchJSON = [:]
+    private(set) var exercises: [WatchJSON] = []
+    private var starts: [SetPosition: WatchJSON] = [:]
+    private var decoded: [String: Any] = [:]
+    private func unpackActive() {
+        payload = active.map(WatchProtocol.payload) ?? [:]
+        exercises = payload["exercises"] as? [WatchJSON] ?? []
+        starts = [:]
+    }
+    private func forgetDecoded(since old: WatchJSON) {
+        for kind in Array(decoded.keys)
+        where !WatchProtocol.json(old[kind]).isSame(as: WatchProtocol.json(cache[kind])) {
+            decoded[kind] = nil
+        }
+    }
+    private func decodedOnce<T>(_ kind: String, _ read: (WatchJSON) -> T) -> T {
+        if let known = decoded[kind] as? T { return known }
+        let fresh = read(WatchProtocol.json(cache[kind]))
+        decoded[kind] = fresh
+        return fresh
+    }
+    /// What the set at `position` opens with.
+    func startingValues(at position: SetPosition) -> WatchJSON {
+        if let known = starts[position] { return known }
+        let exercise = exercises.indices.contains(position.exercise) ? exercises[position.exercise] : [:]
+        let sets = exercise["sets"] as? [WatchJSON] ?? []
+        let values = WorkoutLogic.startingValues(set: sets.indices.contains(position.set) ? sets[position.set] : [:],
+                                                 previous: Array(sets.prefix(position.set)),
+                                                 template: WatchProtocol.json(exercise["template"]))
+        starts[position] = values
+        return values
+    }
     /// The routine the active workout was started from, and what the watch
     /// changed in it. Empty for free workouts and for ones started on the phone.
     var routine: WatchJSON {
@@ -75,13 +113,15 @@ final class WatchStore: ObservableObject {
         return BodyLogic.fasting(WatchProtocol.payload(WatchProtocol.json(cache["fasting"])), after: waiting)
     }
     var workouts: [WatchJSON] {
-        WatchProtocol.array(WatchProtocol.json(cache["workouts"])["workouts_json"])
-            .sorted { isToday($0) && !isToday($1) }
+        let all = decodedOnce("workouts") { WatchProtocol.array($0["workouts_json"]) }
+        return all.filter(isToday) + all.filter { !isToday($0) }
     }
-    var catalog: [WatchJSON] { WatchProtocol.array(WatchProtocol.json(cache["catalog"])["catalog_json"]) }
-    var quickadd: WatchJSON { WatchProtocol.decode(WatchProtocol.json(cache["quickadd"])["quickadd_json"]) }
+    var catalog: [WatchJSON] { decodedOnce("catalog") { WatchProtocol.array($0["catalog_json"]) } }
+    var quickadd: WatchJSON { decodedOnce("quickadd") { WatchProtocol.decode($0["quickadd_json"]) } }
     /// What the member arranged on the phone or here.
     @Published private(set) var layout = WatchLayout.standard
+    /// The phone's rest and superset options.
+    @Published private(set) var training = WatchTraining()
     /// Reads the arrangement again and puts its colours on.
     func applyLayout() {
         let phone = LayoutLogic.message(WatchProtocol.json(cache["layout"]))
@@ -89,6 +129,7 @@ final class WatchStore: ObservableObject {
         // Before the publish, so what redraws finds the new colours.
         HxTheme.palette = LayoutLogic.palette(next, phone: phone)
         layout = next
+        training = WatchTraining(phone: phone)
     }
     /// The colours the phone offers; none before the first message.
     var colourChoices: [ColourChoice] {
@@ -119,7 +160,8 @@ final class WatchStore: ObservableObject {
     init() {
         active = transport.disk.read("active") as? WatchJSON
         summary = transport.disk.read("summary") as? WatchJSON
-        cache = transport.disk.read("cache") as? WatchJSON ?? [:]
+        cache = loadCache()
+        unpackActive()
         applyLayout()
         transport.onPacket = { [weak self] packet, done in
             guard let self = self else { done(false); return }
@@ -135,20 +177,35 @@ final class WatchStore: ObservableObject {
         transport.onTotalsChanged = { [weak self] in self?.projectWidgets() }
         transport.activate()
         retryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.transport.flush() }
-        WorkoutHealth.shared.onMetrics = { [weak self] _, _ in self?.objectWillChange.send() }
         WorkoutHealth.shared.recover()
         refreshStatus()
     }
+    /// Reads the files. An older build kept it all in the transport's.
+    private func loadCache() -> WatchJSON {
+        if let old = transport.disk.read("cache") as? WatchJSON {
+            let moved = cacheDisks.allSatisfy { kind, disk in
+                guard let value = old[kind], disk.read("value") == nil else { return true }
+                return disk.update { $0["value"] = value }
+            }
+            if moved { _ = transport.disk.update { $0.removeValue(forKey: "cache") } }
+        }
+        return cacheDisks.compactMapValues { $0.read("value") }
+    }
     func refreshStatus() {
+        let next = statusLine
+        if next != status { status = next }
+    }
+    private var statusLine: String {
         let pending = transport.pending
-        if pending > 0 { status = "\(pending) pending · " + (transport.reachable ? "syncing" : "offline") }
+        if pending > 0 { return "\(pending) pending · " + (transport.reachable ? "syncing" : "offline") }
         else if let confirmed = transport.disk.read("lastConfirmedAt") as? NSNumber {
             let date = Date(timeIntervalSince1970: confirmed.doubleValue / 1000)
-            status = "Synced " + date.formatted(date: .omitted, time: .shortened)
-        } else { status = transport.reachable ? "iPhone connected" : "Offline · saved on watch" }
+            return "Synced " + date.formatted(date: .omitted, time: .shortened)
+        }
+        return transport.reachable ? "iPhone connected" : "Offline · saved on watch"
     }
     func requestSync() {
-        _ = transport.enqueue(kind: "requestSync", payload: [:])
+        _ = transport.enqueue(kind: "requestSync", payload: [:], replacing: true)
         transport.flush()
     }
     private func receive(_ packet: WatchJSON) -> Bool {
@@ -193,7 +250,7 @@ final class WatchStore: ObservableObject {
             if !local.isEmpty && !WatchProtocol.newer(remote, than: local) { return true }
             next[kind] = remote
         } else { next[kind] = args }
-        guard transport.disk.update({ $0["cache"] = next }) else { return false }
+        guard let value = next[kind], cacheDisks[kind]?.update({ $0["value"] = value }) == true else { return false }
         cache = next
         if kind == "layout" { applyLayout(); tellPhoneLayout() }
         projectWidgets()
@@ -293,7 +350,12 @@ final class WatchStore: ObservableObject {
     @discardableResult private func send(_ envelope: WatchJSON, action: String, saveTemplate: Bool = false, terminal: Bool = false) -> Bool {
         let id = UUID().uuidString
         let event: WatchJSON = ["eventId": id, "action": action, "session_json": WatchProtocol.encode(envelope), "saveAsTemplate": saveTemplate]
-        let saved = transport.enqueue(kind: "workout", payload: event, id: id) { state in
+        // Every event carries the whole workout, so the newest state or the end
+        // replaces the states still waiting for the phone.
+        let entity = envelope["entityId"] as? String
+        let isState = action == "updated"
+        let saved = transport.enqueue(kind: "workout", payload: event, id: id, series: isState ? entity : nil,
+                                      superseding: isState || terminal ? entity : nil) { state in
             state["revision"] = envelope["revision"]
             if terminal {
                 state.removeValue(forKey: "active")
@@ -388,7 +450,10 @@ final class WatchStore: ObservableObject {
         WKInterfaceDevice.current().play(.success)
         // Editing an old set is not a new effort, so it starts no rest.
         if !wasCompleted && layout.switches.autoRest {
-            startRest(seconds: WorkoutLogic.restSeconds(exercises[exercise]))
+            let seconds = WorkoutLogic.rest(after: exercise, in: exercises, training: training)
+            if seconds > 0 { startRest(seconds: seconds) }
+            // On to the partner: the rest before this set is over.
+            else if let end = restEnd, end > Date() { cancelRest() }
         }
         return WorkoutLogic.record(template: template(of: exercise), set: edited, previous: before)
     }
@@ -594,8 +659,27 @@ final class WatchStore: ObservableObject {
         objectWillChange.send()
         return true
     }
+    private var widgetWrite: DispatchWorkItem?
+    /// The face follows a moment later while the app is in use: writing its
+    /// file and redrawing every piece of it held up each tap.
     private func projectWidgets() {
-        var projected = cache
+        widgetWrite?.cancel()
+        let write = DispatchWorkItem { [weak self] in self?.flushWidgets() }
+        widgetWrite = write
+        guard WKApplication.shared().applicationState == .active else { return flushWidgets() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: write)
+    }
+    /// Writes what the face shows, if something is waiting.
+    func flushWidgets() {
+        guard let waiting = widgetWrite else { return }
+        waiting.cancel()
+        widgetWrite = nil
+        var projected: WatchJSON = [:]
+        projected["cns"] = cache["cns"]
+        // Only what the face can show: today's workouts.
+        if cache["workouts"] != nil {
+            projected["workouts"] = ["workouts_json": WatchProtocol.encode(workouts.filter { $0["scheduledToday"] as? Bool == true })]
+        }
         projected["fasting"] = fasting
         var projectedMacros = macros
         for key in ["calories", "protein", "carbs", "fats", "water_ml"] { projectedMacros[key] = macroValue(key) }
@@ -604,4 +688,8 @@ final class WatchStore: ObservableObject {
         _ = widgets.update { $0["cache"] = projected; $0["active"] = active ?? [:]; $0["updatedAt"] = WatchProtocol.now }
         WidgetCenter.shared.reloadAllTimelines()
     }
+}
+
+private extension Dictionary where Key == String, Value == Any {
+    func isSame(as other: WatchJSON) -> Bool { NSDictionary(dictionary: self).isEqual(to: other) }
 }

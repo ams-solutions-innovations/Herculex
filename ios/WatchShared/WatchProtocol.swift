@@ -31,10 +31,9 @@ enum WatchProtocol {
     static func int(_ value: Any?) -> Int { Int(number(value)) }
     static func payload(_ value: WatchJSON) -> WatchJSON { value["payload"] as? WatchJSON ?? value }
     static func day(_ date: Date = Date()) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
+        // Asked for many times per redraw; a DateFormatter each time is slow.
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
     static func envelope(entity: String, id: String, revision: Int64, payload: WatchJSON) -> WatchJSON {
         ["schemaVersion": 2, "entity": entity, "entityId": id, "revision": revision,
@@ -80,6 +79,10 @@ enum WatchProtocol {
 
 /// How snapshots go over WatchConnectivity.
 enum WatchWire {
+    /// How long `json` is once it is a string inside another JSON message.
+    static func escapedSize(_ json: String) -> Int {
+        json.utf8.reduce(0) { $0 + ($1 == 0x22 || $1 == 0x5C ? 2 : 1) }
+    }
     /// The snapshot kinds every installed watch app reads. Anything newer travels
     /// beside "snapshots_json" under its own key: an app that does not know it
     /// looks past it, where an unknown kind inside would sit at the head of its
@@ -143,7 +146,10 @@ enum WatchOutbox {
     }
 
     /// `replacing`: the new packet supersedes every queued packet of its kind.
+    /// `superseding`: it takes the place of the queued packets of that `series`,
+    /// such as the earlier states of the same workout.
     static func appending(_ packet: WatchJSON, to outbox: [WatchJSON], replacing: Bool = false,
+                          superseding series: String? = nil,
                           maxPerKind: Int = WatchOutbox.maxPerKind, maxTotal: Int = WatchOutbox.maxTotal) -> Result {
         let newId = id(packet), newKind = kind(packet)
         var next = outbox
@@ -152,6 +158,10 @@ enum WatchOutbox {
         if replacing {
             dropped += next.filter { kind($0) == newKind }.map(id)
             next.removeAll { kind($0) == newKind }
+        }
+        if let series = series {
+            dropped += next.filter { $0["series"] as? String == series }.map(id)
+            next.removeAll { $0["series"] as? String == series }
         }
         next.append(packet)
         while next.filter({ kind($0) == newKind }).count > maxPerKind,
@@ -228,7 +238,7 @@ final class WatchDiskStore {
             return true
         }
         do {
-            let data = try JSONSerialization.data(withJSONObject: next, options: [.sortedKeys])
+            let data = try JSONSerialization.data(withJSONObject: next)
             try data.write(to: url, options: .atomic)
             state = next
             return true
@@ -242,7 +252,7 @@ final class WatchDiskStore {
         let snapshot = state
         dirty = false
         lock.unlock()
-        guard let data = try? JSONSerialization.data(withJSONObject: snapshot, options: [.sortedKeys]) else { return }
+        guard let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return }
         do { try data.write(to: url, options: .atomic) } catch {
             lock.lock(); dirty = true; lock.unlock() // retried on the next update or flush
         }

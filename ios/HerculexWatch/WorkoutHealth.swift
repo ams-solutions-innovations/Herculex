@@ -5,12 +5,12 @@ import HealthKit
 final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     static let shared = WorkoutHealth()
     @Published var heartRate: Double = 0
-    @Published var energy: Double = 0
+    /// Not published: it is only read when the workout ends.
+    private(set) var energy: Double = 0
     @Published var availability = "Apple Health optional"
     /// The workout `availability` is about.
     private(set) var statusId: String?
     private func say(_ text: String, about id: String?) { statusId = id; availability = text }
-    var onMetrics: ((Double, Double) -> Void)?
     private let health = HKHealthStore()
     private let disk = WatchTransport.shared.disk
     private var session: HKWorkoutSession?
@@ -306,7 +306,9 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             guard self.builder === workoutBuilder else { return }
             let heart = workoutBuilder.statistics(for: HKQuantityType(.heartRate))
             if let value = heart?.mostRecentQuantity() {
-                self.heartRate = value.doubleValue(for: Self.bpm)
+                let rate = value.doubleValue(for: Self.bpm)
+                // Publishing an equal number would redraw for nothing.
+                if rate != self.heartRate { self.heartRate = rate }
                 if collectedTypes.contains(HKQuantityType(.heartRate)) {
                     self.record(self.heartRate, at: heart?.mostRecentQuantityDateInterval()?.end ?? Date())
                 }
@@ -314,7 +316,6 @@ final class WorkoutHealth: NSObject, ObservableObject, HKWorkoutSessionDelegate,
             if let value = workoutBuilder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity() {
                 self.energy = value.doubleValue(for: .kilocalorie())
             }
-            self.onMetrics?(self.heartRate, self.energy)
         }
     }
 }

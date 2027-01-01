@@ -280,15 +280,70 @@ void main() {
       expect(await exerciseCount(), 2);
     });
 
-    testWidgets('the tick saves and closes without asking', (tester) async {
+    testWidgets('the save button saves and closes without asking', (
+      tester,
+    ) async {
       await push(tester);
       await tester.enterText(find.widgetWithText(TextField, 'Upper'), 'Lower');
       await tester.pump();
-      await tester.tap(find.byTooltip('Save'));
+      await tester.tap(find.text('Save template'));
       await dbSettles(tester);
       expect(find.text('open'), findsOneWidget);
       expect(await names(), ['Lower']);
     });
+
+    testWidgets('a saved template far down the page can still be saved', (
+      tester,
+    ) async {
+      await push(tester);
+      tester.view.physicalSize = const Size(412, 800);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(find.text('Save template').hitTestable(), findsOneWidget);
+
+      // Kept above the keyboard too.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(find.text('Save template')).dy,
+        lessThan(500),
+      );
+      await tester.tap(find.text('Save template'));
+      await dbSettles(tester);
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets(
+      'changed kilograms and reps are there when it is opened again',
+      (tester) async {
+        await push(tester);
+        Finder field(String hint) => find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.hintText == hint,
+        );
+        String shown(String hint, int i) =>
+            tester.widget<TextField>(field(hint).at(i)).controller!.text;
+
+        await tester.enterText(field('kg').first, '12,5');
+        await dbSettles(tester);
+        expect(shown('kg', 0), '12,5', reason: 'typing is left alone');
+        await tester.enterText(field('reps').first, '7');
+        await tester.enterText(field('kg').at(1), '22.25');
+        await tester.enterText(field('reps').at(1), '');
+        await dbSettles(tester);
+        await tester.tap(find.text('Save template'));
+        await dbSettles(tester);
+
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await dbSettles(tester);
+        expect(shown('kg', 0), '12.5');
+        expect(shown('reps', 0), '7');
+        expect(shown('kg', 1), '22.25');
+        expect(shown('reps', 1), '');
+      },
+    );
 
     testWidgets('a new template that is discarded is not kept', (tester) async {
       await push(tester, isNew: true);

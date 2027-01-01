@@ -38,7 +38,7 @@ struct SetScreen: View {
     private var best: Double { WatchProtocol.number(template["bestOneRepMaxKg"]) }
     private var done: Bool { stored["completed"] as? Bool == true }
     private var start: WatchJSON {
-        WorkoutLogic.startingValues(set: stored, previous: Array(sets.prefix(position.set)), template: template)
+        store.startingValues(at: position)
     }
     /// The stored values themselves; a change to them wins over what is typed.
     private var values: [Double] {
@@ -411,7 +411,8 @@ struct SetScreen: View {
 
     private var after: AfterSet {
         WorkoutLogic.afterLogging(store.exercises, at: position,
-                                  toPlan: store.routineId != nil && !store.changes.touchesRoutine)
+                                  toPlan: store.routineId != nil && !store.changes.touchesRoutine,
+                                  rotating: store.training.supersetScroll)
     }
     private var restRunning: Bool { store.restEnd.map { $0 > Date() } ?? false }
     private var nextTitle: String {

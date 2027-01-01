@@ -1,5 +1,34 @@
 part of '../dynamic_workout_view.dart';
 
+/// Which exercises still have unfinished sets.
+Map<int, bool> _openSets(Map<int, List<SetEntryData>> sets) =>
+    sets.map((id, rows) => MapEntry(id, rows.any((s) => !s.isCompleted)));
+
+Future<Map<int, List<SetEntryData>>> _readSets(
+  WidgetRef ref,
+  List<WorkoutExerciseData> exercises,
+) async {
+  final repo = ref.read(workoutsRepositoryProvider);
+  return {
+    for (final we in exercises)
+      we.id: await repo.watchSetsForWorkoutExercise(we.id).first,
+  };
+}
+
+/// Where a workout already under way goes on; null when every set is done.
+int? _currentIndex(
+  List<WorkoutExerciseData> exercises,
+  Map<int, List<SetEntryData>> sets, {
+  required bool supersetAutoScroll,
+}) => !_openSets(sets).containsValue(true)
+    ? null
+    : currentExerciseIndexFor(
+        [for (final we in exercises) sets[we.id] ?? const []],
+        supersetGroups: supersetAutoScroll
+            ? [for (final we in exercises) we.supersetGroup]
+            : null,
+      );
+
 /// Where to go after a set of [current] is completed, given which exercises
 /// still have [open] sets: the session index of the next set's exercise, and
 /// the done step to show first, if any. The choice itself is

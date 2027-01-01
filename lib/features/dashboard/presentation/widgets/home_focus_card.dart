@@ -35,8 +35,9 @@ class HomeFocusCard extends StatelessWidget {
         ? hx.surfaceContainer
         : look.frostedCards
         ? HxBlocks.frostDay.heroText
-        // Sage's forest green keeps the focus card dark in both modes.
+        // fixed-colour: Sage's forest green, dark in both modes
         : const Color(0xFF193E30);
+    // fixed-colour: text on the card's own dark ground
     final ink = outlined ? hx.onSurface : Colors.white;
     final actionFill = outlined
         ? hx.primary
@@ -46,7 +47,9 @@ class HomeFocusCard extends StatelessWidget {
     final actionInk = outlined
         ? hx.onPrimary
         : actionFill.computeLuminance() >= 0.18
+        // fixed-colour: picked by how light the button is
         ? Colors.black
+        // fixed-colour: picked by how light the button is
         : Colors.white;
     final edge = Color.alphaBlend(accent.withValues(alpha: 0.20), base);
     final radius = look.cardRadius;

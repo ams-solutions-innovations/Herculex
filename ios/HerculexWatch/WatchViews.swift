@@ -74,7 +74,7 @@ struct WatchHomeView: View {
             case "workouts": WorkoutsScreen { path.append($0) }
             case "active": StackScreen()
             case "set":
-                let index = WorkoutLogic.currentExercise(store.exercises)
+                let index = WorkoutLogic.currentExercise(store.exercises, rotating: store.training.supersetScroll)
                 SetScreen(exercise: index, set: WorkoutLogic.firstOpenSet(
                     store.exercises.indices.contains(index) ? store.exercises[index]["sets"] as? [WatchJSON] ?? [] : []))
             case "week": FoodWeekScreen()

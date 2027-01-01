@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/application/rest_timer_auto_start.dart';
+import 'package:herculex/features/workouts/application/rest_timer_controller.dart';
 import 'package:herculex/features/workouts/application/workout_options_providers.dart';
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/workout_sound.dart';
@@ -11,6 +13,8 @@ import 'package:herculex/features/workouts/presentation/dialogs/full_screen_rpe_
 import 'package:herculex/features/workouts/presentation/views/dynamic_workout_view.dart';
 import 'package:herculex/services/platform/workout_sound_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../support/test_database.dart';
 
@@ -28,11 +32,17 @@ class _RecordingPlayer implements WorkoutSoundPlayer {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    tzdata.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('UTC'));
+  });
+
   late AppDatabase db;
   late SharedPreferences prefs;
   late _RecordingPlayer player;
   late ProviderContainer container;
   late WorkoutSessionData session;
+  late int firstWe;
   late int secondWe;
 
   setUp(() async {
@@ -68,7 +78,7 @@ void main() {
             supersetGroup: const Value(1),
           ),
         );
-    await slot(alpha, 0);
+    firstWe = await slot(alpha, 0);
     secondWe = await slot(beta, 1);
     final slots = await db.select(db.workoutExercises).get();
     for (final we in slots.map((e) => e.id)) {
@@ -118,8 +128,29 @@ void main() {
         child: MaterialApp(home: DynamicWorkoutView(session: session)),
       ),
     );
+    container.listen(restTimerAutoStartProvider, (_, _) {});
     await settle(tester);
   }
+
+  /// As the watch or the notification does it: straight into the database.
+  Future<void> completeElsewhere(WidgetTester tester, int we) async {
+    await tester.runAsync(() async {
+      final repo = container.read(workoutsRepositoryProvider);
+      final sets = await repo.watchSetsForWorkoutExercise(we).first;
+      await repo.updateSet(
+        setId: sets.firstWhere((s) => !s.isCompleted).id,
+        isCompleted: true,
+      );
+    });
+    await settle(tester);
+  }
+
+  /// The exercise whose page is on screen, not the one the code thinks is.
+  int shownPage(WidgetTester tester) => tester
+      .widget<PageView>(find.byType(PageView).first)
+      .controller!
+      .page!
+      .round();
 
   Future<void> completeFirstSet(WidgetTester tester) async {
     await tester.tap(find.text('Complete set'));
@@ -145,6 +176,41 @@ void main() {
 
       expect(await tester.runAsync(completedSets), 1);
       expect(container.read(activeWorkoutFocusedExerciseIdProvider), secondWe);
+      expect(shownPage(tester), 1);
+      await unmount(tester);
+    });
+
+    testWidgets('a set logged on the watch moves the phone on too, and back '
+        'for the next round', (tester) async {
+      await pumpView(tester);
+
+      await completeElsewhere(tester, firstWe);
+      expect(shownPage(tester), 1);
+
+      await completeElsewhere(tester, secondWe);
+      expect(shownPage(tester), 0);
+      container.read(restTimerProvider.notifier).cancel();
+      await unmount(tester);
+    });
+
+    testWidgets('opened halfway a round, it shows the partner up next', (
+      tester,
+    ) async {
+      final first = await (db.select(
+        db.setEntries,
+      )..where((s) => s.workoutExerciseId.equals(firstWe))).get();
+      await (db.update(
+        db.setEntries,
+      )..where((s) => s.id.equals(first.first.id))).write(
+        SetEntriesCompanion(
+          isCompleted: const Value(true),
+          completedAt: Value(DateTime(2026, 12, 1, 10)),
+        ),
+      );
+
+      await pumpView(tester);
+
+      expect(shownPage(tester), 1);
       await unmount(tester);
     });
 

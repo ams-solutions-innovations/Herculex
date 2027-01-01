@@ -148,6 +148,7 @@ class _CoachFocus extends StatelessWidget {
               item: item,
               detailColor: context.hxLook.outlinedCards
                   ? context.hx.onSurface
+                  // fixed-colour: text on the focus card's dark ground
                   : Colors.white,
               onWhy: hasStory ? openStory : null,
             )

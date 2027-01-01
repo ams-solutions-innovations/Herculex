@@ -59,74 +59,82 @@ void main() {
   });
 
   group('restAfterCompletedSet', () {
+    RestPlan? rest(
+      WorkoutExerciseData completed,
+      Map<WorkoutExerciseData, SetProgress> progress, {
+      int? catalog,
+      bool betweenSets = true,
+      bool betweenExercises = true,
+    }) => restAfterCompletedSet(
+      completed: completed,
+      sessionExercises: progress.keys.toList(),
+      progress: {for (final e in progress.entries) e.key.id: e.value},
+      exerciseName: 'Lift ${completed.id}',
+      catalogDefaultRestSeconds: catalog,
+      round: progress[completed]!.done,
+      betweenSets: betweenSets,
+      betweenExercises: betweenExercises,
+    );
+
     test('a single exercise rests its own target', () {
       final ex = _exercise(1, rest: 150);
-      final plan = restAfterCompletedSet(
-        completed: ex,
-        sessionExercises: [ex],
-        exerciseName: 'Bench Press',
-        catalogDefaultRestSeconds: 120,
-        round: 1,
-      );
+      final plan = rest(ex, {ex: (done: 1, open: 2)}, catalog: 120);
       expect(plan?.seconds, 150);
-      expect(plan?.label, 'Bench Press');
+      expect(plan?.label, 'Lift 1');
     });
 
     test('falls back to the catalog, then to the default', () {
       final ex = _exercise(1);
-      expect(
-        restAfterCompletedSet(
-          completed: ex,
-          sessionExercises: [ex],
-          exerciseName: 'Row',
-          catalogDefaultRestSeconds: 75,
-          round: 1,
-        )?.seconds,
-        75,
-      );
-      expect(
-        restAfterCompletedSet(
-          completed: ex,
-          sessionExercises: [ex],
-          exerciseName: 'Row',
-          round: 1,
-        )?.seconds,
-        kDefaultRestSeconds,
-      );
-    });
-
-    test('only the last member of a superset rests', () {
-      final a = _exercise(1, orderIndex: 0, supersetGroup: 7, rest: 90);
-      final b = _exercise(2, orderIndex: 1, supersetGroup: 7, rest: 90);
-      expect(
-        restAfterCompletedSet(
-          completed: a,
-          sessionExercises: [a, b],
-          exerciseName: 'A',
-          round: 2,
-        ),
-        isNull,
-      );
-      final plan = restAfterCompletedSet(
-        completed: b,
-        sessionExercises: [a, b],
-        exerciseName: 'B',
-        round: 2,
-      );
-      expect(plan?.label, 'Superset Rest (Round 2)');
-      expect(plan?.seconds, 90);
+      final progress = {ex: (done: 1, open: 2)};
+      expect(rest(ex, progress, catalog: 75)?.seconds, 75);
+      expect(rest(ex, progress)?.seconds, kDefaultRestSeconds);
     });
 
     test('a zero rest means no timer', () {
       final ex = _exercise(1, rest: 0);
+      expect(rest(ex, {ex: (done: 1, open: 2)}), isNull);
+    });
+
+    final a = _exercise(1, orderIndex: 0, supersetGroup: 7, rest: 90);
+    final b = _exercise(2, orderIndex: 1, supersetGroup: 7, rest: 90);
+
+    test('a superset rests when the round is over, not before', () {
+      expect(rest(a, {a: (done: 2, open: 1), b: (done: 1, open: 2)}), isNull);
+      final plan = rest(b, {a: (done: 2, open: 1), b: (done: 2, open: 1)});
+      expect(plan?.label, 'Superset Rest (Round 2)');
+      expect(plan?.seconds, 90);
+    });
+
+    test('so it does when the lifter starts with the second exercise', () {
+      expect(rest(b, {a: (done: 0, open: 3), b: (done: 1, open: 2)}), isNull);
       expect(
-        restAfterCompletedSet(
-          completed: ex,
-          sessionExercises: [ex],
-          exerciseName: 'Plank',
-          round: 1,
-        ),
-        isNull,
+        rest(a, {a: (done: 1, open: 2), b: (done: 1, open: 2)}),
+        isNotNull,
+      );
+    });
+
+    test('sets left over when the partner is finished still rest', () {
+      expect(
+        rest(a, {a: (done: 4, open: 1), b: (done: 3, open: 0)}),
+        isNotNull,
+      );
+    });
+
+    test('rest between sets and between exercises switch off apart', () {
+      final ex = _exercise(1, rest: 90);
+      final mid = {ex: (done: 1, open: 2)};
+      final last = {ex: (done: 3, open: 0)};
+      expect(rest(ex, mid, betweenSets: false), isNull);
+      expect(rest(ex, last, betweenSets: false), isNotNull);
+      expect(rest(ex, mid, betweenExercises: false), isNotNull);
+      expect(rest(ex, last, betweenExercises: false), isNull);
+      // A superset counts as one exercise.
+      expect(
+        rest(b, {
+          a: (done: 1, open: 1),
+          b: (done: 1, open: 0),
+        }, betweenExercises: false),
+        isNotNull,
       );
     });
   });
