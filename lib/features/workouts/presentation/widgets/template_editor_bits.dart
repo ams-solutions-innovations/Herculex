@@ -43,6 +43,30 @@ class TemplateAddExerciseButton extends StatelessWidget {
   }
 }
 
+/// Opens the list where the template's exercises change places.
+class TemplateReorderPill extends StatelessWidget {
+  const TemplateReorderPill({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => HxPill(
+    onTap: onTap,
+    padding: const EdgeInsets.symmetric(
+      horizontal: HxSpace.x3,
+      vertical: HxSpace.x1 + 2,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.swap_vert_rounded, size: 16),
+        const SizedBox(width: HxSpace.x1 + 2),
+        Text('Reorder', style: Theme.of(context).textTheme.labelSmall),
+      ],
+    ),
+  );
+}
+
 /// Sits between two exercise cards: links them into a superset, or, when they
 /// already are one, cuts the link.
 class TemplateSupersetLink extends StatelessWidget {

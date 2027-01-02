@@ -15,9 +15,11 @@ import 'package:herculex/features/workouts/data/templates_repository.dart';
 import 'package:herculex/features/workouts/domain/calisthenics_set_plan.dart';
 import 'package:herculex/features/workouts/domain/set_prescription_metadata.dart';
 import 'package:herculex/features/workouts/domain/set_type.dart';
+import 'package:herculex/features/workouts/domain/superset_units.dart';
 import 'package:herculex/features/workouts/domain/template_superset.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/presentation/sheets/exercise_picker_sheet.dart';
+import 'package:herculex/features/workouts/presentation/sheets/reorder_exercises_sheet.dart';
 import 'package:herculex/features/workouts/presentation/sheets/smart_substitution_sheet.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 import 'package:herculex/features/workouts/presentation/widgets/set_type_menu.dart';
@@ -526,6 +528,10 @@ class _EditBodyState extends ConsumerState<_EditBody> {
                 ),
               ),
             ),
+            if ((exercisesAsync.asData?.value.length ?? 0) > 1) ...[
+              TemplateReorderPill(onTap: () => _reorder(catalog)),
+              const SizedBox(width: 8),
+            ],
             _SetsCountChip(
               label: 'Sets',
               count: _defaultTargetSets,
@@ -619,6 +625,43 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     }
   }
 
+  /// Linked exercises move together, as in a running workout.
+  Future<void> _reorder(List<ExerciseCatalogData> catalog) async {
+    FocusScope.of(context).unfocus();
+    final repo = ref.read(templatesRepositoryProvider);
+    final rows =
+        ref.read(templateExercisesProvider(widget.template.id)).valueOrNull ??
+        const <TemplateExerciseData>[];
+    final order = await ReorderExercisesSheet.show(
+      context,
+      groups: [
+        for (final group in supersetUnits(rows, (te) => te.supersetGroup))
+          [
+            for (final te in group)
+              (
+                id: te.id,
+                exercise: _exerciseFor(te, catalog),
+                equipmentVariant: null,
+                workingSets: templateExerciseSetsProvider(te.id).select(
+                  (sets) =>
+                      sets.valueOrNull?.where((s) => !s.isWarmup).length ?? 0,
+                ),
+              ),
+          ],
+      ],
+    );
+    if (order == null) return;
+    await repo.reorderTemplateExercises(widget.template.id, order);
+  }
+
+  ExerciseCatalogData _exerciseFor(
+    TemplateExerciseData te,
+    List<ExerciseCatalogData> catalog,
+  ) => catalog.firstWhere(
+    (e) => e.id == te.exerciseId,
+    orElse: () => _placeholder(te.exerciseId),
+  );
+
   static bool _isLinked(TemplateExerciseData a, TemplateExerciseData b) =>
       a.supersetGroup != null && a.supersetGroup == b.supersetGroup;
 
@@ -627,14 +670,12 @@ class _EditBodyState extends ConsumerState<_EditBody> {
     List<ExerciseCatalogData> catalog,
     TemplatesRepository repo,
   ) {
-    final currentExercise = catalog.firstWhere(
-      (e) => e.id == te.exerciseId,
-      orElse: () => _placeholder(te.exerciseId),
-    );
+    final currentExercise = _exerciseFor(te, catalog);
     return _TemplateExerciseCard(
       key: ValueKey(te.id),
       te: te,
       exercise: currentExercise,
+      onReorder: () => _reorder(catalog),
       onReplace: () async {
         final replacement = await SmartSubstitutionSheet.pickSubstitute(
           context,
@@ -884,6 +925,7 @@ class _TemplateExerciseCard extends ConsumerWidget {
   final ExerciseCatalogData exercise;
   final VoidCallback onRemove;
   final VoidCallback onReplace;
+  final VoidCallback onReorder;
 
   const _TemplateExerciseCard({
     super.key,
@@ -891,6 +933,7 @@ class _TemplateExerciseCard extends ConsumerWidget {
     required this.exercise,
     required this.onRemove,
     required this.onReplace,
+    required this.onReorder,
   });
 
   @override
@@ -966,6 +1009,14 @@ class _TemplateExerciseCard extends ConsumerWidget {
                 },
               ),
               const Spacer(),
+              IconButton(
+                tooltip: 'Reorder exercises',
+                icon: const Icon(Icons.drag_indicator, size: 18),
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                visualDensity: VisualDensity.compact,
+                onPressed: onReorder,
+              ),
               IconButton(
                 tooltip: 'Substitute exercise',
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),

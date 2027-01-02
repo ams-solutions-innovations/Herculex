@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:herculex/core/utils/clock.dart';
@@ -327,7 +328,9 @@ class TemplatesRepository {
           TemplateExercisesCompanion.insert(
             templateId: templateId,
             exerciseId: exerciseId,
-            orderIndex: existing.length,
+            // Past the last one: removed exercises leave gaps in the order.
+            orderIndex:
+                existing.fold(-1, (m, r) => math.max(m, r.orderIndex)) + 1,
             targetSets: Value(targetSets),
             targetRepsMin: Value(targetRepsMin),
             targetRepsMax: Value(targetRepsMax),
@@ -452,6 +455,17 @@ class TemplatesRepository {
     await (_db.update(_db.templateExercises)..where((t) => t.id.equals(teId)))
         .write(TemplateExercisesCompanion(targetSets: Value(remaining.length)));
   }
+
+  /// Puts the template's exercises in the order of [orderedIds].
+  Future<void> reorderTemplateExercises(int templateId, List<int> orderedIds) =>
+      _db.transaction(() async {
+        for (final (i, id) in orderedIds.indexed) {
+          await (_db.update(_db.templateExercises)..where(
+                (t) => t.id.equals(id) & t.templateId.equals(templateId),
+              ))
+              .write(TemplateExercisesCompanion(orderIndex: Value(i)));
+        }
+      });
 
   Future<void> removeExerciseFromTemplate(int templateExerciseId) =>
       _db.transaction(() async {

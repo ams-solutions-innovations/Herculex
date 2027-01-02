@@ -238,7 +238,12 @@ class CircuitsRepository {
     final createdIds = <int>[];
 
     await _db.transaction(() async {
-      var nextOrder = existingTemplateExercises.length;
+      var nextOrder =
+          existingTemplateExercises.fold(
+            -1,
+            (m, r) => r.orderIndex > m ? r.orderIndex : m,
+          ) +
+          1;
       final roundsCount = circuit.rounds > 0 ? circuit.rounds : 3;
 
       for (final ce in exercises) {

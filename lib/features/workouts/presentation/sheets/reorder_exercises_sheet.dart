@@ -3,10 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:herculex/data/local/database.dart';
 import 'package:herculex/design_system/theme/haptics.dart';
 import 'package:herculex/design_system/tokens/tokens.dart';
-import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork.dart';
 
-/// A calm, dedicated list for changing the order of the session's exercises.
+/// One exercise of the list: a row of a running workout or of a template.
+typedef ReorderRow = ({
+  int id,
+  ExerciseCatalogData exercise,
+  String? equipmentVariant,
+  ProviderListenable<int> workingSets,
+});
+
+/// A calm, dedicated list for changing the order of a workout's or a
+/// template's exercises.
 ///
 /// Reordering used to happen in place: the moment a drag began, every full
 /// exercise card collapsed into a compact pill under the user's finger, so
@@ -14,31 +22,23 @@ import 'package:herculex/features/workouts/presentation/widgets/exercise_artwork
 /// start and only the row being dragged moves.
 ///
 /// Linked exercises (superset / tri-set / giant set) are one row and move as
-/// one unit. Returns the new order as workout-exercise ids, or null when the
-/// user closes the sheet without saving.
+/// one unit. Returns the new order as row ids, or null when the user closes the sheet without saving.
 class ReorderExercisesSheet extends StatefulWidget {
-  const ReorderExercisesSheet({
-    super.key,
-    required this.groups,
-    required this.exerciseFor,
-  });
+  const ReorderExercisesSheet({super.key, required this.groups});
 
-  /// The session's exercises bucketed into drag units, in current order.
-  final List<List<WorkoutExerciseData>> groups;
-  final ExerciseCatalogData Function(WorkoutExerciseData) exerciseFor;
+  /// The exercises bucketed into drag units, in current order.
+  final List<List<ReorderRow>> groups;
 
   static Future<List<int>?> show(
     BuildContext context, {
-    required List<List<WorkoutExerciseData>> groups,
-    required ExerciseCatalogData Function(WorkoutExerciseData) exerciseFor,
+    required List<List<ReorderRow>> groups,
   }) {
     return showModalBottomSheet<List<int>>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          ReorderExercisesSheet(groups: groups, exerciseFor: exerciseFor),
+      builder: (_) => ReorderExercisesSheet(groups: groups),
     );
   }
 
@@ -47,7 +47,7 @@ class ReorderExercisesSheet extends StatefulWidget {
 }
 
 class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
-  late final List<List<WorkoutExerciseData>> _groups = [...widget.groups];
+  late final List<List<ReorderRow>> _groups = [...widget.groups];
   bool _changed = false;
 
   void _save() {
@@ -101,7 +101,7 @@ class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
                           ),
                         ),
                         Text(
-                          'Hold and drag a row',
+                          'Drag the dots, or hold a row',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: hx.secondary,
                           ),
@@ -145,11 +145,7 @@ class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: ReorderableDelayedDragStartListener(
                       index: index,
-                      child: _GroupRow(
-                        index: index,
-                        members: group,
-                        exerciseFor: widget.exerciseFor,
-                      ),
+                      child: _GroupRow(index: index, members: group),
                     ),
                   );
                 },
@@ -163,15 +159,10 @@ class _ReorderExercisesSheetState extends State<ReorderExercisesSheet> {
 }
 
 class _GroupRow extends StatelessWidget {
-  const _GroupRow({
-    required this.index,
-    required this.members,
-    required this.exerciseFor,
-  });
+  const _GroupRow({required this.index, required this.members});
 
   final int index;
-  final List<WorkoutExerciseData> members;
-  final ExerciseCatalogData Function(WorkoutExerciseData) exerciseFor;
+  final List<ReorderRow> members;
 
   @override
   Widget build(BuildContext context) {
@@ -225,15 +216,18 @@ class _GroupRow extends StatelessWidget {
                 for (var j = 0; j < members.length; j++)
                   Padding(
                     padding: EdgeInsets.only(top: j == 0 ? 0 : 6),
-                    child: _MemberLine(
-                      member: members[j],
-                      exercise: exerciseFor(members[j]),
-                    ),
+                    child: _MemberLine(member: members[j]),
                   ),
               ],
             ),
           ),
-          Icon(Icons.drag_indicator, color: hx.secondary),
+          ReorderableDragStartListener(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(Icons.drag_indicator, color: hx.secondary),
+            ),
+          ),
         ],
       ),
     );
@@ -241,23 +235,19 @@ class _GroupRow extends StatelessWidget {
 }
 
 class _MemberLine extends ConsumerWidget {
-  const _MemberLine({required this.member, required this.exercise});
+  const _MemberLine({required this.member});
 
-  final WorkoutExerciseData member;
-  final ExerciseCatalogData exercise;
+  final ReorderRow member;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hx = context.hx;
     final theme = Theme.of(context);
-    final sets =
-        ref.watch(setsForWorkoutExerciseProvider(member.id)).valueOrNull ??
-        const <SetEntryData>[];
-    final working = sets.where((s) => !s.isWarmup).length;
+    final working = ref.watch(member.workingSets);
     return Row(
       children: [
         ExerciseArtwork(
-          exercise: exercise,
+          exercise: member.exercise,
           size: 32,
           radius: 10,
           equipmentVariant: member.equipmentVariant,
@@ -265,7 +255,7 @@ class _MemberLine extends ConsumerWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            exercise.name,
+            member.exercise.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -273,7 +263,7 @@ class _MemberLine extends ConsumerWidget {
             ),
           ),
         ),
-        if (sets.isNotEmpty)
+        if (working > 0)
           Text(
             '$working ${working == 1 ? 'set' : 'sets'}',
             style: theme.textTheme.bodySmall?.copyWith(color: hx.secondary),

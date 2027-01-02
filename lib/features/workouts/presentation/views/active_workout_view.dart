@@ -29,6 +29,7 @@ import 'package:herculex/features/workouts/application/workout_options_providers
 import 'package:herculex/features/workouts/application/workouts_providers.dart';
 import 'package:herculex/features/workouts/domain/circuit_stats.dart';
 import 'package:herculex/features/workouts/domain/next_exercise.dart';
+import 'package:herculex/features/workouts/domain/superset_units.dart';
 import 'package:herculex/features/workouts/domain/workout_icon_generator.dart';
 import 'package:herculex/features/workouts/domain/workout_name_generator.dart';
 import 'package:herculex/features/workouts/presentation/dialogs/duration_picker_dialog.dart';
@@ -71,28 +72,6 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
 
   /// Keyboard inset seen by the previous [didChangeMetrics] call.
   double _lastBottomInset = 0;
-
-  /// Buckets [rows] into superset groups, preserving first-appearance order
-  /// so a linked group always drags — and lands — as one unit.
-  List<List<WorkoutExerciseData>> _groupRows(List<WorkoutExerciseData> rows) {
-    final groups = <List<WorkoutExerciseData>>[];
-    final indexByGroupId = <int, int>{};
-    for (final row in rows) {
-      final groupId = row.supersetGroup;
-      if (groupId == null) {
-        groups.add([row]);
-        continue;
-      }
-      final existingIndex = indexByGroupId[groupId];
-      if (existingIndex == null) {
-        indexByGroupId[groupId] = groups.length;
-        groups.add([row]);
-      } else {
-        groups[existingIndex].add(row);
-      }
-    }
-    return groups;
-  }
 
   @override
   void initState() {
@@ -251,7 +230,10 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                         ),
                       );
                     }
-                    final groups = _groupRows(rows);
+                    final groups = supersetUnits(
+                      rows,
+                      (we) => we.supersetGroup,
+                    );
                     ExerciseCatalogData exerciseFor(WorkoutExerciseData we) =>
                         catalog.asData?.value.firstWhere(
                           (e) => e.id == we.exerciseId,
@@ -262,8 +244,27 @@ class _ActiveWorkoutViewState extends ConsumerState<ActiveWorkoutView>
                       FocusScope.of(context).unfocus();
                       final orderedIds = await ReorderExercisesSheet.show(
                         context,
-                        groups: groups,
-                        exerciseFor: exerciseFor,
+                        groups: [
+                          for (final group in groups)
+                            [
+                              for (final we in group)
+                                (
+                                  id: we.id,
+                                  exercise: exerciseFor(we),
+                                  equipmentVariant: we.equipmentVariant,
+                                  workingSets:
+                                      setsForWorkoutExerciseProvider(
+                                        we.id,
+                                      ).select(
+                                        (sets) =>
+                                            sets.valueOrNull
+                                                ?.where((s) => !s.isWarmup)
+                                                .length ??
+                                            0,
+                                      ),
+                                ),
+                            ],
+                        ],
                       );
                       if (orderedIds == null) return;
                       await repo.reorderWorkoutExerciseGroups(

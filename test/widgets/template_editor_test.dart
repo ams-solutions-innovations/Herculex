@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculex/app/providers.dart';
 import 'package:herculex/data/local/database.dart';
+import 'package:herculex/features/workouts/data/template_supersets_repository.dart';
 import 'package:herculex/features/workouts/data/templates_repository.dart';
+import 'package:herculex/features/workouts/presentation/sheets/reorder_exercises_sheet.dart';
 import 'package:herculex/features/workouts/presentation/views/template_builder_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,6 +79,13 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  Future<List<int>> order() async => [
+    for (final te in await (db.select(
+      db.templateExercises,
+    )..orderBy([(t) => OrderingTerm(expression: t.orderIndex)])).get())
+      te.id,
+  ];
 
   Future<List<int?>> groups() async => [
     for (final te in await (db.select(
@@ -172,6 +181,80 @@ void main() {
     expect(find.text('Superset with next'), findsOneWidget);
   });
 
+  testWidgets('exercises change places, and a superset moves as one', (
+    tester,
+  ) async {
+    final ids = <String, int>{};
+    for (final name in ['Bench Press', 'Row', 'Curl']) {
+      ids[name] = await repo.addExerciseToTemplate(
+        templateId: template.id,
+        exerciseId: await exercise(name),
+      );
+    }
+    await TemplateSupersetsRepository(
+      db,
+    ).linkWithNextExercise(template.id, ids['Bench Press']!);
+    await open(tester, width: 412, height: 2400);
+
+    await tester.tap(find.byTooltip('Reorder exercises').first);
+    await tester.pumpAndSettle();
+    expect(find.text('SUPERSET'), findsOneWidget);
+    // Two rows: the superset, and the curl, dragged by its dots to the top.
+    final grips = find.descendant(
+      of: find.byType(ReorderExercisesSheet),
+      matching: find.byIcon(Icons.drag_indicator),
+    );
+    expect(grips, findsNWidgets(2));
+    final drag = await tester.startGesture(tester.getCenter(grips.last));
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ReorderExercisesSheet),
+        matching: find.text('Done'),
+      ),
+    );
+    await dbSettles(tester);
+
+    expect(await order(), [ids['Curl'], ids['Bench Press'], ids['Row']]);
+    final linked = await groups();
+    expect(linked.first, isNull);
+    expect(linked[1], isNotNull);
+    expect(linked[1], linked[2]);
+    expect(
+      tester.getTopLeft(find.text('Curl')).dy,
+      lessThan(tester.getTopLeft(find.text('Bench Press')).dy),
+    );
+    expect(find.text('Superset · tap to split'), findsOneWidget);
+  });
+
+  test('an exercise added after one was removed comes last', () async {
+    final first = await repo.addExerciseToTemplate(
+      templateId: template.id,
+      exerciseId: await exercise('Bench Press'),
+    );
+    final kept = [
+      for (final name in ['Row', 'Curl'])
+        await repo.addExerciseToTemplate(
+          templateId: template.id,
+          exerciseId: await exercise(name),
+        ),
+    ];
+    await repo.removeExerciseFromTemplate(first);
+    final added = await repo.addExerciseToTemplate(
+      templateId: template.id,
+      exerciseId: await exercise('Dip'),
+    );
+    final rows = await repo.watchTemplateExercises(template.id).first;
+    expect([for (final r in rows) r.id], [...kept, added]);
+    expect({for (final r in rows) r.orderIndex}, hasLength(3));
+  });
+
   group('leaving the editor', () {
     late Object? result;
 
@@ -260,6 +343,20 @@ void main() {
       expect(result, isNull);
       expect(await groups(), [null, null]);
       expect(await names(), ['Upper']);
+    });
+
+    testWidgets('Discard takes a new order back too', (tester) async {
+      final before = await order();
+      await push(tester);
+      await repo.reorderTemplateExercises(
+        template.id,
+        before.reversed.toList(),
+      );
+      await dbSettles(tester);
+      await back(tester);
+      await tester.tap(find.text('Discard'));
+      await dbSettles(tester);
+      expect(await order(), before);
     });
 
     testWidgets('Save keeps the changes, a cleared note too', (tester) async {

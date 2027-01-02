@@ -86,7 +86,7 @@ Future<void> _keepSessionChanges(
           TemplateExercisesCompanion.insert(
             templateId: templateId,
             exerciseId: added.exerciseId,
-            orderIndex: (await exercises()).length,
+            orderIndex: ((await exercises()).lastOrNull?.orderIndex ?? -1) + 1,
             targetSets: Value(added.sets.isEmpty ? 3 : added.sets.length),
             targetRestSeconds: Value(catalog.defaultRestSeconds),
           ),
